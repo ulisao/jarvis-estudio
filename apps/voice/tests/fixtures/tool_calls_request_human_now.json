@@ -1,0 +1,72 @@
+{
+  "message": {
+    "timestamp": 1790859610123,
+    "type": "tool-calls",
+    "toolCallList": [
+      {
+        "id": "call_Hum4nN0w",
+        "type": "function",
+        "function": {
+          "name": "request_human_now",
+          "arguments": {
+            "nombre": "Ana",
+            "negocio": "Panadería La Espiga",
+            "telefono": "3472 42-1234"
+          }
+        }
+      }
+    ],
+    "toolWithToolCallList": [
+      {
+        "type": "function",
+        "function": {
+          "name": "request_human_now"
+        },
+        "server": {
+          "url": "https://jarvis.example.com/voice/webhook"
+        },
+        "messages": [],
+        "toolCall": {
+          "id": "call_Hum4nN0w",
+          "type": "function",
+          "function": {
+            "name": "request_human_now",
+            "arguments": {
+              "nombre": "Ana",
+              "negocio": "Panadería La Espiga",
+              "telefono": "3472 42-1234"
+            }
+          }
+        }
+      }
+    ],
+    "artifact": {
+      "messages": [
+        {
+          "role": "bot",
+          "message": "Hola, soy el asistente automático del estudio de Ulises.",
+          "time": 1790859600000
+        },
+        {
+          "role": "user",
+          "message": "Hola, soy Ana de la panadería.",
+          "time": 1790859605000
+        }
+      ]
+    },
+    "assistant": {
+      "id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "name": "Jarvis Estudio"
+    },
+    "call": {
+      "id": "c0a1b2c3-d4e5-4f60-8a7b-9c0d1e2f3a4b",
+      "orgId": "0f1e2d3c-4b5a-4968-8776-655443322110",
+      "createdAt": "2026-10-01T13:00:05.120Z",
+      "updatedAt": "2026-10-01T13:00:05.120Z",
+      "type": "webCall",
+      "status": "in-progress",
+      "assistantId": "a1b2c3d4-0000-4000-8000-000000000001",
+      "webCallUrl": "https://vapi.daily.co/fakeroom"
+    }
+  }
+}
