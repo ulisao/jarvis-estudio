@@ -171,6 +171,10 @@ CLOUDFLARE_ACCOUNT_ID = env("CLOUDFLARE_ACCOUNT_ID", default="")
 MONTHLY_BUDGET_USD = float(env_or("MONTHLY_BUDGET_USD", "10"))
 BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
 
+# Places: tope propio de requests por mes (margen bajo las 1.000 gratis) y páginas por búsqueda.
+PLACES_MONTHLY_REQUEST_LIMIT = int(env_or("PLACES_MONTHLY_REQUEST_LIMIT", "900"))
+PLACES_MAX_PAGES = int(env_or("PLACES_MAX_PAGES", "1"))
+
 # --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,

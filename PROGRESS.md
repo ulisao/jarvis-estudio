@@ -37,6 +37,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Admin: filtros por estado/rubro/localidad/rango de score/origen/servicio, orden por score, acción "Marcar descartado" (deja Interaction de tipo `estado`).
 - Ojo: `search` distingue acentos ("Juarez" no encuentra "Juárez"). Candidato a mejora con `unaccent` en Postgres.
 
+### 1.D2 Cliente Places — hecha_parcial (`fase1/datos/1.D2`)
+- `apps/leads/places.py`: Text Search (New) con la field mask mínima y Place Details para refrescar; `run_search`, `run_targets`, `refresh_place`.
+- Cupo propio de 900 requests/mes contando filas de `ApiCost` (`google_places`, usd 0 dentro del tier gratis) + `costs.allow()`; si no alcanza, `PlacesQuotaExceeded` (subclase de `BudgetExceeded`).
+- `SearchTarget` en el admin con semilla de 48 búsquedas (Marcos Juárez, Leones, General Roca, Monte Buey, Saira, Camilo Aldao × 8 rubros). Dos corridas con la fixture no duplican leads.
+- Riesgo: búsquedas + refrescos comparten el cupo; ~206 búsquedas/mes dejan lugar para refrescar ~690 leads. Despachante: `PLACES_MONTHLY_REQUEST_LIMIT`/`PLACES_MAX_PAGES` en settings y `.env.example`.
+
 ### 1.I1 Cliente Anthropic — hecha_parcial (`fase1/ia/1.I1`)
 - `AnthropicLLMClient.complete()` real: `allow()` antes con estimado conservador (chars/3 + `max_tokens` completo), `track()` después con `usage` real; Sonnet sin presupuesto → Haiku (logueado); Haiku sin presupuesto → `BudgetExceeded` sin llamar a la API.
 - System prompt con `cache_control: ephemeral`; precios en `apps/llm/pricing.py` (Haiku 1/5, Sonnet 2/10 por millón, cache write 1,25x, read 0,1x, batch 50%).

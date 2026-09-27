@@ -30,6 +30,18 @@ _(nada por ahora)_
 - Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from core.contracts.registry import get_llm_client as g; print(g().complete('Decí hola'))"` responde y aparece una fila en Admin → Api costs.
 - Desbloquea: nada (todo avanza con mocks).
 
+### [1.D2] Clave de Google Places y alerta de presupuesto
+- Por qué: el cliente está listo pero sin clave no busca.
+- Pasos:
+  1. console.cloud.google.com → proyecto "jarvis-estudio" con facturación vinculada (Places lo exige aunque quede en el tier gratis).
+  2. APIs y servicios → Biblioteca → habilitar **Places API (New)** (no la vieja).
+  3. Credenciales → Crear clave de API → Editar: *Restricciones de API* = solo Places API (New); *Restricciones de aplicación* = IP pública del homelab (o Ninguna si cambia).
+  4. `.env`: `GOOGLE_PLACES_KEY=...` y `docker compose up -d`.
+  5. Facturación → Presupuestos y alertas: USD 5 con alertas al 50/90/100 %.
+  6. Places API (New) → Cuotas: Text Search 60/día y Place Details 60/día (tope por si falla el contador local).
+- Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from apps.leads import places; print(places.search('ferretería','Marcos Juárez, Córdoba')[:2])"` devuelve comercios reales.
+- Desbloquea: nada (todo avanza con fixtures).
+
 ### [0.4] Crear el túnel de Cloudflare
 - Por qué: Telegram y Vapi necesitan llegar al homelab desde internet.
 - Pasos:
