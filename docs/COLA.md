@@ -17,7 +17,7 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 1.I2 Puntuación Batch | IA | 1.I1 | pendiente | | |
 | 1.I3 Job de puntuación | IA | 1.I2 | pendiente | | |
 | 1.T1 Bot base | Telegram | 0.3 | hecha_parcial | fase1/telegram/1.T1 | 45 tests; falta bot real en BotFather |
-| 1.T2 Brief diario | Telegram | 1.T1 | pendiente | | |
+| 1.T2 Brief diario | Telegram | 1.T1 | en_curso | fase1/telegram/1.T2 | |
 | 1.T3 Comandos | Telegram | 1.T1 | pendiente | | |
 | 1.Q Integración F1 | QA | 1.D4, 1.I3, 1.T2, 1.T3 | pendiente | | |
 | 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | pendiente | | |
@@ -28,7 +28,7 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 2.T2 `/llamadas` | Telegram | 1.T1, 2.V3 | pendiente | | |
 | 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | pendiente | | |
 | 3.F1 Plantilla landing | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F1 | falta Lighthouse (sin Chrome) |
-| 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | en_curso | fase3/fabrica/3.F2 | |
+| 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F2 | import en n8n OK; falta revisión en su n8n |
 | 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | pendiente | | |
 | 3.I1 Generación de contenido | IA | 1.I1, 3.F1, 3.F2 | pendiente | | |
 | 3.F4 Builder y preview | Fábrica | 3.F1, 3.I1, 1.D1 | pendiente | | |

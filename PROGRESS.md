@@ -54,6 +54,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Falta: Lighthouse > 90 en móvil (no hay Chrome en el entorno) → PENDIENTES.
 - Despachante: agregó `jsonschema==4.25.1` a `requirements.txt` (lo pide 3.F4).
 
+### 3.F2 Plantilla bot WhatsApp — hecha_parcial (`fase3/fabrica/3.F2`)
+- `templates_repo/bot_whatsapp/`: `schema.json` (formato base + `faqs`, `derivar_a`, `mensajes`), `flow.template.json` y `npm run render` → `dist/flow.json` (con `--estricto` falla si queda `[COMPLETAR]`).
+- Flujo n8n: webhook de WhatsApp Cloud API (verificación + mensajes) → respuesta por palabras clave → Graph API; "hablar con una persona" avisa al dueño por email y pausa el bot para ese número.
+- Import real probado en n8n 2.40.7 (compose de test). 11 tests node + pytest del schema. Sin secretos en el JSON.
+- Falta: revisar el flujo en su n8n (parte humana). Mejora anotada: validar `X-Hub-Signature-256`.
+
 ## Fase 4 — Asistente personal
 
 ### 4.P4 Voz local — hecha (`fase4/personal/4.P4`)

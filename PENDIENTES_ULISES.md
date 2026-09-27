@@ -50,6 +50,12 @@ _(nada por ahora)_
 - Cómo saber que anduvo: si algo no te cierra, anotalo; se cambia vía Despachante.
 - Desbloquea: nada (los agentes ya siguen con estos contratos).
 
+### [3.F2] Revisar el flujo del bot de WhatsApp en tu n8n
+- Por qué: el flujo importa en un n8n limpio, pero no se probó con WhatsApp real.
+- Pasos: 1) `npm ci --prefix templates_repo/bot_whatsapp && npm run render --prefix templates_repo/bot_whatsapp` 2) en tu n8n: Import from File → `templates_repo/bot_whatsapp/dist/flow.json` 3) revisar nodos y textos. Para conectarlo a un cliente real, seguir `templates_repo/bot_whatsapp/README.md` (credencial Header Auth con el token de sistema de Meta, verify token propio, SMTP, webhook en Meta con el campo `messages`).
+- Cómo saber que anduvo: desde otro teléfono, "horarios", "dirección", "precios" y "quiero hablar con una persona" responden bien y llega el email al dueño.
+- Desbloquea: nada.
+
 ## Pruebas reales
 
 ### [4.P4] Probar la voz local en el homelab
