@@ -19,7 +19,9 @@ Puntuación (1.I2): `score_leads_batch` manda un request de Batch API por lead
 `apps.llm.scoring`) y `collect_batch` valida las respuestas y registra el costo
 con precio de Batch.
 
-`generate_content` (3.I1) todavía lanza `NotImplementedError`.
+Contenido (3.I1): `generate_content` pide el `content.json` de una plantilla a
+Sonnet (Haiku si no hay presupuesto → `economico=True`), llamada normal con el
+system (prompt + schema) cacheado; ver `apps.llm.content`.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ from core import costs
 from core.contracts.ports import BatchNotReady, BudgetExceeded
 from core.contracts.types import GeneratedContent, Lead, LeadScore, ServiceKind
 
-from . import scoring
+from . import content, scoring
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
 from .tokens import estimate_cost_usd
 
@@ -276,6 +278,43 @@ class AnthropicLLMClient:
         return scores
 
     def generate_content(
-        self, kind: ServiceKind, lead_context: dict[str, Any], schema: dict[str, Any]
+        self,
+        kind: ServiceKind,
+        lead_context: dict[str, Any],
+        schema: dict[str, Any],
+        *,
+        previous_error: str | None = None,
     ) -> GeneratedContent:
-        raise NotImplementedError("generate_content: tarea 3.I1")
+        """`content.json` para la plantilla `kind` (Sonnet; Haiku si no hay
+        presupuesto, con `economico=True`). Ver `apps.llm.content`.
+
+        No valida contra `schema` ni reintenta: devuelve lo que vino, con el
+        postproceso anti-invención y los requeridos faltantes en `"[COMPLETAR]"`
+        (si no vino un objeto JSON, `content == {}`). El reintento lo hace 3.F4
+        pasando el error de validación en `previous_error` (keyword opcional, no
+        está en el contrato).
+
+        `ValueError` con `ninguno`; `BudgetExceeded` sin presupuesto ni para Haiku."""
+        prompt = content.load_content_prompt(kind)  # antes de gastar nada
+        kind = ServiceKind(kind)
+        sdk = self.sdk
+        system = content.system_text(prompt, schema)
+        user = content.user_message(lead_context, previous_error)
+        max_tokens = content.CONTENT_MAX_TOKENS
+        alias = self.choose_model(
+            "sonnet",
+            lambda a: estimate_cost_usd(a, user, max_tokens=max_tokens, system=system),
+        )
+        message = sdk.messages.create(
+            **self.message_params(alias, user, max_tokens=max_tokens, system=system)
+        )
+        extra: dict[str, Any] = {"kind": kind.value, "prompt_version": prompt.version}
+        if alias != "sonnet":
+            extra["solicitado"] = "sonnet"
+        if previous_error:
+            extra["reintento"] = True
+        self.track_usage(alias, content.concepto_for(kind), message.usage, **extra)
+        if getattr(message, "stop_reason", None) == "max_tokens":
+            logger.warning("generate_content(%s): respuesta cortada por max_tokens", kind.value)
+        data = content.postprocess(content.parse_content(self.text_of(message)), lead_context, schema)
+        return GeneratedContent(content=data, model=alias, economico=alias != "sonnet")
