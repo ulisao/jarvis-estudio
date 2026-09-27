@@ -91,6 +91,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 
 ## Fase 2 — Voz web
 
+### 2.V1 Asistente Vapi — hecha_parcial (`fase2/voz/2.V1`)
+- `apps/voice/assistant.json` + prompt `apps/voice/prompts/assistant_system.md` (voseo, se presenta como asistente automático y avisa que graba en la primera frase, no promete precios ni plazos).
+- `manage.py sync_vapi_assistant [--dry-run] [--force]`: idempotente por hash (modelo `VapiAssistant`), PATCH si existe, POST si no, recrea si lo borraron en el dashboard.
+- Haiku vía Vapi, Deepgram `es`, voz Azure `es-AR-ElenaNeural`, 300 s máx., 20 s de silencio. Define las 3 tools para 2.V2 con header `X-Vapi-Secret`.
+- Asumido: nombres de campos según el esquema actual de Vapi que conoce el agente (sin verificar contra la API real) → PENDIENTES.
+
 ## Fase 3 — Fábrica de servicios
 
 ### 3.F1 Plantilla landing — hecha_parcial (`fase3/fabrica/3.F1`)

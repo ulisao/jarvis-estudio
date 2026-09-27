@@ -42,6 +42,17 @@ _(nada por ahora)_
 - Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from apps.leads import places; print(places.search('ferretería','Marcos Juárez, Córdoba')[:2])"` devuelve comercios reales.
 - Desbloquea: nada (todo avanza con fixtures).
 
+### [2.V1] Subir el asistente a Vapi
+- Por qué: la config está como código pero necesita la clave privada de Vapi; los nombres de algunos campos no se verificaron contra la API real.
+- Pasos:
+  1. dashboard.vapi.ai → Organization → API Keys: privada → `VAPI_PRIVATE_KEY`, pública → `VAPI_PUBLIC_KEY` en `.env`.
+  2. `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `VAPI_WEBHOOK_SECRET`. `PUBLIC_BASE_URL` = URL https del túnel.
+  3. Si Vapi lo pide: Provider Credentials → Anthropic con una clave de Anthropic.
+  4. `docker compose run --rm web python manage.py sync_vapi_assistant --dry-run` (revisar el JSON) y después sin `--dry-run` → "Asistente creado: Jarvis Estudio (<id>)". Una segunda corrida → "Sin cambios".
+  5. Si la API devuelve 400, el comando muestra qué campo; los dudosos son `server.headers`, `artifactPlan.recordingEnabled`, `model.model` (puede pedir el id con fecha), `voice` (azure `es-AR-ElenaNeural`) y `messagePlan`.
+- Cómo saber que anduvo: en Assistants → Jarvis Estudio se ven la primera frase, Haiku, Deepgram `es`, 300 s / 20 s, grabación activada, Server URL `https://.../voice/webhook` y las 3 tools. "Talk to Assistant" responde (las tools funcionan recién con 2.V2 + túnel).
+- Desbloquea: nada (2.V2+ avanzan con payloads grabados).
+
 ### [0.4] Crear el túnel de Cloudflare
 - Por qué: Telegram y Vapi necesitan llegar al homelab desde internet.
 - Pasos:

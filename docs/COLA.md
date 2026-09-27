@@ -20,8 +20,8 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 1.T2 Brief diario | Telegram | 1.T1 | hecha | fase1/telegram/1.T2 | 22 tests |
 | 1.T3 Comandos | Telegram | 1.T1 | hecha | fase1/telegram/1.T3 | 29 tests |
 | 1.Q Integración F1 | QA | 1.D4, 1.I3, 1.T2, 1.T3 | en_curso | fase1/qa/1.Q | |
-| 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | en_curso | fase2/voz/2.V1 | |
-| 2.V2 Webhook y tools | Voz | 2.V1 | pendiente | | |
+| 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | hecha_parcial | fase2/voz/2.V1 | 16 tests; falta clave Vapi y sync |
+| 2.V2 Webhook y tools | Voz | 2.V1 | en_curso | fase2/voz/2.V2 | |
 | 2.V3 Registro de llamadas | Voz | 2.V2, 1.D1 | pendiente | | |
 | 2.V4 Widget web | Voz | 2.V2 | pendiente | | |
 | 2.T1 Avisos de voz | Telegram | 1.T1 | en_curso | fase2/telegram/2.T1 | |
