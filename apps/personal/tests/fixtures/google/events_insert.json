@@ -1,0 +1,32 @@
+{
+  "kind": "calendar#event",
+  "etag": "\"3456789012345678\"",
+  "id": "7h2k9q1m3n5p7r9t1v3x5z7b9d",
+  "status": "confirmed",
+  "htmlLink": "https://www.google.com/calendar/event?eid=N2gyazlxMW0zbjVwN3I5dDF2M3g1ejdiOWQgdWxpc2VzQGV4YW1wbGUuY29t",
+  "created": "2026-10-01T13:00:06.000Z",
+  "updated": "2026-10-01T13:00:06.123Z",
+  "summary": "Llamar a Ana",
+  "creator": {
+    "email": "ulises@example.com",
+    "self": true
+  },
+  "organizer": {
+    "email": "ulises@example.com",
+    "self": true
+  },
+  "start": {
+    "dateTime": "2026-10-02T18:30:00-03:00",
+    "timeZone": "America/Argentina/Cordoba"
+  },
+  "end": {
+    "dateTime": "2026-10-02T18:45:00-03:00",
+    "timeZone": "America/Argentina/Cordoba"
+  },
+  "iCalUID": "7h2k9q1m3n5p7r9t1v3x5z7b9d@google.com",
+  "sequence": 0,
+  "reminders": {
+    "useDefault": true
+  },
+  "eventType": "default"
+}

@@ -75,3 +75,25 @@ class NotionSource(models.Model):
         self.database_id = normalize_database_id(self.database_id)
         if self.activo and not self.database_id:
             raise ValidationError({"activo": "Para activarla completá el id de la base."})
+
+
+class GoogleCredential(models.Model):
+    """Credencial OAuth de la única cuenta de Google (4.P2). Una sola fila (pk=1).
+
+    Los tokens se guardan cifrados con Fernet (`apps.personal.calendar.encrypt`);
+    la alta la hace `manage.py google_calendar_auth --code ...`.
+    """
+
+    refresh_token_enc = models.TextField()
+    access_token_enc = models.TextField(blank=True, default="")
+    expires_at = models.DateTimeField(null=True, blank=True)
+    scopes = models.CharField(max_length=500, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "credencial de Google Calendar"
+        verbose_name_plural = "credencial de Google Calendar"
+
+    def __str__(self) -> str:
+        return "Google Calendar (autorizado)"
