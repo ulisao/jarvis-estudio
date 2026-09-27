@@ -4,6 +4,7 @@
 
 include:
   - apps/personal/voice_local/compose.voice.yml  # stt + tts (4.P4)
+  - apps/factory/compose.builder.yml  # builder con Node para la Fábrica (3.F4)
 
 x-app: &app
   build: .

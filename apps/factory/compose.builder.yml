@@ -1,0 +1,26 @@
+# Builder de la Fábrica (3.F4): Node para compilar las plantillas (la imagen web/worker no tiene Node).
+# Se incluye desde el docker-compose.yml raíz con `include:`.
+# Sin puertos publicados: el worker lo llama por la red interna (http://builder:8787).
+# Monta el repo en /app igual que web/worker, así `builds/<lead>-<fecha>/` es la misma ruta
+# en los dos contenedores. Las rutas relativas de este archivo son relativas a apps/factory/.
+services:
+  builder:
+    image: node:22-slim
+    working_dir: /app
+    command: node apps/factory/node_builder/server.mjs
+    environment:
+      BUILDS_ROOT: /app/builds
+      NEXT_TELEMETRY_DISABLED: "1"
+      npm_config_cache: /npm-cache
+    volumes:
+      - ../..:/app
+      - factory_npm_cache:/npm-cache
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  factory_npm_cache:
