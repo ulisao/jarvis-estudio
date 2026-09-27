@@ -1,4 +1,4 @@
-"""Modelos del CRM (1.D1): `Lead` e `Interaction`.
+"""Modelos del CRM (1.D1): `Lead` e `Interaction`. `SearchTarget` (1.D2).
 
 Los campos salen de las dataclasses de `core.contracts.types`. Nadie fuera de
 `apps.leads` lee estos modelos: el resto usa `LeadRepository`, que devuelve
@@ -133,6 +133,36 @@ class Lead(models.Model):
             source=ct.LeadSource(lead.source).value,
             refreshed_at=ct.ensure_aware(lead.refreshed_at, "refreshed_at"),
         )
+
+
+class SearchTarget(models.Model):
+    """Qué buscar en Google Places (1.D2): un rubro en una localidad.
+
+    La búsqueda es `f"{rubro} en {localidad}"`; la localidad lleva provincia
+    ("Marcos Juárez, Córdoba") para que Places no se confunda de pueblo. `rubro` y
+    `localidad` se copian tal cual a los leads que salen de esta búsqueda.
+    """
+
+    rubro = models.CharField(max_length=120)
+    localidad = models.CharField(max_length=120, help_text='Con provincia: "Leones, Córdoba".')
+    activo = models.BooleanField(default=True)
+    last_run_at = models.DateTimeField("última búsqueda", null=True, blank=True, editable=False)
+    last_results = models.PositiveIntegerField("resultados última búsqueda", null=True, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["localidad", "rubro"]
+        verbose_name = "búsqueda (Places)"
+        verbose_name_plural = "búsquedas (Places)"
+        constraints = [
+            models.UniqueConstraint(fields=["rubro", "localidad"], name="leads_searchtarget_rubro_localidad_uniq"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.rubro} en {self.localidad}"
+
+    @property
+    def text_query(self) -> str:
+        return f"{self.rubro} en {self.localidad}"
 
 
 class Interaction(models.Model):

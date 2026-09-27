@@ -9,7 +9,7 @@ from django.utils.html import format_html
 
 from core.contracts import types as ct
 
-from .models import Interaction, Lead
+from .models import Interaction, Lead, SearchTarget
 
 
 class ScoreRangeFilter(admin.SimpleListFilter):
@@ -105,6 +105,26 @@ class LeadAdmin(admin.ModelAdmin):
             for lead in leads
         )
         self.message_user(request, f"{len(ids)} lead(s) marcados como descartados.", messages.SUCCESS)
+
+
+@admin.register(SearchTarget)
+class SearchTargetAdmin(admin.ModelAdmin):
+    list_display = ("rubro", "localidad", "activo", "last_run_at", "last_results")
+    list_editable = ("activo",)
+    list_filter = ("activo", "localidad", "rubro")
+    search_fields = ("rubro", "localidad")
+    readonly_fields = ("last_run_at", "last_results")
+    actions = ["activar", "desactivar"]
+
+    @admin.action(description="Activar")
+    def activar(self, request, queryset):
+        n = queryset.update(activo=True)
+        self.message_user(request, f"{n} búsqueda(s) activadas.", messages.SUCCESS)
+
+    @admin.action(description="Desactivar")
+    def desactivar(self, request, queryset):
+        n = queryset.update(activo=False)
+        self.message_user(request, f"{n} búsqueda(s) desactivadas.", messages.SUCCESS)
 
 
 @admin.register(Interaction)
