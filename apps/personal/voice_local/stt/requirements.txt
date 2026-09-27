@@ -1,0 +1,6 @@
+faster-whisper==1.2.0
+# faster-whisper 1.2 importa `requests` y usa la API de huggingface-hub 0.x
+huggingface-hub>=0.34,<1.0
+requests==2.32.5
+fastapi==0.116.1
+uvicorn==0.35.0
