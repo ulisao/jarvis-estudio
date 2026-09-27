@@ -1,0 +1,43 @@
+"""Settings de tests: sin Postgres ni Redis, todo en memoria."""
+
+from .base import *  # noqa: F401,F403
+
+DEBUG = False
+SECRET_KEY = "test-secret-key"
+ALLOWED_HOSTS = ["*"]
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": ":memory:",
+    }
+}
+
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+}
+
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
+CELERY_BROKER_URL = "memory://"
+CELERY_RESULT_BACKEND = "cache+memory://"
+
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Los tests nunca ven claves reales, aunque haya un `.env` cargado.
+ANTHROPIC_API_KEY = ""
+GOOGLE_PLACES_KEY = ""
+TELEGRAM_BOT_TOKEN = ""
+TELEGRAM_OWNER_CHAT_ID = ""
+TELEGRAM_WEBHOOK_SECRET = ""
+NOTION_TOKEN = ""
+VAPI_PUBLIC_KEY = ""
+VAPI_PRIVATE_KEY = ""
+VAPI_WEBHOOK_SECRET = ""
+CLOUDFLARE_API_TOKEN = ""
+CLOUDFLARE_TUNNEL_TOKEN = ""
+CLOUDFLARE_ACCOUNT_ID = ""
+MONTHLY_BUDGET_USD = 10.0
+BUDGET_HARD_STOP_USD = 9.0
+
+# TIME_ZONE / LANGUAGE_CODE heredados de base.

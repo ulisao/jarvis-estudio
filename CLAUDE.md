@@ -1,0 +1,95 @@
+# Jarvis del Estudio
+
+Herramienta interna de un solo usuario (Ulises). Prospector de leads, voz para
+clientes (Vapi web), fábrica de servicios y asistente personal. Spec y tareas en
+`docs/fases/` (solo lectura). Presupuesto de producción: **USD 10/mes**; todo gasto
+de API pasa por `core.costs`.
+
+## Stack
+
+Django 5 + DRF (el Django Admin es el CRM) · Celery + Redis + beat · Postgres 16 ·
+Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en Fábrica) ·
+python-telegram-bot (webhook) · Notion API · Vapi Web SDK · pytest + pytest-django,
+respx/responses para mockear HTTP, freezegun. Corre en el homelab con Docker Compose.
+
+## Estructura
+
+```
+manage.py
+core/                 paquete del proyecto (Arquitecto en Fase 0; después solo Despachante)
+  settings/           base.py, dev.py, prod.py, test.py (todo sale de .env / entorno)
+  costs/              guard de presupuesto (0.2)
+  contracts/          Protocols + dataclasses + fakes.py (0.3)
+  notify/             interfaz Notifier
+  celery.py, urls.py, wsgi.py, asgi.py
+apps/<app>/           apps Django: name="apps.<app>", label="<app>"; tests en apps/<app>/tests/
+templates_repo/       plantillas de la Fábrica
+web_widget/           widget de voz para la web del estudio
+tests/e2e/            tests de integración (QA)
+docs/                 fases/, CONTRATOS.md, COLA.md, decisiones.md
+```
+
+## Carpetas por agente
+
+Cada agente edita **solo** su carpeta. Cambios fuera de ella se piden al Despachante.
+
+| Agente | Carpeta | Tareas |
+| --- | --- | --- |
+| Despachante | `docs/COLA.md`, `PROGRESS.md`, `PENDIENTES_ULISES.md`, merges | reparte, integra, push |
+| Arquitecto | `core/`, `docs/CONTRATOS.md` | 0.x |
+| Datos | `apps/leads/` | 1.D* |
+| IA | `apps/llm/` | 1.I*, 3.I* |
+| Telegram | `apps/bot/` | 1.T*, 2.T*, 3.T*, 4.T* |
+| Voz | `apps/voice/`, `web_widget/` | 2.V* |
+| Fábrica | `apps/factory/`, `templates_repo/` | 3.F* |
+| Personal | `apps/personal/` | 4.P* |
+| QA | `tests/e2e/` | N.Q |
+
+## Reglas para subagentes
+
+1. Solo tu carpeta y tu rama (`faseN/<agente>/<id>`, desde `integracion`). Nada de
+   `git push --force`, `git reset --hard` en ramas compartidas ni borrar ramas.
+2. Nunca preguntes. Si algo es ambiguo, elegí lo más simple compatible con el doc y
+   los contratos, y anotalo al final de `docs/decisiones.md` como `- [id] decisión — motivo`.
+3. Programá contra `core/contracts/`, nunca contra la implementación de otro agente.
+   Lo que no existe, usalo desde `core/contracts/fakes.py`.
+4. ¿Hace falta cambiar un contrato? No lo cambies: proponelo al Despachante.
+5. Cero claves reales, cero llamadas reales a APIs pagas. Todo HTTP externo mockeado.
+6. Cada app numera sus migraciones. No toques migraciones ajenas.
+7. Tests de tu tarea y de tu app completa en verde antes de devolver.
+8. Un commit por tarea (intermedios ok). Al terminar devolvé estado
+   (`hecha` / `hecha_parcial` / `fallida`), mensaje de commit y parte humana.
+9. No toques `PROGRESS.md`, `PENDIENTES_ULISES.md` ni `docs/COLA.md`.
+
+## Cómo correr
+
+```bash
+docker compose build
+docker compose run --rm --no-deps web pytest            # toda la suite
+docker compose run --rm --no-deps web pytest apps/leads # una app
+docker compose up -d                                    # web, worker, beat, postgres, redis
+docker compose run --rm web python manage.py createsuperuser
+docker compose down            # (-v borra también los datos)
+```
+
+- Los tests usan `core.settings.test` (forzado con `--ds` en `pytest.ini`): SQLite en
+  memoria, cache locmem, Celery eager. No necesitan Postgres ni Redis (`--no-deps`).
+- El código está montado en `/app`: los cambios se ven sin rebuild. Rebuild solo si
+  cambia `requirements.txt` o el `Dockerfile`.
+- Sin `.env` funciona todo con defaults. Para claves: `cp .env.example .env` y
+  completar. **Nunca commitear `.env`.**
+- Postgres y Redis no publican puertos. `web` escucha en `127.0.0.1:${WEB_PORT:-8000}`.
+- Settings: compose usa `core.settings.dev` por defecto; en el homelab poner
+  `DJANGO_SETTINGS_MODULE=core.settings.prod` y `DJANGO_SECRET_KEY` en `.env`.
+- Toda variable de `.env.example` está disponible como `settings.X`.
+
+## Commits
+
+```
+[faseN][agente] <id>: <resumen corto>
+
+- Qué: ...
+- Tests: ...
+- Parte humana: ...
+- Decisiones: ...
+```
