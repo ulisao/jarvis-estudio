@@ -73,3 +73,10 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [0.4] `/healthz` es liveness pura: `200 {"status": "ok"}`, solo GET, sin DB ni auth — no expone nada y responde aunque Postgres esté caído; un chequeo de DB público no aporta y suma superficie.
 - [0.4] Middleware `core.middleware.BlockAdminViaTunnelMiddleware`: 404 a `/admin*` si viene `Cf-Ray` o `Cf-Connecting-Ip`, salvo `ADMIN_VIA_TUNNEL=true` (para cuando se proteja con Cloudflare Access) — segunda capa por si se publica el hostname entero por error. Falsificar esos headers desde la LAN solo bloquea más, no abre nada.
 - [0.4] El host de `PUBLIC_BASE_URL` se suma solo a `ALLOWED_HOSTS` (base y dev, salvo que ya haya `*`) y su origen a `CSRF_TRUSTED_ORIGINS` — un dato en `.env` en vez de dos.
+- [1.I1] Precios en `apps/llm/pricing.py` (USD/millón): Haiku 1/5, Sonnet 2/10, los del doc; cache write 1,25x y cache read 0,1x del input; Batch 50% de todo. `input_tokens` de `usage` no incluye caché, se suma aparte — una sola tabla para cambiar si Anthropic cambia precios.
+- [1.I1] Estimado para `allow()` por heurística (`ceil(chars/3) + 16` por texto, salida = `max_tokens` completo, system como cache write) sin `count_tokens` — sin llamada extra; sobreestima a propósito.
+- [1.I1] `system` siempre va como bloque con `cache_control: ephemeral` — el contrato dice que `system` es fijo; si es más corto que el mínimo cacheable la API lo ignora sin error.
+- [1.I1] `complete` suma kwarg opcional `concepto="complete"` (va a `ApiCost.concepto`) — no rompe el Protocol; así 1.I2/3.I1 etiquetan el gasto.
+- [1.I1] `track` guarda `input_tokens`, `output_tokens`, `cache_write`, `cache_read`, `modelo` (alias), `model_id` y, si hubo caída de Sonnet, `solicitado="sonnet"`.
+- [1.I1] Sin `ANTHROPIC_API_KEY` y sin cliente inyectado → `apps.llm.client.LLMNotConfigured` antes de consultar presupuesto; errores del SDK suben tal cual y no registran costo. Reintentos: los del SDK (2 por defecto).
+- [1.I1] `score_leads_batch`, `collect_batch` y `generate_content` lanzan `NotImplementedError`; sus chequeos de conformidad quedan `xfail(strict)` hasta 1.I2/3.I1.
