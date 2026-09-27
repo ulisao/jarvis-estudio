@@ -1,0 +1,20 @@
+# n8n local y limpio SOLO para probar que dist/flow.json importa. No publica puertos.
+#   npm run render
+#   docker compose -f templates_repo/bot_whatsapp/n8n-test.compose.yml run --rm n8n import:workflow --input=/data/flow.json
+#   docker compose -f templates_repo/bot_whatsapp/n8n-test.compose.yml run --rm n8n list:workflow
+#   docker compose -f templates_repo/bot_whatsapp/n8n-test.compose.yml down -v
+name: jarvis-n8n-test
+
+services:
+  n8n:
+    image: n8nio/n8n:${N8N_VERSION:-latest}
+    environment:
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    volumes:
+      - ./dist:/data:ro
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

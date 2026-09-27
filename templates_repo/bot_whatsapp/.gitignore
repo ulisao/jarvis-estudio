@@ -1,0 +1,4 @@
+# Contenido real de un cliente: lo genera la Fábrica en builds/, no se versiona acá
+/content.json
+node_modules/
+dist/

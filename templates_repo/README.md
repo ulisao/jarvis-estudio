@@ -3,7 +3,7 @@
 | Carpeta | Tarea | Qué es |
 | --- | --- | --- |
 | `landing/` | 3.F1 | Landing de una página, Next.js export estático |
-| `bot_whatsapp/` | 3.F2 | Flujo n8n de preguntas frecuentes (pendiente) |
+| `bot_whatsapp/` | 3.F2 | Flujo n8n de preguntas frecuentes para la WhatsApp Cloud API del cliente |
 | `recepcionista/` | 3.F3 | Asistente de voz parametrizado (pendiente) |
 
 Cada plantilla se parametriza con un `content.json` que genera la IA (3.I1) y revisa Ulises.
@@ -42,4 +42,14 @@ Reglas comunes:
 | `textos` | objeto | Obligatorios: `hero_subtitulo`, `cta`, `sobre_nosotros`. Opcionales: `servicios_titulo`, `sobre_nosotros_titulo`, `resenas_titulo`, `ubicacion_titulo`, `whatsapp_mensaje`. |
 | `resenas` | lista de `{texto, autor}` | Opcional, máx. 12. Las carga Ulises; no admite `[COMPLETAR]`. Vacía u omitida: la sección no aparece. |
 
-El bot de WhatsApp (3.F2) reusa la base y agrega sus preguntas frecuentes.
+### Agregados del bot de WhatsApp (3.F2)
+
+Reusa la base tal cual (salvo `servicios`: 1–20 en vez de 3–6) y agrega:
+
+| Campo | Tipo | Notas |
+| --- | --- | --- |
+| `faqs` | lista de `{pregunta, respuesta, palabras_clave?}` | Obligatorio (puede ser `[]`), máx. 30. Respuestas reales o `[COMPLETAR]` (el bot deriva a una persona en vez de mandarlo). |
+| `derivar_a` | `{email, pausa_horas?}` | A quién avisar cuando piden una persona. `email` admite `[COMPLETAR]`; `pausa_horas` 0–168 (12). |
+| `mensajes` | `{bienvenida?, no_entendi?, derivacion?}` | Opcional; si falta, textos por defecto. |
+
+Detalle en `bot_whatsapp/README.md`.

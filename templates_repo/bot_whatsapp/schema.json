@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://jarvis-estudio.local/templates/bot_whatsapp/schema.json",
+  "title": "content.json de la plantilla bot de WhatsApp",
+  "description": "Contenido del bot de preguntas frecuentes (flujo n8n). Formato base compartido con la landing (version, nombre, rubro, eslogan, direccion, localidad, whatsapp, horarios, servicios) + faqs, derivar_a y mensajes. Los campos de texto aceptan \"[COMPLETAR]\" cuando no se pudo inferir.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "nombre",
+    "rubro",
+    "eslogan",
+    "direccion",
+    "localidad",
+    "whatsapp",
+    "horarios",
+    "servicios",
+    "faqs",
+    "derivar_a"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1, "description": "Versión del formato de content.json." },
+    "nombre": { "$ref": "#/definitions/texto", "description": "Nombre comercial." },
+    "rubro": { "$ref": "#/definitions/texto", "description": "Rubro, ej. \"Panadería\"." },
+    "eslogan": { "$ref": "#/definitions/texto" },
+    "direccion": { "$ref": "#/definitions/texto", "description": "Calle y número." },
+    "localidad": { "$ref": "#/definitions/texto", "description": "Ej. \"Marcos Juárez, Córdoba\"." },
+    "whatsapp": {
+      "description": "Número del comercio en formato internacional, solo dígitos, sin + (ej. 5493472123456), o \"[COMPLETAR]\". Es el número de la API oficial de WhatsApp Business del cliente.",
+      "anyOf": [
+        { "type": "string", "pattern": "^[0-9]{10,15}$" },
+        { "$ref": "#/definitions/completar" }
+      ]
+    },
+    "horarios": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dias", "horas"],
+        "properties": {
+          "dias": { "$ref": "#/definitions/texto", "description": "Ej. \"Lunes a viernes\"." },
+          "horas": { "$ref": "#/definitions/texto", "description": "Ej. \"8 a 12:30 y 16:30 a 20\" o \"Cerrado\"." }
+        }
+      }
+    },
+    "servicios": {
+      "description": "Lo que el bot contesta cuando preguntan precios. Sin precio: el bot dice \"consultar\".",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["titulo", "descripcion"],
+        "properties": {
+          "titulo": { "$ref": "#/definitions/texto" },
+          "descripcion": { "$ref": "#/definitions/texto" },
+          "precio": {
+            "$ref": "#/definitions/texto",
+            "description": "Opcional. Solo si lo cargó Ulises o el cliente; nunca inventado."
+          }
+        }
+      }
+    },
+    "faqs": {
+      "description": "Preguntas frecuentes. Las respuestas salen del cliente o de Ulises, nunca inventadas (si no se sabe: \"[COMPLETAR]\").",
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pregunta", "respuesta"],
+        "properties": {
+          "pregunta": { "$ref": "#/definitions/texto" },
+          "respuesta": { "$ref": "#/definitions/texto" },
+          "palabras_clave": {
+            "description": "Palabras o frases que disparan esta respuesta (sin importar mayúsculas ni tildes). Si falta, se usan las palabras largas de la pregunta.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": { "$ref": "#/definitions/texto" }
+          }
+        }
+      }
+    },
+    "derivar_a": {
+      "description": "A quién avisar cuando el cliente pide hablar con una persona.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["email"],
+      "properties": {
+        "email": {
+          "description": "Email del dueño o encargado del comercio (recibe el aviso), o \"[COMPLETAR]\".",
+          "anyOf": [
+            { "type": "string", "maxLength": 254, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+            { "$ref": "#/definitions/completar" }
+          ]
+        },
+        "pausa_horas": {
+          "description": "Horas que el bot deja de contestar a ese cliente después de derivarlo (para no pisar a la persona). Por defecto 12.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 168
+        }
+      }
+    },
+    "mensajes": {
+      "description": "Textos opcionales del bot. Si faltan, se usan textos por defecto.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bienvenida": { "$ref": "#/definitions/texto", "description": "Saludo antes del menú." },
+        "no_entendi": { "$ref": "#/definitions/texto", "description": "Cuando no reconoce la consulta (va antes del menú)." },
+        "derivacion": { "$ref": "#/definitions/texto", "description": "Lo que se le contesta al cliente cuando pide una persona." }
+      }
+    }
+  },
+  "definitions": {
+    "completar": { "const": "[COMPLETAR]" },
+    "texto": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S",
+      "description": "Texto libre; admite \"[COMPLETAR]\"."
+    }
+  }
+}
