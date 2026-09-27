@@ -43,6 +43,8 @@ TOOL_ERROR = (
     "con los datos que dejó."
 )
 
+CALENDAR_FAIL_NOTE = "⚠️ (no se pudo agendar en el calendario: agendalo a mano)"
+
 
 @dataclass
 class ToolContext:
@@ -208,7 +210,16 @@ def schedule_callback(args: dict[str, Any], ctx: ToolContext) -> str:
         )
 
     nombre, telefono = v["nombre"], v["telefono"]
-    event_id = cal.create_event(f"Llamar a {nombre}", when, CALLBACK_MINUTES)
+    calendario_error = ""
+    try:
+        event_id = cal.create_event(f"Llamar a {nombre}", when, CALLBACK_MINUTES)
+    except Exception as exc:  # 2.V5: el pedido no se pierde aunque falle el calendario
+        calendario_error = type(exc).__name__
+        event_id = ""
+        log.warning(
+            "schedule_callback: no se pudo crear el evento (%s: %s, call %s); sigo sin calendario",
+            calendario_error, exc, ctx.call_id,
+        )
 
     repo = get_lead_repository()
     lead = repo.find_by_phone(telefono)
@@ -217,6 +228,9 @@ def schedule_callback(args: dict[str, Any], ctx: ToolContext) -> str:
             nombre, telefono, status=LeadStatus.CONTACTAR, source=LeadSource.VOZ
         )
     cuando_txt = fecha_natural(when, now)
+    extra: dict[str, Any] = {}
+    if calendario_error:
+        extra["calendario_error"] = calendario_error
     repo.add_interaction(
         lead.id,
         InteractionKind.CALLBACK,
@@ -226,9 +240,13 @@ def schedule_callback(args: dict[str, Any], ctx: ToolContext) -> str:
         telefono=telefono,
         event_id=event_id,
         vapi_call_id=ctx.call_id,
+        **extra,
     )
-    try:  # aviso silencioso a Ulises (el calendario es fake hasta la Fase 4)
-        get_notifier().send(f"📅 Llamar a {nombre} {cuando_txt}\n📞 {telefono}")
+    aviso = f"📅 Llamar a {nombre} {cuando_txt}\n📞 {telefono}"
+    if calendario_error:
+        aviso += f"\n{CALENDAR_FAIL_NOTE}"
+    try:  # aviso silencioso a Ulises
+        get_notifier().send(aviso)
     except Exception:
         log.exception("no se pudo avisar el callback agendado (call %s)", ctx.call_id)
     return f"Agendado: Ulises te llama {cuando_txt}."
