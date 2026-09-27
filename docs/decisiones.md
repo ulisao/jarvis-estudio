@@ -88,3 +88,10 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [3.F2] Schema: misma base que la landing (se testea en pytest) salvo `servicios` 1–20; `faqs` y `derivar_a` obligatorios, `mensajes` opcional. `[COMPLETAR]` admitido; una FAQ `[COMPLETAR]` deriva a humano en vez de mandarse, y `render -- --estricto` falla si queda alguno.
 - [3.F2] Graph API `v23.0` por defecto (`GRAPH_VERSION` para cambiarla). Sin validación de `X-Hub-Signature-256` (anotada como mejora en el README).
 - [3.F2] Import probado en n8n 2.40.7 (`n8nio/n8n:latest`) con `n8n-test.compose.yml`, sin puertos publicados.
+- [1.I1] Precios en `apps/llm/pricing.py` (USD/millón): Haiku 1/5, Sonnet 2/10, los del doc; cache write 1,25x y cache read 0,1x del input; Batch 50% de todo. `input_tokens` de `usage` no incluye caché, se suma aparte — una sola tabla para cambiar si Anthropic cambia precios.
+- [1.I1] Estimado para `allow()` por heurística (`ceil(chars/3) + 16` por texto, salida = `max_tokens` completo, system como cache write) sin `count_tokens` — sin llamada extra; sobreestima a propósito.
+- [1.I1] `system` siempre va como bloque con `cache_control: ephemeral` — el contrato dice que `system` es fijo; si es más corto que el mínimo cacheable la API lo ignora sin error.
+- [1.I1] `complete` suma kwarg opcional `concepto="complete"` (va a `ApiCost.concepto`) — no rompe el Protocol; así 1.I2/3.I1 etiquetan el gasto.
+- [1.I1] `track` guarda `input_tokens`, `output_tokens`, `cache_write`, `cache_read`, `modelo` (alias), `model_id` y, si hubo caída de Sonnet, `solicitado="sonnet"`.
+- [1.I1] Sin `ANTHROPIC_API_KEY` y sin cliente inyectado → `apps.llm.client.LLMNotConfigured` antes de consultar presupuesto; errores del SDK suben tal cual y no registran costo. Reintentos: los del SDK (2 por defecto).
+- [1.I1] `score_leads_batch`, `collect_batch` y `generate_content` lanzan `NotImplementedError`; sus chequeos de conformidad quedan `xfail(strict)` hasta 1.I2/3.I1.
