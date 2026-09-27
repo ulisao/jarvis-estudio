@@ -1,0 +1,45 @@
+# Voz local (4.P4): STT con faster-whisper y TTS con Piper.
+# Se incluye desde el docker-compose.yml raíz con `include:`.
+# Sin puertos publicados: `web`/`worker` los llaman por la red interna (http://stt:8000, http://tts:8000).
+# Los modelos se descargan al volumen `voice_models` en el primer arranque.
+
+x-voice-healthcheck: &voice-healthcheck
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+  start_period: 600s  # primera descarga del modelo
+
+# Ajustes opcionales en el `.env` raíz (defaults en cada app.py):
+#   stt: WHISPER_MODEL (small), WHISPER_LANGUAGE (es), WHISPER_DEVICE (cpu),
+#        WHISPER_COMPUTE_TYPE (int8), WHISPER_BEAM_SIZE (5), WHISPER_CPU_THREADS (0 = auto)
+#   tts: PIPER_VOICE (es_AR-daniela-high), TTS_OPUS_BITRATE (32k)
+services:
+  stt:
+    build: ./stt
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      WHISPER_LANGUAGE: ${WHISPER_LANGUAGE:-es}
+      WHISPER_DEVICE: ${WHISPER_DEVICE:-cpu}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+      WHISPER_BEAM_SIZE: ${WHISPER_BEAM_SIZE:-5}
+      WHISPER_CPU_THREADS: ${WHISPER_CPU_THREADS:-0}
+      WHISPER_DOWNLOAD_ROOT: /models/whisper
+    volumes:
+      - voice_models:/models
+    healthcheck: *voice-healthcheck
+    restart: unless-stopped
+
+  tts:
+    build: ./tts
+    environment:
+      PIPER_VOICE: ${PIPER_VOICE:-es_AR-daniela-high}
+      TTS_OPUS_BITRATE: ${TTS_OPUS_BITRATE:-32k}
+      PIPER_VOICES_DIR: /models/piper
+    volumes:
+      - voice_models:/models
+    healthcheck: *voice-healthcheck
+    restart: unless-stopped
+
+volumes:
+  voice_models:
