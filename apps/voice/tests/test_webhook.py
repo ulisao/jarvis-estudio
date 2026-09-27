@@ -138,7 +138,7 @@ def test_request_human_now_avisa_urgente(client, secret, ports):
     assert "le avisé a Ulises" in result
     msg = notifier.last
     assert msg.urgent is True
-    assert msg.text == "🔴 Quiere hablar ahora: Ana (Panadería La Espiga)\n📞 3472 42-1234"
+    assert msg.text == "🔴 Quiere hablar ahora: Ana (Panadería La Espiga)\n📞 +5493472421234"
     assert msg.call_link == "tel:+5493472421234"
     assert repo.leads == {}  # el lead lo crea 2.V3 con el reporte
 

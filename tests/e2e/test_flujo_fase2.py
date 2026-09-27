@@ -89,7 +89,7 @@ def test_flujo_completo_fase2(voice_ports, telegram, send_task, client):
     # 2. Aviso urgente en Telegram (suena), con Llamar / WhatsApp / Lo llamo después.
     (urgent,) = telegram.of("sendMessage")
     assert urgent["chat_id"] == OWNER
-    assert urgent["text"] == f"🔴 Quiere hablar ahora: {WHO}\n📞 3472 42-1234"
+    assert urgent["text"] == f"🔴 Quiere hablar ahora: {WHO}\n📞 +{DIGITS}"
     assert urgent["disable_notification"] is False
     rows = urgent["reply_markup"]["inline_keyboard"]
     assert rows == [

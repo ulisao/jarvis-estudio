@@ -187,7 +187,7 @@ def request_human_now(args: dict[str, Any], ctx: ToolContext) -> str:
     v = _require(args, "nombre", "negocio", "telefono")
     tel = phone_e164(v["telefono"])
     get_notifier().send_urgent(
-        f"🔴 Quiere hablar ahora: {v['nombre']} ({v['negocio']})\n📞 {v['telefono']}",
+        f"🔴 Quiere hablar ahora: {v['nombre']} ({v['negocio']})\n📞 {tel}",
         call_link=f"tel:{tel}",
     )
     log.info("request_human_now avisado (call %s)", ctx.call_id)
