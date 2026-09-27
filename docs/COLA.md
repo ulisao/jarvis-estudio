@@ -5,7 +5,7 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 
 | Tarea | Agente | Depende de | Estado | Rama | Nota |
 | --- | --- | --- | --- | --- | --- |
-| 0.1 Esqueleto y compose | Arquitecto | — | pendiente | | |
+| 0.1 Esqueleto y compose | Arquitecto | — | en_curso | fase0/arquitecto/0.1 | |
 | 0.2 Guard de presupuesto | Arquitecto | 0.1 | pendiente | | |
 | 0.3 Contratos | Arquitecto | 0.1 | pendiente | | |
 | 0.4 Túnel | Arquitecto | 0.1 | pendiente | | |
