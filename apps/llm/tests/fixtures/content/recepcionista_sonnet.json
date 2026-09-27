@@ -1,0 +1,20 @@
+{
+  "id": "msg_rec_recepcionista_sonnet",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\n  \"version\": 1,\n  \"nombre\": \"Panadería El Trigal\",\n  \"rubro\": \"Panadería\",\n  \"eslogan\": \"Pan recién horneado, todos los días\",\n  \"direccion\": \"San Martín 845\",\n  \"localidad\": \"Marcos Juárez, Córdoba\",\n  \"whatsapp\": \"5493472412233\",\n  \"horarios\": [\n    {\n      \"dias\": \"Lunes a sábado\",\n      \"horas\": \"7 a 13 y 17 a 20:30\"\n    },\n    {\n      \"dias\": \"Domingos\",\n      \"horas\": \"[COMPLETAR]\"\n    }\n  ],\n  \"servicios\": [\n    {\n      \"titulo\": \"Pan del día\",\n      \"descripcion\": \"Francés, integral y de campo.\"\n    },\n    {\n      \"titulo\": \"Docena de facturas\",\n      \"descripcion\": \"Surtidas, de manteca y de grasa.\",\n      \"precio\": \"4500 pesos\"\n    },\n    {\n      \"titulo\": \"Tortas por encargo\",\n      \"descripcion\": \"Para cumpleaños y reuniones.\"\n    }\n  ],\n  \"faqs\": [\n    {\n      \"pregunta\": \"¿Hacen envíos a domicilio?\",\n      \"respuesta\": \"[COMPLETAR]\"\n    },\n    {\n      \"pregunta\": \"¿Qué medios de pago aceptan?\",\n      \"respuesta\": \"[COMPLETAR]\"\n    },\n    {\n      \"pregunta\": \"¿Con cuánta anticipación hay que encargar una torta?\",\n      \"respuesta\": \"[COMPLETAR]\"\n    }\n  ],\n  \"derivar_a\": {\n    \"nombre\": \"Marta, la dueña\",\n    \"telefono\": \"3472 41-2233\"\n  },\n  \"agenda\": {\n    \"toma_turnos\": false\n  },\n  \"saludo\": \"¿Querés hacer un pedido o tenés alguna consulta?\"\n}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 605,
+    "output_tokens": 870,
+    "cache_creation_input_tokens": 3120,
+    "cache_read_input_tokens": 0
+  }
+}

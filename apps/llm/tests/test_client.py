@@ -193,9 +193,7 @@ def test_error_http_no_registra_costo(db, api):
 
 # --- conformidad -------------------------------------------------------------
 
-_PENDIENTES = {
-    "check_llm_generate_content": "generate_content llega en 3.I1",
-}
+_PENDIENTES: dict[str, str] = {}
 
 
 @pytest.mark.parametrize(
@@ -211,7 +209,10 @@ _PENDIENTES = {
         for c in conformance.LLM_CLIENT_CHECKS
     ],
 )
-def test_conformidad(llm, check):
+def test_conformidad(llm, sdk, check):
+    if check is conformance.check_llm_generate_content:
+        # el fake por defecto contesta "hola": acá, un JSON como el que pide el prompt
+        sdk.queue.append(make_message(json.dumps({"nombre": "Ferretería"}), model="claude-sonnet-5"))
     check(llm)
 
 
