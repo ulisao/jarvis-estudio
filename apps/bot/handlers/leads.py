@@ -38,6 +38,25 @@ def _refresh_brief(ctx: Context, repo, now: datetime, lead_id: int) -> None:
     ctx.edit(text, buttons)
 
 
+def apply_action(repo, lead_id: int, status: LeadStatus, now: datetime, origen: str = "brief"):
+    """Cambia el estado (con `next_action_at` a 7 días si es "más tarde") y registra
+    una `Interaction` `estado`. Lanza `LeadNotFound`. Lo usan el brief y la ficha (1.T3)."""
+    next_action_at = now + timedelta(days=brief.MAS_TARDE_DAYS) if status == LeadStatus.MAS_TARDE else None
+    lead = repo.set_status(lead_id, status, next_action_at)
+    try:
+        repo.add_interaction(
+            lead_id,
+            InteractionKind.ESTADO,
+            f"{origen.capitalize()}: {status.value}",
+            origen=origen,
+            status=status.value,
+            next_action_at=next_action_at.isoformat() if next_action_at else None,
+        )
+    except Exception:  # el cambio de estado ya quedó; el historial es secundario
+        log.exception("no se pudo registrar la interacción del lead %s", lead_id)
+    return lead
+
+
 @router.callback(brief.CALLBACK_PREFIX)
 def lead_button(ctx: Context) -> None:
     parsed = brief.parse_callback(ctx.callback_data)
@@ -58,24 +77,11 @@ def lead_button(ctx: Context) -> None:
         return
 
     now = timezone.now()
-    next_action_at = now + timedelta(days=brief.MAS_TARDE_DAYS) if status == LeadStatus.MAS_TARDE else None
     try:
-        lead = repo.set_status(lead_id, status, next_action_at)
+        lead = apply_action(repo, lead_id, status, now)
     except LeadNotFound:
         ctx.answer("Ese lead ya no existe (¿lo borraron del CRM?)")
         return
-
-    try:
-        repo.add_interaction(
-            lead_id,
-            InteractionKind.ESTADO,
-            f"Brief: {status.value}",
-            origen="brief",
-            status=status.value,
-            next_action_at=next_action_at.isoformat() if next_action_at else None,
-        )
-    except Exception:  # el cambio de estado ya quedó; el historial es secundario
-        log.exception("no se pudo registrar la interacción del lead %s", lead_id)
 
     ctx.answer(f"{lead.nombre[:150]}: {brief.status_label(lead)}")
     try:
