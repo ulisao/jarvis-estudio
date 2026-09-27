@@ -62,14 +62,29 @@ def message_update(text: str = "", chat_id: int | str | None = None, **message: 
 command_update = message_update
 
 
-def callback_update(data: str, chat_id: int | str | None = None, message_id: int = 1, text: str = "") -> dict[str, Any]:
+def callback_update(
+    data: str,
+    chat_id: int | str | None = None,
+    message_id: int = 1,
+    text: str = "",
+    buttons: ButtonRows | None = None,
+    date: int = 0,
+) -> dict[str, Any]:
+    """Update de un botón tocado. `buttons` arma el `reply_markup` del mensaje original
+    (como lo manda Telegram en `callback_query.message`)."""
+    from .telegram_api import keyboard_to_json
+
     cid = _chat(chat_id)
+    message: dict[str, Any] = {"message_id": message_id, "date": date, "chat": {"id": cid, "type": "private"}, "text": text}
+    markup = keyboard_to_json(buttons)
+    if markup:
+        message["reply_markup"] = markup
     return {
         "update_id": next(_ids),
         "callback_query": {
             "id": str(next(_ids)),
             "from": {"id": cid, "is_bot": False, "first_name": "Test"},
             "data": data,
-            "message": {"message_id": message_id, "date": 0, "chat": {"id": cid, "type": "private"}, "text": text},
+            "message": message,
         },
     }
