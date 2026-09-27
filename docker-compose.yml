@@ -48,6 +48,18 @@ services:
       redis:
         condition: service_healthy
 
+  # Túnel administrado desde el dashboard de Cloudflare (ingress -> http://web:8000).
+  # Opcional: solo arranca con `docker compose --profile tunnel up -d` (necesita token).
+  cloudflared:
+    image: cloudflare/cloudflared:2025.8.1
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - web
+    restart: unless-stopped
+    profiles: ["tunnel"]
+
   postgres:
     image: postgres:16
     environment:
