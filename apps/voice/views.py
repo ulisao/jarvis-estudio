@@ -1,4 +1,4 @@
-"""Webhook de Vapi y estado del widget (2.V2)."""
+"""Webhook de Vapi, estado del widget (2.V2) y archivos del widget (2.V4)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import logging
 import os
 
 from django.conf import settings
-from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -107,3 +107,37 @@ def status(request) -> HttpResponse:
     response = JsonResponse(voice_status())
     response["Cache-Control"] = "no-store"
     return _cors(request, response)
+
+
+# --- /voice/widget/<archivo> (2.V4) ---------------------------------------------------
+
+WIDGET_FILES = {
+    "jarvis-voice.js": "text/javascript; charset=utf-8",
+    "jarvis-voice.css": "text/css; charset=utf-8",
+    "demo.html": "text/html; charset=utf-8",
+}
+
+
+def widget_dir():
+    return settings.BASE_DIR / "web_widget"
+
+
+@require_http_methods(["GET", "HEAD"])
+def widget_file(request, name: str) -> HttpResponse:
+    """Sirve el widget desde Jarvis (lista cerrada de archivos, sin listar el directorio)."""
+    content_type = WIDGET_FILES.get(name)
+    if not content_type:
+        raise Http404
+    try:
+        body = (widget_dir() / name).read_bytes()
+    except OSError:
+        raise Http404
+    response = HttpResponse(body, content_type=content_type)
+    # Corto a propósito: un cambio del widget llega a la web del estudio en minutos.
+    response["Cache-Control"] = "public, max-age=300"
+    response["X-Content-Type-Options"] = "nosniff"
+    if name != "demo.html":
+        # <script src> / <link> desde otro origen no necesitan CORS, pero no molesta.
+        response["Access-Control-Allow-Origin"] = "*"
+        response["Cross-Origin-Resource-Policy"] = "cross-origin"
+    return response

@@ -9,4 +9,5 @@ app_name = "voice"
 urlpatterns = [
     path("webhook", views.webhook, name="webhook"),
     path("status", views.status, name="status"),
+    path("widget/<str:name>", views.widget_file, name="widget_file"),
 ]

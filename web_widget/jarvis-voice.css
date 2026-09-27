@@ -1,0 +1,124 @@
+/* Jarvis del Estudio — widget de voz (2.V4). Todo bajo .jv-*, sin estilos globales. */
+
+.jv-root {
+  position: fixed;
+  z-index: 2147483000;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: auto;
+  max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.3;
+  color: #1a1a1a;
+  box-sizing: border-box;
+}
+
+.jv-root *,
+.jv-root *::before,
+.jv-root *::after {
+  box-sizing: border-box;
+}
+
+.jv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  min-width: 48px;
+  margin: 0;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  /* Contraste AA: blanco sobre #0b5cad = 6.6:1 */
+  background: #0b5cad;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.jv-btn:hover {
+  background: #094a8c;
+}
+
+.jv-btn:active {
+  transform: scale(0.97);
+}
+
+.jv-btn:focus {
+  outline: none;
+}
+
+.jv-btn:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 3px;
+}
+
+/* En llamada: rojo "Cortar" (blanco sobre #b3261e = 6.5:1) */
+.jv-btn[data-jv-state="in_call"] {
+  background: #b3261e;
+}
+
+.jv-btn[data-jv-state="in_call"]:hover {
+  background: #8c1d17;
+}
+
+.jv-btn[data-jv-state="connecting"] {
+  background: #3d4a57;
+  cursor: progress;
+}
+
+/* WhatsApp: blanco sobre #0f6e3a = 6.2:1 (el verde de marca no llega a AA) */
+.jv-btn--wa {
+  background: #0f6e3a;
+}
+
+.jv-btn--wa:hover {
+  background: #0b562d;
+}
+
+.jv-note,
+.jv-status {
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 8px;
+  max-width: 300px;
+  font-size: 13px;
+  text-align: right;
+  background: rgba(255, 255, 255, 0.95);
+  color: #333333; /* 12.6:1 sobre blanco */
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.jv-status:empty {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .jv-root {
+    right: calc(24px + env(safe-area-inset-right, 0px));
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jv-btn {
+    transition: none;
+  }
+
+  .jv-btn:active {
+    transform: none;
+  }
+}
