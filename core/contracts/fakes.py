@@ -321,13 +321,26 @@ class FakeLLMClient:
         return f"fake:{used}:{prompt[:40]}"
 
     def generate_content(
-        self, kind: ServiceKind, lead_context: dict[str, Any], schema: dict[str, Any]
+        self,
+        kind: ServiceKind,
+        lead_context: dict[str, Any],
+        schema: dict[str, Any],
+        *,
+        previous_error: str | None = None,
     ) -> GeneratedContent:
         self._check_budget()
         kind = ServiceKind(kind)
         used = self._model("sonnet")
-        self.calls.append(("generate_content", {"kind": kind, "lead_context": lead_context, "model": used}))
-        content = copy.deepcopy(self.contents[kind]) if kind in self.contents else fill_from_schema(schema)
+        self.calls.append((
+            "generate_content",
+            {"kind": kind, "lead_context": lead_context, "model": used, "previous_error": previous_error},
+        ))
+        # `contents[kind]` puede ser un dict (siempre el mismo) o una lista de dicts que se
+        # consumen en orden (para simular un intento inválido y un reintento válido).
+        preset = self.contents.get(kind)
+        if isinstance(preset, list):
+            preset = preset.pop(0) if len(preset) > 1 else (preset[0] if preset else None)
+        content = copy.deepcopy(preset) if preset is not None else fill_from_schema(schema)
         return GeneratedContent(content=content, model=used, economico=used != "sonnet")
 
 

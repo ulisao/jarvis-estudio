@@ -86,7 +86,7 @@ Claude con costos: todo pasa por `core.costs`; sin presupuesto ni para Haiku lan
 
 Métodos: `score_leads_batch(leads) -> batch_id`, `collect_batch(batch_id) -> list[LeadScore]`,
 `complete(prompt, model="haiku", max_tokens=1024, system=None) -> str`,
-`generate_content(kind, lead_context, schema) -> GeneratedContent`.
+`generate_content(kind, lead_context, schema, *, previous_error=None) -> GeneratedContent`. No valida: el llamador (3.F4) valida contra el schema y, si falla, reintenta una vez pasando los errores en `previous_error`. En `FakeLLMClient`, `contents[kind]` puede ser una lista de dicts que se devuelven en orden.
 
 ```python
 from core.contracts import BatchNotReady, LeadStatus

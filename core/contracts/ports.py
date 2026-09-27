@@ -155,10 +155,16 @@ class LLMClient(Protocol):
         ...
 
     def generate_content(
-        self, kind: ServiceKind, lead_context: dict[str, Any], schema: dict[str, Any]
+        self,
+        kind: ServiceKind,
+        lead_context: dict[str, Any],
+        schema: dict[str, Any],
+        *,
+        previous_error: str | None = None,
     ) -> GeneratedContent:
-        """`content.json` para una plantilla de la Fábrica, validando contra `schema`.
-        Lo que no se puede inferir queda como `"[COMPLETAR]"`."""
+        """`content.json` para una plantilla de la Fábrica, generado según `schema`
+        (lo valida el llamador). Lo que no se puede inferir queda como `"[COMPLETAR]"`.
+        `previous_error`: errores de validación del intento anterior, para un reintento."""
         ...
 
 
