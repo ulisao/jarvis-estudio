@@ -23,6 +23,13 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 
 ## Fase 3 — Fábrica de servicios
 
+### 3.F1 Plantilla landing — hecha_parcial (`fase3/fabrica/3.F1`)
+- Next.js 16 `output: "export"`, una página, CSS propio; contenido desde `content.json` (o `CONTENT_PATH`, o `content.example.json`), validado con ajv en `prebuild` contra `schema.json`.
+- `[COMPLETAR]` admitido y resaltado; reseñas opcionales (solo las que carga Ulises); Maps embed sin API key; contraste de colores auto-corregido.
+- 11 tests node + 3 pytest. Formato base compartido documentado en `templates_repo/README.md`.
+- Falta: Lighthouse > 90 en móvil (no hay Chrome en el entorno) → PENDIENTES.
+- Despachante: agregó `jsonschema==4.25.1` a `requirements.txt` (lo pide 3.F4).
+
 ## Fase 4 — Asistente personal
 
 ### 4.P4 Voz local — hecha (`fase4/personal/4.P4`)
