@@ -1,0 +1,337 @@
+"""`TemplateServiceBuilder`: implementación de `ServiceBuilder` (3.F4).
+
+`build(kind, lead_id)`:
+
+1. Contexto del lead: ficha + `web_check` + notas (`repo.get` + `repo.interactions`).
+2. `LLMClient.generate_content` con el `schema.json` de la plantilla.
+3. Valida con `jsonschema.Draft7Validator`; si falla, **un** reintento con
+   `previous_error`. Si vuelve a fallar: `Deliverable` en `borrador` con `error` y
+   sin preview (no lanza).
+4. Copia la plantilla a `BUILDS_DIR/<lead>-<fecha>/`, escribe `content.json`,
+   compila (`compile_fn`) y, solo para `landing`, sube el sitio a Cloudflare Pages
+   con `noindex`. Bot y recepcionista guardan el JSON renderizado en `build_path`.
+
+Nada se manda al cliente: todo termina en `borrador` con un link para Ulises.
+Errores de compilación, de Cloudflare o falta de credenciales quedan en
+`Deliverable.error` (no lanza). Lanza `LeadNotFound`, `BudgetExceeded` y
+`ValueError` (kind `ninguno`), como pide el contrato.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import shutil
+from datetime import datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Callable
+
+import httpx
+import jsonschema
+from django.conf import settings
+from django.utils import timezone
+from django.utils.text import slugify
+
+from core.contracts import registry
+from core.contracts.ports import LeadNotFound
+from core.contracts.types import Deliverable as DeliverableData
+from core.contracts.types import Interaction, InteractionKind, Lead, ServiceKind
+
+from .compile import BuildError, default_compile
+from .models import Deliverable
+from .pages import PagesClient, PagesError
+
+log = logging.getLogger(__name__)
+
+COMPLETAR = "[COMPLETAR]"
+PREVIEW_DAYS = 60
+PROJECT_MAX_LEN = 58  # límite de Cloudflare Pages
+BUILDABLE = (ServiceKind.LANDING, ServiceKind.BOT_WHATSAPP, ServiceKind.RECEPCIONISTA)
+# Peor caso con Sonnet de un `generate_content` (sin contar un reintento de validación).
+ESTIMATES_USD = {
+    ServiceKind.LANDING: Decimal("0.05"),
+    ServiceKind.BOT_WHATSAPP: Decimal("0.04"),
+    ServiceKind.RECEPCIONISTA: Decimal("0.04"),
+}
+COPY_IGNORE = shutil.ignore_patterns("node_modules", ".next", "out", "dist", "content.json")
+NOINDEX_HEADERS = "/*\n  X-Robots-Tag: noindex, nofollow\n"
+ROBOTS_TXT = "User-agent: *\nDisallow: /\n"
+_HEAD_RE = re.compile(r"<head(\s[^>]*)?>", re.IGNORECASE)
+
+CompileFn = Callable[[ServiceKind, Path], Path]
+
+
+# --- helpers puros ----------------------------------------------------------------
+
+
+def builds_dir() -> Path:
+    return Path(getattr(settings, "BUILDS_DIR", Path(settings.BASE_DIR) / "builds"))
+
+
+def templates_dir() -> Path:
+    return Path(getattr(settings, "FACTORY_TEMPLATES_DIR", Path(settings.BASE_DIR) / "templates_repo"))
+
+
+def load_schema(kind: ServiceKind, base: Path | None = None) -> dict[str, Any]:
+    path = (base or templates_dir()) / ServiceKind(kind).value / "schema.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def lead_context(lead: Lead, interactions: list[Interaction]) -> dict[str, Any]:
+    """Ficha que ve la IA. Notas = historial sin los cambios de estado automáticos."""
+    return {
+        "nombre": lead.nombre,
+        "rubro": lead.rubro,
+        "localidad": lead.localidad,
+        "direccion": lead.direccion,
+        "telefono": lead.telefono,
+        "web": lead.web,
+        "web_check": dict(lead.web_check or {}),
+        "rating": lead.rating,
+        "cantidad_resenas": lead.user_rating_count,
+        "notas": [i.text for i in interactions if i.kind != InteractionKind.ESTADO and i.text],
+    }
+
+
+def json_path(parts) -> str:
+    """`["servicios", 1, "descripcion"]` → `servicios[1].descripcion`."""
+    out = ""
+    for p in parts:
+        out += f"[{p}]" if isinstance(p, int) else (f".{p}" if out else str(p))
+    return out or "(raíz)"
+
+
+def validation_errors(content: Any, schema: dict[str, Any], limit: int = 20) -> list[str]:
+    validator = jsonschema.Draft7Validator(schema)
+    errors = sorted(validator.iter_errors(content), key=lambda e: [str(p) for p in e.absolute_path])
+    return [f"{json_path(e.absolute_path)}: {e.message}" for e in errors[:limit]]
+
+
+def find_completar(value: Any, parts: tuple = ()) -> list[str]:
+    """Rutas (`servicios[1].descripcion`) con `"[COMPLETAR]"`, en orden del documento."""
+    if value == COMPLETAR:
+        return [json_path(parts)]
+    if isinstance(value, dict):
+        return [p for k, v in value.items() for p in find_completar(v, (*parts, k))]
+    if isinstance(value, list):
+        return [p for i, v in enumerate(value) for p in find_completar(v, (*parts, i))]
+    return []
+
+
+def project_name(lead: Lead, deliverable_id: int) -> str:
+    """`jv-<slug>-<lead>-<deliverable>`: minúsculas, dígitos y guiones, ≤ 58 caracteres.
+    Un proyecto por `Deliverable`: el purge a los 60 días borra el proyecto entero."""
+    suffix = f"-{lead.id}-{deliverable_id}"
+    room = PROJECT_MAX_LEN - len("jv-") - len(suffix) - 1
+    slug = re.sub(r"[^a-z0-9-]+", "-", slugify(lead.nombre or "")).strip("-")[:room].strip("-")
+    return f"jv-{slug}{suffix}" if slug else f"jv{suffix}"
+
+
+def add_noindex(site: Path) -> None:
+    """Los previews de Pages son públicos: `X-Robots-Tag` (en `_headers`), `robots.txt`
+    y `<meta name="robots" content="noindex">` en cada HTML."""
+    headers = site / "_headers"
+    previous = headers.read_text(encoding="utf-8") if headers.exists() else ""
+    headers.write_text(NOINDEX_HEADERS + ("\n" + previous if previous else ""), encoding="utf-8")
+    (site / "robots.txt").write_text(ROBOTS_TXT, encoding="utf-8")
+    meta = '<meta name="robots" content="noindex, nofollow">'
+    for html in site.rglob("*.html"):
+        text = html.read_text(encoding="utf-8")
+        if meta in text:
+            continue
+        new, n = _HEAD_RE.subn(lambda m: m.group(0) + meta, text, count=1)
+        if n:
+            html.write_text(new, encoding="utf-8")
+
+
+def cloudflare_credentials() -> tuple[str, str]:
+    return (
+        getattr(settings, "CLOUDFLARE_API_TOKEN", "") or "",
+        getattr(settings, "CLOUDFLARE_ACCOUNT_ID", "") or "",
+    )
+
+
+def default_pages_factory() -> PagesClient | None:
+    token, account = cloudflare_credentials()
+    return PagesClient(token, account) if token and account else None
+
+
+# --- builder ---------------------------------------------------------------------
+
+
+class TemplateServiceBuilder:
+    """`ServiceBuilder` real. Todo lo externo es inyectable (tests)."""
+
+    def __init__(
+        self,
+        repo: Any = None,
+        llm: Any = None,
+        *,
+        compile_fn: CompileFn | None = None,
+        pages_factory: Callable[[], PagesClient | None] | None = None,
+    ) -> None:
+        self._repo = repo
+        self._llm = llm
+        self.compile_fn = compile_fn or default_compile
+        self.pages_factory = pages_factory or default_pages_factory
+
+    @property
+    def repo(self):
+        return self._repo or registry.get_lead_repository()
+
+    @property
+    def llm(self):
+        return self._llm or registry.get_llm_client()
+
+    # --- contrato ---------------------------------------------------------------
+
+    def estimate_usd(self, kind: ServiceKind) -> Decimal:
+        kind = ServiceKind(kind)
+        if kind not in ESTIMATES_USD:
+            raise ValueError(f"no se puede armar un servicio {kind.value!r}")
+        return ESTIMATES_USD[kind]
+
+    def build(self, kind: ServiceKind, lead_id: int) -> DeliverableData:
+        kind = ServiceKind(kind)
+        if kind not in BUILDABLE:
+            raise ValueError(f"no se puede armar un servicio {kind.value!r}")
+        repo = self.repo
+        lead = repo.get(lead_id)
+        if lead is None:
+            raise LeadNotFound(lead_id)
+        ctx = lead_context(lead, repo.interactions(lead_id))
+        schema = load_schema(kind)
+
+        generated, errors = self._generate(kind, ctx, schema)  # BudgetExceeded sube
+        row = Deliverable.objects.create(
+            lead_id=lead.id,
+            kind=kind.value,
+            content=generated.content,
+            pendientes=find_completar(generated.content),
+            modelo=generated.model,
+            modelo_economico=generated.economico,
+        )
+        if errors:
+            row.error = "El contenido no validó contra schema.json (después de un reintento):\n- " + "\n- ".join(errors)
+            row.save(update_fields=["error", "updated_at"])
+            log.warning("deliverable %s: contenido inválido tras reintento", row.pk)
+            return row.to_contract()
+
+        try:
+            build_dir = self._prepare(kind, lead, generated.content)
+            row.build_path = str(build_dir)
+            output = self.compile_fn(kind, build_dir)
+        except (BuildError, OSError) as exc:
+            row.error = f"No compiló la plantilla: {exc}"
+            row.save(update_fields=["build_path", "error", "updated_at"])
+            log.warning("deliverable %s: %s", row.pk, row.error)
+            return row.to_contract()
+
+        if kind != ServiceKind.LANDING:
+            # Bot y recepcionista no generan sitio: queda el JSON para importar/descargar.
+            row.build_path = str(output)
+            row.save(update_fields=["build_path", "updated_at"])
+            return row.to_contract()
+
+        add_noindex(output)
+        row.build_path = str(output)
+        self._publish(row, lead, output)
+        return row.to_contract()
+
+    # --- extra (fuera del contrato; ver propuesta en el reporte de 3.F4) ---------
+
+    def get(self, deliverable_id: int) -> DeliverableData | None:
+        row = Deliverable.objects.filter(pk=deliverable_id).first()
+        return row.to_contract() if row else None
+
+    # --- pasos --------------------------------------------------------------------
+
+    def _generate(self, kind: ServiceKind, ctx: dict[str, Any], schema: dict[str, Any]):
+        generated = self.llm.generate_content(kind, ctx, schema)
+        errors = validation_errors(generated.content, schema)
+        if not errors:
+            return generated, []
+        log.info("generate_content %s inválido, reintento: %s", kind.value, errors)
+        generated = self.llm.generate_content(kind, ctx, schema, previous_error="\n".join(errors))
+        return generated, validation_errors(generated.content, schema)
+
+    def _prepare(self, kind: ServiceKind, lead: Lead, content: dict[str, Any]) -> Path:
+        stamp = timezone.localtime().strftime("%Y%m%d-%H%M%S")
+        base = builds_dir()
+        dest = base / f"{lead.id}-{stamp}"
+        n = 1
+        while dest.exists():
+            n += 1
+            dest = base / f"{lead.id}-{stamp}-{n}"
+        base.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(templates_dir() / kind.value, dest, ignore=COPY_IGNORE)
+        (dest / "content.json").write_text(
+            json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        return dest
+
+    def _publish(self, row: Deliverable, lead: Lead, site: Path) -> None:
+        pages = self.pages_factory()
+        if pages is None:
+            row.error = (
+                "Build local listo, pero no se subió el preview: faltan CLOUDFLARE_API_TOKEN "
+                f"y/o CLOUDFLARE_ACCOUNT_ID en .env. Sitio en {site}"
+            )
+            row.save(update_fields=["build_path", "error", "updated_at"])
+            return
+        name = project_name(lead, row.pk)
+        try:
+            project = pages.ensure_project(name) or {}
+            row.pages_project = name
+            deployment = pages.deploy(name, site) or {}
+            url = deployment.get("url") or (f"https://{project['subdomain']}" if project.get("subdomain") else "")
+            if not url.startswith("https://"):
+                raise PagesError(f"el deployment no devolvió una URL https: {url!r}")
+            row.preview_url = url
+        except (PagesError, httpx.HTTPError, KeyError, TypeError) as exc:
+            row.error = f"No se pudo subir el preview a Cloudflare Pages: {exc}"
+            log.warning("deliverable %s: %s", row.pk, row.error)
+        finally:
+            close = getattr(pages, "close", None)
+            if close:
+                close()
+        row.save(update_fields=["build_path", "pages_project", "preview_url", "error", "updated_at"])
+
+
+# --- purge -----------------------------------------------------------------------
+
+
+def purge_old_previews(
+    now: datetime | None = None, pages_factory: Callable[[], PagesClient | None] | None = None
+) -> int:
+    """Borra de Cloudflare Pages los proyectos de previews con más de 60 días y marca el
+    `Deliverable` (`preview_url` vacío, `preview_borrado_at`). Devuelve cuántos borró."""
+    now = now or timezone.now()
+    limit = now - timedelta(days=PREVIEW_DAYS)
+    qs = Deliverable.objects.filter(created_at__lt=limit, preview_borrado_at__isnull=True).exclude(pages_project="")
+    if not qs.exists():
+        return 0
+    pages = (pages_factory or default_pages_factory)()
+    if pages is None:
+        log.warning("purge_old_previews: sin credenciales de Cloudflare, no se borró nada")
+        return 0
+    count = 0
+    try:
+        for row in qs:
+            try:
+                pages.delete_project(row.pages_project)
+            except (PagesError, httpx.HTTPError) as exc:
+                log.warning("purge_old_previews: %s: %s", row.pages_project, exc)
+                continue
+            row.preview_url = ""
+            row.preview_borrado_at = now
+            row.save(update_fields=["preview_url", "preview_borrado_at", "updated_at"])
+            count += 1
+    finally:
+        close = getattr(pages, "close", None)
+        if close:
+            close()
+    log.info("purge_old_previews: %s previews borrados", count)
+    return count
