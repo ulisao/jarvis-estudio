@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `landing/` | 3.F1 | Landing de una página, Next.js export estático |
 | `bot_whatsapp/` | 3.F2 | Flujo n8n de preguntas frecuentes para la WhatsApp Cloud API del cliente |
-| `recepcionista/` | 3.F3 | Asistente de voz parametrizado (pendiente) |
+| `recepcionista/` | 3.F3 | Asistente de voz de Vapi para la cuenta del cliente (derivado de 2.V1) |
 
 Cada plantilla se parametriza con un `content.json` que genera la IA (3.I1) y revisa Ulises.
 
@@ -53,3 +53,16 @@ Reusa la base tal cual (salvo `servicios`: 1–20 en vez de 3–6) y agrega:
 | `mensajes` | `{bienvenida?, no_entendi?, derivacion?}` | Opcional; si falta, textos por defecto. |
 
 Detalle en `bot_whatsapp/README.md`.
+
+### Agregados del recepcionista IA (3.F3)
+
+Reusa la base (`servicios` 1–20; `precio` **no** admite `[COMPLETAR]`) y las `faqs` del bot, y agrega:
+
+| Campo | Tipo | Notas |
+| --- | --- | --- |
+| `derivar_a` | `{nombre?, whatsapp?, telefono?, email?}` | Contacto del dueño que el asistente le pasa a quien llama. Al menos uno; admiten `[COMPLETAR]`. |
+| `agenda` | `{toma_turnos: false}` o `{toma_turnos: true, franjas: [{dias, horas}], duracion_minutos?, indicaciones?}` | Obligatorio. El asistente informa franjas; no reserva. |
+| `saludo` | texto, opcional | Reemplaza el cierre de la primera frase (la presentación y el aviso de grabación son fijos). Sin `[COMPLETAR]`. |
+| `voz` | `{proveedor, id}`, opcional | Voz de Vapi; por defecto azure `es-AR-ElenaNeural`. Sin `[COMPLETAR]`. |
+
+Detalle en `recepcionista/README.md`.
