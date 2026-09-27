@@ -53,7 +53,8 @@ def test_send_urgent_suena_y_arma_botones_de_llamada(tg_api):
     assert rows[1] == [{"text": "⏰ Lo llamo después", "callback_data": "llamar_despues:5493472555555"}]
     assert not any(b.get("url", "").startswith("tel:") for row in rows for b in row)
     assert msg.urgent and msg.call_link == "tel:+5493472555555"
-    assert msg.text == "🔴 Quiere hablar ahora: Ana"
+    assert msg.text == "🔴 Quiere hablar ahora: Ana\n📞 +5493472555555"
+    assert payload["text"] == msg.text
 
 
 def test_send_urgent_sin_numero_no_lleva_botones(tg_api):

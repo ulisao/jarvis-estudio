@@ -35,3 +35,33 @@ def daily_brief() -> int | None:
     except Exception:
         log.exception("daily_brief: no se pudo enviar el brief")
         return None
+
+
+@shared_task(name="apps.bot.tasks.remind_callback")
+def remind_callback(digits: str, who: str = "") -> int | None:
+    """Recordatorio de "Lo llamo después" (2.T1), programado con `countdown=7200`.
+    Manda "⏰ Recordatorio: llamar a +<dígitos> (<quién>)" con botones Llamar/WhatsApp."""
+    from core.contracts.types import Button
+
+    from .voice_alerts import reminder_text
+
+    buttons = [[Button("📞 Llamar", url=f"tel:+{digits}"), Button("💬 WhatsApp", url=f"https://wa.me/{digits}")]]
+    try:
+        return registry.get_notifier().send(reminder_text(digits, who), buttons).message_id
+    except Exception:
+        log.exception("remind_callback: no se pudo enviar el recordatorio")
+        return None
+
+
+@shared_task(name="apps.bot.tasks.notify_call_summary")
+def notify_call_summary(call: dict) -> int | None:
+    """Resumen de una llamada terminada (2.T1). Lo dispara 2.V3 con
+    `send_task("apps.bot.tasks.notify_call_summary", args=[call_dict])`; el formato del
+    dict está en `apps.bot.voice_alerts.call_from_dict`. Devuelve el `message_id`."""
+    from . import voice_alerts
+
+    try:
+        return voice_alerts.notify_call_summary(voice_alerts.call_from_dict(call)).message_id
+    except Exception:
+        log.exception("notify_call_summary: no se pudo enviar el resumen")
+        return None
