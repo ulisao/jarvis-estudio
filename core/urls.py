@@ -7,4 +7,5 @@ urlpatterns = [
     path("healthz", healthz, name="healthz"),
     path("admin/", admin.site.urls),
     path("tg/", include("apps.bot.urls")),
+    path("voice/", include("apps.voice.urls")),
 ]

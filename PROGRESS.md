@@ -104,6 +104,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Haiku vía Vapi, Deepgram `es`, voz Azure `es-AR-ElenaNeural`, 300 s máx., 20 s de silencio. Define las 3 tools para 2.V2 con header `X-Vapi-Secret`.
 - Asumido: nombres de campos según el esquema actual de Vapi que conoce el agente (sin verificar contra la API real) → PENDIENTES.
 
+### 2.V2 Webhook y tools — hecha (`fase2/voz/2.V2`)
+- `POST /voice/webhook` validado con `X-Vapi-Secret` (`compare_digest`; sin secreto → 403) y dict de handlers por tipo de mensaje; tools `check_availability`, `request_human_now` (→ `send_urgent`), `schedule_callback` (evento + lead `contactar`/`voz` + `Interaction`).
+- `GET /voice/status` para el widget: `enabled` solo con clave pública + assistant id + `allow("vapi", 0.60)`; CORS solo para `VOICE_WIDGET_ORIGINS`.
+- Límite: una llamada web ya empezada no se puede rechazar; sin presupuesto las tools devuelven `SIN_SERVICIO` y el asistente deriva a WhatsApp.
+- Payloads de Vapi reconstruidos (no de una llamada real): regrabar si 2.Q muestra diferencias. Despachante: `path("voice/", ...)` y 3 settings nuevas (`VOICE_WIDGET_ORIGINS`, `VOICE_WHATSAPP_URL`, `VAPI_ASSISTANT_ID`).
+
 ### 2.T1 Avisos de voz — hecha (`fase2/telegram/2.T1`)
 - `apps/bot/voice_alerts.py`: `format_urgent` ("🔴 Quiere hablar ahora: <nombre> (<negocio>)" + 📞) y `normalize_urgent`, que `send_urgent` aplica siempre (no duplica el prefijo).
 - "Lo llamo después" → recordatorio Celery a 2 h (`countdown=7200`) + `Interaction` `callback`; el recordatorio llega sin sonido y vive en Redis (se pierde si Redis reinicia sin persistencia).

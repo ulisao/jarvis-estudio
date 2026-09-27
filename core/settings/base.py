@@ -194,6 +194,12 @@ BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
 PLACES_MONTHLY_REQUEST_LIMIT = int(env_or("PLACES_MONTHLY_REQUEST_LIMIT", "900"))
 PLACES_MAX_PAGES = int(env_or("PLACES_MAX_PAGES", "1"))
 
+# Voz: orígenes permitidos (CORS) para /voice/status, link de WhatsApp de respaldo y
+# assistant id de Vapi si no hay uno sincronizado.
+VOICE_WIDGET_ORIGINS = [o.strip() for o in env_or("VOICE_WIDGET_ORIGINS", "").split(",") if o.strip()]
+VOICE_WHATSAPP_URL = env_or("VOICE_WHATSAPP_URL", "")
+VAPI_ASSISTANT_ID = env_or("VAPI_ASSISTANT_ID", "")
+
 # --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
