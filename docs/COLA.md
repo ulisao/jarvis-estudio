@@ -13,8 +13,8 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 1.D2 Cliente Places | Datos | 1.D1 | en_curso | fase1/datos/1.D2 | |
 | 1.D3 Chequeo de webs | Datos | 1.D1 | pendiente | | |
 | 1.D4 Job semanal | Datos | 1.D2, 1.D3 | pendiente | | |
-| 1.I1 Cliente Anthropic | IA | 0.2, 0.3 | en_curso | fase1/ia/1.I1 | |
-| 1.I2 Puntuación Batch | IA | 1.I1 | pendiente | | |
+| 1.I1 Cliente Anthropic | IA | 0.2, 0.3 | hecha_parcial | fase1/ia/1.I1 | 24 tests; falta clave y confirmar precios |
+| 1.I2 Puntuación Batch | IA | 1.I1 | en_curso | fase1/ia/1.I2 | |
 | 1.I3 Job de puntuación | IA | 1.I2 | pendiente | | |
 | 1.T1 Bot base | Telegram | 0.3 | hecha_parcial | fase1/telegram/1.T1 | 45 tests; falta bot real en BotFather |
 | 1.T2 Brief diario | Telegram | 1.T1 | en_curso | fase1/telegram/1.T2 | |

@@ -37,6 +37,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Admin: filtros por estado/rubro/localidad/rango de score/origen/servicio, orden por score, acción "Marcar descartado" (deja Interaction de tipo `estado`).
 - Ojo: `search` distingue acentos ("Juarez" no encuentra "Juárez"). Candidato a mejora con `unaccent` en Postgres.
 
+### 1.I1 Cliente Anthropic — hecha_parcial (`fase1/ia/1.I1`)
+- `AnthropicLLMClient.complete()` real: `allow()` antes con estimado conservador (chars/3 + `max_tokens` completo), `track()` después con `usage` real; Sonnet sin presupuesto → Haiku (logueado); Haiku sin presupuesto → `BudgetExceeded` sin llamar a la API.
+- System prompt con `cache_control: ephemeral`; precios en `apps/llm/pricing.py` (Haiku 1/5, Sonnet 2/10 por millón, cache write 1,25x, read 0,1x, batch 50%).
+- Batch y `generate_content` quedan para 1.I2/3.I1 (xfail estricto). Registrado en `JARVIS_PORTS`.
+- Asumido: precios tomados del doc sin verificar contra la tabla oficial → PENDIENTES.
+
 ### 1.T1 Bot base — hecha_parcial (`fase1/telegram/1.T1`)
 - Webhook `POST /tg/<secreto>` validado con `X-Telegram-Bot-Api-Secret-Token`; otros chats se ignoran sin ninguna llamada a Telegram (el wrapper solo sabe mandar al owner).
 - `TelegramNotifier` real (httpx directo a la Bot API, sin `Application` de PTB); router propio con `@router.command/callback/message` y autodescubrimiento de `apps/bot/handlers/*.py`.

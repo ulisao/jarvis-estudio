@@ -178,6 +178,7 @@ BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
 JARVIS_PORTS: dict[str, str] = {
     "notifier": "apps.bot.notifier.TelegramNotifier",
     "lead_repository": "apps.leads.repository.DjangoLeadRepository",
+    "llm_client": "apps.llm.client.AnthropicLLMClient",
 }
 
 LOGGING = {

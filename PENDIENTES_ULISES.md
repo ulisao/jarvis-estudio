@@ -20,6 +20,16 @@ _(nada por ahora)_
 - Cómo saber que anduvo: entrás a `http://127.0.0.1:8000/admin/` con tu usuario.
 - Desbloquea: nada (los agentes siguen con mocks).
 
+### [1.I1] Clave de Anthropic, tope de gasto y precios
+- Por qué: el cliente está listo pero sin clave no llama a la API. Los precios de `apps/llm/pricing.py` salen del doc y nadie los verificó contra la tabla oficial (sobre todo Sonnet 5).
+- Pasos:
+  1. https://console.anthropic.com → Settings → API Keys → Create Key (`jarvis`) → `.env`: `ANTHROPIC_API_KEY=sk-ant-...`
+  2. Settings → Limits → Spend limit: USD 10/mes (y alerta por mail en USD 8).
+  3. Comparar `PRICES` en `apps/llm/pricing.py` con https://www.anthropic.com/pricing; si difiere, corregir esa tabla (es el único lugar).
+  4. `docker compose up -d` para que `web` y `worker` tomen la clave.
+- Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from core.contracts.registry import get_llm_client as g; print(g().complete('Decí hola'))"` responde y aparece una fila en Admin → Api costs.
+- Desbloquea: nada (todo avanza con mocks).
+
 ### [0.4] Crear el túnel de Cloudflare
 - Por qué: Telegram y Vapi necesitan llegar al homelab desde internet.
 - Pasos:
