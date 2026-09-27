@@ -234,3 +234,64 @@ def post_webhook(client, update: dict[str, Any], *, secret: str = SECRET):
         content_type="application/json",
         headers={"X-Telegram-Bot-Api-Secret-Token": secret},
     )
+
+
+# --- Fase 2 (2.Q): voz ------------------------------------------------------------
+
+VOICE_FIX = Path(__file__).resolve().parents[2] / "apps" / "voice" / "tests" / "fixtures"
+VAPI_SECRET = "e2e_vapi_secret_0123456789"
+PUBLIC_BASE = "https://jarvis.example.com"
+VOICE_PORTS = {**REAL_PORTS, "call_log": "apps.voice.call_log.DjangoCallLog"}
+
+
+def voice_fixture(name: str) -> dict[str, Any]:
+    """Fixtures grabadas de 2.V2/2.V3 (formato real de Vapi)."""
+    return json.loads((VOICE_FIX / name).read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def voice_ports(real_ports):
+    """`real_ports` + `DjangoCallLog` + secreto del webhook de Vapi. El calendario
+    sigue fake (4.P2 va en paralelo)."""
+    real_ports.JARVIS_PORTS = dict(VOICE_PORTS)
+    real_ports.VAPI_WEBHOOK_SECRET = VAPI_SECRET
+    real_ports.PUBLIC_BASE_URL = PUBLIC_BASE
+    real_ports.VAPI_PUBLIC_KEY = "pk-e2e-publica"
+    real_ports.VAPI_ASSISTANT_ID = "asst-e2e"
+    real_ports.VOICE_WHATSAPP_URL = "https://wa.me/5493472000000"
+    registry.reset()
+    return real_ports
+
+
+class SendTaskSpy:
+    """Reemplaza `current_app` en `apps.voice.report`: `send_task` no corre en eager,
+    así que se anota y se ejecuta la tarea real registrada con los mismos args."""
+
+    def __init__(self) -> None:
+        from celery import current_app
+
+        self.app = current_app
+        self.sent: list[tuple[str, list[Any], dict[str, Any]]] = []
+        self.results: list[Any] = []
+
+    def send_task(self, name: str, args=None, kwargs=None, **options):
+        args, kwargs = list(args or []), dict(kwargs or {})
+        json.dumps([args, kwargs])  # lo que viaja por el broker tiene que ser JSON
+        self.sent.append((name, args, kwargs))
+        result = self.app.tasks[name].apply(args=args, kwargs=kwargs)
+        self.results.append(result.get())
+        return result
+
+
+@pytest.fixture
+def send_task(monkeypatch):
+    spy = SendTaskSpy()
+    monkeypatch.setattr("apps.voice.report.current_app", spy)
+    return spy
+
+
+def post_vapi(client, payload: dict[str, Any], *, secret: str | None = VAPI_SECRET):
+    headers = {"X-Vapi-Secret": secret} if secret is not None else {}
+    return client.post(
+        "/voice/webhook", data=json.dumps(payload), content_type="application/json", headers=headers
+    )
