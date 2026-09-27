@@ -49,6 +49,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Batch y `generate_content` quedan para 1.I2/3.I1 (xfail estricto). Registrado en `JARVIS_PORTS`.
 - Asumido: precios tomados del doc sin verificar contra la tabla oficial → PENDIENTES.
 
+### 1.I2 Puntuación Batch — hecha (`fase1/ia/1.I2`)
+- `score_leads_batch` (Haiku, un request por lead, `custom_id` `lead-<id>`) y `collect_batch` (`BatchNotReady` hasta `ended`; valida con pydantic y descarta inválidas con conteo). Prompt versionado en `apps/llm/prompts/score_lead.md`.
+- Costo registrado una vez por batch (idempotente por `batch_id`), cobrando también respuestas inválidas. Estimado: ~USD 0,03 por 50 leads.
+- Respuestas grabadas armadas a mano (no de una corrida real): revisar puntajes reales en la corrida mínima de 1.Q.
+- El mensaje al modelo no incluye teléfono, dirección ni place_id.
+
 ### 1.T1 Bot base — hecha_parcial (`fase1/telegram/1.T1`)
 - Webhook `POST /tg/<secreto>` validado con `X-Telegram-Bot-Api-Secret-Token`; otros chats se ignoran sin ninguna llamada a Telegram (el wrapper solo sabe mandar al owner).
 - `TelegramNotifier` real (httpx directo a la Bot API, sin `Application` de PTB); router propio con `@router.command/callback/message` y autodescubrimiento de `apps/bot/handlers/*.py`.
