@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
     "rest_framework",
+    # Núcleo
+    "core.costs",
     # Apps del proyecto (una por agente)
     "apps.leads",
     "apps.llm",

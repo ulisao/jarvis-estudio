@@ -47,3 +47,12 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [3.F1] Formato base común con 3.F2 = `version, nombre, rubro, eslogan, direccion, localidad, whatsapp, horarios[{dias,horas}], servicios[{titulo,descripcion,precio?}]`, documentado en `templates_repo/README.md`.
 - [3.F1] Colores que no llegan a contraste AA se oscurecen automáticamente — cualquier color del cliente mantiene accesibilidad > 90.
 - [3.F1] Test pytest con `jsonschema` queda en skip (no está en `requirements.txt`); se probó a mano con jsonschema 4.x y valida igual que ajv.
+- [0.2] `BUDGET_HARD_STOP_USD` (9) es el techo de todo lo que no es Haiku (`vapi`, `anthropic:sonnet`, `anthropic`, `google_places`); `anthropic:haiku` usa `MONTHLY_BUDGET_USD` (10) — resuelve la contradicción del doc con el master prompt ("al llegar a USD 9 se apagan voz y Sonnet; queda solo Haiku").
+- [0.2] `allow` compara `gastado + estimado < techo` (estricto): con exactamente 9,00 gastados Sonnet/Vapi ya dan `False`, con 10,00 Haiku también — tal cual el `>=` del doc.
+- [0.2] Clave `anthropic` a secas se trata como Sonnet (techo 9) — sin modelo, se asume el caro; no se rechaza para no romper a quien no sepa el modelo.
+- [0.2] Places también corta en 9 — no es Haiku; igual está dentro de la cuota gratis.
+- [0.2] `track` guarda el proveedor base en `proveedor` y el modelo en `metadata["modelo"]`; `concepto` queda libre (qué se hizo) — así `month_by_provider` agrupa por proveedor sin parsear strings.
+- [0.2] Montos: float → `repr` → `Decimal`, cuantizado a 6 decimales `ROUND_HALF_UP`; negativos, NaN, inf y bool → `ValueError` — sin reembolsos negativos que liberen presupuesto por error.
+- [0.2] API como funciones en `core/costs/__init__.py` con import perezoso del modelo — `from core import costs; costs.allow(...)` sin problemas de carga de apps.
+- [0.2] Sin lock entre `allow` y `track` — un solo usuario; el margen 9→10 absorbe una carrera eventual.
+- [0.2] `track` registra aunque se pase del techo — el gasto ya ocurrió y tiene que quedar contado.

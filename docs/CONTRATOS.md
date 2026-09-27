@@ -175,6 +175,50 @@ d = builder.build(ServiceKind.LANDING, lead_id=12)
 print(d.preview_url, d.campos_completar)
 ```
 
+## Presupuesto (`core.costs`) — Arquitecto (0.2)
+
+Todo gasto de API pasa por acá: `allow()` **antes** (con un estimado) y `track()`
+**después** (con el costo real). Montos en `Decimal` (6 decimales); se aceptan
+`int`/`float`/`str`/`Decimal` (negativos, NaN y bool → `ValueError`). "Mes" = mes
+calendario en `America/Argentina/Cordoba`.
+
+| Clave | Proveedor guardado | Techo mensual |
+| --- | --- | --- |
+| `anthropic:haiku` | `anthropic` (+ `metadata["modelo"]="haiku"`) | `MONTHLY_BUDGET_USD` (10) |
+| `anthropic:sonnet` | `anthropic` (+ `metadata["modelo"]="sonnet"`) | `BUDGET_HARD_STOP_USD` (9) |
+| `anthropic` | `anthropic` (sin modelo; se trata como Sonnet) | `BUDGET_HARD_STOP_USD` (9) |
+| `google_places` | `google_places` | `BUDGET_HARD_STOP_USD` (9) |
+| `vapi` | `vapi` | `BUDGET_HARD_STOP_USD` (9) |
+
+- `allow(clave, estimado_usd=0) -> bool`: `True` si `month_total() + estimado < techo`.
+  Con USD 9 gastados en el mes se apagan voz, Sonnet y Places; queda solo Haiku hasta USD 10.
+- `track(clave, concepto, usd, **metadata) -> ApiCost`: registra el gasto (aunque se pase del
+  techo: ya ocurrió). `metadata` tiene que ser JSON-serializable (tokens, `vapi_call_id`, ...).
+- `month_total(now=None) -> Decimal` y `month_by_provider(now=None) -> dict[str, Decimal]`
+  (siempre con `anthropic`, `google_places`, `vapi`).
+- Extras: `limit_for(clave)`, `month_bounds(now)`, `to_usd(valor)`, `PROVIDER_KEYS`.
+- Clave desconocida → `ValueError`. El modelo `ApiCost` (app `costs`) se ve en el Admin,
+  solo lectura.
+- No es atómico: dos procesos pueden pasar `allow()` a la vez. Aceptable (un usuario; el
+  margen 9→10 lo absorbe).
+
+```python
+from core import costs
+from core.contracts import BudgetExceeded
+
+est = costs.to_usd("0.004")
+if not costs.allow("anthropic:sonnet", est):
+    modelo = "haiku"                                  # Sonnet cortado: cae a Haiku
+    if not costs.allow("anthropic:haiku", est):
+        raise BudgetExceeded("sin presupuesto ni para Haiku")
+# ... llamada real ...
+costs.track("anthropic:haiku", "score_leads", usd_real, input_tokens=1200, output_tokens=80)
+
+if not costs.allow("vapi", 0.60):                     # 2.V2: rechazar la llamada
+    ...
+print(costs.month_total(), costs.month_by_provider())
+```
+
 ## Registro (`core.contracts.registry`)
 
 `get_lead_repository()`, `get_llm_client()`, `get_notifier()`, `get_calendar()`,
