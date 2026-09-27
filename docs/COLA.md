@@ -23,10 +23,10 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | hecha_parcial | fase2/voz/2.V1 | 16 tests; falta clave Vapi y sync |
 | 2.V2 Webhook y tools | Voz | 2.V1 | hecha | fase2/voz/2.V2 | 45 tests |
 | 2.V3 Registro de llamadas | Voz | 2.V2, 1.D1 | hecha | fase2/voz/2.V3 | 19 tests |
-| 2.V4 Widget web | Voz | 2.V2 | en_curso | fase2/voz/2.V4 | |
+| 2.V4 Widget web | Voz | 2.V2 | hecha_parcial | fase2/voz/2.V4 | 25 tests node; falta llamada real desde el celular |
 | 2.T1 Avisos de voz | Telegram | 1.T1 | hecha | fase2/telegram/2.T1 | 18 tests |
 | 2.T2 `/llamadas` | Telegram | 1.T1, 2.V3 | hecha | fase2/telegram/2.T2 | 12 tests |
-| 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | pendiente | | |
+| 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | en_curso | fase2/qa/2.Q | |
 | 3.F1 Plantilla landing | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F1 | falta Lighthouse (sin Chrome) |
 | 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F2 | import en n8n OK; falta revisión en su n8n |
 | 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | hecha | fase3/fabrica/3.F3 | 9 tests node + pytest |

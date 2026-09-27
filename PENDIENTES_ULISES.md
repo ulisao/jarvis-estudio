@@ -114,6 +114,17 @@ _(nada por ahora)_
 - Cómo saber que anduvo: el selftest muestra la transcripción y un tiempo < 15 s para 30 s de audio.
 - Desbloquea: nada.
 
+### [2.V4] Llamada real desde el celular
+- Por qué: el widget está testeado con Vapi falso; falta una llamada real de punta a punta.
+- Requiere: túnel (0.4), bot de Telegram (1.T1) y asistente subido (2.V1).
+- Pasos:
+  1. Abrir `https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.3.8/+esm` en el navegador: tiene que devolver JS. Si no, cambiar `SDK_VERSION` en `web_widget/jarvis-voice.js` por la última 2.x de npm.
+  2. `.env`: `VOICE_WIDGET_ORIGINS=https://www.<estudio>.com,https://<estudio>.com`, `VOICE_WHATSAPP_URL=https://wa.me/549XXXXXXXXXX`; `docker compose up -d`.
+  3. En el celular con datos móviles: `https://jarvis.<dominio>/voice/widget/demo.html` → tocar, aceptar micrófono, pedir "que me llamen" y "hablar ahora", cortar.
+  4. En la web del estudio, antes de `</body>`: `<script src="https://jarvis.<dominio>/voice/widget/jarvis-voice.js" data-status-url="https://jarvis.<dominio>/voice/status" defer></script>` y repetir.
+- Cómo saber que anduvo: llamada en Call Logs de Vapi con las tools respondiendo; en Telegram el "🔴 Quiere hablar ahora" y el resumen al cortar; en el admin el `Call` y el lead.
+- Desbloquea: las 20 llamadas de prueba de 2.Q.
+
 ### [3.F1] Medir Lighthouse de la plantilla landing
 - Por qué: el criterio es > 90 en móvil y en el entorno de los agentes no hay Chrome.
 - Pasos: 1) `npm ci --prefix templates_repo/landing && npm run build --prefix templates_repo/landing`  2) `npx serve -l 4173 templates_repo/landing/out`  3) en otra terminal `npx lighthouse http://localhost:4173/ --form-factor=mobile --view` (necesita Chrome/Chromium)

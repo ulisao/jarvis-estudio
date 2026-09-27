@@ -116,6 +116,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Datos del cliente tomados de las tool-calls exitosas (Call provisional) y del `artifact.messages` del reporte.
 - `purge_transcripts` diaria 03:30 borra transcripciones y grabaciones de +30 días. Despachante: beat + `call_log` en `JARVIS_PORTS`.
 
+### 2.V4 Widget web — hecha_parcial (`fase2/voz/2.V4`)
+- `web_widget/jarvis-voice.{js,css}` sin build: consulta `/voice/status` y muestra "Hablar con el asistente", el link de WhatsApp o nada (falla cerrado). El SDK de Vapi (`@vapi-ai/web@2.3.8`, jsDelivr) se carga recién al tocar, así el micrófono se pide en ese momento.
+- Estados accesibles (conectando / en llamada / terminado / error), clases `jv-*`, mobile first. `demo.html` para probar desde el celular.
+- Jarvis sirve los 3 archivos en `/voice/widget/<archivo>` (mismo origen que el status, publicado por el túnel en `/voice/*`).
+- Falta: verificar que exista la versión del SDK y la llamada real desde el celular → PENDIENTES.
+
 ### 2.T1 Avisos de voz — hecha (`fase2/telegram/2.T1`)
 - `apps/bot/voice_alerts.py`: `format_urgent` ("🔴 Quiere hablar ahora: <nombre> (<negocio>)" + 📞) y `normalize_urgent`, que `send_urgent` aplica siempre (no duplica el prefijo).
 - "Lo llamo después" → recordatorio Celery a 2 h (`countdown=7200`) + `Interaction` `callback`; el recordatorio llega sin sonido y vive en Redis (se pierde si Redis reinicia sin persistencia).
