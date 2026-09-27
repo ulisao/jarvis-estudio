@@ -40,3 +40,10 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [0.3] Registro por `settings.JARVIS_PORTS = {puerto: "ruta.dotted"}` (vacío = todo fake), instancia cacheada por proceso y validada contra el Protocol; solo el Despachante edita ese dict.
 - [0.3] `normalize_phone` compara los últimos 10 dígitos (área + número) sacando 54/9/0 — best effort; el "15" de celulares viejos no se normaliza.
 - [0.3] `core.notify` reexporta `Notifier`, `Button` y `get_notifier` desde contracts — un solo contrato.
+- [3.F1] Landing con Next.js 16 App Router + `output: "export"`, CSS global propio, sin librerías de UI ni imágenes — lo más chico que cumple el doc y ayuda a Lighthouse.
+- [3.F1] Contenido: `CONTENT_PATH` > `content.json` > `content.example.json` con AVISO — desarrollo sin pasos extra; 3.F4 siempre escribe `content.json`. `content.json` va en `.gitignore` de la plantilla.
+- [3.F1] Schema JSON draft-07 (lo validan igual ajv y `jsonschema` de Python), `additionalProperties: false` para atrapar errores de tipeo de la IA; `ajv` va en `dependencies` (lo usa el build).
+- [3.F1] `[COMPLETAR]` se admite en todo texto, `whatsapp` y colores (se resalta en amarillo en el preview); no se admite en reseñas: una reseña sin completar no se publica.
+- [3.F1] Formato base común con 3.F2 = `version, nombre, rubro, eslogan, direccion, localidad, whatsapp, horarios[{dias,horas}], servicios[{titulo,descripcion,precio?}]`, documentado en `templates_repo/README.md`.
+- [3.F1] Colores que no llegan a contraste AA se oscurecen automáticamente — cualquier color del cliente mantiene accesibilidad > 90.
+- [3.F1] Test pytest con `jsonschema` queda en skip (no está en `requirements.txt`); se probó a mano con jsonschema 4.x y valida igual que ajv.
