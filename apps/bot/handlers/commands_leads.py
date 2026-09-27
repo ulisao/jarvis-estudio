@@ -84,7 +84,7 @@ def web_check_summary(lead: Lead) -> str:
         parts.append("responde OK" if status == 200 else f"HTTP {status}")
     if "error" in check and check["error"]:
         parts.append(f"error: {str(check['error'])[:60]}")
-    for key, label in (("https", "HTTPS"), ("mobile", "mobile"), ("whatsapp", "WhatsApp")):
+    for key, label in (("https", "HTTPS"), ("viewport", "mobile"), ("whatsapp_link", "WhatsApp")):
         if key in check:
             parts.append(f"{label} {'✓' if check[key] else '✗'}")
     return ", ".join(parts) or "chequeada"

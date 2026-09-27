@@ -128,7 +128,7 @@ def test_chat_ajeno_ignorado(repo, bot):
 @freeze_time(NOW)
 def test_lead_un_resultado_muestra_ficha_e_historial(repo, bot):
     lead = add_lead(repo, "Ferretería El Tornillo", 92, telefono="03492 123456", web="http://tornillo.com",
-                    web_check={"exists": True, "status": 200, "https": False, "whatsapp": False})
+                    web_check={"exists": True, "status": 200, "https": False, "whatsapp_link": False})
     for i in range(7):
         repo.add_interaction(lead.id, InteractionKind.NOTA, f"nota {i}")
     add_lead(repo, "Otra cosa")

@@ -91,6 +91,12 @@ _(nada por ahora)_
 
 ## Pruebas reales
 
+### [1.Q] Corrida real mínima de la Fase 1 (gasta centavos)
+- Por qué: medir el costo real de 1 búsqueda + 1 batch con tus claves.
+- Pasos: 1) `GOOGLE_PLACES_KEY` y `ANTHROPIC_API_KEY` en `.env` (Telegram opcional)  2) `docker compose up -d postgres redis`  3) `docker compose run --rm web python manage.py migrate`  4) `docker compose run --rm -T -e SMOKE_RUBRO="ferretería" -e SMOKE_LOCALIDAD="Marcos Juárez, Córdoba" web python manage.py shell < tests/e2e/smoke_fase1.py` (agregá `-e SMOKE_TELEGRAM=1` para recibir el brief). Espera el batch hasta 90 min.
+- Cómo saber que anduvo: imprime scores, filas de `ApiCost` y `TOTAL corrida: USD ...`. Anotá ese total en `PROGRESS.md` (1.Q) y revisá si los scores tienen sentido.
+- Desbloquea: nada; es el insumo para el criterio de corte de la Fase 1.
+
 ### [4.P4] Probar la voz local en el homelab
 - Por qué: se midió en la máquina de desarrollo; el homelab puede ser más lento.
 - Pasos: 1) `docker compose up -d --build stt tts` (baja ~500 MB de Whisper y ~110 MB de Piper la primera vez)  2) esperar `healthy` en `docker compose ps`  3) `docker compose run --rm web python manage.py voice_selftest`  4) si dice `LENTO`, poner `WHISPER_MODEL=base` en `.env` y `docker compose up -d stt`.

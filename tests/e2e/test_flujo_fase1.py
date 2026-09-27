@@ -261,11 +261,6 @@ def test_presupuesto_10_no_llama_a_anthropic(real_ports, anthropic_api):
 # --- Contrato web_check (1.D3) ↔ ficha de /lead (1.T3) ---------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="bug: apps/bot/handlers/commands_leads.py:87 lee web_check['mobile'] y ['whatsapp'], "
-    "pero 1.D3 guarda 'viewport' y 'whatsapp_link': la ficha nunca muestra mobile/WhatsApp",
-)
 def test_ficha_muestra_mobile_y_whatsapp_del_web_check(real_ports, places_api, telegram, client):
     prospect_weekly.delay().get()
     tornillo = lead_by_name("Ferretería El Tornillo")

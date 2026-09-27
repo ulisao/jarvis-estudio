@@ -89,6 +89,13 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Botones `lead:<id>:contactar|descartar|mastarde` → cambian estado (+7 días en "más tarde"), registran `Interaction` de tipo `estado` y editan el mensaje. Nada se envía a terceros.
 - Despachante: `CELERY_BEAT_SCHEDULE["daily_brief"]` lun–vie 08:00 Córdoba en `core/settings/base.py`.
 
+### 1.Q Integración F1 — hecha_parcial (`fase1/qa/1.Q`)
+- `tests/e2e/` con las implementaciones reales enchufadas y todo el HTTP mockeado (respx `assert_all_mocked`): prospección → batch (in_progress/ended) → brief → "Contactar" por el webhook real → `/pendientes`.
+- `ApiCost` verificado: 1 request de Places a USD 0 y batch Haiku de 3 leads a USD 0,001908 (calculado a mano desde el `usage`).
+- En verde: otro chat_id no genera requests a Telegram; con USD 9,50 sigue Haiku sin Sonnet; con USD 10 no se llama a Anthropic.
+- Bug encontrado y corregido por el Despachante: `/lead` leía `mobile`/`whatsapp` en vez de `viewport`/`whatsapp_link` (`apps/bot/handlers/commands_leads.py`).
+- Pendiente de Ulises: corrida real mínima con `tests/e2e/smoke_fase1.py`. **Costo real: sin medir todavía.**
+
 ## Fase 2 — Voz web
 
 ### 2.V1 Asistente Vapi — hecha_parcial (`fase2/voz/2.V1`)
@@ -96,6 +103,11 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - `manage.py sync_vapi_assistant [--dry-run] [--force]`: idempotente por hash (modelo `VapiAssistant`), PATCH si existe, POST si no, recrea si lo borraron en el dashboard.
 - Haiku vía Vapi, Deepgram `es`, voz Azure `es-AR-ElenaNeural`, 300 s máx., 20 s de silencio. Define las 3 tools para 2.V2 con header `X-Vapi-Secret`.
 - Asumido: nombres de campos según el esquema actual de Vapi que conoce el agente (sin verificar contra la API real) → PENDIENTES.
+
+### 2.T1 Avisos de voz — hecha (`fase2/telegram/2.T1`)
+- `apps/bot/voice_alerts.py`: `format_urgent` ("🔴 Quiere hablar ahora: <nombre> (<negocio>)" + 📞) y `normalize_urgent`, que `send_urgent` aplica siempre (no duplica el prefijo).
+- "Lo llamo después" → recordatorio Celery a 2 h (`countdown=7200`) + `Interaction` `callback`; el recordatorio llega sin sonido y vive en Redis (se pierde si Redis reinicia sin persistencia).
+- Tarea `apps.bot.tasks.notify_call_summary(call_dict)` para 2.V3, con link a la ficha en el admin (solo abre desde la LAN o con Cloudflare Access).
 
 ## Fase 3 — Fábrica de servicios
 
