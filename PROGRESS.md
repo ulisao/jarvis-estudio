@@ -23,6 +23,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Pendiente humano: revisar `CONTRATOS.md` (no bloquea).
 - Despachante: `.gitattributes` con `merge=union` para `docs/decisiones.md` (todos los agentes agregan al final).
 
+### 0.4 Túnel — hecha_parcial (`fase0/arquitecto/0.4`)
+- Servicio `cloudflared` (2025.8.1) en el compose bajo `profiles: ["tunnel"]` (`docker compose --profile tunnel up -d`); `/healthz` → 200 `{"status":"ok"}`.
+- Middleware que devuelve 404 en `/admin*` si el request viene por Cloudflare (`Cf-Ray`/`Cf-Connecting-Ip`), salvo `ADMIN_VIA_TUNNEL=true`.
+- El host de `PUBLIC_BASE_URL` se suma solo a `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`. Documentado en `CLAUDE.md` (sección "Túnel público").
+- Falta: crear el túnel, token en `.env` y `curl` desde afuera → PENDIENTES.
+
 ## Fase 1 — Prospector + brief
 
 ### 1.T1 Bot base — hecha_parcial (`fase1/telegram/1.T1`)

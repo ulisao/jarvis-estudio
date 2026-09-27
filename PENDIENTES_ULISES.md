@@ -20,6 +20,17 @@ _(nada por ahora)_
 - Cómo saber que anduvo: entrás a `http://127.0.0.1:8000/admin/` con tu usuario.
 - Desbloquea: nada (los agentes siguen con mocks).
 
+### [0.4] Crear el túnel de Cloudflare
+- Por qué: Telegram y Vapi necesitan llegar al homelab desde internet.
+- Pasos:
+  1. Cloudflare Zero Trust → Networks → Tunnels → Create tunnel → Cloudflared, nombre `jarvis`. Copiar el token (lo que va después de `--token`).
+  2. En *Public Hostnames*, tres entradas en `jarvis.<dominio>`, todas `HTTP` → `web:8000`, con path `^/healthz$`, `^/tg/.*` y `^/voice/.*`. **No** publicar `/admin` ni el hostname sin path (si querés el admin afuera: Cloudflare Access + `ADMIN_VIA_TUNNEL=true`).
+  3. `.env`: `CLOUDFLARE_TUNNEL_TOKEN=<token>` y `PUBLIC_BASE_URL=https://jarvis.<dominio>`.
+  4. `docker compose --profile tunnel up -d`
+  5. Desde los datos del celular: `curl -i https://jarvis.<dominio>/healthz` → 200 `{"status": "ok"}`; `curl -i https://jarvis.<dominio>/admin/` → 404.
+- Rotar el token: Refresh token en el dashboard → actualizar `.env` → `docker compose --profile tunnel up -d cloudflared` → probar `/healthz` → revocar el viejo.
+- Desbloquea: el webhook real de Telegram (1.T1) y de Vapi (2.V2).
+
 ### [1.T1] Crear el bot de Telegram y registrar el webhook
 - Por qué: el bot está listo pero necesita token, tu chat_id y el túnel (0.4).
 - Pasos:
