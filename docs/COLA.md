@@ -6,9 +6,9 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | Tarea | Agente | Depende de | Estado | Rama | Nota |
 | --- | --- | --- | --- | --- | --- |
 | 0.1 Esqueleto y compose | Arquitecto | — | hecha | fase0/arquitecto/0.1 | 20 tests |
-| 0.2 Guard de presupuesto | Arquitecto | 0.1 | en_curso | fase0/arquitecto/0.2 | |
+| 0.2 Guard de presupuesto | Arquitecto | 0.1 | hecha | fase0/arquitecto/0.2 | 22 tests |
 | 0.3 Contratos | Arquitecto | 0.1 | hecha_parcial | fase0/arquitecto/0.3 | 46 tests; revisar CONTRATOS.md |
-| 0.4 Túnel | Arquitecto | 0.1 | pendiente | | |
+| 0.4 Túnel | Arquitecto | 0.1 | en_curso | fase0/arquitecto/0.4 | |
 | 1.D1 Modelos CRM | Datos | 0.2, 0.3 | pendiente | | |
 | 1.D2 Cliente Places | Datos | 1.D1 | pendiente | | |
 | 1.D3 Chequeo de webs | Datos | 1.D1 | pendiente | | |

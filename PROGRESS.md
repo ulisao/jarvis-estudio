@@ -10,6 +10,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Verificado `docker compose up -d --wait` con los 5 servicios sanos y `/admin/login/` 200.
 - Asumido: whitenoise para estáticos, DRF `IsAdminUser` por defecto, `web` solo en 127.0.0.1. Ver `docs/decisiones.md` [0.1].
 
+### 0.2 Guard de presupuesto — hecha (`fase0/arquitecto/0.2`)
+- App `core.costs` con modelo `ApiCost` (admin solo lectura) y API `allow`/`track`/`month_total`/`month_by_provider`, mes calendario en hora de Córdoba.
+- Claves: `anthropic:haiku` (techo USD 10), `anthropic:sonnet`, `anthropic` (= sonnet), `google_places`, `vapi` (techo USD 9).
+- Asumido: sin lock entre `allow` y `track` (el margen 9→10 absorbe carreras); `track` registra aunque supere el techo.
+- 22 tests (escenarios 8,99/9,00/9,99/10,00, cambio de mes, admin solo lectura).
+
 ### 0.3 Contratos — hecha_parcial (`fase0/arquitecto/0.3`)
 - `core/contracts/{types,ports,fakes,registry,conformance}.py` + `docs/CONTRATOS.md`. 46 tests nuevos.
 - Ampliado respecto del doc: `LeadRepository` con search/list_by_status/interacciones/save_score/find_by_phone/stale; puertos nuevos `CallLog` y `PersonalWriter`; `generate_content` devuelve `GeneratedContent`; `ServiceBuilder.estimate_usd`.
