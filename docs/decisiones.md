@@ -56,3 +56,16 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [0.2] API como funciones en `core/costs/__init__.py` con import perezoso del modelo — `from core import costs; costs.allow(...)` sin problemas de carga de apps.
 - [0.2] Sin lock entre `allow` y `track` — un solo usuario; el margen 9→10 absorbe una carrera eventual.
 - [0.2] `track` registra aunque se pase del techo — el gasto ya ocurrió y tiene que quedar contado.
+- [1.T1] Bot API por HTTP con httpx (`apps/bot/telegram_api.py::OwnerBot`), sincrónico, sin `Application` de python-telegram-bot — un solo usuario; más simple de testear con respx y sin loop async.
+- [1.T1] `OwnerBot` no recibe `chat_id`: siempre usa `TELEGRAM_OWNER_CHAT_ID` — es imposible mandarle algo a otro chat por construcción.
+- [1.T1] Webhook `/tg/<secreto>`: secreto del path y del header `X-Telegram-Bot-Api-Secret-Token` son el mismo `TELEGRAM_WEBHOOK_SECRET`; path mal o sin secreto configurado → 404, header mal → 403, JSON inválido o handler que explota → 200 (que Telegram no reintente en loop).
+- [1.T1] Updates de otro chat (o sin `TELEGRAM_OWNER_CHAT_ID` configurado) se loguean y se ignoran sin ninguna llamada a Telegram; ni siquiera se responde el callback.
+- [1.T1] El despacho es sincrónico dentro del request; los handlers que tarden (build, prospección) tienen que mandar el trabajo a Celery y responder enseguida.
+- [1.T1] Router propio (`apps/bot/router.py`): `@router.command(nombre, desc)`, `@router.callback(prefijo)` (gana el prefijo más largo), `@router.message(kind)` (`text`, `voice`, `audio`, ...). Los módulos de `apps/bot/handlers/` se autodescubren en `BotConfig.ready` — cada tarea agrega su archivo sin tocar uno compartido.
+- [1.T1] Los callbacks se responden siempre (`answerCallbackQuery`) aunque el handler no lo haga o no exista — si no, el botón queda "cargando".
+- [1.T1] Telegram no acepta `tel:` en botones inline: el número va en el texto (Telegram lo hace tocable) y el botón "📞 Llamar" apunta a `PUBLIC_BASE_URL/tg/llamar/+<dígitos>`, una página propia que abre `tel:` (meta refresh + link). Sin `PUBLIC_BASE_URL` https no se pone ese botón. Aplica también a `Button(url="tel:...")` en `send`.
+- [1.T1] `send_urgent(call_link="tel:...")` arma: [📞 Llamar · 💬 WhatsApp (`wa.me/<dígitos>`)] / [⏰ Lo llamo después → `callback_data="llamar_despues:<dígitos>"`]; el handler de ese callback es de 2.T1. `SentMessage.buttons` lleva esos botones.
+- [1.T1] `parse_mode="Markdown"` (legacy) por defecto; si Telegram responde "can't parse entities" se reintenta en texto plano — nombres de comercios con `_`/`*` no rompen el envío. Texto truncado a 4096 caracteres; previews de links desactivados.
+- [1.T1] `send`/`send_urgent` sin token u owner configurado lanzan `TelegramNotConfigured`; errores de la API lanzan `TelegramError` sin incluir el token.
+- [1.T1] `set_telegram_webhook` exige `PUBLIC_BASE_URL` https y secreto de 16–256 caracteres `[A-Za-z0-9_-]` (lo que acepta Telegram); registra `allowed_updates=["message","callback_query"]`; `--drop-pending` opcional.
+- [1.T1] `apps/bot/testing.py` trae `FakeOwnerBot`, `message_update`, `callback_update` para testear handlers sin HTTP.
