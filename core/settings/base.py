@@ -149,7 +149,9 @@ BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
 # personal_writer, call_log, service_builder. Lo edita solo el Despachante.
-JARVIS_PORTS: dict[str, str] = {}
+JARVIS_PORTS: dict[str, str] = {
+    "notifier": "apps.bot.notifier.TelegramNotifier",
+}
 
 LOGGING = {
     "version": 1,

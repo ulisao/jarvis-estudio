@@ -9,14 +9,14 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 0.2 Guard de presupuesto | Arquitecto | 0.1 | hecha | fase0/arquitecto/0.2 | 22 tests |
 | 0.3 Contratos | Arquitecto | 0.1 | hecha_parcial | fase0/arquitecto/0.3 | 46 tests; revisar CONTRATOS.md |
 | 0.4 Túnel | Arquitecto | 0.1 | en_curso | fase0/arquitecto/0.4 | |
-| 1.D1 Modelos CRM | Datos | 0.2, 0.3 | pendiente | | |
+| 1.D1 Modelos CRM | Datos | 0.2, 0.3 | en_curso | fase1/datos/1.D1 | |
 | 1.D2 Cliente Places | Datos | 1.D1 | pendiente | | |
 | 1.D3 Chequeo de webs | Datos | 1.D1 | pendiente | | |
 | 1.D4 Job semanal | Datos | 1.D2, 1.D3 | pendiente | | |
 | 1.I1 Cliente Anthropic | IA | 0.2, 0.3 | pendiente | | |
 | 1.I2 Puntuación Batch | IA | 1.I1 | pendiente | | |
 | 1.I3 Job de puntuación | IA | 1.I2 | pendiente | | |
-| 1.T1 Bot base | Telegram | 0.3 | en_curso | fase1/telegram/1.T1 | |
+| 1.T1 Bot base | Telegram | 0.3 | hecha_parcial | fase1/telegram/1.T1 | 45 tests; falta bot real en BotFather |
 | 1.T2 Brief diario | Telegram | 1.T1 | pendiente | | |
 | 1.T3 Comandos | Telegram | 1.T1 | pendiente | | |
 | 1.Q Integración F1 | QA | 1.D4, 1.I3, 1.T2, 1.T3 | pendiente | | |

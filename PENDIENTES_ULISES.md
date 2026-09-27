@@ -20,6 +20,17 @@ _(nada por ahora)_
 - Cómo saber que anduvo: entrás a `http://127.0.0.1:8000/admin/` con tu usuario.
 - Desbloquea: nada (los agentes siguen con mocks).
 
+### [1.T1] Crear el bot de Telegram y registrar el webhook
+- Por qué: el bot está listo pero necesita token, tu chat_id y el túnel (0.4).
+- Pasos:
+  1. En Telegram, @BotFather → `/newbot` → nombre y usuario terminado en `bot` → copiar el token a `.env` como `TELEGRAM_BOT_TOKEN=`.
+  2. Mandarle `/start` a tu bot; abrir `https://api.telegram.org/bot<TOKEN>/getUpdates` y copiar `message.chat.id` a `TELEGRAM_OWNER_CHAT_ID=` (o preguntarle a @userinfobot).
+  3. `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `TELEGRAM_WEBHOOK_SECRET=`.
+  4. `PUBLIC_BASE_URL=https://<dominio-del-túnel>` y ese host en `DJANGO_ALLOWED_HOSTS`.
+  5. `docker compose up -d` y `docker compose run --rm web python manage.py set_telegram_webhook --drop-pending`.
+- Cómo saber que anduvo: `/start` desde tu cuenta responde; desde otra cuenta, silencio.
+- Desbloquea: nada (todo avanza con fakes).
+
 ## Revisiones y checkpoints
 
 ### [0.3] Revisar los contratos

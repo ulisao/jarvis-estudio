@@ -40,4 +40,8 @@ CLOUDFLARE_ACCOUNT_ID = ""
 MONTHLY_BUDGET_USD = 10.0
 BUDGET_HARD_STOP_USD = 9.0
 
+# Tests unitarios: todos los puertos usan los fakes. Un test que quiera la
+# implementación real la pide con `settings.JARVIS_PORTS = {...}` o registry.override.
+JARVIS_PORTS: dict[str, str] = {}
+
 # TIME_ZONE / LANGUAGE_CODE heredados de base.

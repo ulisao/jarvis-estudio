@@ -25,6 +25,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 
 ## Fase 1 — Prospector + brief
 
+### 1.T1 Bot base — hecha_parcial (`fase1/telegram/1.T1`)
+- Webhook `POST /tg/<secreto>` validado con `X-Telegram-Bot-Api-Secret-Token`; otros chats se ignoran sin ninguna llamada a Telegram (el wrapper solo sabe mandar al owner).
+- `TelegramNotifier` real (httpx directo a la Bot API, sin `Application` de PTB); router propio con `@router.command/callback/message` y autodescubrimiento de `apps/bot/handlers/*.py`.
+- `tel:` no se admite en botones inline: número en el texto + botón a `/tg/llamar/+<dígitos>` que redirige. Comando `set_telegram_webhook`.
+- Despachante: `path("tg/", ...)` en `core/urls.py`; `JARVIS_PORTS["notifier"]` = `TelegramNotifier` (en `test.py` `JARVIS_PORTS = {}` para que los unit tests usen fakes).
+
 ## Fase 2 — Voz web
 
 ## Fase 3 — Fábrica de servicios
