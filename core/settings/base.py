@@ -169,6 +169,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.voice.tasks.purge_transcripts",
         "schedule": crontab(hour=3, minute=30),
     },
+    "purge_old_previews": {
+        "task": "apps.factory.tasks.purge_old_previews",
+        "schedule": crontab(hour=3, minute=45),
+    },
 }
 
 # --- DRF ----------------------------------------------------------------------
@@ -204,6 +208,12 @@ VOICE_WIDGET_ORIGINS = [o.strip() for o in env_or("VOICE_WIDGET_ORIGINS", "").sp
 VOICE_WHATSAPP_URL = env_or("VOICE_WHATSAPP_URL", "")
 VAPI_ASSISTANT_ID = env_or("VAPI_ASSISTANT_ID", "")
 
+# Fábrica: carpeta de builds (bajo /app, compartida con el servicio `builder`), plantillas y
+# URL del builder de Node (vacío = automático: npm local o http://builder:8787).
+BUILDS_DIR = BASE_DIR / "builds"
+FACTORY_TEMPLATES_DIR = BASE_DIR / "templates_repo"
+FACTORY_BUILDER_URL = env_or("FACTORY_BUILDER_URL", "")
+
 # --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
@@ -214,6 +224,7 @@ JARVIS_PORTS: dict[str, str] = {
     "llm_client": "apps.llm.client.AnthropicLLMClient",
     "call_log": "apps.voice.call_log.DjangoCallLog",
     "personal_context": "apps.personal.context.NotionPersonalContext",
+    "service_builder": "apps.factory.builder.TemplateServiceBuilder",
 }
 
 LOGGING = {

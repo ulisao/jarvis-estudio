@@ -53,6 +53,17 @@ _(nada por ahora)_
 - Cómo saber que anduvo: en Assistants → Jarvis Estudio se ven la primera frase, Haiku, Deepgram `es`, 300 s / 20 s, grabación activada, Server URL `https://.../voice/webhook` y las 3 tools. "Talk to Assistant" responde (las tools funcionan recién con 2.V2 + túnel).
 - Desbloquea: nada (2.V2+ avanzan con payloads grabados).
 
+### [3.F4] Token de Cloudflare Pages y una corrida real (~USD 0,05)
+- Por qué: el builder está testeado con Cloudflare mockeado; la Direct Upload real no se probó.
+- Pasos:
+  1. Cloudflare → My Profile → API Tokens → Create Token → Custom: **Account → Cloudflare Pages → Edit**, solo la cuenta del estudio → `CLOUDFLARE_API_TOKEN` en `.env`.
+  2. Workers & Pages → panel derecho → Account ID → `CLOUDFLARE_ACCOUNT_ID`.
+  3. `docker compose up -d` (levanta también `builder`).
+  4. `docker compose run --rm web python manage.py shell -c "from apps.factory.builder import TemplateServiceBuilder as B; from core.contracts.types import ServiceKind as K; d=B().build(K.LANDING, <lead_id>); print(d.preview_url, d.campos_completar, d.error)"`
+- Cómo saber que anduvo: la URL abre, responde con `X-Robots-Tag: noindex` y el proyecto `jv-...` aparece en Workers & Pages. Si Cloudflare rechaza la subida, revisar `apps/factory/pages.py::asset_hash` (usa sha256; wrangler usa blake3).
+- Después: borrar el proyecto de prueba o esperar el purge de 60 días.
+- Desbloquea: los 3 casos reales de 3.Q.
+
 ### [4.P1] Conectar Notion ("Mi Vida - Jarvis")
 - Por qué: la lectura está lista pero sin token ni ids de las bases no lee nada.
 - Pasos:

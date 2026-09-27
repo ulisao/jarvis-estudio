@@ -267,4 +267,6 @@ class Deliverable:
     content: dict[str, Any] = field(default_factory=dict)
     campos_completar: list[str] = field(default_factory=list)  # rutas con "[COMPLETAR]"
     modelo_economico: bool = False
+    error: str = ""  # por qué no hay preview (validación, compilación, Cloudflare, credenciales)
+    build_path: str = ""  # carpeta del build o JSON renderizado (bot, recepcionista)
     created_at: datetime | None = None

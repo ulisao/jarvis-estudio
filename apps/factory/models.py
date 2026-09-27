@@ -58,5 +58,7 @@ class Deliverable(models.Model):
             content=dict(self.content or {}),
             campos_completar=list(self.pendientes or []),
             modelo_economico=self.modelo_economico,
+            error=self.error or "",
+            build_path=self.build_path or "",
             created_at=self.created_at,
         )

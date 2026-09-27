@@ -261,3 +261,7 @@ class ServiceBuilder(Protocol):
         """Genera contenido, compila la plantilla y sube el preview.
         Lanza `LeadNotFound` o `BudgetExceeded`."""
         ...
+
+    def get(self, deliverable_id: int) -> Deliverable | None:
+        """Un borrador ya armado, o None si no existe."""
+        ...

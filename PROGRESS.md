@@ -159,6 +159,13 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - No valida ni reintenta: lo hace 3.F4 con `previous_error`. Costo estimado ~USD 0,02 por landing.
 - Despachante: contrato ampliado con `previous_error` (keyword opcional) y el fake acepta respuestas en secuencia.
 
+### 3.F4 Builder y preview — hecha_parcial (`fase3/fabrica/3.F4`)
+- `TemplateServiceBuilder` (en `JARVIS_PORTS`): contexto del lead → `generate_content` → valida con jsonschema (1 reintento con `previous_error`) → copia la plantilla a `builds/` → compila → landing sube a Cloudflare Pages (Direct Upload); bot y recepcionista guardan el JSON renderizado.
+- Compila un servicio `builder` (`node:22-slim`, sin puertos) incluido desde `apps/factory/compose.builder.yml`; en tests se inyecta `compile_fn`.
+- Un proyecto de Pages por borrador (`jv-<slug>-<lead>-<id>`), con `noindex` en `_headers`, `robots.txt` y meta. `purge_old_previews` diario 03:45 borra los de +60 días. Nada se envía al cliente.
+- Errores posteriores a crear el registro quedan en `Deliverable.error` (estado `borrador`). A verificar en la corrida real: hash de assets (sha256 vs blake3 de wrangler).
+- Despachante: contrato `ServiceBuilder.get()` + `Deliverable.error`/`build_path`; settings `BUILDS_DIR`, `FACTORY_TEMPLATES_DIR`, `FACTORY_BUILDER_URL`; beat.
+
 ## Fase 4 — Asistente personal
 
 ### 4.P1 Lectura de Notion — hecha_parcial (`fase4/personal/4.P1`)

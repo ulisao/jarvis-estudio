@@ -531,3 +531,9 @@ class FakeServiceBuilder:
         )
         self.built.append(deliverable)
         return copy.deepcopy(deliverable)
+
+    def get(self, deliverable_id: int) -> Deliverable | None:
+        for d in self.built:
+            if d.id == deliverable_id:
+                return copy.deepcopy(d)
+        return None

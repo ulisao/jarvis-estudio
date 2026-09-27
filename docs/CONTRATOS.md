@@ -174,8 +174,13 @@ from core.contracts.registry import get_service_builder
 builder = get_service_builder()
 print("Costo estimado:", builder.estimate_usd(ServiceKind.LANDING))
 d = builder.build(ServiceKind.LANDING, lead_id=12)
-print(d.preview_url, d.campos_completar)
+print(d.preview_url, d.campos_completar, d.error)
+builder.get(d.id)  # releer un borrador ya armado (None si no existe)
 ```
+
+`build` solo lanza antes de crear el registro; los problemas posteriores (validación doble,
+compilación, Cloudflare, credenciales) quedan en `Deliverable.error` con estado `borrador` y
+`preview_url` vacío. `build_path`: carpeta del build (landing) o JSON renderizado (bot, recepcionista).
 
 ## Presupuesto (`core.costs`) — Arquitecto (0.2)
 

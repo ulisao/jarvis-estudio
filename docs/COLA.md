@@ -31,8 +31,8 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F2 | import en n8n OK; falta revisión en su n8n |
 | 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | hecha | fase3/fabrica/3.F3 | 9 tests node + pytest |
 | 3.I1 Generación de contenido | IA | 1.I1, 3.F1, 3.F2 | hecha | fase3/ia/3.I1 | 28 tests |
-| 3.F4 Builder y preview | Fábrica | 3.F1, 3.I1, 1.D1 | en_curso | fase3/fabrica/3.F4 | |
-| 3.T1 `/armar` | Telegram | 1.T1, 3.F4 | pendiente | | |
+| 3.F4 Builder y preview | Fábrica | 3.F1, 3.I1, 1.D1 | hecha_parcial | fase3/fabrica/3.F4 | 36 tests; falta token de Pages y corrida real |
+| 3.T1 `/armar` | Telegram | 1.T1, 3.F4 | en_curso | fase3/telegram/3.T1 | |
 | 3.Q Integración F3 | QA | 3.F4, 3.T1 | pendiente | | |
 | 4.P1 Lectura de Notion | Personal | 0.3 | hecha_parcial | fase4/personal/4.P1 | 47 tests; falta integración y token de Notion |
 | 4.P2 Calendario | Personal | 0.3 | en_curso | fase4/personal/4.P2 | |
