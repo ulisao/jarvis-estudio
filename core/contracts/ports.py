@@ -211,7 +211,7 @@ class PersonalContext(Protocol):
         ...
 
     def week_deadlines(self) -> list[Item]:
-        """Vencimientos de los próximos 7 días, ordenados por fecha."""
+        """Vencimientos de mañana a hoy+7 (lo de hoy va en `today_items`), ordenados por fecha."""
         ...
 
 

@@ -213,6 +213,7 @@ JARVIS_PORTS: dict[str, str] = {
     "lead_repository": "apps.leads.repository.DjangoLeadRepository",
     "llm_client": "apps.llm.client.AnthropicLLMClient",
     "call_log": "apps.voice.call_log.DjangoCallLog",
+    "personal_context": "apps.personal.context.NotionPersonalContext",
 }
 
 LOGGING = {

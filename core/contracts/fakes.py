@@ -434,8 +434,9 @@ class FakePersonalContext:
         return [copy.deepcopy(i) for i in self._dated() if i.fecha.astimezone(self.tz).date() == today]
 
     def week_deadlines(self) -> list[Item]:
-        start = datetime.combine(self.now().astimezone(self.tz).date(), time(0), self.tz)
-        end = start + timedelta(days=7)
+        # De mañana a hoy+7 inclusive: lo de hoy va en `today_items()`.
+        today = datetime.combine(self.now().astimezone(self.tz).date(), time(0), self.tz)
+        start, end = today + timedelta(days=1), today + timedelta(days=8)
         return [copy.deepcopy(i) for i in self._dated() if start <= i.fecha < end]
 
     def add_item(

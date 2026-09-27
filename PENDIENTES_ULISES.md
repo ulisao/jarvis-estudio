@@ -53,6 +53,17 @@ _(nada por ahora)_
 - Cómo saber que anduvo: en Assistants → Jarvis Estudio se ven la primera frase, Haiku, Deepgram `es`, 300 s / 20 s, grabación activada, Server URL `https://.../voice/webhook` y las 3 tools. "Talk to Assistant" responde (las tools funcionan recién con 2.V2 + túnel).
 - Desbloquea: nada (2.V2+ avanzan con payloads grabados).
 
+### [4.P1] Conectar Notion ("Mi Vida - Jarvis")
+- Por qué: la lectura está lista pero sin token ni ids de las bases no lee nada.
+- Pasos:
+  1. https://www.notion.so/my-integrations → New integration → **Internal**, nombre "Jarvis", workspace de "Mi Vida - Jarvis". Capabilities: **Read content** e **Insert content** (sin Update). Sin acceso a emails.
+  2. Copiar el *Internal Integration Secret* a `NOTION_TOKEN` en `.env` y `docker compose up -d`.
+  3. En Notion, página "Mi Vida - Jarvis" → `···` → Connections → Connect to → "Jarvis".
+  4. Para cada base (Académico, Compromisos y agenda, Trabajo, Rutina y hábitos): abrir como página completa → Copy link → pegar en `/admin/personal/notionsource/` en `database_id`.
+  5. Revisar nombres de propiedades (título, fecha, estado) y `estados_hechos`; marcar `activo`.
+- Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from core.contracts.registry import get_personal_context as g; print(g().today_items(), g().week_deadlines())"` muestra tus items.
+- Desbloquea: nada (4.T1 avanza con fakes).
+
 ### [0.4] Crear el túnel de Cloudflare
 - Por qué: Telegram y Vapi necesitan llegar al homelab desde internet.
 - Pasos:

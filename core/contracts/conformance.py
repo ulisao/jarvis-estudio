@@ -343,7 +343,7 @@ def check_personal_writer_then_context(ctx: Any) -> None:
     ctx.add_item("Ideas", "Idea sin fecha")
     assert isinstance(item, Item) and item.titulo == "Dentista"
     assert [i.titulo for i in ctx.today_items()] == ["Dentista"]
-    assert [i.titulo for i in ctx.week_deadlines()] == ["Dentista", "Entrega TP"]
+    assert [i.titulo for i in ctx.week_deadlines()] == ["Entrega TP"]  # hoy no se repite
 
 
 PERSONAL_CHECKS: list[Check] = [check_personal_writer_then_context]

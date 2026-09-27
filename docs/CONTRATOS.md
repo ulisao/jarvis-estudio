@@ -136,6 +136,8 @@ if cal.is_available(cuando):
 Lectura del contexto personal (Notion + calendario) y escritura en Notion, **solo
 creación**. Son dos Protocols para que 4.P1 cierre sin 4.P3; los fakes comparten
 instancia, así lo que se agrega con `add_item` aparece en `today_items`.
+`today_items()` = lo de hoy (Córdoba); `week_deadlines()` = de **mañana** a hoy+7, así el
+brief no repite lo de hoy. Un rango que incluye hoy y termina en la semana aparece en las dos.
 
 ```python
 from core.contracts.registry import get_personal_context, get_personal_writer

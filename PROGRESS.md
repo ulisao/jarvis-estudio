@@ -150,6 +150,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 
 ## Fase 4 — Asistente personal
 
+### 4.P1 Lectura de Notion — hecha_parcial (`fase4/personal/4.P1`)
+- `NotionSource` en el admin (pegás la URL de la base y guarda el id); semilla con Académico, Compromisos y agenda, Trabajo, Rutina y hábitos, inactivas hasta tener id.
+- `NotionPersonalContext` (en `JARVIS_PORTS`): `today_items()` y `week_deadlines()` (de mañana a hoy+7), caché 10 min con `clear_cache()` para 4.P3. Sin token o sin fuentes → listas vacías.
+- `notion-client==2.5.0` con API 2022-06-28 (`databases/{id}/query`). Fixtures armadas a mano.
+- Despachante: contrato de `week_deadlines` aclarado (desde mañana) en ports, fake, conformance y `CONTRATOS.md`.
+
 ### 4.P4 Voz local — hecha (`fase4/personal/4.P4`)
 - Servicios `stt` (faster-whisper `small`, es, CPU) y `tts` (Piper `es_AR-daniela-high` + ffmpeg → .ogg Opus) en `apps/personal/voice_local/compose.voice.yml`, incluido desde `docker-compose.yml`.
 - `apps/personal/voice.py`: `transcribe(path) -> str`, `speak(text) -> ogg_path`, `VoiceError`; comando `manage.py voice_selftest`. 18 tests con respx.
