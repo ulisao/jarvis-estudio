@@ -1,0 +1,150 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "page",
+      "id": "0000c0ff-ee00-0000-0000-000000000009",
+      "created_time": "2026-09-20T12:00:00.000Z",
+      "last_edited_time": "2026-09-25T18:30:00.000Z",
+      "created_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "last_edited_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "cover": null,
+      "icon": null,
+      "parent": {
+        "type": "database_id",
+        "database_id": "1b2c3d4e-5f60-7182-93a4-b5c6d7e8f90a"
+      },
+      "archived": false,
+      "in_trash": false,
+      "properties": {
+        "Nombre": {
+          "id": "title",
+          "type": "title",
+          "title": [
+            {
+              "type": "text",
+              "text": {
+                "content": "Viaje a Córdoba",
+                "link": null
+              },
+              "annotations": {
+                "bold": false,
+                "italic": false,
+                "strikethrough": false,
+                "underline": false,
+                "code": false,
+                "color": "default"
+              },
+              "plain_text": "Viaje a Córdoba",
+              "href": null
+            }
+          ]
+        },
+        "Fecha": {
+          "id": "%3EfGh",
+          "type": "date",
+          "date": {
+            "start": "2026-09-30",
+            "end": "2026-10-02",
+            "time_zone": null
+          }
+        },
+        "Estado": {
+          "id": "Sel1",
+          "type": "select",
+          "select": {
+            "id": "sel-confirmado",
+            "name": "Confirmado",
+            "color": "blue"
+          }
+        },
+        "Lugar": {
+          "id": "Lug1",
+          "type": "rich_text",
+          "rich_text": []
+        }
+      },
+      "url": "https://www.notion.so/Viaje-a-Córdoba-0000c0ffee0000000000000000000009",
+      "public_url": null
+    },
+    {
+      "object": "page",
+      "id": "0000c0ff-ee00-0000-0000-00000000000a",
+      "created_time": "2026-09-20T12:00:00.000Z",
+      "last_edited_time": "2026-09-25T18:30:00.000Z",
+      "created_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "last_edited_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "cover": null,
+      "icon": null,
+      "parent": {
+        "type": "database_id",
+        "database_id": "1b2c3d4e-5f60-7182-93a4-b5c6d7e8f90a"
+      },
+      "archived": false,
+      "in_trash": false,
+      "properties": {
+        "Nombre": {
+          "id": "title",
+          "type": "title",
+          "title": [
+            {
+              "type": "text",
+              "text": {
+                "content": "Reunión de consorcio",
+                "link": null
+              },
+              "annotations": {
+                "bold": false,
+                "italic": false,
+                "strikethrough": false,
+                "underline": false,
+                "code": false,
+                "color": "default"
+              },
+              "plain_text": "Reunión de consorcio",
+              "href": null
+            }
+          ]
+        },
+        "Fecha": {
+          "id": "%3EfGh",
+          "type": "date",
+          "date": {
+            "start": "2026-10-01T12:00:00.000Z",
+            "end": null,
+            "time_zone": null
+          }
+        },
+        "Estado": {
+          "id": "Sel1",
+          "type": "select",
+          "select": null
+        },
+        "Lugar": {
+          "id": "Lug1",
+          "type": "rich_text",
+          "rich_text": []
+        }
+      },
+      "url": "https://www.notion.so/Reunión-de-consorcio-0000c0ffee000000000000000000000a",
+      "public_url": null
+    }
+  ],
+  "next_cursor": null,
+  "has_more": false,
+  "type": "page_or_database",
+  "page_or_database": {},
+  "request_id": "8fae24d8-049b-53ba-aad6-d940fda42151"
+}

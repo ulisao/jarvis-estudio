@@ -1,0 +1,195 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "page",
+      "id": "0000c0ff-ee00-0000-0000-00000000000b",
+      "created_time": "2026-09-20T12:00:00.000Z",
+      "last_edited_time": "2026-09-25T18:30:00.000Z",
+      "created_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "last_edited_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "cover": null,
+      "icon": null,
+      "parent": {
+        "type": "database_id",
+        "database_id": "2c3d4e5f-6071-8293-a4b5-c6d7e8f90a1b"
+      },
+      "archived": false,
+      "in_trash": false,
+      "properties": {
+        "Name": {
+          "id": "title",
+          "type": "title",
+          "title": [
+            {
+              "type": "text",
+              "text": {
+                "content": "Llamar a cliente panadería",
+                "link": null
+              },
+              "annotations": {
+                "bold": false,
+                "italic": false,
+                "strikethrough": false,
+                "underline": false,
+                "code": false,
+                "color": "default"
+              },
+              "plain_text": "Llamar a cliente panadería",
+              "href": null
+            }
+          ]
+        },
+        "Fecha": {
+          "id": "%3EfGh",
+          "type": "date",
+          "date": {
+            "start": "2026-10-02T11:00:00.000-03:00",
+            "end": null,
+            "time_zone": null
+          }
+        },
+        "Hecho": {
+          "id": "Chk1",
+          "type": "checkbox",
+          "checkbox": false
+        }
+      },
+      "url": "https://www.notion.so/Llamar-a-cliente-panadería-0000c0ffee000000000000000000000b",
+      "public_url": null
+    },
+    {
+      "object": "page",
+      "id": "0000c0ff-ee00-0000-0000-00000000000c",
+      "created_time": "2026-09-20T12:00:00.000Z",
+      "last_edited_time": "2026-09-25T18:30:00.000Z",
+      "created_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "last_edited_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "cover": null,
+      "icon": null,
+      "parent": {
+        "type": "database_id",
+        "database_id": "2c3d4e5f-6071-8293-a4b5-c6d7e8f90a1b"
+      },
+      "archived": false,
+      "in_trash": false,
+      "properties": {
+        "Name": {
+          "id": "title",
+          "type": "title",
+          "title": [
+            {
+              "type": "text",
+              "text": {
+                "content": "Factura enviada",
+                "link": null
+              },
+              "annotations": {
+                "bold": false,
+                "italic": false,
+                "strikethrough": false,
+                "underline": false,
+                "code": false,
+                "color": "default"
+              },
+              "plain_text": "Factura enviada",
+              "href": null
+            }
+          ]
+        },
+        "Fecha": {
+          "id": "%3EfGh",
+          "type": "date",
+          "date": {
+            "start": "2026-10-01T08:00:00.000-03:00",
+            "end": null,
+            "time_zone": null
+          }
+        },
+        "Hecho": {
+          "id": "Chk1",
+          "type": "checkbox",
+          "checkbox": true
+        }
+      },
+      "url": "https://www.notion.so/Factura-enviada-0000c0ffee000000000000000000000c",
+      "public_url": null
+    },
+    {
+      "object": "page",
+      "id": "0000c0ff-ee00-0000-0000-00000000000d",
+      "created_time": "2026-09-20T12:00:00.000Z",
+      "last_edited_time": "2026-09-25T18:30:00.000Z",
+      "created_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "last_edited_by": {
+        "object": "user",
+        "id": "9f1c2d3e-0000-4000-8000-00000000a001"
+      },
+      "cover": null,
+      "icon": null,
+      "parent": {
+        "type": "database_id",
+        "database_id": "2c3d4e5f-6071-8293-a4b5-c6d7e8f90a1b"
+      },
+      "archived": false,
+      "in_trash": false,
+      "properties": {
+        "Name": {
+          "id": "title",
+          "type": "title",
+          "title": [
+            {
+              "type": "text",
+              "text": {
+                "content": "Sin fecha",
+                "link": null
+              },
+              "annotations": {
+                "bold": false,
+                "italic": false,
+                "strikethrough": false,
+                "underline": false,
+                "code": false,
+                "color": "default"
+              },
+              "plain_text": "Sin fecha",
+              "href": null
+            }
+          ]
+        },
+        "Fecha": {
+          "id": "%3EfGh",
+          "type": "date",
+          "date": null
+        },
+        "Hecho": {
+          "id": "Chk1",
+          "type": "checkbox",
+          "checkbox": false
+        }
+      },
+      "url": "https://www.notion.so/Sin-fecha-0000c0ffee000000000000000000000d",
+      "public_url": null
+    }
+  ],
+  "next_cursor": null,
+  "has_more": false,
+  "type": "page_or_database",
+  "page_or_database": {},
+  "request_id": "6a780cf6-c4f4-5455-812f-6879fcf4721f"
+}
