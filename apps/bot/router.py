@@ -1,0 +1,220 @@
+"""Router interno del bot: comandos, callbacks de botones y mensajes sin comando.
+
+Registro (desde cualquier módulo de `apps/bot/handlers/`, que se autodescubren)::
+
+    from apps.bot.router import router
+
+    @router.command("pendientes", "Leads a contactar")
+    def pendientes(ctx):
+        ctx.reply("...", buttons=[[Button("Ver", callback_data="lead:12:ver")]])
+
+    @router.callback("lead:")            # prefijo de callback_data
+    def lead_button(ctx):
+        _, lead_id, accion = ctx.callback_data.split(":")
+        ctx.answer("Listo")
+        ctx.edit("Marcado como contactar")
+
+    @router.message("voice")             # "text" (texto sin /comando), "voice", "audio", ...
+    def audio(ctx): ...
+
+`dispatch(update)` descarta todo lo que no venga del chat del owner **sin responder**.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+from django.conf import settings
+
+from core.contracts.types import ButtonRows
+
+from .telegram_api import OwnerBot
+
+log = logging.getLogger(__name__)
+
+Handler = Callable[["Context"], None]
+
+# Tipos de mensaje que se reconocen (en orden) para `router.message(kind)`.
+MESSAGE_KINDS = ("voice", "audio", "photo", "document", "location", "contact", "text")
+
+
+@dataclass
+class Incoming:
+    """Lo relevante de un Update, ya parseado."""
+
+    update_id: int | None
+    chat_id: int | None
+    kind: str  # "command", "callback", o uno de MESSAGE_KINDS; "" si no se reconoce
+    message_id: int | None = None
+    text: str = ""
+    command: str = ""  # sin "/" ni "@bot", en minúsculas
+    args: str = ""  # lo que sigue al comando
+    callback_data: str = ""
+    callback_query_id: str = ""
+    message: dict[str, Any] = field(default_factory=dict)  # el Message crudo
+    raw: dict[str, Any] = field(default_factory=dict)  # el Update crudo
+
+
+def parse_update(update: dict[str, Any]) -> Incoming:
+    update_id = update.get("update_id")
+    cq = update.get("callback_query")
+    if cq:
+        message = cq.get("message") or {}
+        chat_id = (message.get("chat") or {}).get("id") or (cq.get("from") or {}).get("id")
+        return Incoming(
+            update_id,
+            chat_id,
+            "callback",
+            message_id=message.get("message_id"),
+            text=message.get("text", ""),
+            callback_data=cq.get("data") or "",
+            callback_query_id=str(cq.get("id", "")),
+            message=message,
+            raw=update,
+        )
+    message = update.get("message") or update.get("edited_message") or {}
+    chat_id = (message.get("chat") or {}).get("id")
+    text = message.get("text") or ""
+    inc = Incoming(update_id, chat_id, "", message_id=message.get("message_id"), text=text, message=message, raw=update)
+    if text.startswith("/"):
+        head, _, rest = text.partition(" ")
+        inc.kind = "command"
+        inc.command = head[1:].split("@", 1)[0].lower()
+        inc.args = rest.strip()
+        return inc
+    inc.kind = next((k for k in MESSAGE_KINDS if k in message), "")
+    return inc
+
+
+def is_owner(chat_id: Any) -> bool:
+    owner = str(settings.TELEGRAM_OWNER_CHAT_ID or "").strip()
+    return bool(owner) and chat_id is not None and str(chat_id) == owner
+
+
+class Context:
+    """Lo que recibe cada handler: el `Incoming` y atajos para responder al owner."""
+
+    def __init__(self, incoming: Incoming, bot: OwnerBot) -> None:
+        self.incoming = incoming
+        self.bot = bot
+        self.answered = False
+
+    # Atajos de lectura
+    @property
+    def text(self) -> str:
+        return self.incoming.text
+
+    @property
+    def args(self) -> str:
+        return self.incoming.args
+
+    @property
+    def callback_data(self) -> str:
+        return self.incoming.callback_data
+
+    # Respuestas (siempre al owner)
+    def reply(self, text: str, buttons: ButtonRows | None = None) -> dict[str, Any]:
+        return self.bot.send_message(text, buttons, silent=False)
+
+    def edit(self, text: str, buttons: ButtonRows | None = None) -> Any:
+        """Edita el mensaje del botón tocado (solo en callbacks)."""
+        if self.incoming.message_id is None:
+            raise ValueError("no hay mensaje para editar")
+        return self.bot.edit_message_text(self.incoming.message_id, text, buttons)
+
+    def answer(self, text: str | None = None) -> Any:
+        """Responde el callback (toast). Si el handler no lo llama, lo hace el router."""
+        if not self.incoming.callback_query_id or self.answered:
+            return None
+        self.answered = True
+        return self.bot.answer_callback_query(self.incoming.callback_query_id, text)
+
+
+@dataclass
+class _Command:
+    handler: Handler
+    description: str
+
+
+class Router:
+    def __init__(self) -> None:
+        self.commands: dict[str, _Command] = {}
+        self.callbacks: list[tuple[str, Handler]] = []
+        self.messages: dict[str, Handler] = {}
+
+    # --- registro -------------------------------------------------------------
+    def command(self, name: str, description: str = "") -> Callable[[Handler], Handler]:
+        name = name.lstrip("/").lower()
+
+        def deco(fn: Handler) -> Handler:
+            if name in self.commands:
+                raise ValueError(f"comando /{name} ya registrado")
+            self.commands[name] = _Command(fn, description)
+            return fn
+
+        return deco
+
+    def callback(self, prefix: str) -> Callable[[Handler], Handler]:
+        """Gana el prefijo más largo que matchee `callback_data`."""
+
+        def deco(fn: Handler) -> Handler:
+            if any(p == prefix for p, _ in self.callbacks):
+                raise ValueError(f"callback {prefix!r} ya registrado")
+            self.callbacks.append((prefix, fn))
+            self.callbacks.sort(key=lambda item: len(item[0]), reverse=True)
+            return fn
+
+        return deco
+
+    def message(self, kind: str) -> Callable[[Handler], Handler]:
+        if kind not in MESSAGE_KINDS:
+            raise ValueError(f"kind inválido {kind!r}; válidos: {MESSAGE_KINDS}")
+
+        def deco(fn: Handler) -> Handler:
+            if kind in self.messages:
+                raise ValueError(f"mensaje {kind!r} ya registrado")
+            self.messages[kind] = fn
+            return fn
+
+        return deco
+
+    # --- despacho -------------------------------------------------------------
+    def dispatch(self, update: dict[str, Any], bot: OwnerBot | None = None) -> bool:
+        """Despacha un Update. Devuelve False si se ignoró (otro chat / no reconocido)."""
+        incoming = parse_update(update)
+        if not is_owner(incoming.chat_id):
+            log.warning("update %s de chat no autorizado %s: ignorado", incoming.update_id, incoming.chat_id)
+            return False
+        ctx = Context(incoming, bot or OwnerBot())
+        if incoming.kind == "command":
+            cmd = self.commands.get(incoming.command)
+            if cmd is None:
+                ctx.reply(f"No conozco /{incoming.command}. Probá /help.")
+                return True
+            cmd.handler(ctx)
+            return True
+        if incoming.kind == "callback":
+            handler = next((h for p, h in self.callbacks if incoming.callback_data.startswith(p)), None)
+            try:
+                if handler is None:
+                    log.info("callback sin handler: %r", incoming.callback_data)
+                    ctx.answer("Acción no disponible")
+                else:
+                    handler(ctx)
+            finally:
+                ctx.answer()  # siempre cerrar el "cargando" del botón
+            return True
+        handler = self.messages.get(incoming.kind)
+        if handler is None:
+            if incoming.kind:
+                ctx.reply("No sé qué hacer con eso todavía. Probá /help.")
+                return True
+            return False
+        handler(ctx)
+        return True
+
+
+# Router global: los handlers de `apps/bot/handlers/` se registran acá.
+router = Router()
