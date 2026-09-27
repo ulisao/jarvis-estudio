@@ -40,3 +40,12 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [0.3] Registro por `settings.JARVIS_PORTS = {puerto: "ruta.dotted"}` (vacío = todo fake), instancia cacheada por proceso y validada contra el Protocol; solo el Despachante edita ese dict.
 - [0.3] `normalize_phone` compara los últimos 10 dígitos (área + número) sacando 54/9/0 — best effort; el "15" de celulares viejos no se normaliza.
 - [0.3] `core.notify` reexporta `Notifier`, `Button` y `get_notifier` desde contracts — un solo contrato.
+- [0.2] `BUDGET_HARD_STOP_USD` (9) es el techo de todo lo que no es Haiku (`vapi`, `anthropic:sonnet`, `anthropic`, `google_places`); `anthropic:haiku` usa `MONTHLY_BUDGET_USD` (10) — resuelve la contradicción del doc con el master prompt ("al llegar a USD 9 se apagan voz y Sonnet; queda solo Haiku").
+- [0.2] `allow` compara `gastado + estimado < techo` (estricto): con exactamente 9,00 gastados Sonnet/Vapi ya dan `False`, con 10,00 Haiku también — tal cual el `>=` del doc.
+- [0.2] Clave `anthropic` a secas se trata como Sonnet (techo 9) — sin modelo, se asume el caro; no se rechaza para no romper a quien no sepa el modelo.
+- [0.2] Places también corta en 9 — no es Haiku; igual está dentro de la cuota gratis.
+- [0.2] `track` guarda el proveedor base en `proveedor` y el modelo en `metadata["modelo"]`; `concepto` queda libre (qué se hizo) — así `month_by_provider` agrupa por proveedor sin parsear strings.
+- [0.2] Montos: float → `repr` → `Decimal`, cuantizado a 6 decimales `ROUND_HALF_UP`; negativos, NaN, inf y bool → `ValueError` — sin reembolsos negativos que liberen presupuesto por error.
+- [0.2] API como funciones en `core/costs/__init__.py` con import perezoso del modelo — `from core import costs; costs.allow(...)` sin problemas de carga de apps.
+- [0.2] Sin lock entre `allow` y `track` — un solo usuario; el margen 9→10 absorbe una carrera eventual.
+- [0.2] `track` registra aunque se pase del techo — el gasto ya ocurrió y tiene que quedar contado.
