@@ -4,14 +4,9 @@ Vapi manda `POST {"message": {"type": ..., "call": {...}, ...}}`. Cada tipo tien
 handler en `HANDLERS` que recibe el `message` (dict) y devuelve el cuerpo JSON de la
 respuesta (o `None` → 200 vacío).
 
-Punto de extensión (2.V3): registrar el handler del reporte con
-
-    from apps.voice.webhook import register
-
-    @register("end-of-call-report")
-    def handle_report(message: dict) -> dict | None: ...
-
-o reemplazar `HANDLERS["end-of-call-report"]`. Hoy es un no-op.
+Registro de llamadas (2.V3): `end-of-call-report` va a `apps.voice.report.handle_report`
+y cada tool-call con datos del cliente se guarda con `report.capture_tool_call`.
+Se puede reemplazar un handler con `register(tipo)` o `HANDLERS[tipo] = fn`.
 """
 
 from __future__ import annotations
@@ -114,11 +109,24 @@ def handle_tool_calls(message: dict[str, Any]) -> dict[str, Any]:
     if calls and not budget_ok():
         log.warning("presupuesto de voz cortado: tools rechazadas (call %s)", ctx.call_id)
         return {"results": [{"toolCallId": c.get("id", ""), "result": NO_SERVICE} for c in calls]}
-    return {
-        "results": [
-            {"toolCallId": c.get("id", ""), "result": run_tool_call(c, ctx)} for c in calls
-        ]
-    }
+    results = []
+    for c in calls:
+        result = run_tool_call(c, ctx)
+        _capture(c, result, ctx)
+        results.append({"toolCallId": c.get("id", ""), "result": result})
+    return {"results": results}
+
+
+def _capture(tool_call: dict[str, Any], result: str, ctx: ToolContext) -> None:
+    """Guarda los datos del cliente en el `Call` provisional (nunca rompe la respuesta)."""
+    from . import report
+
+    try:
+        fn = tool_call.get("function") if isinstance(tool_call.get("function"), dict) else {}
+        name = str(fn.get("name") or tool_call.get("name") or "")
+        report.capture_tool_call(ctx.call_id, name, _arguments(fn), result)
+    except Exception:
+        log.exception("no se pudo guardar la tool-call en el registro (call %s)", ctx.call_id)
 
 
 # --- assistant-request / status-update / end-of-call-report ------------------------
@@ -149,5 +157,8 @@ def handle_status_update(message: dict[str, Any]) -> None:
 
 @register("end-of-call-report")
 def handle_end_of_call_report(message: dict[str, Any]) -> None:
-    """No-op hasta 2.V3 (guarda `Call`, `costs.track`, lead)."""
+    """Guarda `Call`, registra el costo real y asocia/crea el lead (2.V3)."""
+    from . import report
+
+    report.handle_report(message)
     return None

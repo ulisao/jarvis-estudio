@@ -1,0 +1,64 @@
+{
+  "message": {
+    "timestamp": 1790860000000,
+    "type": "end-of-call-report",
+    "endedReason": "assistant-ended-call",
+    "summary": "Ana, de la Panadería La Espiga, quiere hablar ya con Ulises por una web.",
+    "analysis": {
+      "summary": "Ana (Panadería La Espiga) pidió hablar ahora con Ulises por una página web.",
+      "successEvaluation": "true"
+    },
+    "transcript": "AI: Hola, soy el asistente automático del estudio de Ulises...\nUser: Soy Ana, de la Panadería La Espiga. Quiero hablar con Ulises.",
+    "recordingUrl": "https://storage.vapi.ai/fake-recording-2.wav",
+    "cost": 0.2107,
+    "startedAt": "2026-10-01T13:00:05.500Z",
+    "endedAt": "2026-10-01T13:02:05.900Z",
+    "costBreakdown": {
+      "transport": 0,
+      "stt": 0.03,
+      "llm": 0.0107,
+      "tts": 0.05,
+      "vapi": 0.12,
+      "total": 0.2107
+    },
+    "artifact": {
+      "recordingUrl": "https://storage.vapi.ai/fake-recording-2.wav",
+      "messages": [
+        {"role": "bot", "message": "Hola, soy el asistente automático del estudio de Ulises.", "time": 1790859600000, "secondsFromStart": 0.5},
+        {"role": "user", "message": "Soy Ana, de la Panadería La Espiga. Quiero hablar con Ulises.", "time": 1790859605000, "secondsFromStart": 5.2},
+        {
+          "role": "tool_calls",
+          "time": 1790859610000,
+          "secondsFromStart": 10.1,
+          "toolCalls": [
+            {"id": "call_F4lla", "type": "function", "function": {"name": "request_human_now", "arguments": "{\"nombre\": \"Anita\", \"negocio\": \"Panadería La Espiga\", \"telefono\": \"34\"}"}}
+          ]
+        },
+        {"role": "tool_call_result", "time": 1790859610500, "secondsFromStart": 10.6, "name": "request_human_now", "toolCallId": "call_F4lla", "result": "TELEFONO_INVALIDO: el teléfono parece incompleto."},
+        {
+          "role": "tool_calls",
+          "time": 1790859620000,
+          "secondsFromStart": 20.1,
+          "toolCalls": [
+            {"id": "call_Hum4nN0w", "type": "function", "function": {"name": "request_human_now", "arguments": "{\"nombre\": \"Ana\", \"negocio\": \"Panadería La Espiga\", \"telefono\": \"3472 42-1234\"}"}}
+          ]
+        },
+        {"role": "tool_call_result", "time": 1790859620500, "secondsFromStart": 20.6, "name": "request_human_now", "toolCallId": "call_Hum4nN0w", "result": "Listo, le avisé a Ulises; si puede te llama en unos minutos."}
+      ]
+    },
+    "assistant": {
+      "id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "name": "Jarvis Estudio"
+    },
+    "call": {
+      "id": "d1b2c3d4-e5f6-4a70-8b8c-9d0e1f2a3b4c",
+      "orgId": "0f1e2d3c-4b5a-4968-8776-655443322110",
+      "createdAt": "2026-10-01T13:00:05.120Z",
+      "updatedAt": "2026-10-01T13:02:06.120Z",
+      "type": "webCall",
+      "status": "ended",
+      "assistantId": "a1b2c3d4-0000-4000-8000-000000000001",
+      "webCallUrl": "https://vapi.daily.co/fakeroom"
+    }
+  }
+}
