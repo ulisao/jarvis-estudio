@@ -14,10 +14,12 @@ Prompt caching: `system` va como bloque de texto con ``cache_control: ephemeral`
 Si el system es más corto que el mínimo cacheable del modelo, la API no cachea y
 no da error (se cobra como input normal).
 
-`score_leads_batch` / `collect_batch` (1.I2) y `generate_content` (3.I1) todavía no
-están: lanzan `NotImplementedError`. La base para ellos: `choose_model`,
-`message_params` (sirve tal cual como `params` de un request de Batch API) y
-`track_usage(..., batch=True)`.
+Puntuación (1.I2): `score_leads_batch` manda un request de Batch API por lead
+(Haiku, system = `prompts/score_lead.md`, usuario = JSON del lead; ver
+`apps.llm.scoring`) y `collect_batch` valida las respuestas y registra el costo
+con precio de Batch.
+
+`generate_content` (3.I1) todavía lanza `NotImplementedError`.
 """
 
 from __future__ import annotations
@@ -28,10 +30,11 @@ from decimal import Decimal
 from typing import Any
 
 from core import costs
-from core.contracts.ports import BudgetExceeded
+from core.contracts.ports import BatchNotReady, BudgetExceeded
 from core.contracts.types import GeneratedContent, Lead, LeadScore, ServiceKind
 
-from .pricing import ModelAlias, TokenUsage, cost_usd, model_id, price_for
+from . import scoring
+from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
 from .tokens import estimate_cost_usd
 
 logger = logging.getLogger(__name__)
@@ -44,6 +47,33 @@ class LLMNotConfigured(RuntimeError):
 def budget_key(alias: str) -> str:
     price_for(alias)
     return f"anthropic:{alias}"
+
+
+def _alias_of(model: str) -> str:
+    """Alias desde el `model` de una respuesta (acepta ids con fecha). Default haiku."""
+    for alias, mid in MODEL_IDS.items():
+        if model and model.startswith(mid):
+            return alias
+    return "haiku"
+
+
+def _add_usage(a: TokenUsage | None, b: TokenUsage) -> TokenUsage:
+    if a is None:
+        return b
+    return TokenUsage(
+        input_tokens=a.input_tokens + b.input_tokens,
+        output_tokens=a.output_tokens + b.output_tokens,
+        cache_write_tokens=a.cache_write_tokens + b.cache_write_tokens,
+        cache_read_tokens=a.cache_read_tokens + b.cache_read_tokens,
+    )
+
+
+def _batch_already_tracked(batch_id: str) -> bool:
+    from core.costs.models import ApiCost
+
+    return ApiCost.objects.filter(
+        proveedor="anthropic", concepto=scoring.SCORE_CONCEPTO, metadata__batch_id=batch_id
+    ).exists()
 
 
 class AnthropicLLMClient:
@@ -151,10 +181,99 @@ class AnthropicLLMClient:
         return self.text_of(message)
 
     def score_leads_batch(self, leads: list[Lead]) -> str:
-        raise NotImplementedError("score_leads_batch: tarea 1.I2")
+        """Manda un batch (Batch API, Haiku) con un request por lead y devuelve el
+        `batch_id`. `custom_id = "lead-<id>"`; ids repetidos se mandan una vez.
+        Lanza `ValueError` sin leads y `BudgetExceeded` sin presupuesto."""
+        unique = list({lead.id: lead for lead in leads}.values())
+        if not unique:
+            raise ValueError("score_leads_batch: no hay leads para puntuar")
+        sdk = self.sdk
+        prompt = scoring.load_prompt()
+        messages = [scoring.lead_message(lead) for lead in unique]
+        alias = self.choose_model(
+            "haiku",
+            lambda a: estimate_cost_usd(
+                a, messages, max_tokens=scoring.SCORE_MAX_TOKENS, system=prompt.text, batch=True
+            ),
+        )
+        requests = [
+            {
+                "custom_id": scoring.custom_id_for(lead),
+                "params": self.message_params(
+                    alias, text, max_tokens=scoring.SCORE_MAX_TOKENS, system=prompt.text
+                ),
+            }
+            for lead, text in zip(unique, messages)
+        ]
+        batch = sdk.messages.batches.create(requests=requests)
+        logger.info(
+            "Batch de puntuación %s: %d leads, %s, prompt v%d",
+            batch.id, len(requests), alias, prompt.version,
+        )
+        return batch.id
 
     def collect_batch(self, batch_id: str) -> list[LeadScore]:
-        raise NotImplementedError("collect_batch: tarea 1.I2")
+        """Scores válidos del batch. Lanza `BatchNotReady` si no terminó.
+
+        Registra en `core.costs` los tokens de todas las respuestas `succeeded`
+        (válidas o no: se pagan igual), una fila por batch y modelo, con precio de
+        Batch. Llamarlo dos veces no registra dos veces. Respuestas `errored`,
+        `expired`, `canceled` o inválidas se descartan y se loguean."""
+        sdk = self.sdk
+        batch = sdk.messages.batches.retrieve(batch_id)
+        if batch.processing_status != "ended":
+            raise BatchNotReady(f"{batch_id}: {batch.processing_status}")
+
+        prompt = scoring.load_prompt()
+        usage_by_alias: dict[str, TokenUsage] = {}
+        count_by_alias: dict[str, int] = {}
+        scores: list[LeadScore] = []
+        discarded: dict[str, int] = {}
+
+        def discard(kind: str, custom_id: str, why: str) -> None:
+            discarded[kind] = discarded.get(kind, 0) + 1
+            logger.warning("Batch %s, %s descartado (%s): %s", batch_id, custom_id, kind, why)
+
+        for item in sdk.messages.batches.results(batch_id):
+            result = item.result
+            if result.type != "succeeded":
+                error = getattr(result, "error", None)
+                detail = getattr(getattr(error, "error", None), "message", "") if error else ""
+                discard(result.type, item.custom_id, detail or result.type)
+                continue
+            message = result.message
+            alias = _alias_of(getattr(message, "model", ""))
+            usage_by_alias[alias] = _add_usage(
+                usage_by_alias.get(alias), TokenUsage.from_usage(message.usage)
+            )
+            count_by_alias[alias] = count_by_alias.get(alias, 0) + 1
+            lead_id = scoring.lead_id_from(item.custom_id)
+            if lead_id is None:
+                discard("custom_id", item.custom_id, "custom_id desconocido")
+                continue
+            try:
+                scores.append(scoring.parse_score(lead_id, self.text_of(message)))
+            except scoring.InvalidScore as exc:
+                discard("invalido", item.custom_id, str(exc))
+
+        if _batch_already_tracked(batch_id):
+            logger.info("Batch %s: costo ya registrado, no se vuelve a registrar", batch_id)
+        else:
+            for alias, tokens in usage_by_alias.items():
+                self.track_usage(
+                    alias,
+                    scoring.SCORE_CONCEPTO,
+                    tokens,
+                    batch=True,
+                    batch_id=batch_id,
+                    respuestas=count_by_alias[alias],
+                    prompt_version=prompt.version,
+                )
+        logger.info(
+            "Batch %s: %d scores válidos, %d descartados %s",
+            batch_id, len(scores), sum(discarded.values()), discarded or "",
+        )
+        return scores
 
     def generate_content(
         self, kind: ServiceKind, lead_context: dict[str, Any], schema: dict[str, Any]

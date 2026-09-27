@@ -194,7 +194,6 @@ def test_error_http_no_registra_costo(db, api):
 # --- conformidad -------------------------------------------------------------
 
 _PENDIENTES = {
-    "check_llm_batch_roundtrip": "score_leads_batch/collect_batch llegan en 1.I2",
     "check_llm_generate_content": "generate_content llega en 3.I1",
 }
 
