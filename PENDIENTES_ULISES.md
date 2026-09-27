@@ -23,3 +23,9 @@ _(nada por ahora)_
 ## Revisiones y checkpoints
 
 ## Pruebas reales
+
+### [4.P4] Probar la voz local en el homelab
+- Por qué: se midió en la máquina de desarrollo; el homelab puede ser más lento.
+- Pasos: 1) `docker compose up -d --build stt tts` (baja ~500 MB de Whisper y ~110 MB de Piper la primera vez)  2) esperar `healthy` en `docker compose ps`  3) `docker compose run --rm web python manage.py voice_selftest`  4) si dice `LENTO`, poner `WHISPER_MODEL=base` en `.env` y `docker compose up -d stt`.
+- Cómo saber que anduvo: el selftest muestra la transcripción y un tiempo < 15 s para 30 s de audio.
+- Desbloquea: nada.

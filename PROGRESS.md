@@ -17,3 +17,9 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 ## Fase 3 — Fábrica de servicios
 
 ## Fase 4 — Asistente personal
+
+### 4.P4 Voz local — hecha (`fase4/personal/4.P4`)
+- Servicios `stt` (faster-whisper `small`, es, CPU) y `tts` (Piper `es_AR-daniela-high` + ffmpeg → .ogg Opus) en `apps/personal/voice_local/compose.voice.yml`, incluido desde `docker-compose.yml`.
+- `apps/personal/voice.py`: `transcribe(path) -> str`, `speak(text) -> ogg_path`, `VoiceError`; comando `manage.py voice_selftest`. 18 tests con respx.
+- Medido en la máquina de desarrollo (Ryzen 7 7730U, sin GPU): 30 s de audio transcritos en 6,2 s → queda `small`.
+- Fuera: `STT_URL`/`TTS_URL` no están en `core/settings` (el código cae al entorno con el mismo default); `stt`/`tts` no están en `depends_on` del worker.
