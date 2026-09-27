@@ -1,0 +1,43 @@
+# Cola de tareas
+
+Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_parcial`,
+`fallida`, `bloqueada_dependencia`.
+
+| Tarea | Agente | Depende de | Estado | Rama | Nota |
+| --- | --- | --- | --- | --- | --- |
+| 0.1 Esqueleto y compose | Arquitecto | — | pendiente | | |
+| 0.2 Guard de presupuesto | Arquitecto | 0.1 | pendiente | | |
+| 0.3 Contratos | Arquitecto | 0.1 | pendiente | | |
+| 0.4 Túnel | Arquitecto | 0.1 | pendiente | | |
+| 1.D1 Modelos CRM | Datos | 0.2, 0.3 | pendiente | | |
+| 1.D2 Cliente Places | Datos | 1.D1 | pendiente | | |
+| 1.D3 Chequeo de webs | Datos | 1.D1 | pendiente | | |
+| 1.D4 Job semanal | Datos | 1.D2, 1.D3 | pendiente | | |
+| 1.I1 Cliente Anthropic | IA | 0.2, 0.3 | pendiente | | |
+| 1.I2 Puntuación Batch | IA | 1.I1 | pendiente | | |
+| 1.I3 Job de puntuación | IA | 1.I2 | pendiente | | |
+| 1.T1 Bot base | Telegram | 0.3 | pendiente | | |
+| 1.T2 Brief diario | Telegram | 1.T1 | pendiente | | |
+| 1.T3 Comandos | Telegram | 1.T1 | pendiente | | |
+| 1.Q Integración F1 | QA | 1.D4, 1.I3, 1.T2, 1.T3 | pendiente | | |
+| 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | pendiente | | |
+| 2.V2 Webhook y tools | Voz | 2.V1 | pendiente | | |
+| 2.V3 Registro de llamadas | Voz | 2.V2, 1.D1 | pendiente | | |
+| 2.V4 Widget web | Voz | 2.V2 | pendiente | | |
+| 2.T1 Avisos de voz | Telegram | 1.T1 | pendiente | | |
+| 2.T2 `/llamadas` | Telegram | 1.T1, 2.V3 | pendiente | | |
+| 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | pendiente | | |
+| 3.F1 Plantilla landing | Fábrica | 0.1 | pendiente | | |
+| 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | pendiente | | |
+| 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | pendiente | | |
+| 3.I1 Generación de contenido | IA | 1.I1, 3.F1, 3.F2 | pendiente | | |
+| 3.F4 Builder y preview | Fábrica | 3.F1, 3.I1, 1.D1 | pendiente | | |
+| 3.T1 `/armar` | Telegram | 1.T1, 3.F4 | pendiente | | |
+| 3.Q Integración F3 | QA | 3.F4, 3.T1 | pendiente | | |
+| 4.P1 Lectura de Notion | Personal | 0.3 | pendiente | | |
+| 4.P2 Calendario | Personal | 0.3 | pendiente | | |
+| 4.P3 Escritura en Notion | Personal | 4.P1 | pendiente | | |
+| 4.P4 Voz local | Personal | 0.1 | pendiente | | |
+| 4.T1 Brief unificado | Telegram | 1.T2, 4.P1, 4.P2 | pendiente | | |
+| 4.T2 Audios y lenguaje natural | Telegram | 1.T1, 1.I1, 4.P3, 4.P4 | pendiente | | |
+| 4.Q Integración final | QA | 4.T1, 4.T2 | pendiente | | |
