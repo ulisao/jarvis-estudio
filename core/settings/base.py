@@ -177,6 +177,7 @@ BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
 # personal_writer, call_log, service_builder. Lo edita solo el Despachante.
 JARVIS_PORTS: dict[str, str] = {
     "notifier": "apps.bot.notifier.TelegramNotifier",
+    "lead_repository": "apps.leads.repository.DjangoLeadRepository",
 }
 
 LOGGING = {

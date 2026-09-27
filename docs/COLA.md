@@ -9,8 +9,8 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 0.2 Guard de presupuesto | Arquitecto | 0.1 | hecha | fase0/arquitecto/0.2 | 22 tests |
 | 0.3 Contratos | Arquitecto | 0.1 | hecha_parcial | fase0/arquitecto/0.3 | 46 tests; revisar CONTRATOS.md |
 | 0.4 Túnel | Arquitecto | 0.1 | hecha_parcial | fase0/arquitecto/0.4 | falta token y curl externo |
-| 1.D1 Modelos CRM | Datos | 0.2, 0.3 | en_curso | fase1/datos/1.D1 | |
-| 1.D2 Cliente Places | Datos | 1.D1 | pendiente | | |
+| 1.D1 Modelos CRM | Datos | 0.2, 0.3 | hecha | fase1/datos/1.D1 | 41 tests |
+| 1.D2 Cliente Places | Datos | 1.D1 | en_curso | fase1/datos/1.D2 | |
 | 1.D3 Chequeo de webs | Datos | 1.D1 | pendiente | | |
 | 1.D4 Job semanal | Datos | 1.D2, 1.D3 | pendiente | | |
 | 1.I1 Cliente Anthropic | IA | 0.2, 0.3 | en_curso | fase1/ia/1.I1 | |

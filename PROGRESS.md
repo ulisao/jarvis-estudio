@@ -31,6 +31,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 
 ## Fase 1 — Prospector + brief
 
+### 1.D1 Modelos CRM — hecha (`fase1/datos/1.D1`)
+- Modelos `Lead` e `Interaction` (conversión a/desde dataclasses del contrato); `place_id` único y nullable; `telefono_normalizado` indexado.
+- `DjangoLeadRepository` pasa la misma suite de conformidad que el fake (41 tests en `apps/leads`). Registrado en `JARVIS_PORTS`.
+- Admin: filtros por estado/rubro/localidad/rango de score/origen/servicio, orden por score, acción "Marcar descartado" (deja Interaction de tipo `estado`).
+- Ojo: `search` distingue acentos ("Juarez" no encuentra "Juárez"). Candidato a mejora con `unaccent` en Postgres.
+
 ### 1.T1 Bot base — hecha_parcial (`fase1/telegram/1.T1`)
 - Webhook `POST /tg/<secreto>` validado con `X-Telegram-Bot-Api-Secret-Token`; otros chats se ignoran sin ninguna llamada a Telegram (el wrapper solo sabe mandar al owner).
 - `TelegramNotifier` real (httpx directo a la Bot API, sin `Application` de PTB); router propio con `@router.command/callback/message` y autodescubrimiento de `apps/bot/handlers/*.py`.
