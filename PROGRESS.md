@@ -49,6 +49,23 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - 26 tests con `http.server` local por caso + `httpx.MockTransport` para SSL/DNS/timeout; sin red real.
 - Asumido: guarda escribiendo el modelo directo (el contrato no tiene `save_web_check`; propuesto si otra app lo necesita).
 
+### 1.D4 Job semanal — hecha (`fase1/datos/1.D4`)
+- `apps.leads.tasks.prospect_weekly` (dom 02:00): búsquedas de `SearchTarget` activos → refresco por `place_id` de leads de +30 días (mientras queden > 50 requests) → chequeo de web solo de lo tocado. Lock de 3 h en cache.
+- Solo los leads creados quedan `nuevo`; los existentes conservan estado. Resumen de la corrida por Telegram a Ulises.
+- 404 de Google al refrescar: se borran rating/reseñas/types/place_id; si estaba en etapas tempranas pasa a `descartado` (con Interaction).
+- Asumido: usa `DjangoLeadRepository` directo (no el registry) porque webcheck escribe el modelo.
+
+### 1.I3 Job de puntuación — hecha (`fase1/ia/1.I3`)
+- `score_pending` (dom 04:00) y `collect_scores` (cada 30 min, no hace nada si no hay batches abiertos); modelo `ScoreBatch` en admin solo lectura; batch de +29 h → `fallido`.
+- Solo pasa a `sugerido` si el lead seguía `nuevo` (respeta cambios manuales). Inválidos vuelven al domingo siguiente.
+- Prompt `score_lead.md` v2 alineado con el `web_check` final de 1.D3 (`whatsapp_link`, `social_profile` = sin web propia).
+- Despachante: 3 entradas nuevas en `CELERY_BEAT_SCHEDULE`; `default_score` del fake alineado con `whatsapp_link`/`social_profile`.
+
+### 1.T3 Comandos — hecha (`fase1/telegram/1.T3`)
+- `/pendientes`, `/lead <texto>` (ficha + historial, botones `ficha:<id>`), `/nota <id> <texto>`, `/gasto` (por proveedor, Haiku/Sonnet separados, requests de Places, estado del corte), `/buscar ahora` (confirmación → `send_task("apps.leads.tasks.prospect_weekly")`).
+- Lógica de cambio de estado compartida con el brief (`apply_action`). Respuestas recortadas a 4096 caracteres.
+- `/gasto` lee `core.costs.models.ApiCost` directo. 29 tests.
+
 ### 1.I1 Cliente Anthropic — hecha_parcial (`fase1/ia/1.I1`)
 - `AnthropicLLMClient.complete()` real: `allow()` antes con estimado conservador (chars/3 + `max_tokens` completo), `track()` después con `usage` real; Sonnet sin presupuesto → Haiku (logueado); Haiku sin presupuesto → `BudgetExceeded` sin llamar a la API.
 - System prompt con `cache_control: ephemeral`; precios en `apps/llm/pricing.py` (Haiku 1/5, Sonnet 2/10 por millón, cache write 1,25x, read 0,1x, batch 50%).

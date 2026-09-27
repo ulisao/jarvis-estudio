@@ -153,6 +153,18 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.bot.tasks.daily_brief",
         "schedule": crontab(hour=8, minute=0, day_of_week="mon-fri"),
     },
+    "prospect_weekly": {
+        "task": "apps.leads.tasks.prospect_weekly",
+        "schedule": crontab(hour=2, minute=0, day_of_week="sun"),
+    },
+    "score_pending": {
+        "task": "apps.llm.tasks.score_pending",
+        "schedule": crontab(hour=4, minute=0, day_of_week="sun"),
+    },
+    "collect_scores": {
+        "task": "apps.llm.tasks.collect_scores",
+        "schedule": crontab(minute="*/30"),
+    },
 }
 
 # --- DRF ----------------------------------------------------------------------

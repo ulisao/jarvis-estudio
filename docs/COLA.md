@@ -12,19 +12,19 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 1.D1 Modelos CRM | Datos | 0.2, 0.3 | hecha | fase1/datos/1.D1 | 41 tests |
 | 1.D2 Cliente Places | Datos | 1.D1 | hecha_parcial | fase1/datos/1.D2 | 18 tests; falta clave de Places |
 | 1.D3 Chequeo de webs | Datos | 1.D1 | hecha | fase1/datos/1.D3 | 26 tests |
-| 1.D4 Job semanal | Datos | 1.D2, 1.D3 | en_curso | fase1/datos/1.D4 | |
+| 1.D4 Job semanal | Datos | 1.D2, 1.D3 | hecha | fase1/datos/1.D4 | 20 tests |
 | 1.I1 Cliente Anthropic | IA | 0.2, 0.3 | hecha_parcial | fase1/ia/1.I1 | 24 tests; falta clave y confirmar precios |
 | 1.I2 Puntuación Batch | IA | 1.I1 | hecha | fase1/ia/1.I2 | 32 tests |
-| 1.I3 Job de puntuación | IA | 1.I2 | en_curso | fase1/ia/1.I3 | |
+| 1.I3 Job de puntuación | IA | 1.I2 | hecha | fase1/ia/1.I3 | 13 tests; prompt v2 |
 | 1.T1 Bot base | Telegram | 0.3 | hecha_parcial | fase1/telegram/1.T1 | 45 tests; falta bot real en BotFather |
 | 1.T2 Brief diario | Telegram | 1.T1 | hecha | fase1/telegram/1.T2 | 22 tests |
-| 1.T3 Comandos | Telegram | 1.T1 | en_curso | fase1/telegram/1.T3 | |
-| 1.Q Integración F1 | QA | 1.D4, 1.I3, 1.T2, 1.T3 | pendiente | | |
-| 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | pendiente | | |
+| 1.T3 Comandos | Telegram | 1.T1 | hecha | fase1/telegram/1.T3 | 29 tests |
+| 1.Q Integración F1 | QA | 1.D4, 1.I3, 1.T2, 1.T3 | en_curso | fase1/qa/1.Q | |
+| 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | en_curso | fase2/voz/2.V1 | |
 | 2.V2 Webhook y tools | Voz | 2.V1 | pendiente | | |
 | 2.V3 Registro de llamadas | Voz | 2.V2, 1.D1 | pendiente | | |
 | 2.V4 Widget web | Voz | 2.V2 | pendiente | | |
-| 2.T1 Avisos de voz | Telegram | 1.T1 | pendiente | | |
+| 2.T1 Avisos de voz | Telegram | 1.T1 | en_curso | fase2/telegram/2.T1 | |
 | 2.T2 `/llamadas` | Telegram | 1.T1, 2.V3 | pendiente | | |
 | 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | pendiente | | |
 | 3.F1 Plantilla landing | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F1 | falta Lighthouse (sin Chrome) |

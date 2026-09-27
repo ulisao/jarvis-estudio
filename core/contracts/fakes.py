@@ -218,11 +218,11 @@ class FakeLeadRepository:
 def default_score(lead: Lead) -> LeadScore:
     """Heurística determinística del fake: sin web puntúa alto, con web moderna bajo."""
     check = lead.web_check or {}
-    if not lead.web or check.get("exists") is False:
-        return LeadScore(lead.id, 85, "No tiene web", ServiceKind.LANDING)
+    if not lead.web or check.get("exists") is False or check.get("social_profile"):
+        return LeadScore(lead.id, 85, "No tiene web propia", ServiceKind.LANDING)
     if check.get("status") not in (None, 200) or check.get("https") is False:
         return LeadScore(lead.id, 70, "Web rota o sin HTTPS", ServiceKind.LANDING)
-    if check.get("whatsapp") is False:
+    if check.get("whatsapp_link", check.get("whatsapp")) is False:
         return LeadScore(lead.id, 50, "Web sin WhatsApp", ServiceKind.BOT_WHATSAPP)
     return LeadScore(lead.id, 20, "Web moderna", ServiceKind.NINGUNO)
 
