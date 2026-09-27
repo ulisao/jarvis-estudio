@@ -236,7 +236,7 @@ class Call:
     vapi_call_id: str
     duracion_seg: int
     costo_usd: Decimal
-    resultado: str = ""  # ej. "quiere_hablar", "callback", "info", "sin_datos"
+    resultado: str = ""  # "derivado_ahora" | "callback_agendado" | "abandono" | "sin_datos"
     resumen: str = ""
     lead_id: int | None = None
     transcript_url: str = ""

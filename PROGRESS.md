@@ -110,6 +110,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Límite: una llamada web ya empezada no se puede rechazar; sin presupuesto las tools devuelven `SIN_SERVICIO` y el asistente deriva a WhatsApp.
 - Payloads de Vapi reconstruidos (no de una llamada real): regrabar si 2.Q muestra diferencias. Despachante: `path("voice/", ...)` y 3 settings nuevas (`VOICE_WIDGET_ORIGINS`, `VOICE_WHATSAPP_URL`, `VAPI_ASSISTANT_ID`).
 
+### 2.V3 Registro de llamadas — hecha (`fase2/voz/2.V3`)
+- Modelo `Call` (admin solo lectura) + `DjangoCallLog` (misma suite de conformidad que el fake; registrado en `JARVIS_PORTS`). `lead_id` entero sin FK para no acoplar migraciones.
+- `end-of-call-report` idempotente: completa el `Call`, `costs.track("vapi", ...)` una vez con el costo real, asocia lead por teléfono o crea uno en `contactar`/`voz`, e `Interaction` de tipo llamada. Después dispara `apps.bot.tasks.notify_call_summary` por nombre.
+- Datos del cliente tomados de las tool-calls exitosas (Call provisional) y del `artifact.messages` del reporte.
+- `purge_transcripts` diaria 03:30 borra transcripciones y grabaciones de +30 días. Despachante: beat + `call_log` en `JARVIS_PORTS`.
+
 ### 2.T1 Avisos de voz — hecha (`fase2/telegram/2.T1`)
 - `apps/bot/voice_alerts.py`: `format_urgent` ("🔴 Quiere hablar ahora: <nombre> (<negocio>)" + 📞) y `normalize_urgent`, que `send_urgent` aplica siempre (no duplica el prefijo).
 - "Lo llamo después" → recordatorio Celery a 2 h (`countdown=7200`) + `Interaction` `callback`; el recordatorio llega sin sonido y vive en Redis (se pierde si Redis reinicia sin persistencia).
@@ -135,6 +141,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Derivado de 2.V1: primera frase "asistente automático de <nombre>… puede quedar grabada", Haiku, 300 s / 20 s. Sin webhook ni tools propias (solo `endCall`): deriva pasando el WhatsApp/teléfono del dueño y no reserva turnos.
 - `[COMPLETAR]` nunca se lee en voz alta; no aparecen precios que no estén cargados. 9 tests node + pytest del schema.
 - Verificar al entregar: snippet vigente del widget de Vapi y que Vapi acepte `claude-haiku-4-5`.
+
+### 3.I1 Generación de contenido — hecha (`fase3/ia/3.I1`)
+- `generate_content` para landing, bot_whatsapp y recepcionista con Sonnet (cae a Haiku con `economico=True`; sin Haiku → `BudgetExceeded`). Prompts `content_<kind>.md` v1; schema en el system cacheado.
+- Postproceso anti-invención: reseñas siempre vacías, precios solo si están en la ficha, premios/certificaciones fuera; requeridos faltantes → `[COMPLETAR]`.
+- No valida ni reintenta: lo hace 3.F4 con `previous_error`. Costo estimado ~USD 0,02 por landing.
+- Despachante: contrato ampliado con `previous_error` (keyword opcional) y el fake acepta respuestas en secuencia.
 
 ## Fase 4 — Asistente personal
 

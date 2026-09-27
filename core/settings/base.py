@@ -165,6 +165,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.llm.tasks.collect_scores",
         "schedule": crontab(minute="*/30"),
     },
+    "purge_transcripts": {
+        "task": "apps.voice.tasks.purge_transcripts",
+        "schedule": crontab(hour=3, minute=30),
+    },
 }
 
 # --- DRF ----------------------------------------------------------------------
@@ -208,6 +212,7 @@ JARVIS_PORTS: dict[str, str] = {
     "notifier": "apps.bot.notifier.TelegramNotifier",
     "lead_repository": "apps.leads.repository.DjangoLeadRepository",
     "llm_client": "apps.llm.client.AnthropicLLMClient",
+    "call_log": "apps.voice.call_log.DjangoCallLog",
 }
 
 LOGGING = {

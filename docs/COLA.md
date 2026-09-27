@@ -22,15 +22,15 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 1.Q Integración F1 | QA | 1.D4, 1.I3, 1.T2, 1.T3 | hecha_parcial | fase1/qa/1.Q | e2e en verde; falta corrida real |
 | 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | hecha_parcial | fase2/voz/2.V1 | 16 tests; falta clave Vapi y sync |
 | 2.V2 Webhook y tools | Voz | 2.V1 | hecha | fase2/voz/2.V2 | 45 tests |
-| 2.V3 Registro de llamadas | Voz | 2.V2, 1.D1 | en_curso | fase2/voz/2.V3 | |
-| 2.V4 Widget web | Voz | 2.V2 | pendiente | | |
+| 2.V3 Registro de llamadas | Voz | 2.V2, 1.D1 | hecha | fase2/voz/2.V3 | 19 tests |
+| 2.V4 Widget web | Voz | 2.V2 | en_curso | fase2/voz/2.V4 | |
 | 2.T1 Avisos de voz | Telegram | 1.T1 | hecha | fase2/telegram/2.T1 | 18 tests |
-| 2.T2 `/llamadas` | Telegram | 1.T1, 2.V3 | pendiente | | |
+| 2.T2 `/llamadas` | Telegram | 1.T1, 2.V3 | en_curso | fase2/telegram/2.T2 | |
 | 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | pendiente | | |
 | 3.F1 Plantilla landing | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F1 | falta Lighthouse (sin Chrome) |
 | 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F2 | import en n8n OK; falta revisión en su n8n |
 | 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | hecha | fase3/fabrica/3.F3 | 9 tests node + pytest |
-| 3.I1 Generación de contenido | IA | 1.I1, 3.F1, 3.F2 | en_curso | fase3/ia/3.I1 | |
+| 3.I1 Generación de contenido | IA | 1.I1, 3.F1, 3.F2 | hecha | fase3/ia/3.I1 | 28 tests |
 | 3.F4 Builder y preview | Fábrica | 3.F1, 3.I1, 1.D1 | pendiente | | |
 | 3.T1 `/armar` | Telegram | 1.T1, 3.F4 | pendiente | | |
 | 3.Q Integración F3 | QA | 3.F4, 3.T1 | pendiente | | |
