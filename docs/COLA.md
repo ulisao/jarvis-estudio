@@ -5,9 +5,9 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 
 | Tarea | Agente | Depende de | Estado | Rama | Nota |
 | --- | --- | --- | --- | --- | --- |
-| 0.1 Esqueleto y compose | Arquitecto | — | en_curso | fase0/arquitecto/0.1 | |
+| 0.1 Esqueleto y compose | Arquitecto | — | hecha | fase0/arquitecto/0.1 | 20 tests |
 | 0.2 Guard de presupuesto | Arquitecto | 0.1 | pendiente | | |
-| 0.3 Contratos | Arquitecto | 0.1 | pendiente | | |
+| 0.3 Contratos | Arquitecto | 0.1 | en_curso | fase0/arquitecto/0.3 | |
 | 0.4 Túnel | Arquitecto | 0.1 | pendiente | | |
 | 1.D1 Modelos CRM | Datos | 0.2, 0.3 | pendiente | | |
 | 1.D2 Cliente Places | Datos | 1.D1 | pendiente | | |
@@ -27,7 +27,7 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 2.T1 Avisos de voz | Telegram | 1.T1 | pendiente | | |
 | 2.T2 `/llamadas` | Telegram | 1.T1, 2.V3 | pendiente | | |
 | 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | pendiente | | |
-| 3.F1 Plantilla landing | Fábrica | 0.1 | pendiente | | |
+| 3.F1 Plantilla landing | Fábrica | 0.1 | en_curso | fase3/fabrica/3.F1 | |
 | 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | pendiente | | |
 | 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | pendiente | | |
 | 3.I1 Generación de contenido | IA | 1.I1, 3.F1, 3.F2 | pendiente | | |
@@ -37,7 +37,7 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 4.P1 Lectura de Notion | Personal | 0.3 | pendiente | | |
 | 4.P2 Calendario | Personal | 0.3 | pendiente | | |
 | 4.P3 Escritura en Notion | Personal | 4.P1 | pendiente | | |
-| 4.P4 Voz local | Personal | 0.1 | pendiente | | |
+| 4.P4 Voz local | Personal | 0.1 | en_curso | fase4/personal/4.P4 | |
 | 4.T1 Brief unificado | Telegram | 1.T2, 4.P1, 4.P2 | pendiente | | |
 | 4.T2 Audios y lenguaje natural | Telegram | 1.T1, 1.I1, 4.P3, 4.P4 | pendiente | | |
 | 4.Q Integración final | QA | 4.T1, 4.T2 | pendiente | | |
