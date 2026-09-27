@@ -55,6 +55,11 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - `tel:` no se admite en botones inline: número en el texto + botón a `/tg/llamar/+<dígitos>` que redirige. Comando `set_telegram_webhook`.
 - Despachante: `path("tg/", ...)` en `core/urls.py`; `JARVIS_PORTS["notifier"]` = `TelegramNotifier` (en `test.py` `JARVIS_PORTS = {}` para que los unit tests usen fakes).
 
+### 1.T2 Brief diario — hecha (`fase1/telegram/1.T2`)
+- `build_lead_brief(repo, now)` pura + `daily_brief` (Celery, nunca revienta): top 5 de `pending_for_brief(5)` con score, motivo, servicio y link a Maps; al final gasto del mes vs USD 10.
+- Botones `lead:<id>:contactar|descartar|mastarde` → cambian estado (+7 días en "más tarde"), registran `Interaction` de tipo `estado` y editan el mensaje. Nada se envía a terceros.
+- Despachante: `CELERY_BEAT_SCHEDULE["daily_brief"]` lun–vie 08:00 Córdoba en `core/settings/base.py`.
+
 ## Fase 2 — Voz web
 
 ## Fase 3 — Fábrica de servicios

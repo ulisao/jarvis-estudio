@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -146,7 +147,13 @@ CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_ALWAYS_EAGER = False
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
-CELERY_BEAT_SCHEDULE: dict = {}
+# Horarios en hora de Córdoba (CELERY_TIMEZONE). Lo edita solo el Despachante.
+CELERY_BEAT_SCHEDULE: dict = {
+    "daily_brief": {
+        "task": "apps.bot.tasks.daily_brief",
+        "schedule": crontab(hour=8, minute=0, day_of_week="mon-fri"),
+    },
+}
 
 # --- DRF ----------------------------------------------------------------------
 REST_FRAMEWORK = {

@@ -17,8 +17,8 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 1.I2 Puntuación Batch | IA | 1.I1 | en_curso | fase1/ia/1.I2 | |
 | 1.I3 Job de puntuación | IA | 1.I2 | pendiente | | |
 | 1.T1 Bot base | Telegram | 0.3 | hecha_parcial | fase1/telegram/1.T1 | 45 tests; falta bot real en BotFather |
-| 1.T2 Brief diario | Telegram | 1.T1 | en_curso | fase1/telegram/1.T2 | |
-| 1.T3 Comandos | Telegram | 1.T1 | pendiente | | |
+| 1.T2 Brief diario | Telegram | 1.T1 | hecha | fase1/telegram/1.T2 | 22 tests |
+| 1.T3 Comandos | Telegram | 1.T1 | en_curso | fase1/telegram/1.T3 | |
 | 1.Q Integración F1 | QA | 1.D4, 1.I3, 1.T2, 1.T3 | pendiente | | |
 | 2.V1 Asistente Vapi | Voz | 0.2, 0.3 | pendiente | | |
 | 2.V2 Webhook y tools | Voz | 2.V1 | pendiente | | |
