@@ -71,5 +71,13 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [1.T1] `apps/bot/testing.py` trae `FakeOwnerBot`, `message_update`, `callback_update` para testear handlers sin HTTP.
 - [0.4] `cloudflared` fijado en `cloudflare/cloudflared:2025.8.1`, túnel administrado desde el dashboard (`tunnel --no-autoupdate run` + `TUNNEL_TOKEN`), en `profiles: ["tunnel"]` — `docker compose up` sigue andando sin token; sin puertos publicados.
 - [0.4] `/healthz` es liveness pura: `200 {"status": "ok"}`, solo GET, sin DB ni auth — no expone nada y responde aunque Postgres esté caído; un chequeo de DB público no aporta y suma superficie.
+- [1.D1] Campos de `Lead`/`Interaction` = dataclasses de `core.contracts.types`, más `telefono_normalizado` (calculado en `save()` con `normalize_phone`, indexado) — `find_by_phone` por índice sin recorrer la tabla.
+- [1.D1] `place_id` con `null=True, unique=True`; `save()` convierte `""` en `NULL` — el admin guarda `""` y chocaría con el unique entre leads manuales.
+- [1.D1] Enums guardados como `.value` en `CharField` con `choices`; `servicio_sugerido` nullable; `score` `PositiveSmallIntegerField` con validadores 0–100 y `CheckConstraint`.
+- [1.D1] `Lead.to_contract()` / `Lead.from_contract()` e `Interaction.to_contract()` — el repositorio devuelve siempre dataclasses.
+- [1.D1] Timestamps del repositorio real con `timezone.now()` (`auto_now_add`/`auto_now`); `refreshed_at` lo fija solo `upsert_from_place`. Places: se guarda `place_id` para siempre y el resto como caché (refresco en 1.D4).
+- [1.D1] `search` usa `icontains` (en SQLite solo ignora mayúsculas ASCII; en Postgres, `ILIKE`) — sin ignorar acentos, igual que el fake.
+- [1.D1] `set_status` no registra `Interaction` (igual que el fake); la acción de admin "Marcar descartado" sí crea una `Interaction` `estado` por lead y limpia `next_action_at` — deja rastro de cambios hechos a mano en masa.
+- [1.D1] Filtro de score del admin en rangos: alto 70–100, medio 40–69, bajo 0–39, sin puntuar.
 - [0.4] Middleware `core.middleware.BlockAdminViaTunnelMiddleware`: 404 a `/admin*` si viene `Cf-Ray` o `Cf-Connecting-Ip`, salvo `ADMIN_VIA_TUNNEL=true` (para cuando se proteja con Cloudflare Access) — segunda capa por si se publica el hostname entero por error. Falsificar esos headers desde la LAN solo bloquea más, no abre nada.
 - [0.4] El host de `PUBLIC_BASE_URL` se suma solo a `ALLOWED_HOSTS` (base y dev, salvo que ya haya `*`) y su origen a `CSRF_TRUSTED_ORIGINS` — un dato en `.env` en vez de dos.

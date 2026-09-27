@@ -1,0 +1,157 @@
+"""Implementación real de `LeadRepository` sobre el ORM (1.D1).
+
+Registrar en `settings.JARVIS_PORTS`:
+    "lead_repository": "apps.leads.repository.DjangoLeadRepository"
+
+Devuelve siempre dataclasses de `core.contracts.types` (copias), nunca modelos.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Any
+
+from django.db import transaction
+from django.db.models import F, Q, QuerySet
+from django.utils import timezone
+
+from core.contracts import types as ct
+from core.contracts.ports import LeadNotFound
+
+from .models import Interaction, Lead
+
+_BY_SCORE = (F("score").desc(nulls_last=True), "id")
+
+
+def _contracts(qs: QuerySet[Lead]) -> list[ct.Lead]:
+    return [lead.to_contract() for lead in qs]
+
+
+class DjangoLeadRepository:
+    """`LeadRepository` con Postgres (SQLite en tests)."""
+
+    def _get(self, lead_id: int) -> Lead:
+        try:
+            return Lead.objects.get(pk=lead_id)
+        except Lead.DoesNotExist:
+            raise LeadNotFound(lead_id) from None
+
+    def upsert_from_place(self, place: ct.PlaceData) -> ct.Lead:
+        data = dict(
+            nombre=place.nombre,
+            direccion=place.direccion,
+            telefono=place.telefono,
+            web=place.web,
+            rating=place.rating,
+            user_rating_count=place.user_rating_count,
+            types=list(place.types),
+            refreshed_at=timezone.now(),
+        )
+        with transaction.atomic():
+            lead = Lead.objects.select_for_update().filter(place_id=place.place_id).first()
+            if lead is None:
+                lead = Lead(
+                    place_id=place.place_id,
+                    rubro=place.rubro,
+                    localidad=place.localidad,
+                    source=ct.LeadSource.PLACES.value,
+                    **data,
+                )
+            else:
+                for key, value in data.items():
+                    setattr(lead, key, value)
+                lead.rubro = place.rubro or lead.rubro
+                lead.localidad = place.localidad or lead.localidad
+            lead.save()
+        return lead.to_contract()
+
+    def create_manual(
+        self,
+        nombre: str,
+        telefono: str = "",
+        *,
+        rubro: str = "",
+        localidad: str = "",
+        status: ct.LeadStatus = ct.LeadStatus.CONTACTAR,
+        source: ct.LeadSource = ct.LeadSource.MANUAL,
+    ) -> ct.Lead:
+        lead = Lead.objects.create(
+            nombre=nombre,
+            telefono=telefono,
+            rubro=rubro,
+            localidad=localidad,
+            status=ct.LeadStatus(status).value,
+            source=ct.LeadSource(source).value,
+        )
+        return lead.to_contract()
+
+    def get(self, lead_id: int) -> ct.Lead | None:
+        lead = Lead.objects.filter(pk=lead_id).first()
+        return lead.to_contract() if lead else None
+
+    def pending_for_brief(self, n: int, now: datetime | None = None) -> list[ct.Lead]:
+        now = ct.ensure_aware(now, "now") or timezone.now()
+        qs = Lead.objects.filter(
+            Q(status=ct.LeadStatus.SUGERIDO.value)
+            | Q(status=ct.LeadStatus.MAS_TARDE.value, next_action_at__lte=now)
+        ).order_by(*_BY_SCORE)
+        return _contracts(qs[: max(n, 0)])
+
+    def set_status(
+        self, lead_id: int, status: ct.LeadStatus, next_action_at: datetime | None = None
+    ) -> ct.Lead:
+        lead = self._get(lead_id)
+        lead.status = ct.LeadStatus(status).value
+        lead.next_action_at = ct.ensure_aware(next_action_at, "next_action_at")
+        lead.save(update_fields=["status", "next_action_at", "updated_at"])
+        return lead.to_contract()
+
+    def save_score(self, lead_id: int, score: ct.LeadScore) -> ct.Lead:
+        lead = self._get(lead_id)
+        lead.score = score.score
+        lead.motivo = score.motivo
+        lead.servicio_sugerido = ct.ServiceKind(score.servicio_sugerido).value
+        lead.save(update_fields=["score", "motivo", "servicio_sugerido", "updated_at"])
+        return lead.to_contract()
+
+    def list_by_status(self, status: ct.LeadStatus) -> list[ct.Lead]:
+        qs = Lead.objects.filter(status=ct.LeadStatus(status).value).order_by(
+            F("next_action_at").asc(nulls_last=True), *_BY_SCORE
+        )
+        return _contracts(qs)
+
+    def search(self, text: str) -> list[ct.Lead]:
+        needle = text.strip()
+        if not needle:
+            return []
+        return _contracts(Lead.objects.filter(nombre__icontains=needle).order_by(*_BY_SCORE))
+
+    def find_by_phone(self, phone: str) -> ct.Lead | None:
+        target = ct.normalize_phone(phone)
+        if not target:
+            return None
+        lead = Lead.objects.filter(telefono_normalizado=target).order_by("id").first()
+        return lead.to_contract() if lead else None
+
+    def stale(self, days: int, now: datetime | None = None) -> list[ct.Lead]:
+        now = ct.ensure_aware(now, "now") or timezone.now()
+        limit = now - timedelta(days=days)
+        qs = (
+            Lead.objects.filter(place_id__isnull=False)
+            .filter(Q(refreshed_at__isnull=True) | Q(refreshed_at__lt=limit))
+            .order_by("id")
+        )
+        return _contracts(qs)
+
+    def add_interaction(
+        self, lead_id: int, kind: ct.InteractionKind, text: str, **extra: Any
+    ) -> ct.Interaction:
+        lead = self._get(lead_id)
+        interaction = Interaction.objects.create(
+            lead=lead, kind=ct.InteractionKind(kind).value, text=text, extra=dict(extra)
+        )
+        return interaction.to_contract()
+
+    def interactions(self, lead_id: int) -> list[ct.Interaction]:
+        qs = Interaction.objects.filter(lead_id=lead_id).order_by("created_at", "id")
+        return [i.to_contract() for i in qs]

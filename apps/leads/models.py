@@ -1,1 +1,163 @@
-from django.db import models  # noqa: F401
+"""Modelos del CRM (1.D1): `Lead` e `Interaction`.
+
+Los campos salen de las dataclasses de `core.contracts.types`. Nadie fuera de
+`apps.leads` lee estos modelos: el resto usa `LeadRepository`, que devuelve
+dataclasses (`to_contract()`).
+"""
+
+from __future__ import annotations
+
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+from core.contracts import types as ct
+
+
+def _choices(enum) -> list[tuple[str, str]]:
+    return [(member.value, member.value.replace("_", " ").capitalize()) for member in enum]
+
+
+class Lead(models.Model):
+    """Un comercio en el CRM. `place_id` es único pero puede ser nulo (manual/voz)."""
+
+    nombre = models.CharField(max_length=255)
+    status = models.CharField(
+        "estado", max_length=20, choices=_choices(ct.LeadStatus), default=ct.LeadStatus.NUEVO.value
+    )
+    place_id = models.CharField(max_length=255, null=True, blank=True, unique=True)
+    rubro = models.CharField(max_length=120, blank=True, default="")
+    localidad = models.CharField(max_length=120, blank=True, default="")
+    direccion = models.CharField("dirección", max_length=500, blank=True, default="")
+    telefono = models.CharField("teléfono", max_length=50, blank=True, default="")
+    telefono_normalizado = models.CharField(max_length=20, blank=True, default="", editable=False)
+    web = models.CharField(max_length=500, blank=True, default="")
+    rating = models.FloatField(null=True, blank=True)
+    user_rating_count = models.PositiveIntegerField("cantidad de reseñas", null=True, blank=True)
+    types = models.JSONField("tipos (Places)", default=list, blank=True)
+    web_check = models.JSONField("chequeo de web", default=dict, blank=True)
+    score = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)]
+    )
+    motivo = models.TextField(blank=True, default="")
+    servicio_sugerido = models.CharField(
+        max_length=20, choices=_choices(ct.ServiceKind), null=True, blank=True
+    )
+    next_action_at = models.DateTimeField("próxima acción", null=True, blank=True)
+    source = models.CharField(
+        "origen", max_length=10, choices=_choices(ct.LeadSource), default=ct.LeadSource.PLACES.value
+    )
+    created_at = models.DateTimeField("creado", auto_now_add=True)
+    updated_at = models.DateTimeField("actualizado", auto_now=True)
+    refreshed_at = models.DateTimeField("refrescado de Places", null=True, blank=True)
+
+    class Meta:
+        ordering = [models.F("score").desc(nulls_last=True), "id"]
+        indexes = [
+            models.Index(fields=["status"], name="leads_lead_status_idx"),
+            models.Index(fields=["score"], name="leads_lead_score_idx"),
+            models.Index(fields=["telefono_normalizado"], name="leads_lead_tel_norm_idx"),
+            models.Index(fields=["status", "next_action_at"], name="leads_lead_status_next_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(score__isnull=True) | models.Q(score__lte=100),
+                name="leads_lead_score_0_100",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.nombre
+
+    def save(self, *args, **kwargs):
+        # El admin guarda "" en campos vacíos: "" chocaría con el unique de place_id.
+        if not self.place_id:
+            self.place_id = None
+        self.telefono_normalizado = ct.normalize_phone(self.telefono)
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "telefono" in update_fields:
+            kwargs["update_fields"] = {*update_fields, "telefono_normalizado"}
+        super().save(*args, **kwargs)
+
+    @property
+    def maps_url(self) -> str:
+        if not self.place_id:
+            return ""
+        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+
+    def to_contract(self) -> ct.Lead:
+        return ct.Lead(
+            id=self.pk,
+            nombre=self.nombre,
+            status=ct.LeadStatus(self.status),
+            place_id=self.place_id or None,
+            rubro=self.rubro,
+            localidad=self.localidad,
+            direccion=self.direccion,
+            telefono=self.telefono,
+            web=self.web,
+            rating=self.rating,
+            user_rating_count=self.user_rating_count,
+            types=list(self.types or []),
+            web_check=dict(self.web_check or {}),
+            score=self.score,
+            motivo=self.motivo,
+            servicio_sugerido=ct.ServiceKind(self.servicio_sugerido) if self.servicio_sugerido else None,
+            next_action_at=self.next_action_at,
+            source=ct.LeadSource(self.source),
+            created_at=self.created_at,
+            updated_at=self.updated_at,
+            refreshed_at=self.refreshed_at,
+        )
+
+    @classmethod
+    def from_contract(cls, lead: ct.Lead) -> "Lead":
+        """Instancia (sin guardar) a partir de la dataclass. `id` falsy = nueva."""
+        return cls(
+            pk=lead.id or None,
+            nombre=lead.nombre,
+            status=ct.LeadStatus(lead.status).value,
+            place_id=lead.place_id or None,
+            rubro=lead.rubro,
+            localidad=lead.localidad,
+            direccion=lead.direccion,
+            telefono=lead.telefono,
+            web=lead.web,
+            rating=lead.rating,
+            user_rating_count=lead.user_rating_count,
+            types=list(lead.types),
+            web_check=dict(lead.web_check),
+            score=lead.score,
+            motivo=lead.motivo,
+            servicio_sugerido=ct.ServiceKind(lead.servicio_sugerido).value if lead.servicio_sugerido else None,
+            next_action_at=ct.ensure_aware(lead.next_action_at, "next_action_at"),
+            source=ct.LeadSource(lead.source).value,
+            refreshed_at=ct.ensure_aware(lead.refreshed_at, "refreshed_at"),
+        )
+
+
+class Interaction(models.Model):
+    """Una entrada del historial de un lead."""
+
+    lead = models.ForeignKey(Lead, on_delete=models.CASCADE, related_name="interactions")
+    kind = models.CharField("tipo", max_length=20, choices=_choices(ct.InteractionKind))
+    text = models.TextField("texto", blank=True, default="")
+    created_at = models.DateTimeField("fecha", auto_now_add=True)
+    extra = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name = "interacción"
+        verbose_name_plural = "interacciones"
+
+    def __str__(self) -> str:
+        return f"{self.get_kind_display()}: {self.text[:60]}"
+
+    def to_contract(self) -> ct.Interaction:
+        return ct.Interaction(
+            id=self.pk,
+            lead_id=self.lead_id,
+            kind=ct.InteractionKind(self.kind),
+            text=self.text,
+            created_at=self.created_at,
+            extra=dict(self.extra or {}),
+        )
