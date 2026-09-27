@@ -43,6 +43,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - `SearchTarget` en el admin con semilla de 48 búsquedas (Marcos Juárez, Leones, General Roca, Monte Buey, Saira, Camilo Aldao × 8 rubros). Dos corridas con la fixture no duplican leads.
 - Riesgo: búsquedas + refrescos comparten el cupo; ~206 búsquedas/mes dejan lugar para refrescar ~690 leads. Despachante: `PLACES_MONTHLY_REQUEST_LIMIT`/`PLACES_MAX_PAGES` en settings y `.env.example`.
 
+### 1.D3 Chequeo de webs — hecha (`fase1/datos/1.D3`)
+- `apps/leads/webcheck.py`: `check_website(url)` pura + `check_lead`/`check_leads` que guardan `Lead.web_check`. GET de la home, timeout 8 s, 1 reintento (timeout/conexión/5xx), UA identificable, tope 512 KB, sin crawling.
+- Detecta status, https, redirección a https, viewport, tiempo, link a WhatsApp, año del footer y `social_profile` (la "web" es un Facebook/Instagram/Linktree).
+- 26 tests con `http.server` local por caso + `httpx.MockTransport` para SSL/DNS/timeout; sin red real.
+- Asumido: guarda escribiendo el modelo directo (el contrato no tiene `save_web_check`; propuesto si otra app lo necesita).
+
 ### 1.I1 Cliente Anthropic — hecha_parcial (`fase1/ia/1.I1`)
 - `AnthropicLLMClient.complete()` real: `allow()` antes con estimado conservador (chars/3 + `max_tokens` completo), `track()` después con `usage` real; Sonnet sin presupuesto → Haiku (logueado); Haiku sin presupuesto → `BudgetExceeded` sin llamar a la API.
 - System prompt con `cache_control: ephemeral`; precios en `apps/llm/pricing.py` (Haiku 1/5, Sonnet 2/10 por millón, cache write 1,25x, read 0,1x, batch 50%).
