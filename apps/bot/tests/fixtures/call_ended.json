@@ -1,0 +1,14 @@
+{
+  "id": 17,
+  "vapi_call_id": "vapi-call-8f2c1d",
+  "duracion_seg": 205,
+  "costo_usd": "0.4213",
+  "resultado": "quiere_hablar",
+  "resumen": "Ana, de Panadería La Espiga (Rafaela), quiere una web con pedidos por WhatsApp. Prefiere que la llamen después de las 18.",
+  "lead_id": 5,
+  "transcript_url": "https://storage.vapi.ai/transcripts/8f2c1d.txt",
+  "nombre": "Ana",
+  "telefono": "+54 9 3492 55-5555",
+  "callback_pendiente": true,
+  "created_at": "2026-09-28T21:14:05+00:00"
+}

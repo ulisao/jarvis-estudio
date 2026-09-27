@@ -10,6 +10,7 @@ from django.conf import settings
 from core.contracts.types import Button, ButtonRows, SentMessage
 
 from .telegram_api import OwnerBot, call_redirect_url, phone_digits
+from .voice_alerts import normalize_urgent
 
 # Prefijo del callback de "Lo llamo después" (lo atiende 2.T1): `llamar_despues:<digitos>`.
 CALL_LATER_PREFIX = "llamar_despues:"
@@ -40,15 +41,14 @@ class TelegramNotifier:
         return SentMessage(int(result["message_id"]), text, buttons)
 
     def send_urgent(self, text: str, call_link: str | None = None) -> SentMessage:
+        """Texto normalizado con `voice_alerts.normalize_urgent` (prefijo 🔴 y línea 📞,
+        sin duplicarlos si ya vienen, p. ej. de `format_urgent`)."""
         buttons = self.urgent_buttons(call_link)
-        body = text
-        digits = phone_digits(call_link) if call_link and call_link.lower().startswith("tel:") else ""
-        if digits:
-            body = f"{text}\n📞 +{digits}"
+        body = normalize_urgent(text, call_link)
         result = self.bot.send_message(
             body, buttons, silent=False, public_base_url=self.public_base_url
         )
-        return SentMessage(int(result["message_id"]), text, buttons, urgent=True, call_link=call_link)
+        return SentMessage(int(result["message_id"]), body, buttons, urgent=True, call_link=call_link)
 
     def urgent_buttons(self, call_link: str | None) -> ButtonRows | None:
         """Llamar · WhatsApp / Lo llamo después, según lo que se pueda armar."""
