@@ -121,6 +121,11 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - "Lo llamo después" → recordatorio Celery a 2 h (`countdown=7200`) + `Interaction` `callback`; el recordatorio llega sin sonido y vive en Redis (se pierde si Redis reinicia sin persistencia).
 - Tarea `apps.bot.tasks.notify_call_summary(call_dict)` para 2.V3, con link a la ficha en el admin (solo abre desde la LAN o con Cloudflare Access).
 
+### 2.T2 `/llamadas` — hecha (`fase2/telegram/2.T2`)
+- Últimas 10 llamadas (fecha, nombre, duración, costo, resultado, ⚠️ si pidió que lo llamen) con botón `ficha:<lead>`; arriba "Para devolver" con todos los callbacks pendientes; pie con gasto de voz del mes, minutos y aviso si la voz está cortada.
+- Todo por `CallLog` del registry. `apps/bot/calls_text.py::format_pending_callbacks` queda lista para el brief de 4.T1.
+- Asumido: minutos del mes sumados de `recent(500)` (propuesta opcional: `CallLog.month_stats`).
+
 ## Fase 3 — Fábrica de servicios
 
 ### 3.F1 Plantilla landing — hecha_parcial (`fase3/fabrica/3.F1`)
