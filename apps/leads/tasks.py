@@ -1,0 +1,261 @@
+"""Job semanal de prospección (1.D4).
+
+`apps.leads.tasks.prospect_weekly` corre los domingos 02:00 (America/Argentina/Cordoba);
+la entrada de `CELERY_BEAT_SCHEDULE` la agrega el Despachante en `core/`. También la
+dispara `/buscar ahora` (Telegram) por nombre con `send_task`.
+
+Orden de la corrida (`run_prospection`):
+
+1. Text Search de cada `SearchTarget` activo (`places.run_search`, upsert por
+   `place_id`: los leads creados quedan `nuevo`; los existentes conservan estado y score).
+2. Refresco por `place_id` (Place Details) de los leads con `refreshed_at` de más de
+   `REFRESH_DAYS` días, mientras queden más de `REFRESH_MIN_REMAINING` requests del mes.
+   Un 404 de Google (el lugar ya no existe) -> `_forget_place`.
+3. Chequeo de web (`webcheck.check_leads`) de los leads tocados en la corrida sin
+   `web_check`, con `checked_at` de más de `WEBCHECK_DAYS` días o con la web cambiada.
+
+Idempotente: correrla dos veces no duplica leads ni pisa estados; la segunda no
+refresca ni chequea de nuevo (todo quedó al día), solo repite las búsquedas.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from datetime import datetime, timedelta
+from typing import Any
+
+from celery import shared_task
+from django.core.cache import cache
+from django.db.models import Max
+from django.utils import timezone
+
+from core.contracts import types as ct
+from core.contracts.ports import BudgetExceeded
+
+from . import places, webcheck
+from .models import Lead, SearchTarget
+from .repository import DjangoLeadRepository
+
+logger = logging.getLogger(__name__)
+
+TASK_NAME = "apps.leads.tasks.prospect_weekly"
+LOCK_KEY = "prospect_weekly_lock"
+LOCK_TIMEOUT_S = 3 * 60 * 60
+REFRESH_DAYS = 30
+WEBCHECK_DAYS = 30
+REFRESH_MIN_REMAINING = 50  # margen de requests de Places que el refresco no toca
+
+# Estados en los que Ulises todavía no habló con el comercio: si Google ya no lo
+# conoce, se descarta. En contactado/reunion/cliente se conserva el estado.
+_DISCARD_ON_404 = {
+    ct.LeadStatus.NUEVO.value,
+    ct.LeadStatus.SUGERIDO.value,
+    ct.LeadStatus.CONTACTAR.value,
+    ct.LeadStatus.MAS_TARDE.value,
+}
+
+
+def _empty_summary() -> dict[str, Any]:
+    return {
+        "busquedas": 0,
+        "busquedas_total": 0,
+        "leads_nuevos": 0,
+        "refrescados": 0,
+        "no_encontrados": 0,
+        "refresco_pendiente": 0,
+        "chequeados": 0,
+        "places_restantes": None,
+        "cortado": None,  # None | "cupo" | "no_configurado"
+        "errores": [],
+    }
+
+
+# --- 404: el lugar ya no existe -------------------------------------------------
+
+
+def _forget_place(lead_id: int, repo: DjangoLeadRepository) -> None:
+    """Google ya no conoce el `place_id`.
+
+    Los términos de Places no permiten conservar datos de lugares que ya no existen:
+    se borran los datos que solo vienen de Google (rating, reseñas, types) y el
+    `place_id` (así no se vuelve a consultar cada semana). Nombre, teléfono,
+    dirección y web quedan como dato del CRM. Si el lead no pasó de `contactar`, queda
+    `descartado`. Siempre deja una interacción `estado` con el `place_id` viejo.
+    """
+    lead = Lead.objects.filter(pk=lead_id).first()
+    if lead is None:
+        return
+    old_place_id, old_status = lead.place_id, lead.status
+    lead.place_id = None
+    lead.rating = None
+    lead.user_rating_count = None
+    lead.types = []
+    lead.refreshed_at = timezone.now()
+    discard = old_status in _DISCARD_ON_404
+    if discard:
+        lead.status = ct.LeadStatus.DESCARTADO.value
+    lead.save()
+    text = "Google Places ya no encuentra este lugar (404): se borraron sus datos de Google"
+    text += "; lead descartado." if discard else f"; se conserva el estado '{old_status}'."
+    repo.add_interaction(
+        lead_id, ct.InteractionKind.ESTADO, text, place_id=old_place_id, status_anterior=old_status
+    )
+    logger.info("prospect_weekly: lead %s (%s) ya no existe en Places", lead_id, old_place_id)
+
+
+# --- Chequeo de web -------------------------------------------------------------
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        dt = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return dt if dt.tzinfo else None
+
+
+def needs_webcheck(lead: Lead, now: datetime) -> bool:
+    """Sin `web_check`, vencido (> WEBCHECK_DAYS días) o hecho sobre otra web."""
+    check = lead.web_check or {}
+    if not check:
+        return True
+    checked_at = _parse_dt(check.get("checked_at"))
+    if checked_at is None or checked_at < now - timedelta(days=WEBCHECK_DAYS):
+        return True
+    web = (lead.web or "").strip()
+    if bool(web) != bool(check.get("exists")):
+        return True
+    return bool(web) and check.get("url") != web
+
+
+# --- Corrida --------------------------------------------------------------------
+
+
+def run_prospection(*, client: places.PlacesClient | None = None, **webcheck_kwargs: Any) -> dict[str, Any]:
+    """Corre búsquedas + refresco + chequeo de web. Sin lock (lo pone la tarea).
+
+    `client` (Places) y `webcheck_kwargs` (p. ej. `client=` de httpx) se inyectan en tests.
+    """
+    summary = _empty_summary()
+    repo = DjangoLeadRepository()
+    client = client or places.PlacesClient()
+    now = timezone.now()
+    max_id_before = Lead.objects.aggregate(m=Max("id"))["m"] or 0
+    touched: set[int] = set()
+
+    # 1. Búsquedas.
+    targets = list(SearchTarget.objects.filter(activo=True).order_by("id"))
+    summary["busquedas_total"] = len(targets)
+    for target in targets:
+        try:
+            leads = places.run_search(target, client=client, repo=repo)
+        except places.PlacesNotConfigured:
+            logger.warning("prospect_weekly: falta GOOGLE_PLACES_KEY; no se prospecta")
+            summary["cortado"] = "no_configurado"
+            return summary
+        except BudgetExceeded as exc:  # incluye PlacesQuotaExceeded
+            logger.warning("prospect_weekly: se corta en las búsquedas: %s", exc)
+            summary["cortado"] = "cupo"
+            break
+        except places.PlacesError as exc:
+            logger.warning("prospect_weekly: falló la búsqueda %s: %s", target, exc)
+            summary["errores"].append(f"búsqueda {target}: {exc}")
+            continue
+        summary["busquedas"] += 1
+        touched.update(lead.id for lead in leads)
+    summary["leads_nuevos"] = Lead.objects.filter(id__gt=max_id_before).count()
+
+    # 2. Refresco de leads viejos por place_id.
+    stale = repo.stale(REFRESH_DAYS, now=now)
+    if summary["cortado"] is None:
+        for i, lead in enumerate(stale):
+            if places.remaining_requests() <= REFRESH_MIN_REMAINING:
+                logger.info("prospect_weekly: refresco frenado por margen de cupo")
+                summary["refresco_pendiente"] = len(stale) - i
+                break
+            try:
+                refreshed = places.refresh_place(lead.place_id, client=client, repo=repo)
+            except places.PlacesNotConfigured:  # sin targets activos no saltó arriba
+                logger.warning("prospect_weekly: falta GOOGLE_PLACES_KEY; no se refresca")
+                summary["cortado"] = "no_configurado"
+                return summary
+            except BudgetExceeded as exc:
+                logger.warning("prospect_weekly: se corta en el refresco: %s", exc)
+                summary["cortado"] = "cupo"
+                summary["refresco_pendiente"] = len(stale) - i
+                break
+            except places.PlacesError as exc:
+                logger.warning("prospect_weekly: falló el refresco de %s: %s", lead.place_id, exc)
+                summary["errores"].append(f"refresco {lead.place_id}: {exc}")
+                continue
+            if refreshed is None:
+                _forget_place(lead.id, repo)
+                summary["no_encontrados"] += 1
+            else:
+                summary["refrescados"] += 1
+                touched.add(refreshed.id)
+    else:
+        summary["refresco_pendiente"] = len(stale)
+
+    # 3. Chequeo de web (no gasta Places: corre aunque se haya cortado por cupo).
+    to_check = [lead.id for lead in Lead.objects.filter(id__in=touched).order_by("id") if needs_webcheck(lead, now)]
+    if to_check:
+        try:
+            summary["chequeados"] = len(webcheck.check_leads(to_check, **webcheck_kwargs))
+        except Exception as exc:  # webcheck no debería lanzar; si lo hace, no tirar la corrida
+            logger.exception("prospect_weekly: falló el chequeo de webs")
+            summary["errores"].append(f"webcheck: {exc}")
+
+    summary["places_restantes"] = places.remaining_requests()
+    return summary
+
+
+def format_summary(summary: dict[str, Any]) -> str:
+    """Texto corto para Telegram."""
+    if summary.get("cortado") == "no_configurado":
+        return "🔎 Prospección semanal: no corrió, falta GOOGLE_PLACES_KEY en .env."
+    lines = [
+        "🔎 Prospección semanal",
+        f"Búsquedas: {summary['busquedas']}/{summary['busquedas_total']}",
+        f"Leads nuevos: {summary['leads_nuevos']}",
+        f"Refrescados: {summary['refrescados']}"
+        + (f" (ya no existen: {summary['no_encontrados']})" if summary["no_encontrados"] else ""),
+        f"Webs chequeadas: {summary['chequeados']}",
+        f"Requests de Places que quedan este mes: {summary['places_restantes']}",
+    ]
+    if summary["refresco_pendiente"]:
+        lines.append(f"Refrescos pendientes: {summary['refresco_pendiente']}")
+    if summary["cortado"] == "cupo":
+        lines.append("⚠️ Se cortó por cupo de Places o presupuesto del mes.")
+    if summary["errores"]:
+        lines.append(f"⚠️ Errores: {len(summary['errores'])} (ver logs)")
+    return "\n".join(lines)
+
+
+def _notify(summary: dict[str, Any]) -> None:
+    from core.contracts.registry import get_notifier
+
+    try:
+        get_notifier().send(format_summary(summary))
+    except Exception:
+        logger.exception("prospect_weekly: no se pudo mandar el resumen")
+
+
+@shared_task(name=TASK_NAME)
+def prospect_weekly() -> dict[str, Any]:
+    """Tarea Celery. Devuelve el resumen de la corrida (o `{"skipped": "lock"}`)."""
+    token = uuid.uuid4().hex
+    if not cache.add(LOCK_KEY, token, timeout=LOCK_TIMEOUT_S):
+        logger.warning("prospect_weekly: ya hay una corrida en curso (lock); se sale")
+        return {"skipped": "lock"}
+    try:
+        summary = run_prospection()
+    finally:
+        if cache.get(LOCK_KEY) == token:
+            cache.delete(LOCK_KEY)
+    logger.info("prospect_weekly: %s", summary)
+    _notify(summary)
+    return summary
