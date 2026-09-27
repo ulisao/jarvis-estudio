@@ -10,6 +10,13 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Verificado `docker compose up -d --wait` con los 5 servicios sanos y `/admin/login/` 200.
 - Asumido: whitenoise para estáticos, DRF `IsAdminUser` por defecto, `web` solo en 127.0.0.1. Ver `docs/decisiones.md` [0.1].
 
+### 0.3 Contratos — hecha_parcial (`fase0/arquitecto/0.3`)
+- `core/contracts/{types,ports,fakes,registry,conformance}.py` + `docs/CONTRATOS.md`. 46 tests nuevos.
+- Ampliado respecto del doc: `LeadRepository` con search/list_by_status/interacciones/save_score/find_by_phone/stale; puertos nuevos `CallLog` y `PersonalWriter`; `generate_content` devuelve `GeneratedContent`; `ServiceBuilder.estimate_usd`.
+- Implementaciones reales se enchufan con `settings.JARVIS_PORTS` (vacío = fakes). Solo el Despachante edita ese dict.
+- Pendiente humano: revisar `CONTRATOS.md` (no bloquea).
+- Despachante: `.gitattributes` con `merge=union` para `docs/decisiones.md` (todos los agentes agregan al final).
+
 ## Fase 1 — Prospector + brief
 
 ## Fase 2 — Voz web

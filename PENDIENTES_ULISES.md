@@ -22,6 +22,12 @@ _(nada por ahora)_
 
 ## Revisiones y checkpoints
 
+### [0.3] Revisar los contratos
+- Por qué: todo lo que viene programa contra `docs/CONTRATOS.md`; se amplió respecto del doc original (ver `docs/decisiones.md` [0.3]).
+- Pasos: leer `docs/CONTRATOS.md` en la rama `integracion`; mirar sobre todo los estados de lead, `pending_for_brief` y los puertos nuevos `CallLog` y `PersonalWriter`.
+- Cómo saber que anduvo: si algo no te cierra, anotalo; se cambia vía Despachante.
+- Desbloquea: nada (los agentes ya siguen con estos contratos).
+
 ## Pruebas reales
 
 ### [4.P4] Probar la voz local en el homelab
