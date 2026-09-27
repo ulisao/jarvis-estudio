@@ -64,10 +64,24 @@ def mock_batch(api, results_file, *, status_file="batch_ended.json"):
 
 def test_prompt_versionado_sin_encabezado_en_el_texto():
     prompt = scoring.load_prompt()
-    assert prompt.version == 1
+    assert prompt.version == 2
     assert not prompt.text.startswith("---") and "version:" not in prompt.text
     for criterio in ("Sin web", "franquicia", "Pocas reseñas", "landing", "bot_whatsapp", "recepcionista", "ninguno"):
         assert criterio in prompt.text
+
+
+def test_prompt_v2_usa_las_claves_de_web_check_de_1d3():
+    text = scoring.load_prompt().text
+    for key in (
+        "exists", "url", "final_url", "status", "https", "redirected_to_https", "viewport",
+        "response_ms", "whatsapp_link", "footer_year", "social_profile", "error", "checked_at",
+    ):
+        assert f"`{key}`" in text or f'"{key}"' in text, key
+    for error in ("timeout", "dns", "ssl", "connection", "http_5xx", "invalid_url"):
+        assert f'"{error}"' in text, error
+    for red in ("facebook", "instagram", "linktree", "whatsapp", "tiktok"):
+        assert f'"{red}"' in text, red
+    assert "`whatsapp`" not in text  # clave vieja de v1
 
 
 def test_prompt_sin_encabezado_falla(tmp_path, monkeypatch):
@@ -84,7 +98,8 @@ def test_payload_sin_datos_personales_y_web_check():
     lead = fixture_leads()[0]
     payload = scoring.lead_payload(lead)
     assert set(payload) == {"nombre", "rubro", "localidad", "rating", "cantidad_resenas", "types", "web_check"}
-    assert payload["web_check"] == {"exists": False}
+    assert payload["web_check"] == lead.web_check
+    assert payload["web_check"]["exists"] is False
     assert payload["cantidad_resenas"] == 23
     assert "03472" not in scoring.lead_message(lead)
 
@@ -219,10 +234,13 @@ def test_sin_web_puntua_mas_que_web_moderna(db, api, http_llm):
     by_id = {s.lead_id: s for s in http_llm.collect_batch(BATCH_ID)}
     leads = {lead.id: lead for lead in fixture_leads()}
     sin_web, moderna = 101, 103
-    assert leads[sin_web].web_check == {"exists": False}
+    assert leads[sin_web].web_check["exists"] is False
     assert leads[moderna].web_check["https"] and leads[moderna].web_check["viewport"]
     assert by_id[sin_web].score > by_id[moderna].score
     assert by_id[sin_web].servicio_sugerido == ServiceKind.LANDING
+    # perfil de red social = sin web propia: puntúa alto
+    assert leads[108].web_check["social_profile"] == "instagram"
+    assert by_id[108].score > by_id[moderna].score and by_id[108].servicio_sugerido == ServiceKind.LANDING
     # cadena / franquicia puntúa bajo aunque no tenga web propia
     assert by_id[109].score < 30 and by_id[104].score < 30
 
@@ -241,7 +259,7 @@ def test_collect_batch_registra_costo_batch_una_sola_vez(db, api, http_llm):
     assert cost.metadata["batch"] is True
     assert cost.metadata["batch_id"] == BATCH_ID
     assert cost.metadata["respuestas"] == 10
-    assert cost.metadata["prompt_version"] == 1
+    assert cost.metadata["prompt_version"] == 2
     assert cost.metadata["input_tokens"] == total.input_tokens
     # segunda cobranza (reintento de 1.I3): mismos scores, sin duplicar el costo
     assert len(http_llm.collect_batch(BATCH_ID)) == 10
