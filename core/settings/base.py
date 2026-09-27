@@ -1,0 +1,151 @@
+"""Settings comunes. Todo lo configurable sale de variables de entorno / `.env`."""
+
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+env = environ.Env()
+# El `.env` es opcional: en Docker las variables llegan por el entorno.
+_env_file = BASE_DIR / ".env"
+if _env_file.exists():
+    environ.Env.read_env(str(_env_file))
+
+
+def env_or(name, default):
+    """Valor crudo de la variable; si falta o está vacía (`FOO=`), el default."""
+    value = env(name, default="")
+    return value if value != "" else default
+
+
+def env_bool(name, default):
+    value = env_or(name, None)
+    return default if value is None else value.strip().lower() in ("1", "true", "yes", "on")
+
+
+# --- Django -----------------------------------------------------------------
+SECRET_KEY = env_or("DJANGO_SECRET_KEY", "")
+DEBUG = env_bool("DJANGO_DEBUG", False)
+ALLOWED_HOSTS = [
+    h.strip() for h in env_or("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()
+]
+PUBLIC_BASE_URL = env_or("PUBLIC_BASE_URL", "http://localhost:8000")
+CSRF_TRUSTED_ORIGINS = [PUBLIC_BASE_URL] if PUBLIC_BASE_URL.startswith("http") else []
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "whitenoise.runserver_nostatic",
+    "django.contrib.staticfiles",
+    "rest_framework",
+    # Apps del proyecto (una por agente)
+    "apps.leads",
+    "apps.llm",
+    "apps.bot",
+    "apps.voice",
+    "apps.factory",
+    "apps.personal",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "core.urls"
+WSGI_APPLICATION = "core.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+DATABASES = {
+    "default": environ.Env.db_url_config(
+        env_or("DATABASE_URL", "postgres://jarvis:jarvis@postgres:5432/jarvis")
+    ),
+}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LANGUAGE_CODE = "es-ar"
+TIME_ZONE = "America/Argentina/Cordoba"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+# Sin collectstatic: whitenoise sirve directo desde las apps (herramienta de 1 usuario).
+WHITENOISE_USE_FINDERS = True
+
+# --- Redis / cache / Celery ---------------------------------------------------
+REDIS_URL = env_or("REDIS_URL", "redis://redis:6379/0")
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+    }
+}
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_RESULT_BACKEND = REDIS_URL
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ALWAYS_EAGER = False
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE: dict = {}
+
+# --- DRF ----------------------------------------------------------------------
+REST_FRAMEWORK = {
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAdminUser"],
+}
+
+# --- Claves externas (vacías por defecto; nunca commitear valores reales) -----
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+GOOGLE_PLACES_KEY = env("GOOGLE_PLACES_KEY", default="")
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
+TELEGRAM_OWNER_CHAT_ID = env("TELEGRAM_OWNER_CHAT_ID", default="")
+TELEGRAM_WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET", default="")
+NOTION_TOKEN = env("NOTION_TOKEN", default="")
+VAPI_PUBLIC_KEY = env("VAPI_PUBLIC_KEY", default="")
+VAPI_PRIVATE_KEY = env("VAPI_PRIVATE_KEY", default="")
+VAPI_WEBHOOK_SECRET = env("VAPI_WEBHOOK_SECRET", default="")
+CLOUDFLARE_API_TOKEN = env("CLOUDFLARE_API_TOKEN", default="")
+CLOUDFLARE_TUNNEL_TOKEN = env("CLOUDFLARE_TUNNEL_TOKEN", default="")
+CLOUDFLARE_ACCOUNT_ID = env("CLOUDFLARE_ACCOUNT_ID", default="")
+
+# --- Presupuesto --------------------------------------------------------------
+MONTHLY_BUDGET_USD = float(env_or("MONTHLY_BUDGET_USD", "10"))
+BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": env_or("LOG_LEVEL", "INFO")},
+}
