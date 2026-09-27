@@ -130,6 +130,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Import real probado en n8n 2.40.7 (compose de test). 11 tests node + pytest del schema. Sin secretos en el JSON.
 - Falta: revisar el flujo en su n8n (parte humana). Mejora anotada: validar `X-Hub-Signature-256`.
 
+### 3.F3 Plantilla recepcionista — hecha (`fase3/fabrica/3.F3`)
+- `templates_repo/recepcionista/`: schema (formato base + `faqs`, `agenda`, `derivar_a`, `saludo`, `voz`), `npm run render` → `dist/assistant.json` para la cuenta Vapi **del cliente**.
+- Derivado de 2.V1: primera frase "asistente automático de <nombre>… puede quedar grabada", Haiku, 300 s / 20 s. Sin webhook ni tools propias (solo `endCall`): deriva pasando el WhatsApp/teléfono del dueño y no reserva turnos.
+- `[COMPLETAR]` nunca se lee en voz alta; no aparecen precios que no estén cargados. 9 tests node + pytest del schema.
+- Verificar al entregar: snippet vigente del widget de Vapi y que Vapi acepte `claude-haiku-4-5`.
+
 ## Fase 4 — Asistente personal
 
 ### 4.P4 Voz local — hecha (`fase4/personal/4.P4`)

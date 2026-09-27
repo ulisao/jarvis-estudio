@@ -29,12 +29,12 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | pendiente | | |
 | 3.F1 Plantilla landing | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F1 | falta Lighthouse (sin Chrome) |
 | 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F2 | import en n8n OK; falta revisión en su n8n |
-| 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | en_curso | fase3/fabrica/3.F3 | |
+| 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | hecha | fase3/fabrica/3.F3 | 9 tests node + pytest |
 | 3.I1 Generación de contenido | IA | 1.I1, 3.F1, 3.F2 | en_curso | fase3/ia/3.I1 | |
 | 3.F4 Builder y preview | Fábrica | 3.F1, 3.I1, 1.D1 | pendiente | | |
 | 3.T1 `/armar` | Telegram | 1.T1, 3.F4 | pendiente | | |
 | 3.Q Integración F3 | QA | 3.F4, 3.T1 | pendiente | | |
-| 4.P1 Lectura de Notion | Personal | 0.3 | pendiente | | |
+| 4.P1 Lectura de Notion | Personal | 0.3 | en_curso | fase4/personal/4.P1 | |
 | 4.P2 Calendario | Personal | 0.3 | pendiente | | |
 | 4.P3 Escritura en Notion | Personal | 4.P1 | pendiente | | |
 | 4.P4 Voz local | Personal | 0.1 | hecha | fase4/personal/4.P4 | 18 tests; selftest real OK |
