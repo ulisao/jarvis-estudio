@@ -1,0 +1,270 @@
+"""Tipos de datos compartidos entre agentes (dataclasses + enums).
+
+Python puro: este módulo no importa Django. Reglas:
+- Todo `datetime` es *aware* (con zona). Los fakes rechazan datetimes naive.
+- Todo monto de dinero es `Decimal`.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from decimal import Decimal
+from enum import StrEnum
+from typing import Any
+
+
+# --- Enums ----------------------------------------------------------------------
+
+
+class LeadStatus(StrEnum):
+    """Estado de un lead en el CRM."""
+
+    NUEVO = "nuevo"  # recién traído de Places, sin puntuar
+    SUGERIDO = "sugerido"  # puntuado, candidato para el brief
+    CONTACTAR = "contactar"  # Ulises decidió contactarlo
+    CONTACTADO = "contactado"
+    REUNION = "reunion"
+    CLIENTE = "cliente"
+    DESCARTADO = "descartado"
+    MAS_TARDE = "mas_tarde"  # vuelve al brief cuando vence `next_action_at`
+
+
+class ServiceKind(StrEnum):
+    """Servicio que ofrece el estudio (sugerido por la IA o armado por la Fábrica)."""
+
+    LANDING = "landing"
+    BOT_WHATSAPP = "bot_whatsapp"
+    RECEPCIONISTA = "recepcionista"
+    NINGUNO = "ninguno"
+
+
+class InteractionKind(StrEnum):
+    """Tipo de `Interaction` (historial de un lead)."""
+
+    NOTA = "nota"  # nota manual (/nota, audio con intención nota_lead)
+    LLAMADA = "llamada"  # llamada de voz terminada (Vapi)
+    CALLBACK = "callback"  # pidió que lo llamen (schedule_callback)
+    CONTACTO = "contacto"  # Ulises lo contactó por fuera (WhatsApp, visita, etc.)
+    ESTADO = "estado"  # cambio de estado registrado por el sistema
+
+
+class DeliverableStatus(StrEnum):
+    BORRADOR = "borrador"
+    ENVIADO = "enviado"
+    APROBADO = "aprobado"
+    DESCARTADO = "descartado"
+
+
+class LeadSource(StrEnum):
+    PLACES = "places"
+    MANUAL = "manual"
+    VOZ = "voz"
+
+
+# --- Helpers --------------------------------------------------------------------
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def ensure_aware(dt: datetime | None, name: str = "datetime") -> datetime | None:
+    """Devuelve `dt` tal cual; lanza ValueError si es naive."""
+    if dt is not None and (dt.tzinfo is None or dt.tzinfo.utcoffset(dt) is None):
+        raise ValueError(f"{name} tiene que ser aware (con zona horaria): {dt!r}")
+    return dt
+
+
+def normalize_phone(phone: str | None) -> str:
+    """Normaliza un teléfono argentino para comparar (best effort).
+
+    Deja solo dígitos, saca el prefijo país `54`, el `9` de celulares y el `0` de
+    larga distancia, y se queda con los últimos 10 dígitos (área + número).
+    `"+54 9 3472 12-3456"` y `"03472 123456"` dan lo mismo: `"3472123456"`.
+    """
+    digits = re.sub(r"\D", "", phone or "")
+    if digits.startswith("54"):
+        digits = digits[2:]
+    if digits.startswith("9") and len(digits) == 11:
+        digits = digits[1:]
+    digits = digits.lstrip("0")
+    return digits[-10:]
+
+
+# --- Dataclasses ----------------------------------------------------------------
+
+
+@dataclass
+class PlaceData:
+    """Un resultado de Google Places (Text Search, field mask mínima).
+
+    `rubro` y `localidad` no vienen de Places: los completa quien busca, desde el
+    `SearchTarget` que originó la búsqueda.
+    """
+
+    place_id: str
+    nombre: str
+    direccion: str = ""
+    telefono: str = ""
+    web: str = ""
+    rating: float | None = None
+    user_rating_count: int | None = None
+    types: list[str] = field(default_factory=list)
+    rubro: str = ""
+    localidad: str = ""
+
+    @property
+    def maps_url(self) -> str:
+        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+
+
+@dataclass
+class Lead:
+    """Un comercio en el CRM. `id` lo asigna el repositorio."""
+
+    id: int
+    nombre: str
+    status: LeadStatus = LeadStatus.NUEVO
+    place_id: str | None = None  # None para leads manuales / de voz
+    rubro: str = ""
+    localidad: str = ""
+    direccion: str = ""
+    telefono: str = ""
+    web: str = ""
+    rating: float | None = None
+    user_rating_count: int | None = None
+    types: list[str] = field(default_factory=list)
+    web_check: dict[str, Any] = field(default_factory=dict)  # 1.D3; {"exists": False} sin web
+    score: int | None = None  # 0–100, None hasta que lo puntúe la IA
+    motivo: str = ""
+    servicio_sugerido: ServiceKind | None = None
+    next_action_at: datetime | None = None
+    source: LeadSource = LeadSource.PLACES
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    refreshed_at: datetime | None = None  # último dato traído de Places (1.D4)
+
+    @property
+    def maps_url(self) -> str:
+        if not self.place_id:
+            return ""
+        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+
+
+@dataclass
+class LeadScore:
+    """Salida de la puntuación de un lead (1.I2)."""
+
+    lead_id: int
+    score: int
+    motivo: str
+    servicio_sugerido: ServiceKind
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.score, int) or not 0 <= self.score <= 100:
+            raise ValueError(f"score tiene que ser int entre 0 y 100: {self.score!r}")
+        self.servicio_sugerido = ServiceKind(self.servicio_sugerido)
+
+
+@dataclass
+class Interaction:
+    """Una entrada del historial de un lead. `extra` guarda datos libres (JSON)."""
+
+    id: int
+    lead_id: int
+    kind: InteractionKind
+    text: str
+    created_at: datetime
+    extra: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class Button:
+    """Botón inline de Telegram: exactamente uno de `callback_data` o `url`.
+
+    `url` admite `https://`, `tel:` y `https://wa.me/...`.
+    `callback_data` tiene que entrar en 64 bytes (límite de Telegram).
+    """
+
+    text: str
+    callback_data: str | None = None
+    url: str | None = None
+
+    def __post_init__(self) -> None:
+        if (self.callback_data is None) == (self.url is None):
+            raise ValueError("Button necesita exactamente uno de callback_data o url")
+        if self.callback_data is not None and len(self.callback_data.encode()) > 64:
+            raise ValueError("callback_data supera 64 bytes")
+
+
+# Filas de botones: cada lista interna es una fila del teclado inline.
+ButtonRows = list[list[Button]]
+
+
+@dataclass
+class SentMessage:
+    """Lo que devuelve/registra un Notifier por cada mensaje enviado."""
+
+    message_id: int
+    text: str
+    buttons: ButtonRows | None = None
+    urgent: bool = False
+    call_link: str | None = None
+
+
+@dataclass
+class Item:
+    """Un elemento del contexto personal (página de Notion o evento de calendario)."""
+
+    titulo: str
+    base: str  # "Académico", "Compromisos y agenda", "Trabajo", "Ideas", "Calendario", ...
+    fecha: datetime | None = None
+    todo_el_dia: bool = False
+    estado: str = ""
+    notas: str = ""
+    url: str = ""
+    id: str = ""
+
+
+@dataclass
+class Call:
+    """Una llamada de voz terminada (Vapi, 2.V3)."""
+
+    id: int
+    vapi_call_id: str
+    duracion_seg: int
+    costo_usd: Decimal
+    resultado: str = ""  # ej. "quiere_hablar", "callback", "info", "sin_datos"
+    resumen: str = ""
+    lead_id: int | None = None
+    transcript_url: str = ""
+    nombre: str = ""
+    telefono: str = ""
+    callback_pendiente: bool = False  # hay que devolverle la llamada
+    created_at: datetime | None = None
+
+
+@dataclass
+class GeneratedContent:
+    """Salida de `LLMClient.generate_content` (3.I1)."""
+
+    content: dict[str, Any]
+    model: str  # alias usado: "sonnet" o "haiku"
+    economico: bool = False  # True si cayó a Haiku por presupuesto
+
+
+@dataclass
+class Deliverable:
+    """Un borrador armado por la Fábrica (3.F4)."""
+
+    id: int
+    lead_id: int
+    kind: ServiceKind
+    estado: DeliverableStatus = DeliverableStatus.BORRADOR
+    preview_url: str = ""
+    content: dict[str, Any] = field(default_factory=dict)
+    campos_completar: list[str] = field(default_factory=list)  # rutas con "[COMPLETAR]"
+    modelo_economico: bool = False
+    created_at: datetime | None = None

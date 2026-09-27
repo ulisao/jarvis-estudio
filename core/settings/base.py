@@ -143,6 +143,12 @@ CLOUDFLARE_ACCOUNT_ID = env("CLOUDFLARE_ACCOUNT_ID", default="")
 MONTHLY_BUDGET_USD = float(env_or("MONTHLY_BUDGET_USD", "10"))
 BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
 
+# --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
+# {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
+# Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
+# personal_writer, call_log, service_builder. Lo edita solo el Despachante.
+JARVIS_PORTS: dict[str, str] = {}
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
