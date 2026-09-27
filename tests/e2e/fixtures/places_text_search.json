@@ -1,0 +1,29 @@
+{
+  "places": [
+    {
+      "id": "ChIJFicticio_Ferreteria01",
+      "types": ["hardware_store", "home_goods_store", "store", "point_of_interest", "establishment"],
+      "nationalPhoneNumber": "03472 42-1234",
+      "formattedAddress": "Av. San Martín 1234, X2580 Marcos Juárez, Córdoba, Argentina",
+      "rating": 4.6,
+      "websiteUri": "http://ferreteriaeltornillo.example/",
+      "userRatingCount": 87,
+      "displayName": {"text": "Ferretería El Tornillo", "languageCode": "es"}
+    },
+    {
+      "id": "ChIJFicticio_Ferreteria02",
+      "types": ["hardware_store", "store", "point_of_interest", "establishment"],
+      "nationalPhoneNumber": "03472 15-555555",
+      "formattedAddress": "Belgrano 456, X2580 Marcos Juárez, Córdoba, Argentina",
+      "rating": 4.2,
+      "userRatingCount": 23,
+      "displayName": {"text": "Ferretería La Tuerca", "languageCode": "es"}
+    },
+    {
+      "id": "ChIJFicticio_Ferreteria03",
+      "types": ["hardware_store", "point_of_interest", "establishment"],
+      "formattedAddress": "Ruta 9 km 443, Marcos Juárez, Córdoba, Argentina",
+      "displayName": {"text": "Corralón y Ferretería Ruta 9", "languageCode": "es"}
+    }
+  ]
+}
