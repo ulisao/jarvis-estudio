@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://jarvis-estudio.local/templates/landing/schema.json",
+  "title": "content.json de la plantilla landing",
+  "description": "Todo el contenido de la landing. Los campos de texto aceptan \"[COMPLETAR]\" cuando no se pudo inferir. Formato base compartido con bot_whatsapp: version, nombre, rubro, eslogan, direccion, localidad, whatsapp, horarios, servicios.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "nombre",
+    "rubro",
+    "eslogan",
+    "direccion",
+    "localidad",
+    "whatsapp",
+    "horarios",
+    "servicios",
+    "colores",
+    "textos"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1, "description": "Versión del formato de content.json." },
+    "nombre": { "$ref": "#/definitions/texto", "description": "Nombre comercial." },
+    "rubro": { "$ref": "#/definitions/texto", "description": "Rubro, ej. \"Panadería\"." },
+    "eslogan": { "$ref": "#/definitions/texto" },
+    "direccion": { "$ref": "#/definitions/texto", "description": "Calle y número. Se usa para el mapa junto con localidad." },
+    "localidad": { "$ref": "#/definitions/texto", "description": "Ej. \"Marcos Juárez, Córdoba\"." },
+    "whatsapp": {
+      "description": "Número en formato internacional, solo dígitos, sin + (ej. 5493472123456), o \"[COMPLETAR]\".",
+      "anyOf": [
+        { "type": "string", "pattern": "^[0-9]{10,15}$" },
+        { "$ref": "#/definitions/completar" }
+      ]
+    },
+    "horarios": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dias", "horas"],
+        "properties": {
+          "dias": { "$ref": "#/definitions/texto", "description": "Ej. \"Lunes a viernes\"." },
+          "horas": { "$ref": "#/definitions/texto", "description": "Ej. \"8 a 12:30 y 16:30 a 20\" o \"Cerrado\"." }
+        }
+      }
+    },
+    "servicios": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["titulo", "descripcion"],
+        "properties": {
+          "titulo": { "$ref": "#/definitions/texto" },
+          "descripcion": { "$ref": "#/definitions/texto" },
+          "precio": {
+            "$ref": "#/definitions/texto",
+            "description": "Opcional. Solo si lo cargó Ulises o el cliente; nunca inventado."
+          }
+        }
+      }
+    },
+    "colores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primario", "secundario"],
+      "properties": {
+        "primario": { "$ref": "#/definitions/color" },
+        "secundario": { "$ref": "#/definitions/color" }
+      }
+    },
+    "textos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hero_subtitulo", "cta", "sobre_nosotros"],
+      "properties": {
+        "hero_subtitulo": { "$ref": "#/definitions/texto" },
+        "cta": { "$ref": "#/definitions/texto", "description": "Texto del botón principal (abre WhatsApp)." },
+        "servicios_titulo": { "$ref": "#/definitions/texto" },
+        "sobre_nosotros_titulo": { "$ref": "#/definitions/texto" },
+        "sobre_nosotros": { "$ref": "#/definitions/texto", "description": "Párrafo(s); los saltos de línea separan párrafos." },
+        "resenas_titulo": { "$ref": "#/definitions/texto" },
+        "ubicacion_titulo": { "$ref": "#/definitions/texto" },
+        "whatsapp_mensaje": { "$ref": "#/definitions/texto", "description": "Mensaje precargado al abrir WhatsApp." }
+      }
+    },
+    "resenas": {
+      "description": "Reseñas reales que carga Ulises. Nunca inventadas. Vacía u omitida: la sección no se muestra.",
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["texto", "autor"],
+        "properties": {
+          "texto": { "$ref": "#/definitions/textoReal" },
+          "autor": { "$ref": "#/definitions/textoReal" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "completar": { "const": "[COMPLETAR]" },
+    "texto": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S",
+      "description": "Texto libre; admite \"[COMPLETAR]\"."
+    },
+    "textoReal": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S",
+      "not": { "const": "[COMPLETAR]" },
+      "description": "Texto que tiene que ser real: no admite \"[COMPLETAR]\" (una reseña sin completar no se publica)."
+    },
+    "color": {
+      "description": "Color hex #RRGGBB, o \"[COMPLETAR]\" (usa un color por defecto).",
+      "anyOf": [
+        { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        { "$ref": "#/definitions/completar" }
+      ]
+    }
+  }
+}
