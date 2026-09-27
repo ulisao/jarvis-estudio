@@ -122,6 +122,13 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Jarvis sirve los 3 archivos en `/voice/widget/<archivo>` (mismo origen que el status, publicado por el túnel en `/voice/*`).
 - Falta: verificar que exista la versión del SDK y la llamada real desde el celular → PENDIENTES.
 
+### 2.Q Integración F2 — hecha_parcial (`fase2/qa/2.Q`)
+- `tests/e2e/test_flujo_fase2.py` con implementaciones reales y respx: `request_human_now` → aviso urgente → "Lo llamo después" (7200 s) → `end-of-call-report` → `Call` + `ApiCost` vapi + lead `contactar`/`voz` → resumen → `/llamadas`.
+- Idempotente ante reportes repetidos. Con USD 9 se corta la voz (`/voice/status` = `presupuesto`, tools `SIN_SERVICIO` sin tocar Telegram) y el costo real se sigue registrando; con USD 8 habilitada. Webhook sin secreto → 403 sin efectos.
+- Planilla `tests/e2e/planilla_llamadas_fase2.csv` + script `resumen_llamadas.py` para el veredicto < USD 0,15/min.
+- Gaps: teléfono del aviso sin E.164 (corregido por el Despachante); "Lo llamo después" no marca el `Call` como pendiente (→ 2.V5).
+- Pendiente de Ulises: 20 llamadas reales. **Resultado: sin medir todavía.**
+
 ### 2.T1 Avisos de voz — hecha (`fase2/telegram/2.T1`)
 - `apps/bot/voice_alerts.py`: `format_urgent` ("🔴 Quiere hablar ahora: <nombre> (<negocio>)" + 📞) y `normalize_urgent`, que `send_urgent` aplica siempre (no duplica el prefijo).
 - "Lo llamo después" → recordatorio Celery a 2 h (`countdown=7200`) + `Interaction` `callback`; el recordatorio llega sin sonido y vive en Redis (se pierde si Redis reinicia sin persistencia).
@@ -173,6 +180,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - `NotionPersonalContext` (en `JARVIS_PORTS`): `today_items()` y `week_deadlines()` (de mañana a hoy+7), caché 10 min con `clear_cache()` para 4.P3. Sin token o sin fuentes → listas vacías.
 - `notion-client==2.5.0` con API 2022-06-28 (`databases/{id}/query`). Fixtures armadas a mano.
 - Despachante: contrato de `week_deadlines` aclarado (desde mañana) en ports, fake, conformance y `CONTRATOS.md`.
+
+### 4.P2 Calendario — hecha_parcial (`fase4/personal/4.P2`)
+- `GoogleCalendar` (en `JARVIS_PORTS`, reemplaza al fake de la voz): httpx directo a OAuth y Calendar v3; un freeBusy por ventana de 15 días cacheado 120 s; fuera de franja no consulta.
+- Token cifrado con Fernet en `GoogleCredential`; refresh automático; `manage.py google_calendar_auth` (URL → `--code` → `--check`).
+- Sin credencial o con Google caído, `is_available` cae a la franja sola (la voz no se rompe); `create_event` falla con error (→ 2.V5 para no perder el callback).
+- Los tests de `apps/voice` corren también contra la implementación real mockeada. Despachante: 5 settings nuevas (`GOOGLE_*`, `CALENDAR_SLOTS`).
 
 ### 4.P4 Voz local — hecha (`fase4/personal/4.P4`)
 - Servicios `stt` (faster-whisper `small`, es, CPU) y `tts` (Piper `es_AR-daniela-high` + ffmpeg → .ogg Opus) en `apps/personal/voice_local/compose.voice.yml`, incluido desde `docker-compose.yml`.

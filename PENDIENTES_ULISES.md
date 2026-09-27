@@ -64,6 +64,23 @@ _(nada por ahora)_
 - Después: borrar el proyecto de prueba o esperar el purge de 60 días.
 - Desbloquea: los 3 casos reales de 3.Q.
 
+### [4.P2] Autorizar Google Calendar
+- Por qué: el calendario real está listo; sin OAuth, la voz usa solo la franja lun–vie 18–21 y no crea eventos.
+- Pasos:
+  1. Google Cloud Console → habilitar **Google Calendar API**.
+  2. OAuth consent screen: External, nombre "Jarvis"; scopes `.../auth/calendar.events` y `.../auth/calendar.freebusy`; tu cuenta como test user. **Ojo:** en modo Testing el refresh token vence a los 7 días; pasala a "In production" sin verificar (uso propio; Google muestra una advertencia al aceptar).
+  3. Clients → Create client → **Desktop app** → `.env`: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (opcionales: `GOOGLE_CALENDAR_ID`, `GOOGLE_TOKEN_KEY`, `CALENDAR_SLOTS`).
+  4. `docker compose run --rm web python manage.py google_calendar_auth` → abrir la URL, aceptar; te redirige a `http://127.0.0.1:8765/?code=...` (que no cargue es normal) → copiar la URL entera.
+  5. `docker compose run --rm web python manage.py google_calendar_auth --code '<URL copiada>'` → "Listo: Google Calendar autorizado".
+- Cómo saber que anduvo: `... google_calendar_auth --check` → "OK: calendario 'primary' responde…". Un `schedule_callback` desde el widget crea "Llamar a …" en tu calendario.
+- Desbloquea: nada.
+
+### [2.Q] Las 20 llamadas de prueba (checkpoint Fase 2)
+- Por qué: el criterio de corte de la Fase 2 (latencia, comprensión del acento, < USD 0,15/min) lo decidís vos.
+- Requiere: [2.V1], [2.V4], túnel y bot.
+- Pasos: 1) `docker compose exec web python manage.py sync_vapi_assistant` y verificar `https://jarvis.<dominio>/voice/status` → `enabled: true`  2) 20 llamadas desde `https://jarvis.<dominio>/voice/widget/demo.html` (amigos/familia; algunas "hablar ahora", otras agendar, alguna que corte)  3) después de cada una, completar `tests/e2e/planilla_llamadas_fase2.csv` (quién, latencia 1–5, errores de comprensión con ejemplo, tools OK, notas)  4) `docker compose exec -T -e RESUMEN_N=20 web python manage.py shell < tests/e2e/resumen_llamadas.py` y pegar duración/costo/costo por minuto.
+- Decisión: si latencia y comprensión son aceptables y < USD 0,15/min, el botón queda activo; si no, se apaga. Anotalo en `PROGRESS.md` (2.Q).
+
 ### [4.P1] Conectar Notion ("Mi Vida - Jarvis")
 - Por qué: la lectura está lista pero sin token ni ids de las bases no lee nada.
 - Pasos:

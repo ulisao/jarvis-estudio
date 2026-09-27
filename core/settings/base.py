@@ -214,6 +214,14 @@ BUILDS_DIR = BASE_DIR / "builds"
 FACTORY_TEMPLATES_DIR = BASE_DIR / "templates_repo"
 FACTORY_BUILDER_URL = env_or("FACTORY_BUILDER_URL", "")
 
+# Google Calendar (4.P2): OAuth de una cuenta; el token se guarda cifrado con
+# GOOGLE_TOKEN_KEY (vacío = SECRET_KEY). Franjas: días ISO (1 = lunes) y horas, separadas por ";".
+GOOGLE_OAUTH_CLIENT_ID = env_or("GOOGLE_OAUTH_CLIENT_ID", "")
+GOOGLE_OAUTH_CLIENT_SECRET = env_or("GOOGLE_OAUTH_CLIENT_SECRET", "")
+GOOGLE_CALENDAR_ID = env_or("GOOGLE_CALENDAR_ID", "primary")
+GOOGLE_TOKEN_KEY = env_or("GOOGLE_TOKEN_KEY", "")
+CALENDAR_SLOTS = env_or("CALENDAR_SLOTS", "1-5 18:00-21:00")
+
 # --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
@@ -225,6 +233,7 @@ JARVIS_PORTS: dict[str, str] = {
     "call_log": "apps.voice.call_log.DjangoCallLog",
     "personal_context": "apps.personal.context.NotionPersonalContext",
     "service_builder": "apps.factory.builder.TemplateServiceBuilder",
+    "calendar": "apps.personal.calendar.GoogleCalendar",
 }
 
 LOGGING = {
