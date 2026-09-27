@@ -1,0 +1,38 @@
+{
+  "object": "database",
+  "id": "1b2c3d4e-5f60-7182-93a4-b5c6d7e8f90a",
+  "cover": null,
+  "icon": null,
+  "created_time": "2026-09-01T12:05:00.000Z",
+  "created_by": {"object": "user", "id": "9f1c2d3e-0000-4000-8000-00000000a001"},
+  "last_edited_by": {"object": "user", "id": "9f1c2d3e-0000-4000-8000-00000000a001"},
+  "last_edited_time": "2026-09-26T10:00:00.000Z",
+  "title": [
+    {
+      "type": "text",
+      "text": {"content": "Compromisos y agenda", "link": null},
+      "annotations": {"bold": false, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default"},
+      "plain_text": "Compromisos y agenda",
+      "href": null
+    }
+  ],
+  "description": [],
+  "is_inline": false,
+  "properties": {
+    "Estado": {
+      "id": "e%5Est",
+      "name": "Estado",
+      "type": "select",
+      "select": {"options": [{"id": "o1", "name": "Confirmado", "color": "green"}, {"id": "o2", "name": "Listo", "color": "gray"}]}
+    },
+    "Fecha": {"id": "f%3Ech", "name": "Fecha", "type": "date", "date": {}},
+    "Lugar": {"id": "l%40g", "name": "Lugar", "type": "rich_text", "rich_text": {}},
+    "Nombre": {"id": "title", "name": "Nombre", "type": "title", "title": {}}
+  },
+  "parent": {"type": "page_id", "page_id": "5e6f7081-92a3-4b4c-8d6e-7f8091a2b3c4"},
+  "url": "https://www.notion.so/1b2c3d4e5f60718293a4b5c6d7e8f90a",
+  "public_url": null,
+  "archived": false,
+  "in_trash": false,
+  "request_id": "7c1e0f42-0000-4000-8000-0000000d0002"
+}

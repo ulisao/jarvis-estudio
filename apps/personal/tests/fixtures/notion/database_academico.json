@@ -1,0 +1,54 @@
+{
+  "object": "database",
+  "id": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+  "cover": null,
+  "icon": null,
+  "created_time": "2026-09-01T12:00:00.000Z",
+  "created_by": {"object": "user", "id": "9f1c2d3e-0000-4000-8000-00000000a001"},
+  "last_edited_by": {"object": "user", "id": "9f1c2d3e-0000-4000-8000-00000000a001"},
+  "last_edited_time": "2026-09-25T18:30:00.000Z",
+  "title": [
+    {
+      "type": "text",
+      "text": {"content": "Académico", "link": null},
+      "annotations": {"bold": false, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default"},
+      "plain_text": "Académico",
+      "href": null
+    }
+  ],
+  "description": [],
+  "is_inline": false,
+  "properties": {
+    "Materia": {
+      "id": "M%3Bat",
+      "name": "Materia",
+      "type": "select",
+      "select": {"options": [{"id": "a1", "name": "Análisis II", "color": "blue"}, {"id": "a2", "name": "Física", "color": "green"}]}
+    },
+    "Fecha": {"id": "%3EfGh", "name": "Fecha", "type": "date", "date": {}},
+    "Estado": {
+      "id": "Xy%7Bz",
+      "name": "Estado",
+      "type": "status",
+      "status": {
+        "options": [
+          {"id": "s1", "name": "Pendiente", "color": "default"},
+          {"id": "s2", "name": "En curso", "color": "blue"},
+          {"id": "s3", "name": "Hecho", "color": "green"}
+        ],
+        "groups": [
+          {"id": "g1", "name": "To-do", "color": "gray", "option_ids": ["s1"]},
+          {"id": "g2", "name": "In progress", "color": "blue", "option_ids": ["s2"]},
+          {"id": "g3", "name": "Complete", "color": "green", "option_ids": ["s3"]}
+        ]
+      }
+    },
+    "Nombre": {"id": "title", "name": "Nombre", "type": "title", "title": {}}
+  },
+  "parent": {"type": "page_id", "page_id": "5e6f7081-92a3-4b4c-8d6e-7f8091a2b3c4"},
+  "url": "https://www.notion.so/0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+  "public_url": null,
+  "archived": false,
+  "in_trash": false,
+  "request_id": "7c1e0f42-0000-4000-8000-0000000d0001"
+}

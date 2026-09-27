@@ -1,7 +1,8 @@
-"""`PersonalContext` real sobre Notion (4.P1).
+"""`PersonalContext` y `PersonalWriter` reales sobre Notion (4.P1, 4.P3).
 
-Dotted path para `JARVIS_PORTS["personal_context"]`:
-`apps.personal.context.NotionPersonalContext`.
+Dotted path para `JARVIS_PORTS["personal_context"]` y `JARVIS_PORTS["personal_writer"]`:
+`apps.personal.context.NotionPersonalContext` (dos instancias comparten la caché de Django,
+y `add_item` la vacía, así lo creado aparece en el próximo `today_items`).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from zoneinfo import ZoneInfo
 from core.contracts import Item
 
 from . import notion
+from .notion_write import CreateOnlyNotionClient, NotionWriter
 
 log = logging.getLogger(__name__)
 
@@ -28,6 +30,8 @@ class NotionPersonalContext:
     - `week_deadlines()`: no terminados cuyo vencimiento (fin del rango, o la fecha)
       cae entre mañana y hoy+7, ordenados por fecha. Para rangos `fecha` es el fin.
     - Sin `NOTION_TOKEN` o sin fuentes activas → [] y un log; nunca levanta.
+    - `add_item(...)`: ver `notion_write.NotionWriter` (solo crea; levanta `ValueError`,
+      `NotionNotConfigured` o `NotionWriteError`).
     """
 
     def __init__(
@@ -35,10 +39,12 @@ class NotionPersonalContext:
         client: Any | None = None,
         now: Callable[[], datetime] | datetime | None = None,
         tz: ZoneInfo = notion.CORDOBA,
+        writer_client: CreateOnlyNotionClient | None = None,
     ) -> None:
         self._client = client
         self._now = now
         self.tz = tz
+        self._writer = NotionWriter(client=writer_client, tz=tz)
 
     def now(self) -> datetime:
         if callable(self._now):
@@ -89,3 +95,8 @@ class NotionPersonalContext:
             items.append((orden, item))
         items.sort(key=lambda r: (r[1].fecha, r[0], r[1].titulo.casefold()))
         return [i for _, i in items]
+
+    def add_item(
+        self, base: str, titulo: str, fecha: datetime | None = None, notas: str | None = None
+    ) -> Item:
+        return self._writer.add_item(base, titulo, fecha=fecha, notas=notas)

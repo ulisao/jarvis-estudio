@@ -280,13 +280,15 @@ def test_parse_page_sin_titulo_ni_estado():
 # --- modelo / admin / semilla ------------------------------------------------------
 
 
-def test_semilla_cuatro_bases_inactivas():
-    rows = list(NotionSource.objects.values_list("nombre", "database_id", "activo"))
+def test_semilla_bases_inactivas():
+    # 4 de 4.P1 + "Ideas" (4.P3); todas sin id e inactivas.
+    rows = list(NotionSource.objects.values_list("nombre", "database_id", "activo", "escribible"))
     assert rows == [
-        ("Académico", "", False),
-        ("Compromisos y agenda", "", False),
-        ("Trabajo", "", False),
-        ("Rutina y hábitos", "", False),
+        ("Académico", "", False, True),
+        ("Compromisos y agenda", "", False, True),
+        ("Trabajo", "", False, False),
+        ("Rutina y hábitos", "", False, False),
+        ("Ideas", "", False, True),
     ]
 
 
@@ -346,6 +348,13 @@ def test_registry_con_dotted_path(settings):
 
 
 @pytest.mark.parametrize("check", conformance.PERSONAL_CHECKS, ids=lambda f: f.__name__)
-@pytest.mark.xfail(strict=True, reason="4.P3: el check necesita PersonalWriter (add_item); 4.P1 es solo lectura")
 def test_conformance(check, token):
-    check(NotionPersonalContext(now=datetime(2026, 10, 1, 15, 0, tzinfo=CORDOBA)))
+    # 4.P3: Notion simulado con estado (lo creado con POST /v1/pages sale en los query).
+    from .notion_sim import DB_IDEAS, NotionSim
+
+    NotionSource.objects.filter(nombre="Académico").update(database_id=DB_ACA, activo=True)
+    NotionSource.objects.filter(nombre="Compromisos y agenda").update(database_id=DB_COM, activo=True)
+    NotionSource.objects.filter(nombre="Ideas").update(database_id=DB_IDEAS)  # solo escritura
+    with NotionSim() as sim:
+        check(NotionPersonalContext(now=datetime(2026, 10, 1, 15, 0, tzinfo=CORDOBA)))
+    assert sim.create.call_count == 3

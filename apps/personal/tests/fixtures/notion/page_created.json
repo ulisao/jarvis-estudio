@@ -1,0 +1,38 @@
+{
+  "object": "page",
+  "id": "0000c0ff-ee00-4000-8000-0000000a0001",
+  "created_time": "2026-10-01T18:00:00.000Z",
+  "last_edited_time": "2026-10-01T18:00:00.000Z",
+  "created_by": {"object": "user", "id": "b0770000-0000-4000-8000-00000000b001"},
+  "last_edited_by": {"object": "user", "id": "b0770000-0000-4000-8000-00000000b001"},
+  "cover": null,
+  "icon": null,
+  "parent": {"type": "database_id", "database_id": "1b2c3d4e-5f60-7182-93a4-b5c6d7e8f90a"},
+  "archived": false,
+  "in_trash": false,
+  "properties": {
+    "Estado": {"id": "e%5Est", "type": "select", "select": null},
+    "Fecha": {
+      "id": "f%3Ech",
+      "type": "date",
+      "date": {"start": "2026-10-01T15:00:00.000-03:00", "end": null, "time_zone": null}
+    },
+    "Lugar": {"id": "l%40g", "type": "rich_text", "rich_text": []},
+    "Nombre": {
+      "id": "title",
+      "type": "title",
+      "title": [
+        {
+          "type": "text",
+          "text": {"content": "Dentista", "link": null},
+          "annotations": {"bold": false, "italic": false, "strikethrough": false, "underline": false, "code": false, "color": "default"},
+          "plain_text": "Dentista",
+          "href": null
+        }
+      ]
+    }
+  },
+  "url": "https://www.notion.so/Dentista-0000c0ffee00400080000000000a0001",
+  "public_url": null,
+  "request_id": "7c1e0f42-0000-4000-8000-0000000e0001"
+}
