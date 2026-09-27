@@ -1,6 +1,7 @@
 """Settings comunes. Todo lo configurable sale de variables de entorno / `.env`."""
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 
@@ -30,8 +31,32 @@ DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = [
     h.strip() for h in env_or("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()
 ]
-PUBLIC_BASE_URL = env_or("PUBLIC_BASE_URL", "http://localhost:8000")
-CSRF_TRUSTED_ORIGINS = [PUBLIC_BASE_URL] if PUBLIC_BASE_URL.startswith("http") else []
+PUBLIC_BASE_URL = env_or("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+
+
+def public_origin(url):
+    """`https://jarvis.ejemplo.com/algo` -> (`jarvis.ejemplo.com`, `https://jarvis.ejemplo.com`)."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None, None
+    return parts.hostname, f"{parts.scheme}://{parts.netloc}"
+
+
+_public_host, _public_origin = public_origin(PUBLIC_BASE_URL)
+
+
+def with_public_host(hosts):
+    """El host público (túnel) se acepta siempre, aunque no esté en DJANGO_ALLOWED_HOSTS."""
+    if _public_host and _public_host not in hosts and "*" not in hosts:
+        hosts = [*hosts, _public_host]
+    return hosts
+
+
+ALLOWED_HOSTS = with_public_host(ALLOWED_HOSTS)
+CSRF_TRUSTED_ORIGINS = [_public_origin] if _public_origin else []
+# `/admin` por el túnel (headers Cf-Ray / Cf-Connecting-Ip) da 404 salvo que esto sea true
+# (por ejemplo, si se protegió `/admin` con Cloudflare Access).
+ADMIN_VIA_TUNNEL = env_bool("ADMIN_VIA_TUNNEL", False)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -55,6 +80,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "core.middleware.BlockAdminViaTunnelMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

@@ -69,3 +69,7 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [1.T1] `send`/`send_urgent` sin token u owner configurado lanzan `TelegramNotConfigured`; errores de la API lanzan `TelegramError` sin incluir el token.
 - [1.T1] `set_telegram_webhook` exige `PUBLIC_BASE_URL` https y secreto de 16–256 caracteres `[A-Za-z0-9_-]` (lo que acepta Telegram); registra `allowed_updates=["message","callback_query"]`; `--drop-pending` opcional.
 - [1.T1] `apps/bot/testing.py` trae `FakeOwnerBot`, `message_update`, `callback_update` para testear handlers sin HTTP.
+- [0.4] `cloudflared` fijado en `cloudflare/cloudflared:2025.8.1`, túnel administrado desde el dashboard (`tunnel --no-autoupdate run` + `TUNNEL_TOKEN`), en `profiles: ["tunnel"]` — `docker compose up` sigue andando sin token; sin puertos publicados.
+- [0.4] `/healthz` es liveness pura: `200 {"status": "ok"}`, solo GET, sin DB ni auth — no expone nada y responde aunque Postgres esté caído; un chequeo de DB público no aporta y suma superficie.
+- [0.4] Middleware `core.middleware.BlockAdminViaTunnelMiddleware`: 404 a `/admin*` si viene `Cf-Ray` o `Cf-Connecting-Ip`, salvo `ADMIN_VIA_TUNNEL=true` (para cuando se proteja con Cloudflare Access) — segunda capa por si se publica el hostname entero por error. Falsificar esos headers desde la LAN solo bloquea más, no abre nada.
+- [0.4] El host de `PUBLIC_BASE_URL` se suma solo a `ALLOWED_HOSTS` (base y dev, salvo que ya haya `*`) y su origen a `CSRF_TRUSTED_ORIGINS` — un dato en `.env` en vez de dos.

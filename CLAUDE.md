@@ -83,6 +83,33 @@ docker compose down            # (-v borra también los datos)
   `DJANGO_SETTINGS_MODULE=core.settings.prod` y `DJANGO_SECRET_KEY` en `.env`.
 - Toda variable de `.env.example` está disponible como `settings.X`.
 
+## Túnel público (Cloudflare, 0.4)
+
+- **URL pública:** `PUBLIC_BASE_URL` en `.env` (placeholder: `https://jarvis.<tu-dominio>`).
+  Su host se agrega solo a `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`. Webhooks:
+  Telegram en `${PUBLIC_BASE_URL}/tg/...`, Vapi en `${PUBLIC_BASE_URL}/voice/...`.
+- **Healthcheck:** `GET /healthz` → `200 {"status": "ok"}`. Sin auth y sin DB.
+- **Servicio:** `cloudflared` (`cloudflare/cloudflared`, versión fijada) está en el
+  profile `tunnel`, así `docker compose up` anda sin token. Para levantarlo:
+  `docker compose --profile tunnel up -d` (o solo `... up -d cloudflared`).
+- **Crear el túnel** (una vez): Cloudflare Zero Trust → Networks → Tunnels → Create
+  tunnel → Cloudflared → nombre `jarvis` → copiar el token (lo que sigue a
+  `--token` en el comando que muestra) a `CLOUDFLARE_TUNNEL_TOKEN` en `.env`.
+  En *Public Hostnames* agregar, con service `HTTP` → `web:8000`:
+  `jarvis.<dominio>` path `^/healthz$`, path `^/tg/.*` y path `^/voice/.*`.
+  **No publicar `/admin`** (ni un hostname sin path). Si se quiere el admin desde
+  afuera: hostname con Cloudflare Access (Zero Trust → Access → Applications) y
+  `ADMIN_VIA_TUNNEL=true`. Por defecto Django devuelve 404 a `/admin` cuando el
+  request trae `Cf-Ray`/`Cf-Connecting-Ip` (segunda capa); desde la LAN
+  (`127.0.0.1:8000`) el admin anda normal.
+- **Probar:** `curl -i https://jarvis.<dominio>/healthz` desde fuera de la red
+  (ej. datos del celular) → 200. `curl -i https://jarvis.<dominio>/admin/` → 404.
+- **Rotar el token:** en el dashboard, Tunnels → `jarvis` → *Refresh token* (o crear
+  un túnel nuevo con las mismas rutas) → poner el token nuevo en `.env` →
+  `docker compose --profile tunnel up -d cloudflared` (recrea el contenedor) →
+  verificar `/healthz` desde afuera → revocar el viejo (si fue túnel nuevo, borrar el
+  túnel viejo; *Refresh token* invalida el anterior sola). Nunca commitear el token.
+
 ## Commits
 
 ```
