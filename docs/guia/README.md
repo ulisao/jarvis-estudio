@@ -1,0 +1,32 @@
+# Guía de Jarvis del Estudio
+
+Jarvis es tu herramienta interna (un solo usuario: vos). Prospecta comercios de la zona en
+Google Places, los puntúa con Claude y te manda por Telegram un brief de lunes a viernes a
+las 07:30 (hora de Córdoba) con tu agenda de Notion y Google Calendar y los mejores leads.
+Además atiende por voz (Vapi) a quien toque el botón en la web del estudio, arma borradores
+de landing / bot de WhatsApp / recepcionista con `/armar`, y entiende mensajes de texto
+libres ("recordame el jueves...") para anotarlos en Notion. El CRM es el Django Admin. Todo
+gasto de API pasa por un guard de presupuesto (tope USD 10/mes) y **nunca se le manda nada
+a un comercio ni a un cliente**: todo aviso llega solo a tu chat.
+
+## Qué guía abrir
+
+| Querés... | Abrí |
+| --- | --- |
+| Elegir servidor, instalar, cargar las claves una por una y hacer las primeras pruebas reales; backups y mudanza | [01 — Puesta en marcha](01-puesta-en-marcha.md) |
+| Entender cómo está armado, qué hace cada contenedor y cada archivo, y por qué | [02 — Arquitectura](02-arquitectura.md) |
+| Saber qué te llega solo y cuándo, qué comandos de Telegram hay, cómo usar `/armar`, el admin y el widget | [03 — Uso diario](03-uso.md) |
+| Algo no anda: no llega el brief, el bot no contesta, `/armar` falla, error de Google... | [04 — Troubleshooting](04-troubleshooting.md) |
+
+## Orden recomendado
+
+1. Leé el resumen de la [sección 1 de 02](02-arquitectura.md#1-vista-general) (5 minutos).
+2. Seguí [01](01-puesta-en-marcha.md) de arriba abajo. La Fase A anda sin ninguna clave.
+3. Tené [03](03-uso.md) a mano para el día a día y [04](04-troubleshooting.md) para cuando algo falle.
+
+## Otros documentos del repo
+
+- `PENDIENTES_ULISES.md`: tu checklist original (pasos por clave); [01](01-puesta-en-marcha.md) lo reordena y lo verifica contra el código.
+- `docs/decisiones.md`: decisiones que tomaron los agentes sin preguntarte (el porqué de cada cosa).
+- `docs/CONTRATOS.md`: contrato de cada puerto, para cuando quieras cambiar algo del código.
+- `docs/fases/`: la especificación original (solo lectura).
