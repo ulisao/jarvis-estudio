@@ -15,10 +15,13 @@ from zoneinfo import ZoneInfo
 
 from core.contracts import Item
 
+from . import calendar as gcal
 from . import notion
 from .notion_write import CreateOnlyNotionClient, NotionWriter
 
 log = logging.getLogger(__name__)
+
+CALENDAR_ORDEN = 10**6  # a igual hora, los eventos van después de las páginas de Notion
 
 
 class NotionPersonalContext:
@@ -29,6 +32,9 @@ class NotionPersonalContext:
       `NotionSource.orden` y el título. Un rango que empezó antes queda con su inicio.
     - `week_deadlines()`: no terminados cuyo vencimiento (fin del rango, o la fecha)
       cae entre mañana y hoy+7, ordenados por fecha. Para rangos `fecha` es el fin.
+      Suma los eventos de Google Calendar de hoy (4.P5, `calendar.events_for_day`, caché de
+      10 min); sin credencial de Google o si falla → solo Notion y un warning, nunca levanta.
+    - `week_deadlines()` sigue siendo solo Notion (el doc de 4.T1 pide calendario solo en "hoy").
     - Sin `NOTION_TOKEN` o sin fuentes activas → [] y un log; nunca levanta.
     - `add_item(...)`: ver `notion_write.NotionWriter` (solo crea; levanta `ValueError`,
       `NotionNotConfigured` o `NotionWriteError`).
@@ -60,6 +66,7 @@ class NotionPersonalContext:
 
     def clear_cache(self) -> None:
         notion.clear_cache()
+        gcal.clear_events_cache()
 
     def _entries(self, today: date) -> list[tuple[int, notion.Entry]]:
         sources = notion.active_sources()
@@ -76,11 +83,26 @@ class NotionPersonalContext:
             out.extend((source.orden, e) for e in notion.source_entries(client, source, today, self.tz))
         return out
 
+    def _calendar_items(self, today: date) -> list[Item]:
+        """Eventos de Google Calendar de hoy; sin credencial o si Google falla → [] y un warning."""
+        try:
+            return gcal.events_for_day(today)
+        except gcal.CalendarError as exc:
+            log.warning("Google Calendar no disponible; 'hoy' sin eventos: %s", exc)
+        except Exception:
+            log.exception("error inesperado leyendo Google Calendar; 'hoy' sin eventos")
+        return []
+
     def today_items(self) -> list[Item]:
         today = self.today()
-        rows = [(o, e) for o, e in self._entries(today) if e.start_day <= today <= e.end_day]
-        rows.sort(key=lambda r: (not r[1].item.todo_el_dia, r[1].item.fecha, r[0], r[1].item.titulo.casefold()))
-        return [copy.deepcopy(e.item) for _, e in rows]
+        rows = [(o, e.item) for o, e in self._entries(today) if e.start_day <= today <= e.end_day]
+        # Un evento con el mismo título y la misma fecha que una página de Notion se cuenta una vez.
+        seen = {(i.titulo.casefold(), i.fecha) for _, i in rows}
+        rows.extend(
+            (CALENDAR_ORDEN, i) for i in self._calendar_items(today) if (i.titulo.casefold(), i.fecha) not in seen
+        )
+        rows.sort(key=lambda r: (not r[1].todo_el_dia, r[1].fecha, r[0], r[1].titulo.casefold()))
+        return [copy.deepcopy(i) for _, i in rows]
 
     def week_deadlines(self) -> list[Item]:
         today = self.today()
