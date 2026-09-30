@@ -8,8 +8,10 @@ de los leads, la Batch API de Anthropic y la Bot API de Telegram. Nada sale a la
 
 from __future__ import annotations
 
+import base64
 import itertools
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -295,3 +297,191 @@ def post_vapi(client, payload: dict[str, Any], *, secret: str | None = VAPI_SECR
     return client.post(
         "/voice/webhook", data=json.dumps(payload), content_type="application/json", headers=headers
     )
+
+
+# --- Fase 3 (3.Q): fábrica -----------------------------------------------------------
+
+CONTENT_FIX = Path(__file__).resolve().parents[2] / "apps" / "llm" / "tests" / "fixtures" / "content"
+MESSAGES = "https://api.anthropic.com/v1/messages"
+CF = "https://api.cloudflare.com/client/v4"
+CF_ACCOUNT = "acc-e2e"
+FACTORY_PORTS = {**REAL_PORTS, "service_builder": "apps.factory.builder.TemplateServiceBuilder"}
+# Los únicos hosts que puede tocar el flujo de /armar. Cualquier otro (WhatsApp, Vapi, la web
+# del cliente, Gmail...) sería "mandarle algo al cliente" y rompe 3.Q.
+ALLOWED_HOSTS = {"api.anthropic.com", "api.cloudflare.com", "api.telegram.org"}
+
+
+def content_fixture(name: str) -> dict[str, Any]:
+    """Respuestas grabadas de 3.I1 (formato Messages API) y la ficha `lead_panaderia.json`."""
+    return json.loads((CONTENT_FIX / name).read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def factory_ports(real_ports, tmp_path, monkeypatch):
+    """`real_ports` + `TemplateServiceBuilder` real. La compilación de Node se reemplaza por
+    una que deja la salida donde la deja la plantilla (no hay `npm` en el contenedor de tests)."""
+    from apps.factory import builder as builder_mod
+    from core.contracts.types import ServiceKind
+
+    real_ports.JARVIS_PORTS = dict(FACTORY_PORTS)
+    real_ports.BUILDS_DIR = tmp_path / "builds"
+    real_ports.CLOUDFLARE_API_TOKEN = "cf-e2e-token"
+    real_ports.CLOUDFLARE_ACCOUNT_ID = CF_ACCOUNT
+    compiled: list[Path] = []
+
+    def compile_fn(kind, build_dir):
+        assert (build_dir / "content.json").exists()
+        assert not (build_dir / "node_modules").exists()
+        compiled.append(build_dir)
+        if kind == ServiceKind.LANDING:
+            out = build_dir / "out"
+            out.mkdir()
+            (out / "index.html").write_text(
+                '<!DOCTYPE html><html lang="es-AR"><head><meta charSet="utf-8"/></head><body>hola</body></html>'
+            )
+            return out
+        out = build_dir / "dist" / "flow.json"
+        out.parent.mkdir()
+        out.write_text("{}")
+        return out
+
+    monkeypatch.setattr(builder_mod, "default_compile", compile_fn)
+    registry.reset()
+    real_ports.compiled = compiled
+    return real_ports
+
+
+class AnthropicMessages:
+    """`POST /v1/messages` falso (el SDK real habla con respx). Devuelve, en orden, las
+    respuestas grabadas que se le pasen (la última se repite)."""
+
+    def __init__(self, mock: respx.MockRouter, names: list[str | dict[str, Any]]) -> None:
+        self.names = names
+        self.requests: list[dict[str, Any]] = []
+        self.route = mock.post(MESSAGES).mock(side_effect=self._handle)
+
+    def _handle(self, request: httpx.Request) -> httpx.Response:
+        assert request.headers.get("x-api-key") == "test"
+        self.requests.append(json.loads(request.content))
+        item = self.names[min(len(self.requests), len(self.names)) - 1]
+        return httpx.Response(200, json=content_fixture(item) if isinstance(item, str) else item)
+
+
+class CloudflarePages:
+    """Cloudflare Pages entero (Direct Upload): guarda proyectos, uploads y deployments."""
+
+    def __init__(self, mock: respx.MockRouter) -> None:
+        self.projects: list[str] = []
+        self.deleted: list[str] = []
+        self.deployments: list[httpx.Request] = []
+        self.uploads: list[list[dict[str, Any]]] = []
+        proj = rf"{re.escape(CF)}/accounts/{CF_ACCOUNT}/pages/projects"
+        mock.get(url__regex=rf"{proj}/[^/]+$").respond(
+            404, json={"success": False, "errors": [{"code": 8000007, "message": "not found"}]}
+        )
+        mock.post(url__regex=rf"{proj}$").mock(side_effect=self._create)
+        mock.get(url__regex=rf"{proj}/[^/]+/upload-token$").respond(
+            200, json={"success": True, "result": {"jwt": "jwt-e2e"}}
+        )
+        mock.post(f"{CF}/pages/assets/check-missing").mock(side_effect=self._missing)
+        mock.post(f"{CF}/pages/assets/upload").mock(side_effect=self._upload)
+        mock.post(f"{CF}/pages/assets/upsert-hashes").respond(200, json={"success": True, "result": None})
+        self.deploy_route = mock.post(url__regex=rf"{proj}/[^/]+/deployments$").mock(side_effect=self._deploy)
+        mock.delete(url__regex=rf"{proj}/[^/]+$").mock(side_effect=self._delete)
+
+    def _create(self, request: httpx.Request) -> httpx.Response:
+        name = json.loads(request.content)["name"]
+        self.projects.append(name)
+        return httpx.Response(200, json={"success": True, "result": {"name": name, "subdomain": f"{name}.pages.dev"}})
+
+    def _missing(self, request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"success": True, "result": json.loads(request.content)["hashes"]})
+
+    def _upload(self, request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == "Bearer jwt-e2e"
+        self.uploads.append(json.loads(request.content))
+        return httpx.Response(200, json={"success": True, "result": None})
+
+    def _deploy(self, request: httpx.Request) -> httpx.Response:
+        self.deployments.append(request)
+        name = request.url.path.split("/")[-2]
+        return httpx.Response(
+            200, json={"success": True, "result": {"id": "dep-e2e", "url": f"https://a1b2c3d4.{name}.pages.dev"}}
+        )
+
+    def _delete(self, request: httpx.Request) -> httpx.Response:
+        self.deleted.append(request.url.path.rsplit("/", 1)[-1])
+        return httpx.Response(200, json={"success": True, "result": None})
+
+    def uploaded_texts(self) -> list[str]:
+        return [
+            base64.b64decode(f["value"]).decode("utf-8", "replace") for batch in self.uploads for f in batch
+        ]
+
+
+@pytest.fixture
+def cloudflare(http_mock):
+    return CloudflarePages(http_mock)
+
+
+@pytest.fixture
+def anthropic_messages(http_mock):
+    """Por defecto: una respuesta de Sonnet grabada para la landing."""
+    return AnthropicMessages(http_mock, ["landing_sonnet.json"])
+
+
+def landing_message_with(**changes: Any) -> dict[str, Any]:
+    """`landing_sonnet.json` con campos del content.json pisados (para armar respuestas inválidas)."""
+    message = content_fixture("landing_sonnet.json")
+    data = json.loads(message["content"][0]["text"])
+    data.update(changes)
+    message["content"][0]["text"] = json.dumps(data, ensure_ascii=False)
+    return message
+
+
+def ficha_of(request_body: dict[str, Any]) -> dict[str, Any]:
+    """La ficha JSON que `generate_content` le manda al modelo (dentro del texto del usuario)."""
+    text = request_body["messages"][0]["content"]
+    if not isinstance(text, str):
+        text = "".join(block.get("text", "") for block in text)
+    return json.loads(text.split("Ficha del comercio:", 1)[1].split("Devolvé el content.json.")[0])
+
+
+def make_panaderia() -> int:
+    """El lead de `lead_panaderia.json` (ficha grabada de 3.I1) en la base, con sus notas."""
+    from apps.leads.models import Lead as LeadModel
+    from core.contracts.types import InteractionKind, PlaceData
+
+    ficha = content_fixture("lead_panaderia.json")
+    repo = registry.get_lead_repository()
+    lead = repo.upsert_from_place(
+        PlaceData(
+            place_id="p-trigal",
+            nombre=ficha["nombre"],
+            direccion=ficha["direccion"],
+            telefono=ficha["telefono"],
+            web=ficha["web"],
+            rating=ficha["rating"],
+            user_rating_count=ficha["cantidad_resenas"],
+            rubro=ficha["rubro"],
+            localidad=ficha["localidad"],
+        )
+    )
+    LeadModel.objects.filter(pk=lead.id).update(web_check=ficha["web_check"])
+    for nota in ficha["notas"]:
+        repo.add_interaction(lead.id, InteractionKind.NOTA, nota)
+    return lead.id
+
+
+def last_sent(telegram: Telegram) -> dict[str, Any]:
+    return telegram.of("sendMessage")[-1]
+
+
+def as_incoming(sent: dict[str, Any], message_id: int = 700) -> dict[str, Any]:
+    """El mensaje que Telegram devuelve en un `callback_query` a partir de lo que mandó el bot."""
+    return {
+        "message_id": message_id,
+        "date": 1790000200,
+        "text": sent["text"],
+        "reply_markup": sent.get("reply_markup"),
+    }
