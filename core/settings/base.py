@@ -151,7 +151,7 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE: dict = {
     "daily_brief": {
         "task": "apps.bot.tasks.daily_brief",
-        "schedule": crontab(hour=8, minute=0, day_of_week="mon-fri"),
+        "schedule": crontab(hour=7, minute=30, day_of_week="mon-fri"),
     },
     "prospect_weekly": {
         "task": "apps.leads.tasks.prospect_weekly",
