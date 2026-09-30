@@ -166,6 +166,7 @@ def test_daily_brief_repo_roto_avisa_igual(notifier):
     with registry.override("lead_repository", Broken()):
         daily_brief()
     assert "No pude leer los leads" in notifier.last.text
+    assert "Brief de leads y agenda" in notifier.last.text
     assert "Gasto del mes" in notifier.last.text
 
 
@@ -206,7 +207,7 @@ def test_boton_cambia_estado_y_edita_el_brief(repo, tg_settings, action, status,
     (edit,) = bot.edited
     assert edit["message_id"] == 55
     assert f"→ {label}" in edit["text"] and "Segundo" in edit["text"]
-    assert edit["text"].startswith("☀️ *Brief de leads* — lunes 28/09")
+    assert edit["text"].startswith("☀️ *Brief de leads y agenda* — lunes 28/09")
     rows = edit["buttons"]
     assert [b.callback_data for b in rows[0]] == [f"lead:{a.id}:ok"]
     assert rows[0][0].text == f"1. {label}"

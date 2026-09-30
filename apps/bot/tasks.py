@@ -1,7 +1,7 @@
 """Tareas Celery del bot.
 
-`daily_brief` corre lunes a viernes 08:00 (America/Argentina/Cordoba); la entrada de
-`beat_schedule` la agrega el Despachante en `core/` (ver reporte de 1.T2).
+`daily_brief` (brief unificado, 4.T1) corre lunes a viernes 07:30 (America/Argentina/Cordoba);
+la entrada de `beat_schedule` está en `core/` (la mantiene el Despachante).
 """
 
 from __future__ import annotations
@@ -13,21 +13,21 @@ from django.utils import timezone
 
 from core.contracts import registry
 
-from . import brief
+from . import brief, unified
 
 log = logging.getLogger(__name__)
 
 
 @shared_task(name="apps.bot.tasks.daily_brief")
 def daily_brief() -> int | None:
-    """Manda el brief de leads a Ulises. Devuelve el `message_id` (o None si falló el envío)."""
+    """Manda el brief unificado a Ulises. Devuelve el `message_id` (o None si falló el envío)."""
     now = timezone.now()
     try:
-        text, buttons = brief.build_lead_brief(registry.get_lead_repository(), now)
-    except Exception:  # el repo falló: avisar igual, con el gasto del mes
-        log.exception("daily_brief: no se pudo armar el brief de leads")
+        text, buttons = unified.build_unified_brief(now)
+    except Exception:  # no debería pasar (cada sección se protege): avisar igual
+        log.exception("daily_brief: no se pudo armar el brief")
         text = "\n\n".join(
-            [brief.header(now), "⚠️ No pude leer los leads hoy (mirá los logs).", brief.budget_line(now)]
+            [unified.header(now), "⚠️ No pude armar el brief hoy (mirá los logs).", brief.budget_line(now)]
         )
         buttons = None
     try:
