@@ -13,7 +13,7 @@ import logging
 
 from django.utils import timezone
 
-from apps.bot import brief
+from apps.bot import brief, build_text
 from apps.bot.handlers.leads import apply_action
 from apps.bot.router import Context, router
 from apps.bot.text import clip, join_blocks, local_dt
@@ -133,6 +133,11 @@ def render_ficha(lead: Lead, interactions: list[Interaction]) -> tuple[str, Butt
             Button("⏰ En 7 días", callback_data=ficha_data(lead.id, "mastarde")),
         ]
     ]
+    if lead.servicio_sugerido in build_text.BUILDABLE:  # 3.T1: lleva a la confirmación de /armar
+        buttons.append(
+            [Button(f"🛠 Armar {build_text.label(lead.servicio_sugerido).lower()}",
+                    callback_data=build_text.cb("ask", lead.servicio_sugerido, lead.id))]
+        )
     return text, buttons
 
 

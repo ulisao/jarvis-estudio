@@ -65,3 +65,42 @@ def notify_call_summary(call: dict) -> int | None:
     except Exception:
         log.exception("notify_call_summary: no se pudo enviar el resumen")
         return None
+
+
+@shared_task(name="apps.bot.tasks.build_and_report")
+def build_and_report(kind: str, lead_id: int, chat_message_id: int | None = None) -> int | None:
+    """Arma el borrador (3.T1) con el `service_builder` del registry y le manda a Ulises
+    el link del preview y los campos `[COMPLETAR]`. Nunca lanza: los errores
+    (`LeadNotFound`, `BudgetExceeded`, `ValueError`, cualquier otro) se avisan con un
+    mensaje claro. `chat_message_id` es el mensaje "⏳ Armando…" (solo para logs).
+    Devuelve el `message_id` del aviso (o None si falló el envío)."""
+    from core.contracts.types import ServiceKind
+
+    from . import build_text
+
+    lead_name = ""
+    try:
+        service = ServiceKind(kind)
+    except ValueError as exc:
+        service = ServiceKind.NINGUNO
+        text = build_text.error_text(service, lead_id, lead_name, exc)
+    else:
+        try:
+            lead = registry.get_lead_repository().get(lead_id)
+            lead_name = lead.nombre if lead else ""
+        except Exception:
+            log.exception("build_and_report: no se pudo leer el lead %s", lead_id)
+        try:
+            deliverable = registry.get_service_builder().build(service, lead_id)
+            text = build_text.result_text(deliverable, lead_name or f"#{lead_id}")
+        except Exception as exc:  # LeadNotFound, BudgetExceeded, ValueError u otro
+            log.log(
+                logging.WARNING if isinstance(exc, (KeyError, ValueError)) else logging.ERROR,
+                "build_and_report(%s, %s, msg=%s) falló", kind, lead_id, chat_message_id, exc_info=True,
+            )
+            text = build_text.error_text(service, lead_id, lead_name, exc)
+    try:
+        return registry.get_notifier().send(text).message_id
+    except Exception:
+        log.exception("build_and_report: no se pudo enviar el resultado")
+        return None
