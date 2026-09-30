@@ -3,6 +3,10 @@
 Todo lo que los agentes no pueden hacer solos: claves reales, OAuth, pruebas con el
 celular, revisiones y aprobaciones. Lo mantiene el Despachante.
 
+> **Para poner todo en marcha seguí [`docs/guia/01-puesta-en-marcha.md`](docs/guia/01-puesta-en-marcha.md).**
+> Tiene estos pasos ordenados y corregidos (clave secreta sin `$ # %`, chat id de Telegram antes del webhook,
+> `ALLOWED_HOSTS` automático desde `PUBLIC_BASE_URL`). Si algo de acá difiere, vale la guía.
+
 ## Urgente
 
 _(nada por ahora)_

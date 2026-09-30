@@ -43,3 +43,12 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 4.P5 Eventos de calendario en "Hoy" (agregada por el Despachante, gap de 4.T1) | Personal | 4.P1, 4.P2 | hecha | fase4/personal/4.P5 | 160 tests en apps/personal; "Hoy" = Notion + Google Calendar |
 | 4.T2 Lenguaje natural por texto (alcance reducido: sin audio ni `/voz on`, ver decisiones.md) | Telegram | 1.T1, 1.I1, 4.P3 | hecha_parcial | fase4/telegram/4.T2 | 192 tests en apps/bot; falta medir 8/10 con mensajes reales |
 | 4.Q Integración final (con texto en vez de audio) | QA | 4.T1, 4.T2, 4.P5 | hecha_parcial | fase4/qa/4.Q | 39 e2e nuevos (898 en total); falta checklist legal a mano y prueba con claves reales |
+
+### Arreglos (gaps encontrados al documentar, `odd/tasks/guia-usuario.md`)
+
+| Tarea | Agente | Depende de | Estado | Rama | Nota |
+| --- | --- | --- | --- | --- | --- |
+| 2.V6 Resolver callbacks pendientes | Voz | 2.V5 | pendiente | | `Call.callback_pendiente` nunca vuelve a `False` y "Para devolver" crece sin fin. Hace falta una forma de marcarlo resuelto (acción en el admin y, vía contrato si hace falta, botón "Ya lo llamé" en Telegram) |
+| 3.F5 Limpieza de `builds/` | Fábrica | 3.F4 | pendiente | | `builds/` nunca se limpia localmente y cada build deja su `node_modules`. Borrar `node_modules` al terminar el build y purgar carpetas viejas junto con `purge_old_previews` |
+| 4.P6 Distinguir "vacío" de "falló" en Notion/Calendar | Personal | 4.P5 | pendiente | | Las fallas de lectura se loguean y devuelven `[]`, así el brief dice "Nada agendado" en vez de "⚠️ No pude leer…". Propagar el error para que 4.T1 lo muestre (el brief ya degrada por sección) |
+| 4.T3 Lenguaje natural fuera del request | Telegram | 4.T2 | pendiente | | La clasificación con Haiku corre dentro del webhook y gunicorn corta a los 30 s (sin `--timeout`). Encolarla en Celery y responder 200 enseguida |
