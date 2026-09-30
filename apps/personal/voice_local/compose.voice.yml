@@ -2,6 +2,7 @@
 # Se incluye desde el docker-compose.yml raíz con `include:`.
 # Sin puertos publicados: `web`/`worker` los llaman por la red interna (http://stt:8000, http://tts:8000).
 # Los modelos se descargan al volumen `voice_models` en el primer arranque.
+# Apagados por defecto (profile `voice`): `docker compose --profile voice up -d` los levanta.
 
 x-voice-healthcheck: &voice-healthcheck
   test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
@@ -17,6 +18,7 @@ x-voice-healthcheck: &voice-healthcheck
 services:
   stt:
     build: ./stt
+    profiles: ["voice"]
     environment:
       WHISPER_MODEL: ${WHISPER_MODEL:-small}
       WHISPER_LANGUAGE: ${WHISPER_LANGUAGE:-es}
@@ -32,6 +34,7 @@ services:
 
   tts:
     build: ./tts
+    profiles: ["voice"]
     environment:
       PIPER_VOICE: ${PIPER_VOICE:-es_AR-daniela-high}
       TTS_OPUS_BITRATE: ${TTS_OPUS_BITRATE:-32k}
