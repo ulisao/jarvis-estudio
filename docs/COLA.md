@@ -40,6 +40,6 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 4.P3 Escritura en Notion | Personal | 4.P1 | hecha_parcial | fase4/personal/4.P3 | 148 tests en apps/personal; falta id de la base Ideas |
 | 4.P4 Voz local | Personal | 0.1 | hecha | fase4/personal/4.P4 | 18 tests; selftest real OK; apagada por defecto (profile `voice`) |
 | 4.T1 Brief unificado | Telegram | 1.T2, 4.P1, 4.P2 | hecha | fase4/telegram/4.T1 | 173 tests en apps/bot; beat a 07:30 aplicado por el Despachante |
-| 4.P5 Eventos de calendario en "Hoy" (agregada por el Despachante, gap de 4.T1) | Personal | 4.P1, 4.P2 | en_curso | fase4/personal/4.P5 | `today_items()` solo lee Notion; el contrato dice Notion + calendario |
+| 4.P5 Eventos de calendario en "Hoy" (agregada por el Despachante, gap de 4.T1) | Personal | 4.P1, 4.P2 | hecha | fase4/personal/4.P5 | 160 tests en apps/personal; "Hoy" = Notion + Google Calendar |
 | 4.T2 Lenguaje natural por texto (alcance reducido: sin audio ni `/voz on`, ver decisiones.md) | Telegram | 1.T1, 1.I1, 4.P3 | en_curso | fase4/telegram/4.T2 | |
 | 4.Q Integración final (con texto en vez de audio) | QA | 4.T1, 4.T2, 4.P5 | pendiente | | |
