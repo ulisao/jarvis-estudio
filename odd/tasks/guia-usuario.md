@@ -20,7 +20,7 @@ Todo el código lo escribieron agentes; Ulises no conoce los archivos ni el fluj
 - Reflejar decisiones vigentes: voz local apagada (profile `voice`), 4.T2 solo texto, brief 07:30 lun–vie, sin homelab todavía.
 
 ## Tareas
-- [ ] T1 — `02-arquitectura.md` (mapa completo de archivos y flujos). Ruta: delegado (writer; requiere leer ~200 archivos → gatillo de mapeo/escritura).
+- [x] T1 — `02-arquitectura.md` (mapa completo de archivos y flujos). Ruta: delegado (writer; requiere leer ~200 archivos → gatillo de mapeo/escritura).
 - [ ] T2 — `01-puesta-en-marcha.md`, `03-uso.md`, `04-troubleshooting.md`, `README.md`. Ruta: delegado (writer; 4 archivos no triviales).
 
 ## Criterios de aceptación
@@ -36,6 +36,7 @@ Todo el código lo escribieron agentes; Ulises no conoce los archivos ni el fluj
 
 ## Progreso
 - Rama creada desde `integracion` (035032f).
+- T1 hecha: `f22c319`, 823 líneas; readback de secciones 1–6 y spot check de compose/beat contra el código.
 
 ## Próximo paso
-T1.
+T2.
