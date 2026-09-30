@@ -129,6 +129,11 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Gaps: teléfono del aviso sin E.164 (corregido por el Despachante); "Lo llamo después" no marca el `Call` como pendiente (→ 2.V5).
 - Pendiente de Ulises: 20 llamadas reales. **Resultado: sin medir todavía.**
 
+### 2.V5 Robustez de callbacks — hecha (`fase2/voz/2.V5`)
+- Si `create_event` falla, `schedule_callback` no pierde el pedido: igual crea el lead y la `Interaction` `callback` (`event_id=""`, `calendario_error`), avisa a Ulises "agendalo a mano" y el asistente recibe éxito.
+- Tarea `apps.voice.tasks.mark_callback_pending(phone_digits)`: marca `callback_pendiente` en el `Call` más reciente (24 h) del teléfono; `handle_report` no pisa el flag. Un `derivado_ahora` ya reportado pasa a `callback_agendado`.
+- Despachante: "Lo llamo después" (`apps/bot/handlers/voice.py`) la encola por nombre con `send_task`; si falla, el recordatorio igual se programa (+2 tests en `apps/bot`).
+
 ### 2.T1 Avisos de voz — hecha (`fase2/telegram/2.T1`)
 - `apps/bot/voice_alerts.py`: `format_urgent` ("🔴 Quiere hablar ahora: <nombre> (<negocio>)" + 📞) y `normalize_urgent`, que `send_urgent` aplica siempre (no duplica el prefijo).
 - "Lo llamo después" → recordatorio Celery a 2 h (`countdown=7200`) + `Interaction` `callback`; el recordatorio llega sin sonido y vive en Redis (se pierde si Redis reinicia sin persistencia).
@@ -173,6 +178,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Errores posteriores a crear el registro quedan en `Deliverable.error` (estado `borrador`). A verificar en la corrida real: hash de assets (sha256 vs blake3 de wrangler).
 - Despachante: contrato `ServiceBuilder.get()` + `Deliverable.error`/`build_path`; settings `BUILDS_DIR`, `FACTORY_TEMPLATES_DIR`, `FACTORY_BUILDER_URL`; beat.
 
+### 3.T1 `/armar` — hecha_parcial (`fase3/telegram/3.T1`)
+- `/armar landing|bot|recepcionista <lead>` (id, `#id` o texto; si hay varios resultados, botones para elegir) → confirmación con costo estimado y gasto del mes. Si Sonnet está cortado avisa que usa el modelo económico; si tampoco hay Haiku, no muestra el botón.
+- "Sí, armar" toma un lock en la cache contra el doble tap y encola `apps.bot.tasks.build_and_report`. Esa tarea usa el `service_builder` del registry y manda el preview (o el JSON en `build_path`) con los `[COMPLETAR]` listados y "Revisalo antes de mandarlo".
+- Botón "🛠 Armar <servicio sugerido>" en la ficha de `/lead`. Textos en `apps/bot/build_text.py`. 156 tests en `apps/bot`.
+- Falta: `/armar` real con Fábrica y Cloudflare configurados → PENDIENTES.
+
 ## Fase 4 — Asistente personal
 
 ### 4.P1 Lectura de Notion — hecha_parcial (`fase4/personal/4.P1`)
@@ -186,6 +197,12 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - Token cifrado con Fernet en `GoogleCredential`; refresh automático; `manage.py google_calendar_auth` (URL → `--code` → `--check`).
 - Sin credencial o con Google caído, `is_available` cae a la franja sola (la voz no se rompe); `create_event` falla con error (→ 2.V5 para no perder el callback).
 - Los tests de `apps/voice` corren también contra la implementación real mockeada. Despachante: 5 settings nuevas (`GOOGLE_*`, `CALENDAR_SLOTS`).
+
+### 4.P3 Escritura en Notion — hecha_parcial (`fase4/personal/4.P3`)
+- `NotionPersonalContext` implementa también `PersonalWriter.add_item(base, titulo, fecha, notas)`; vacía la caché de lectura después de crear.
+- `CreateOnlyNotionClient` con lista blanca: solo `GET /v1/databases/{id}` y `POST /v1/pages`. Cualquier otra llamada levanta `ForbiddenNotionCall` sin salir a la red (un test verifica que el código no tenga PATCH/DELETE).
+- Campo `NotionSource.escribible` + base Ideas sembrada (migración 0004). La conformidad `check_personal_writer_then_context` ya no es xfail (Notion simulado con estado).
+- Despachante: `JARVIS_PORTS["personal_writer"]`. Falta: id de la base Ideas → PENDIENTES.
 
 ### 4.P4 Voz local — hecha (`fase4/personal/4.P4`)
 - Servicios `stt` (faster-whisper `small`, es, CPU) y `tts` (Piper `es_AR-daniela-high` + ffmpeg → .ogg Opus) en `apps/personal/voice_local/compose.voice.yml`, incluido desde `docker-compose.yml`.

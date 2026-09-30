@@ -91,6 +91,7 @@ _(nada por ahora)_
   5. Revisar nombres de propiedades (título, fecha, estado) y `estados_hechos`; marcar `activo`.
 - Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from core.contracts.registry import get_personal_context as g; print(g().today_items(), g().week_deadlines())"` muestra tus items.
 - Desbloquea: nada (4.T1 avanza con fakes).
+- Escritura (4.P3): pegar también el id (o URL) de la base **Ideas** en `/admin/personal/notionsource/` y compartirla con la integración. Puede quedar inactiva (solo se escribe). Académico y Compromisos y agenda ya son escribibles con el id del paso 4.
 
 ### [0.4] Crear el túnel de Cloudflare
 - Por qué: Telegram y Vapi necesitan llegar al homelab desde internet.
@@ -152,6 +153,12 @@ _(nada por ahora)_
   4. En la web del estudio, antes de `</body>`: `<script src="https://jarvis.<dominio>/voice/widget/jarvis-voice.js" data-status-url="https://jarvis.<dominio>/voice/status" defer></script>` y repetir.
 - Cómo saber que anduvo: llamada en Call Logs de Vapi con las tools respondiendo; en Telegram el "🔴 Quiere hablar ahora" y el resumen al cortar; en el admin el `Call` y el lead.
 - Desbloquea: las 20 llamadas de prueba de 2.Q.
+
+### [3.T1] Probar `/armar` con un lead real
+- Requiere: bot de Telegram (1.T1) y token de Cloudflare Pages (3.F4).
+- Pasos: 1) en Telegram, `/armar landing <nombre o id de un lead>` → "Sí, armar"  2) esperar el preview  3) `/armar bot <lead>` y bajar el JSON desde el admin (Entregables).
+- Cómo saber que anduvo: llega el link de preview con los `[COMPLETAR]` listados y el gasto aparece en `/gasto`.
+- Desbloquea: nada; lo repite 3.Q.
 
 ### [3.F1] Medir Lighthouse de la plantilla landing
 - Por qué: el criterio es > 90 en móvil y en el entorno de los agentes no hay Chrome.

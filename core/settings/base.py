@@ -232,6 +232,7 @@ JARVIS_PORTS: dict[str, str] = {
     "llm_client": "apps.llm.client.AnthropicLLMClient",
     "call_log": "apps.voice.call_log.DjangoCallLog",
     "personal_context": "apps.personal.context.NotionPersonalContext",
+    "personal_writer": "apps.personal.context.NotionPersonalContext",
     "service_builder": "apps.factory.builder.TemplateServiceBuilder",
     "calendar": "apps.personal.calendar.GoogleCalendar",
 }

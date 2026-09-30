@@ -143,6 +143,24 @@ def test_lo_llamo_despues_eager_manda_recordatorio(repo, notifier, bot):
     assert msg.buttons[0][1].url == "https://wa.me/5493492555555"
 
 
+@freeze_time(NOW)
+def test_lo_llamo_despues_marca_el_call_pendiente_por_nombre(repo, notifier, bot):
+    """2.V5: se encola `apps.voice.tasks.mark_callback_pending` por nombre (sin importar voz)."""
+    with mock.patch.object(current_app, "send_task") as send_task:
+        router.dispatch(load("callback_llamar_despues.json"), bot=bot)
+    send_task.assert_called_once_with("apps.voice.tasks.mark_callback_pending", args=["5493492555555"])
+    assert bot.answered[-1]["text"] == "Te lo recuerdo en 2 horas"
+
+
+@freeze_time(NOW)
+def test_lo_llamo_despues_si_falla_marcar_el_call_programa_igual(repo, notifier, bot):
+    with mock.patch.object(current_app, "send_task", side_effect=RuntimeError("broker caído")):
+        with mock.patch.object(tasks.remind_callback, "apply_async") as apply_async:
+            router.dispatch(load("callback_llamar_despues.json"), bot=bot)
+    apply_async.assert_called_once()
+    assert bot.answered[-1]["text"] == "Te lo recuerdo en 2 horas"
+
+
 def test_lo_llamo_despues_boton_invalido(repo, bot):
     update = load("callback_llamar_despues.json")
     update["callback_query"]["data"] = "llamar_despues:"

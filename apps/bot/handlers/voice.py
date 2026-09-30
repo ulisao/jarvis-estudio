@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
+from celery import current_app
 from django.utils import timezone
 
 from apps.bot import tasks, voice_alerts
@@ -19,6 +20,8 @@ from core.contracts import registry
 from core.contracts.types import Button, ButtonRows, InteractionKind
 
 log = logging.getLogger(__name__)
+
+MARK_CALLBACK_TASK = "apps.voice.tasks.mark_callback_pending"
 
 
 def _url_buttons(markup: dict | None) -> ButtonRows | None:
@@ -60,6 +63,11 @@ def call_later(ctx: Context) -> None:
 
     if not who and lead is not None:
         who = lead.nombre
+
+    try:  # 2.V5: marca el Call como pendiente de devolver (tarea de voz, por nombre)
+        current_app.send_task(MARK_CALLBACK_TASK, args=[digits])
+    except Exception:
+        log.exception("llamar_despues: no se pudo marcar el Call de +%s", digits)
 
     try:
         tasks.remind_callback.apply_async(

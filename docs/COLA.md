@@ -27,17 +27,17 @@ Solo edita el Despachante. Estados: `pendiente`, `en_curso`, `hecha`, `hecha_par
 | 2.T1 Avisos de voz | Telegram | 1.T1 | hecha | fase2/telegram/2.T1 | 18 tests |
 | 2.T2 `/llamadas` | Telegram | 1.T1, 2.V3 | hecha | fase2/telegram/2.T2 | 12 tests |
 | 2.Q Integración F2 | QA | 2.V3, 2.V4, 2.T1, 2.T2 | hecha_parcial | fase2/qa/2.Q | e2e en verde; faltan 20 llamadas reales |
-| 2.V5 Robustez de callbacks (agregada por el Despachante, gaps de 2.Q y 4.P2) | Voz | 2.V3, 4.P2 | en_curso | fase2/voz/2.V5 | |
+| 2.V5 Robustez de callbacks (agregada por el Despachante, gaps de 2.Q y 4.P2) | Voz | 2.V3, 4.P2 | hecha | fase2/voz/2.V5 | tests en test_callbacks.py; botón conectado por el Despachante |
 | 3.F1 Plantilla landing | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F1 | falta Lighthouse (sin Chrome) |
 | 3.F2 Plantilla bot WhatsApp | Fábrica | 0.1 | hecha_parcial | fase3/fabrica/3.F2 | import en n8n OK; falta revisión en su n8n |
 | 3.F3 Plantilla recepcionista | Fábrica | 2.V1 | hecha | fase3/fabrica/3.F3 | 9 tests node + pytest |
 | 3.I1 Generación de contenido | IA | 1.I1, 3.F1, 3.F2 | hecha | fase3/ia/3.I1 | 28 tests |
 | 3.F4 Builder y preview | Fábrica | 3.F1, 3.I1, 1.D1 | hecha_parcial | fase3/fabrica/3.F4 | 36 tests; falta token de Pages y corrida real |
-| 3.T1 `/armar` | Telegram | 1.T1, 3.F4 | en_curso | fase3/telegram/3.T1 | |
+| 3.T1 `/armar` | Telegram | 1.T1, 3.F4 | hecha_parcial | fase3/telegram/3.T1 | 156 tests en apps/bot; falta /armar real |
 | 3.Q Integración F3 | QA | 3.F4, 3.T1 | pendiente | | |
 | 4.P1 Lectura de Notion | Personal | 0.3 | hecha_parcial | fase4/personal/4.P1 | 47 tests; falta integración y token de Notion |
 | 4.P2 Calendario | Personal | 0.3 | hecha_parcial | fase4/personal/4.P2 | 62 tests; falta OAuth en Google Cloud |
-| 4.P3 Escritura en Notion | Personal | 4.P1 | en_curso | fase4/personal/4.P3 | |
+| 4.P3 Escritura en Notion | Personal | 4.P1 | hecha_parcial | fase4/personal/4.P3 | 148 tests en apps/personal; falta id de la base Ideas |
 | 4.P4 Voz local | Personal | 0.1 | hecha | fase4/personal/4.P4 | 18 tests; selftest real OK |
 | 4.T1 Brief unificado | Telegram | 1.T2, 4.P1, 4.P2 | pendiente | | |
 | 4.T2 Audios y lenguaje natural | Telegram | 1.T1, 1.I1, 4.P3, 4.P4 | pendiente | | |
