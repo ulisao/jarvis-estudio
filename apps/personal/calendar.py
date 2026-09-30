@@ -11,6 +11,8 @@ HTTP directo con httpx (sin librerías de Google): OAuth 2.0 en
   30 min hasta 14 días) hace una sola request.
 - Si no hay credencial o Google falla, `is_available` cae a la franja sola (log
   warning) para no romper la voz; el fallo también se cachea `FAIL_TTL` segundos.
+- `events_for_day(day)`: eventos del día como `Item`s (base "Calendario"), cacheados 10 min
+  (`clear_events_cache()` los invalida); levanta `CalendarError` si Google no responde.
 - `create_event` sin credencial o con error de Google levanta `CalendarError`.
 
 Settings (con `getattr(settings, ...)` y si no `os.environ`):
@@ -22,6 +24,7 @@ Settings (con `getattr(settings, ...)` y si no `os.environ`):
 from __future__ import annotations
 
 import base64
+import copy
 import hashlib
 import logging
 import os
@@ -29,7 +32,7 @@ import re
 import threading
 import time as _time
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
@@ -37,9 +40,10 @@ from zoneinfo import ZoneInfo
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
 
-from core.contracts import ensure_aware
+from core.contracts import Item, ensure_aware
 
 log = logging.getLogger(__name__)
 
@@ -62,6 +66,10 @@ BUSY_TTL = 120  # segundos que vale un freeBusy
 FAIL_TTL = 60  # segundos sin reintentar después de un fallo
 EXPIRY_MARGIN = timedelta(seconds=60)
 HTTP_TIMEOUT = 10.0
+EVENTS_TTL = 10 * 60  # caché de los eventos del día, como la de Notion
+CALENDAR_BASE = "Calendario"
+CACHE_PREFIX = "personal:gcal"
+GEN_KEY = f"{CACHE_PREFIX}:gen"
 
 
 class CalendarError(RuntimeError):
@@ -258,14 +266,16 @@ def _json(resp: httpx.Response) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def api_post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
-    """POST autenticado a Calendar v3; ante un 401 renueva el token y reintenta una vez."""
+def _api(method: str, path: str, *, payload: dict[str, Any] | None = None, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Request autenticado a Calendar v3; ante un 401 renueva el token y reintenta una vez."""
     token = access_token()
     for attempt in range(2):
         try:
-            resp = httpx.post(
+            resp = httpx.request(
+                method,
                 f"{API}{path}",
                 json=payload,
+                params=params,
                 headers={"Authorization": f"Bearer {token}"},
                 timeout=HTTP_TIMEOUT,
             )
@@ -280,6 +290,16 @@ def api_post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
             raise CalendarError(f"Google Calendar {resp.status_code}: {err.get('message', resp.text[:200])}")
         return body
     raise CalendarError("Google Calendar 401 después de renovar el token")  # pragma: no cover
+
+
+def api_post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """POST autenticado a Calendar v3."""
+    return _api("POST", path, payload=payload)
+
+
+def api_get(path: str, params: dict[str, Any]) -> dict[str, Any]:
+    """GET autenticado a Calendar v3."""
+    return _api("GET", path, params=params)
 
 
 def _parse_dt(value: str) -> datetime:
@@ -305,6 +325,87 @@ def free_busy(time_min: datetime, time_max: datetime, cal_id: str | None = None)
         reasons = ", ".join(str(e.get("reason")) for e in entry["errors"])
         raise CalendarError(f"freeBusy con errores para {cal_id!r}: {reasons}")
     return [(_parse_dt(b["start"]), _parse_dt(b["end"])) for b in entry.get("busy", [])]
+
+
+def list_events(time_min: datetime, time_max: datetime, cal_id: str | None = None) -> list[dict[str, Any]]:
+    """Eventos (recurrentes expandidos, sin cancelados) que pisan `[time_min, time_max)`."""
+    cal_id = cal_id or calendar_id()
+    out: list[dict[str, Any]] = []
+    params: dict[str, Any] = {
+        "timeMin": time_min.isoformat(),
+        "timeMax": time_max.isoformat(),
+        "timeZone": TZ_NAME,
+        "singleEvents": "true",
+        "orderBy": "startTime",
+        "maxResults": 100,
+    }
+    for _ in range(10):  # tope de páginas: un día no tiene tantos eventos
+        body = api_get(f"/calendars/{quote(cal_id, safe='')}/events", params)
+        out.extend(e for e in body.get("items", []) if e.get("status") != "cancelled")
+        token = body.get("nextPageToken")
+        if not token:
+            break
+        params = {**params, "pageToken": token}
+    return out
+
+
+def event_to_item(event: dict[str, Any]) -> Item | None:
+    """Evento de Calendar v3 → `Item` (base "Calendario"). None si no tiene inicio legible."""
+    start = event.get("start") or {}
+    try:
+        if start.get("date"):
+            fecha = datetime.combine(date.fromisoformat(start["date"]), time.min, CORDOBA)
+            all_day = True
+        elif start.get("dateTime"):
+            fecha, all_day = _parse_dt(start["dateTime"]).astimezone(CORDOBA), False
+        else:
+            return None
+    except ValueError:
+        return None
+    return Item(
+        titulo=(event.get("summary") or "").strip() or "(sin título)",
+        base=CALENDAR_BASE,
+        fecha=fecha,
+        todo_el_dia=all_day,
+        estado=str(event.get("status") or ""),
+        notas=(event.get("description") or "").strip(),
+        url=str(event.get("htmlLink") or ""),
+        id=f"gcal:{event.get('id', '')}",
+    )
+
+
+def _cache_key(cal_id: str, day: date) -> str:
+    return f"{CACHE_PREFIX}:{_generation()}:{cal_id}:{day.isoformat()}"
+
+
+def _generation() -> int:
+    gen = cache.get(GEN_KEY)
+    if gen is None:
+        cache.add(GEN_KEY, 1, None)
+        gen = cache.get(GEN_KEY) or 1
+    return gen
+
+
+def clear_events_cache() -> None:
+    try:
+        cache.incr(GEN_KEY)
+    except ValueError:
+        cache.set(GEN_KEY, 2, None)
+
+
+def events_for_day(day: date) -> list[Item]:
+    """Items del calendario que pisan el día local `day` (Córdoba), cacheados `EVENTS_TTL`.
+
+    Levanta `CalendarError` (sin credencial, Google caído...); un fallo no se cachea."""
+    cal_id = calendar_id()
+    key = _cache_key(cal_id, day)
+    cached = cache.get(key)
+    if cached is not None:
+        return copy.deepcopy(cached)
+    start = datetime.combine(day, time.min, CORDOBA)
+    items = [i for e in list_events(start, start + timedelta(days=1), cal_id) if (i := event_to_item(e))]
+    cache.set(key, items, EVENTS_TTL)
+    return copy.deepcopy(items)
 
 
 # --- CalendarPort ---------------------------------------------------------------
