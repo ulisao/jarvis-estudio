@@ -5,7 +5,7 @@ from .models import GoogleCredential, NotionSource
 
 @admin.register(NotionSource)
 class NotionSourceAdmin(admin.ModelAdmin):
-    list_display = ("nombre", "activo", "database_id", "prop_titulo", "prop_fecha", "prop_estado", "orden")
+    list_display = ("nombre", "activo", "escribible", "database_id", "prop_titulo", "prop_fecha", "prop_estado", "orden")
     list_editable = ("activo", "orden")
     list_filter = ("activo",)
     actions = ["limpiar_cache"]

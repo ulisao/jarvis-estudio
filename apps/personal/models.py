@@ -59,6 +59,11 @@ class NotionSource(models.Model):
     )
     activo = models.BooleanField(default=False, help_text="Solo se leen las bases activas con id.")
     orden = models.PositiveSmallIntegerField(default=0, help_text="Desempate al ordenar items de la misma hora.")
+    escribible = models.BooleanField(
+        default=False,
+        help_text="Jarvis puede crear páginas en esta base (4.P3: Ideas, Compromisos y agenda, Académico). "
+        'Solo crea: nunca edita ni borra. Para escribir alcanza con el id; "activo" es para leerla en el brief.',
+    )
 
     class Meta:
         ordering = ["orden", "nombre"]
