@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.utils import timezone
 
-from apps.bot import brief
+from apps.bot import brief, unified
 from apps.bot.router import Context, router
 from core.contracts import registry
 from core.contracts.ports import LeadNotFound
@@ -33,8 +33,10 @@ def _refresh_brief(ctx: Context, repo, now: datetime, lead_id: int) -> None:
     if lead_id not in ids:
         return  # el botón no vino de un mensaje de brief: no hay nada que editar
     done.add(lead_id)
-    entries = [(i, repo.get(i)) for i in ids]
-    text, buttons = brief.render_lead_brief(entries, _message_date(ctx, now), done, spend_now=now)
+    data = unified.gather(now)
+    data.leads, data.leads_ok = [(i, repo.get(i)) for i in ids], True
+    summary = unified.summary_from_text(ctx.incoming.message.get("text"))
+    text, buttons = unified.render_unified_brief(data, _message_date(ctx, now), summary, done, spend_now=now)
     ctx.edit(text, buttons)
 
 
