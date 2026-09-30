@@ -229,6 +229,26 @@ def _associate_lead(obj: Call) -> None:
         telefono=obj.telefono,
     )
     obj.lead_id = lead.id
+    if obj.callback_pendiente:
+        _ensure_callback_interaction(repo, lead.id, obj)
+
+
+def _ensure_callback_interaction(repo: Any, lead_id: int, obj: Call) -> None:
+    """2.V5: si el `Call` quedó para devolver (p. ej. por el botón "Lo llamo después",
+    que llega antes que el lead exista) y el lead no tiene un `callback` de esta
+    llamada (el de `schedule_callback` trae `vapi_call_id`), lo registra."""
+    for inter in repo.interactions(lead_id):
+        if inter.kind == InteractionKind.CALLBACK and inter.extra.get("vapi_call_id") == obj.vapi_call_id:
+            return
+    quien = obj.nombre or obj.telefono
+    repo.add_interaction(
+        lead_id,
+        InteractionKind.CALLBACK,
+        f"Quedó para devolverle la llamada ({quien})",
+        origen="voz",
+        telefono=obj.telefono,
+        vapi_call_id=obj.vapi_call_id,
+    )
 
 
 def notify(obj: Call) -> None:
