@@ -99,6 +99,7 @@ def test_lead_manual_sin_place_id_no_tiene_link(repo):
     assert lead.maps_url == ""
 
 
+@freeze_time(NOW)
 def test_sin_leads_mensaje_corto_con_gasto(repo):
     costs.track("anthropic:haiku", "test", "1.235")
     text, buttons = brief.build_lead_brief(repo, NOW)
