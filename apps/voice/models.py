@@ -43,6 +43,7 @@ class Call(models.Model):
     telefono = models.CharField(max_length=50, blank=True, default="")
     negocio = models.CharField(max_length=200, blank=True, default="")
     callback_pendiente = models.BooleanField(default=False)
+    callback_resuelto_en = models.DateTimeField(null=True, blank=True)  # 2.V6: cuándo se devolvió
     derivado = models.BooleanField(default=False)  # hubo request_human_now
     ended_reason = models.CharField(max_length=100, blank=True, default="")
     transcript = models.TextField(blank=True, default="")

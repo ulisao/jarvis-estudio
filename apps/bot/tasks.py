@@ -104,3 +104,41 @@ def build_and_report(kind: str, lead_id: int, chat_message_id: int | None = None
     except Exception:
         log.exception("build_and_report: no se pudo enviar el resultado")
         return None
+
+
+NATURAL_DEDUP_TTL = 60 * 60 * 24  # Telegram reintenta durante horas como mucho; 24 h sobra
+NATURAL_ERROR = "⚠️ No pude procesar tu mensaje. Probá de nuevo en un rato o usá los comandos (/help)."
+
+
+@shared_task(name="apps.bot.tasks.process_natural_text", ignore_result=True)
+def process_natural_text(update_id: int | None, chat_id: int, message_id: int | None, text: str) -> None:
+    """Lenguaje natural (4.T2) fuera del request del webhook (4.T3): clasifica con Haiku,
+    ejecuta la acción y responde. Idempotente por `update_id` (o `chat:message_id`): una
+    reentrega de Telegram no repite la llamada paga. Nunca reintenta (cada intento cuesta
+    plata): si falla algo inesperado, loguea y avisa con un mensaje corto."""
+    from django.core.cache import cache
+
+    from .router import router
+    from .telegram_api import OwnerBot
+
+    import hashlib
+
+    ident = update_id if update_id is not None else f"{chat_id}:{message_id}"
+    # el hash del texto distingue mensajes distintos que comparten ids (fixtures); un reintento
+    # real de Telegram trae el mismo update_id y el mismo texto
+    digest = hashlib.sha1(text.encode()).hexdigest()[:12]
+    if not cache.add(f"bot:nl:done:{ident}:{digest}", 1, NATURAL_DEDUP_TTL):
+        log.info("process_natural_text: update %s ya procesado, se ignora", ident)
+        return
+    update = {
+        "update_id": update_id,
+        "message": {"message_id": message_id, "chat": {"id": chat_id, "type": "private"}, "text": text},
+    }
+    try:
+        router.dispatch(update)
+    except Exception:
+        log.exception("process_natural_text: falló el update %s", ident)
+        try:
+            OwnerBot().send_message(NATURAL_ERROR, None, silent=False)
+        except Exception:
+            log.exception("process_natural_text: no se pudo avisar el error")

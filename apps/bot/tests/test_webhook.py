@@ -113,3 +113,46 @@ def test_pagina_llamar_redirige_a_tel(client):
 
 def test_pagina_llamar_rechaza_basura(client):
     assert client.get("/tg/llamar/<script>").status_code == 404
+
+
+# --- Lenguaje natural fuera del request (4.T3) ---------------------------------------
+
+
+def test_texto_libre_se_encola_y_no_llama_al_llm(client, tg_api):
+    from unittest import mock
+
+    from core.contracts import registry
+    from core.contracts.fakes import FakeLLMClient
+
+    llm = FakeLLMClient()
+    update = message_update("recordame algo")
+    with mock.patch("apps.bot.tasks.process_natural_text.delay") as delay, registry.override("llm_client", llm):
+        resp = post(client, update)
+    assert resp.status_code == 200
+    msg = update["message"]
+    delay.assert_called_once_with(update["update_id"], int(OWNER), msg["message_id"], "recordame algo")
+    assert llm.calls == []
+    assert tg_api.calls.call_count == 0
+
+
+def test_comando_no_se_encola(client, tg_api):
+    from unittest import mock
+
+    with mock.patch("apps.bot.tasks.process_natural_text.delay") as delay:
+        post(client, message_update("/start"))
+    delay.assert_not_called()
+
+
+def test_texto_de_otro_chat_no_se_encola(client, tg_api):
+    from unittest import mock
+
+    with mock.patch("apps.bot.tasks.process_natural_text.delay") as delay:
+        post(client, message_update("hola", chat_id=999))
+    delay.assert_not_called()
+
+
+def test_falla_al_encolar_responde_200(client, tg_api):
+    from unittest import mock
+
+    with mock.patch("apps.bot.tasks.process_natural_text.delay", side_effect=RuntimeError("redis caído")):
+        assert post(client, message_update("hola")).status_code == 200
