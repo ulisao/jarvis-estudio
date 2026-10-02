@@ -146,7 +146,44 @@ def add_noindex(site: Path) -> None:
             html.write_text(new, encoding="utf-8")
 
 
-def cloudflare_credentials() -> tuple[str, str]:
+def remove_node_modules(build_dir: Path) -> None:
+    """Borra `node_modules` de un build (pesa cientos de MB). Tolera que no exista."""
+    target = build_dir / "node_modules"
+    try:
+        if target.is_symlink():
+            target.unlink()
+        else:
+            shutil.rmtree(target, ignore_errors=True)
+    except OSError as exc:
+        log.warning("no se pudo borrar %s: %s", target, exc)
+
+
+def purge_old_builds(now: datetime | None = None) -> int:
+    """Borra de `BUILDS_DIR` las carpetas de build con más de `BUILDS_RETENTION_DAYS`
+    (default: `PREVIEW_DAYS`) según su mtime. Solo hijos directos que sean carpetas reales:
+    ignora archivos y symlinks, y nunca toca nada fuera de la raíz. Devuelve cuántas borró."""
+    root = builds_dir()
+    if not root.is_dir():
+        return 0
+    days = getattr(settings, "BUILDS_RETENTION_DAYS", PREVIEW_DAYS)
+    limit = ((now or timezone.now()) - timedelta(days=days)).timestamp()
+    real_root = root.resolve()
+    count = 0
+    for child in root.iterdir():
+        try:
+            if child.is_symlink() or not child.is_dir():
+                continue
+            if child.resolve().parent != real_root or child.stat().st_mtime >= limit:
+                continue
+            shutil.rmtree(child)
+            count += 1
+        except OSError as exc:
+            log.warning("purge_old_builds: %s: %s", child, exc)
+    log.info("purge_old_builds: %s carpetas borradas", count)
+    return count
+
+
+def cloudflare_credentials()-> tuple[str, str]:
     return (
         getattr(settings, "CLOUDFLARE_API_TOKEN", "") or "",
         getattr(settings, "CLOUDFLARE_ACCOUNT_ID", "") or "",
@@ -219,16 +256,23 @@ class TemplateServiceBuilder:
             log.warning("deliverable %s: contenido inválido tras reintento", row.pk)
             return row.to_contract()
 
+        build_dir: Path | None = None
         try:
-            build_dir = self._prepare(kind, lead, generated.content)
-            row.build_path = str(build_dir)
-            output = self.compile_fn(kind, build_dir)
-        except (BuildError, OSError) as exc:
-            row.error = f"No compiló la plantilla: {exc}"
-            row.save(update_fields=["build_path", "error", "updated_at"])
-            log.warning("deliverable %s: %s", row.pk, row.error)
-            return row.to_contract()
+            try:
+                build_dir = self._prepare(kind, lead, generated.content)
+                row.build_path = str(build_dir)
+                output = self.compile_fn(kind, build_dir)
+            except (BuildError, OSError) as exc:
+                row.error = f"No compiló la plantilla: {exc}"
+                row.save(update_fields=["build_path", "error", "updated_at"])
+                log.warning("deliverable %s: %s", row.pk, row.error)
+                return row.to_contract()
+            return self._finish(kind, lead, row, output)
+        finally:
+            if build_dir is not None:
+                remove_node_modules(build_dir)
 
+    def _finish(self, kind: ServiceKind, lead: Lead, row: Deliverable, output: Path) -> DeliverableData:
         if kind != ServiceKind.LANDING:
             # Bot y recepcionista no generan sitio: queda el JSON para importar/descargar.
             row.build_path = str(output)
