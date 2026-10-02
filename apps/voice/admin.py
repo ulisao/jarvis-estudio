@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from apps.voice.models import Call, VapiAssistant
+from apps.voice.services import resolve_callback
 
 
 @admin.register(VapiAssistant)
@@ -24,6 +25,12 @@ class CallAdmin(admin.ModelAdmin):
     search_fields = ("vapi_call_id", "nombre", "negocio", "telefono", "resumen")
     date_hierarchy = "created_at"
     ordering = ("-created_at",)
+    actions = ["marcar_devuelto"]
+
+    @admin.action(description="Marcar como devuelto")
+    def marcar_devuelto(self, request, queryset):
+        n = sum(resolve_callback(pk) for pk in queryset.values_list("pk", flat=True))
+        self.message_user(request, f"{n} callback(s) marcados como devueltos.")
 
     def get_readonly_fields(self, request, obj=None):
         return [f.name for f in self.model._meta.fields]
