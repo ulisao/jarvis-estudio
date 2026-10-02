@@ -330,7 +330,8 @@ def test_brief_sin_google_sigue_con_notion(assistant, llm, telegram):
     run_brief()
     text = last_sent(telegram)["text"]
     assert "Parcial Análisis II" in text and "Dentista" in text and "Llamada con cliente" not in text
-    assert "No pude leer" not in text  # 4.P5: Google caído = "hoy" solo con Notion, sin alarmar
+    assert "No pude leer los vencimientos" not in text  # Notion sigue vivo: vencimientos normales
+    assert "⚠️ No pude leer el calendario" in text  # 4.P6: aviso parcial en "Hoy"
     assert "Entrega TP Base de Datos" in text and "Ferretería La Tuerca" in text
 
 
@@ -340,7 +341,8 @@ def test_brief_sin_notion_sigue_con_el_calendario_y_el_crm(assistant, llm, teleg
     run_brief()
     text = last_sent(telegram)["text"]
     assert "• 11:00 Llamada con cliente (Calendario)" in text
-    assert "Parcial Análisis II" not in text and "Sin vencimientos en los próximos 7 días." in text
+    assert "Parcial Análisis II" not in text
+    assert "No pude leer los vencimientos" in text and "⚠️ No pude leer Notion" in text  # 4.P6
     assert "Ferretería La Tuerca" in text and "Ana Pérez" in text
 
 
