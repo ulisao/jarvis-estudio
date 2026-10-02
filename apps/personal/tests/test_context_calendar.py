@@ -17,7 +17,7 @@ import respx
 from django.core.cache import cache
 
 from apps.personal import calendar as gcal
-from apps.personal.context import NotionPersonalContext
+from apps.personal.context import NotionPersonalContext, PersonalReadError
 from apps.personal.models import GoogleCredential, NotionSource
 from apps.personal.tests.google_sim import ACCESS, configure, save_credential
 
@@ -154,21 +154,34 @@ def test_sin_credencial_devuelve_notion_y_warning(google, notion, caplog):
         items = ctx().today_items()
     assert google.call_count == 0
     assert items and {i.base for i in items} == {"Académico"}
-    assert "Google Calendar no disponible" in caplog.text
+    assert "Google Calendar sin autorizar" in caplog.text
 
 
-def test_google_caido_devuelve_notion_y_no_se_cachea(google, notion, caplog):
+def test_google_caido_levanta_y_no_se_cachea(google, notion, caplog):
     google.mock(return_value=httpx.Response(500, json={"error": {"message": "boom"}}))
     with caplog.at_level(logging.WARNING, logger="apps.personal.context"):
-        items = ctx().today_items()
-    assert items and {i.base for i in items} == {"Académico"}
-    assert "Google Calendar no disponible" in caplog.text
+        with pytest.raises(PersonalReadError, match="Calendar"):
+            ctx().today_items()
     google.mock(return_value=_events(LLAMADA))
     assert "Llamada con cliente" in [i.titulo for i in ctx().today_items()]  # el fallo no quedó en caché
 
 
-def test_error_de_red_no_levanta(google):
+def test_error_de_red_levanta(google):
     google.mock(side_effect=httpx.ConnectError("sin red"))
+    with pytest.raises(PersonalReadError):
+        ctx().today_items()
+
+
+def test_calendar_ok_pero_notion_caido_levanta(google, notion):
+    google.mock(return_value=_events(LLAMADA))
+    notion.post(NOTION_ACA).mock(return_value=httpx.Response(500, json={}))
+    with pytest.raises(PersonalReadError, match="Notion"):
+        ctx().today_items()
+
+
+def test_sin_credencial_no_es_un_fallo(google):
+    """Calendar sin autorizar = no configurado: 'hoy' sale sin eventos, sin levantar."""
+    GoogleCredential.objects.all().delete()
     assert ctx().today_items() == []
 
 
