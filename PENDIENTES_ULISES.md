@@ -46,17 +46,6 @@ _(nada por ahora)_
 - Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from apps.leads import places; print(places.search('ferretería','Marcos Juárez, Córdoba')[:2])"` devuelve comercios reales.
 - Desbloquea: nada (todo avanza con fixtures).
 
-### [2.V1] Subir el asistente a Vapi
-- Por qué: la config está como código pero necesita la clave privada de Vapi; los nombres de algunos campos no se verificaron contra la API real.
-- Pasos:
-  1. dashboard.vapi.ai → Organization → API Keys: privada → `VAPI_PRIVATE_KEY`, pública → `VAPI_PUBLIC_KEY` en `.env`.
-  2. `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `VAPI_WEBHOOK_SECRET`. `PUBLIC_BASE_URL` = URL https del túnel.
-  3. Si Vapi lo pide: Provider Credentials → Anthropic con una clave de Anthropic.
-  4. `docker compose run --rm web python manage.py sync_vapi_assistant --dry-run` (revisar el JSON) y después sin `--dry-run` → "Asistente creado: Jarvis Estudio (<id>)". Una segunda corrida → "Sin cambios".
-  5. Si la API devuelve 400, el comando muestra qué campo; los dudosos son `server.headers`, `artifactPlan.recordingEnabled`, `model.model` (puede pedir el id con fecha), `voice` (azure `es-AR-ElenaNeural`) y `messagePlan`.
-- Cómo saber que anduvo: en Assistants → Jarvis Estudio se ven la primera frase, Haiku, Deepgram `es`, 300 s / 20 s, grabación activada, Server URL `https://.../voice/webhook` y las 3 tools. "Talk to Assistant" responde (las tools funcionan recién con 2.V2 + túnel).
-- Desbloquea: nada (2.V2+ avanzan con payloads grabados).
-
 ### [3.F4] Token de Cloudflare Pages y una corrida real (~USD 0,05)
 - Por qué: el builder está testeado con Cloudflare mockeado; la Direct Upload real no se probó.
 - Pasos:
@@ -79,12 +68,6 @@ _(nada por ahora)_
 - Cómo saber que anduvo: `... google_calendar_auth --check` → "OK: calendario 'primary' responde…". Un `schedule_callback` desde el widget crea "Llamar a …" en tu calendario.
 - Desbloquea: nada.
 
-### [2.Q] Las 20 llamadas de prueba (checkpoint Fase 2)
-- Por qué: el criterio de corte de la Fase 2 (latencia, comprensión del acento, < USD 0,15/min) lo decidís vos.
-- Requiere: [2.V1], [2.V4], túnel y bot.
-- Pasos: 1) `docker compose exec web python manage.py sync_vapi_assistant` y verificar `https://jarvis.<dominio>/voice/status` → `enabled: true`  2) 20 llamadas desde `https://jarvis.<dominio>/voice/widget/demo.html` (amigos/familia; algunas "hablar ahora", otras agendar, alguna que corte)  3) después de cada una, completar `tests/e2e/planilla_llamadas_fase2.csv` (quién, latencia 1–5, errores de comprensión con ejemplo, tools OK, notas)  4) `docker compose exec -T -e RESUMEN_N=20 web python manage.py shell < tests/e2e/resumen_llamadas.py` y pegar duración/costo/costo por minuto.
-- Decisión: si latencia y comprensión son aceptables y < USD 0,15/min, el botón queda activo; si no, se apaga. Anotalo en `PROGRESS.md` (2.Q).
-
 ### [4.P1] Conectar Notion ("Mi Vida - Jarvis")
 - Por qué: la lectura está lista pero sin token ni ids de las bases no lee nada.
 - Pasos:
@@ -101,7 +84,7 @@ _(nada por ahora)_
 - Por qué: Telegram y Vapi necesitan llegar al homelab desde internet.
 - Pasos:
   1. Cloudflare Zero Trust → Networks → Tunnels → Create tunnel → Cloudflared, nombre `jarvis`. Copiar el token (lo que va después de `--token`).
-  2. En *Public Hostnames*, tres entradas en `jarvis.<dominio>`, todas `HTTP` → `web:8000`, con path `^/healthz$`, `^/tg/.*` y `^/voice/.*`. **No** publicar `/admin` ni el hostname sin path (si querés el admin afuera: Cloudflare Access + `ADMIN_VIA_TUNNEL=true`).
+  2. En *Public Hostnames*, tres entradas en `jarvis.<dominio>`, todas `HTTP` → `web:8000`, con path `^/healthz$`, `^/tg/.*` y `^/voice/.*` (esta última podés dejarla para cuando prendas la voz). **No** publicar `/admin` ni el hostname sin path (si querés el admin afuera: Cloudflare Access + `ADMIN_VIA_TUNNEL=true`).
   3. `.env`: `CLOUDFLARE_TUNNEL_TOKEN=<token>` y `PUBLIC_BASE_URL=https://jarvis.<dominio>`.
   4. `docker compose --profile tunnel up -d`
   5. Desde los datos del celular: `curl -i https://jarvis.<dominio>/healthz` → 200 `{"status": "ok"}`; `curl -i https://jarvis.<dominio>/admin/` → 404.
@@ -141,11 +124,51 @@ _(nada por ahora)_
 - Cómo saber que anduvo: imprime scores, filas de `ApiCost` y `TOTAL corrida: USD ...`. Anotá ese total en `PROGRESS.md` (1.Q) y revisá si los scores tienen sentido.
 - Desbloquea: nada; es el insumo para el criterio de corte de la Fase 1.
 
-### [4.P4] Probar la voz local en el homelab
-- Por qué: se midió en la máquina de desarrollo; el homelab puede ser más lento.
-- Pasos: 1) `docker compose up -d --build stt tts` (baja ~500 MB de Whisper y ~110 MB de Piper la primera vez)  2) esperar `healthy` en `docker compose ps`  3) `docker compose run --rm web python manage.py voice_selftest`  4) si dice `LENTO`, poner `WHISPER_MODEL=base` en `.env` y `docker compose up -d stt`.
-- Cómo saber que anduvo: el selftest muestra la transcripción y un tiempo < 15 s para 30 s de audio.
+### [3.T1] Probar `/armar` con un lead real
+- Requiere: bot de Telegram (1.T1) y token de Cloudflare Pages (3.F4).
+- Pasos: 1) en Telegram, `/armar landing <nombre o id de un lead>` → "Sí, armar"  2) esperar el preview  3) `/armar bot <lead>` y bajar el JSON desde el admin (Entregables).
+- Cómo saber que anduvo: llega el link de preview con los `[COMPLETAR]` listados y el gasto aparece en `/gasto`.
+- Desbloquea: nada; lo repite 3.Q.
+
+### [3.F1] Medir Lighthouse de la plantilla landing
+- Por qué: el criterio es > 90 en móvil y en el entorno de los agentes no hay Chrome.
+- Pasos: 1) `npm ci --prefix templates_repo/landing && npm run build --prefix templates_repo/landing`  2) `npx serve -l 4173 templates_repo/landing/out`  3) en otra terminal `npx lighthouse http://localhost:4173/ --form-factor=mobile --view` (necesita Chrome/Chromium)
+- Cómo saber que anduvo: las 4 categorías > 90. Si alguna no llega, anotalo y se corrige.
 - Desbloquea: nada.
+
+### [4.T2] Medir el lenguaje natural con mensajes reales
+- Por qué: el criterio es que entienda bien 8 de cada 10 mensajes de texto; con mocks no se puede medir.
+- Requiere: bot de Telegram (1.T1), clave de Anthropic (1.I1) y Notion (4.P1).
+- Pasos: mandale 10 mensajes variados en texto libre (preguntas sobre tu día, "anotá que…", ideas) y contá cuántos interpretó bien.
+- Cómo saber que anduvo: 8/10 o más. Si no llega, anotá los que falló para ajustar el prompt.
+
+### [4.Q] Checklist legal a mano
+- Por qué: lo automatizable ya se verificó (ver `docs/decisiones.md` [4.Q]); lo demás es criterio tuyo.
+- Pasos: revisar el uso real de la lista de leads contra la Ley 26.951 (Registro No Llame) y los términos de Google Places sobre guardar datos.
+- Cómo saber que anduvo: anotás en `PROGRESS.md` (4.Q) que está revisado o qué hay que cambiar.
+
+## Para más adelante: voz (decisión del 2026-10-01)
+
+Vapi y la voz local quedan apagados hasta que Jarvis se pague solo. Sin `VAPI_PUBLIC_KEY`
+el widget responde `enabled: false` y no gasta nada; sin `--profile voice` no arrancan
+Whisper ni Piper. Nada de esto bloquea el resto. Cuando se prenda, seguir estos pasos en orden.
+
+### [2.V1] Subir el asistente a Vapi
+- Por qué: la config está como código pero necesita la clave privada de Vapi; los nombres de algunos campos no se verificaron contra la API real.
+- Pasos:
+  1. dashboard.vapi.ai → Organization → API Keys: privada → `VAPI_PRIVATE_KEY`, pública → `VAPI_PUBLIC_KEY` en `.env`.
+  2. `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `VAPI_WEBHOOK_SECRET`. `PUBLIC_BASE_URL` = URL https del túnel.
+  3. Si Vapi lo pide: Provider Credentials → Anthropic con una clave de Anthropic.
+  4. `docker compose run --rm web python manage.py sync_vapi_assistant --dry-run` (revisar el JSON) y después sin `--dry-run` → "Asistente creado: Jarvis Estudio (<id>)". Una segunda corrida → "Sin cambios".
+  5. Si la API devuelve 400, el comando muestra qué campo; los dudosos son `server.headers`, `artifactPlan.recordingEnabled`, `model.model` (puede pedir el id con fecha), `voice` (azure `es-AR-ElenaNeural`) y `messagePlan`.
+- Cómo saber que anduvo: en Assistants → Jarvis Estudio se ven la primera frase, Haiku, Deepgram `es`, 300 s / 20 s, grabación activada, Server URL `https://.../voice/webhook` y las 3 tools. "Talk to Assistant" responde (las tools funcionan recién con 2.V2 + túnel).
+- Desbloquea: nada (2.V2+ avanzan con payloads grabados).
+
+### [2.Q] Las 20 llamadas de prueba (checkpoint Fase 2)
+- Por qué: el criterio de corte de la Fase 2 (latencia, comprensión del acento, < USD 0,15/min) lo decidís vos.
+- Requiere: [2.V1], [2.V4], túnel y bot.
+- Pasos: 1) `docker compose exec web python manage.py sync_vapi_assistant` y verificar `https://jarvis.<dominio>/voice/status` → `enabled: true`  2) 20 llamadas desde `https://jarvis.<dominio>/voice/widget/demo.html` (amigos/familia; algunas "hablar ahora", otras agendar, alguna que corte)  3) después de cada una, completar `tests/e2e/planilla_llamadas_fase2.csv` (quién, latencia 1–5, errores de comprensión con ejemplo, tools OK, notas)  4) `docker compose exec -T -e RESUMEN_N=20 web python manage.py shell < tests/e2e/resumen_llamadas.py` y pegar duración/costo/costo por minuto.
+- Decisión: si latencia y comprensión son aceptables y < USD 0,15/min, el botón queda activo; si no, se apaga. Anotalo en `PROGRESS.md` (2.Q).
 
 ### [2.V4] Llamada real desde el celular
 - Por qué: el widget está testeado con Vapi falso; falta una llamada real de punta a punta.
@@ -158,14 +181,8 @@ _(nada por ahora)_
 - Cómo saber que anduvo: llamada en Call Logs de Vapi con las tools respondiendo; en Telegram el "🔴 Quiere hablar ahora" y el resumen al cortar; en el admin el `Call` y el lead.
 - Desbloquea: las 20 llamadas de prueba de 2.Q.
 
-### [3.T1] Probar `/armar` con un lead real
-- Requiere: bot de Telegram (1.T1) y token de Cloudflare Pages (3.F4).
-- Pasos: 1) en Telegram, `/armar landing <nombre o id de un lead>` → "Sí, armar"  2) esperar el preview  3) `/armar bot <lead>` y bajar el JSON desde el admin (Entregables).
-- Cómo saber que anduvo: llega el link de preview con los `[COMPLETAR]` listados y el gasto aparece en `/gasto`.
-- Desbloquea: nada; lo repite 3.Q.
-
-### [3.F1] Medir Lighthouse de la plantilla landing
-- Por qué: el criterio es > 90 en móvil y en el entorno de los agentes no hay Chrome.
-- Pasos: 1) `npm ci --prefix templates_repo/landing && npm run build --prefix templates_repo/landing`  2) `npx serve -l 4173 templates_repo/landing/out`  3) en otra terminal `npx lighthouse http://localhost:4173/ --form-factor=mobile --view` (necesita Chrome/Chromium)
-- Cómo saber que anduvo: las 4 categorías > 90. Si alguna no llega, anotalo y se corrige.
+### [4.P4] Probar la voz local en el homelab
+- Por qué: se midió en la máquina de desarrollo; el homelab puede ser más lento.
+- Pasos: 1) `docker compose up -d --build stt tts` (baja ~500 MB de Whisper y ~110 MB de Piper la primera vez)  2) esperar `healthy` en `docker compose ps`  3) `docker compose run --rm web python manage.py voice_selftest`  4) si dice `LENTO`, poner `WHISPER_MODEL=base` en `.env` y `docker compose up -d stt`.
+- Cómo saber que anduvo: el selftest muestra la transcripción y un tiempo < 15 s para 30 s de audio.
 - Desbloquea: nada.
