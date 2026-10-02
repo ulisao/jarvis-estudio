@@ -157,26 +157,39 @@ def test_sin_credencial_devuelve_notion_y_warning(google, notion, caplog):
     assert "Google Calendar sin autorizar" in caplog.text
 
 
-def test_google_caido_levanta_y_no_se_cachea(google, notion, caplog):
+AVISO_CAL = "⚠️ No pude leer el calendario"
+AVISO_NOTION = "⚠️ No pude leer Notion"
+
+
+def test_google_caido_devuelve_notion_mas_aviso_y_no_se_cachea(google, notion, caplog):
     google.mock(return_value=httpx.Response(500, json={"error": {"message": "boom"}}))
     with caplog.at_level(logging.WARNING, logger="apps.personal.context"):
-        with pytest.raises(PersonalReadError, match="Calendar"):
-            ctx().today_items()
+        items = ctx().today_items()
+    assert items[0].titulo == AVISO_CAL and items[0].base == "Aviso" and items[0].fecha is None
+    assert {i.base for i in items[1:]} == {"Académico"} and len(items) > 1
     google.mock(return_value=_events(LLAMADA))
-    assert "Llamada con cliente" in [i.titulo for i in ctx().today_items()]  # el fallo no quedó en caché
+    titles = [i.titulo for i in ctx().today_items()]
+    assert "Llamada con cliente" in titles and AVISO_CAL not in titles  # el fallo no quedó en caché
 
 
-def test_error_de_red_levanta(google):
-    google.mock(side_effect=httpx.ConnectError("sin red"))
-    with pytest.raises(PersonalReadError):
-        ctx().today_items()
-
-
-def test_calendar_ok_pero_notion_caido_levanta(google, notion):
+def test_notion_caido_devuelve_calendar_mas_aviso(google, notion):
     google.mock(return_value=_events(LLAMADA))
     notion.post(NOTION_ACA).mock(return_value=httpx.Response(500, json={}))
-    with pytest.raises(PersonalReadError, match="Notion"):
+    items = ctx().today_items()
+    assert [i.titulo for i in items] == [AVISO_NOTION, "Llamada con cliente"]
+
+
+def test_ambos_caidos_levanta(google, notion):
+    google.mock(side_effect=httpx.ConnectError("sin red"))
+    notion.post(NOTION_ACA).mock(return_value=httpx.Response(500, json={}))
+    with pytest.raises(PersonalReadError, match="Notion.*Calendar"):
         ctx().today_items()
+
+
+def test_error_de_red_en_calendar_sin_notion_configurado_solo_avisa(google):
+    """Notion sin token = no configurado (no es un fallo): solo falla Calendar."""
+    google.mock(side_effect=httpx.ConnectError("sin red"))
+    assert [i.titulo for i in ctx().today_items()] == [AVISO_CAL]
 
 
 def test_sin_credencial_no_es_un_fallo(google):
