@@ -17,7 +17,7 @@ import respx
 from django.core.cache import cache
 
 from apps.personal import calendar as gcal
-from apps.personal.context import NotionPersonalContext
+from apps.personal.context import NotionPersonalContext, PersonalReadError
 from apps.personal.models import GoogleCredential, NotionSource
 from apps.personal.tests.google_sim import ACCESS, configure, save_credential
 
@@ -154,21 +154,47 @@ def test_sin_credencial_devuelve_notion_y_warning(google, notion, caplog):
         items = ctx().today_items()
     assert google.call_count == 0
     assert items and {i.base for i in items} == {"Académico"}
-    assert "Google Calendar no disponible" in caplog.text
+    assert "Google Calendar sin autorizar" in caplog.text
 
 
-def test_google_caido_devuelve_notion_y_no_se_cachea(google, notion, caplog):
+AVISO_CAL = "⚠️ No pude leer el calendario"
+AVISO_NOTION = "⚠️ No pude leer Notion"
+
+
+def test_google_caido_devuelve_notion_mas_aviso_y_no_se_cachea(google, notion, caplog):
     google.mock(return_value=httpx.Response(500, json={"error": {"message": "boom"}}))
     with caplog.at_level(logging.WARNING, logger="apps.personal.context"):
         items = ctx().today_items()
-    assert items and {i.base for i in items} == {"Académico"}
-    assert "Google Calendar no disponible" in caplog.text
+    assert items[0].titulo == AVISO_CAL and items[0].base == "Aviso" and items[0].fecha is None
+    assert {i.base for i in items[1:]} == {"Académico"} and len(items) > 1
     google.mock(return_value=_events(LLAMADA))
-    assert "Llamada con cliente" in [i.titulo for i in ctx().today_items()]  # el fallo no quedó en caché
+    titles = [i.titulo for i in ctx().today_items()]
+    assert "Llamada con cliente" in titles and AVISO_CAL not in titles  # el fallo no quedó en caché
 
 
-def test_error_de_red_no_levanta(google):
+def test_notion_caido_devuelve_calendar_mas_aviso(google, notion):
+    google.mock(return_value=_events(LLAMADA))
+    notion.post(NOTION_ACA).mock(return_value=httpx.Response(500, json={}))
+    items = ctx().today_items()
+    assert [i.titulo for i in items] == [AVISO_NOTION, "Llamada con cliente"]
+
+
+def test_ambos_caidos_levanta(google, notion):
     google.mock(side_effect=httpx.ConnectError("sin red"))
+    notion.post(NOTION_ACA).mock(return_value=httpx.Response(500, json={}))
+    with pytest.raises(PersonalReadError, match="Notion.*Calendar"):
+        ctx().today_items()
+
+
+def test_error_de_red_en_calendar_sin_notion_configurado_solo_avisa(google):
+    """Notion sin token = no configurado (no es un fallo): solo falla Calendar."""
+    google.mock(side_effect=httpx.ConnectError("sin red"))
+    assert [i.titulo for i in ctx().today_items()] == [AVISO_CAL]
+
+
+def test_sin_credencial_no_es_un_fallo(google):
+    """Calendar sin autorizar = no configurado: 'hoy' sale sin eventos, sin levantar."""
+    GoogleCredential.objects.all().delete()
     assert ctx().today_items() == []
 
 

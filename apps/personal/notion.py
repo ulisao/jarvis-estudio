@@ -209,10 +209,17 @@ def active_sources() -> list[NotionSource]:
     return list(NotionSource.objects.filter(activo=True).exclude(database_id="").order_by("orden", "nombre"))
 
 
+class PersonalReadError(RuntimeError):
+    """No se pudo leer una fuente del contexto personal (Notion o Google Calendar).
+
+    Distingue "falló" de "vacío": `today_items`/`week_deadlines` la levantan y el brief
+    unificado (`apps.bot.unified._safe`) la convierte en "⚠️ No pude leer…"."""
+
+
 def source_entries(client: Any, source: NotionSource, today: date, tz: ZoneInfo = CORDOBA) -> list[Entry]:
     """Entradas no terminadas de `source` en la ventana de hoy (cacheadas 10 min).
 
-    Si Notion falla se loguea, se devuelve [] y no se cachea (el próximo mensaje reintenta).
+    Si Notion falla se loguea y se levanta `PersonalReadError`; no se cachea (el próximo mensaje reintenta).
     """
     key = _cache_key(source, today)
     cached = cache.get(key)
@@ -220,9 +227,9 @@ def source_entries(client: Any, source: NotionSource, today: date, tz: ZoneInfo 
         return cached
     try:
         pages = query_all(client, source.database_id, filter=date_filter(source.prop_fecha, today))
-    except Exception:  # APIResponseError, RequestTimeoutError, httpx.HTTPError...
+    except Exception as exc:  # APIResponseError, RequestTimeoutError, httpx.HTTPError...
         log.exception("Notion: no pude leer la base %s (%s)", source.nombre, source.database_id)
-        return []
+        raise PersonalReadError(f"no pude leer Notion ({source.nombre})") from exc
     entries = [e for e in (parse_page(p, source, tz) for p in pages) if e is not None]
     cache.set(key, entries, CACHE_TTL)
     return entries

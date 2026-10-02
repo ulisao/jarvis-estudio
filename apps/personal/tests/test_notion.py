@@ -20,7 +20,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 
 from apps.personal import notion
-from apps.personal.context import NotionPersonalContext
+from apps.personal.context import NotionPersonalContext, PersonalReadError
 from apps.personal.models import NotionSource, normalize_database_id
 from core.contracts import PersonalContext, conformance, registry
 
@@ -216,17 +216,18 @@ def test_editar_mapeo_cambia_la_clave(api):
     assert "Leer apunte de Física" not in [i.titulo for i in items]
 
 
-def test_error_de_notion_no_revienta_ni_se_cachea(token, sources, caplog):
-    with respx.mock(assert_all_mocked=True) as mock:
+def test_error_de_notion_avisa_en_hoy_levanta_en_semana_y_no_se_cachea(token, sources, caplog):
+    with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock:
         aca = mock.post(f"{API}/{DB_ACA}/query").mock(return_value=httpx.Response(
             401, json={"object": "error", "status": 401, "code": "unauthorized", "message": "API token is invalid."}))
         mock.post(f"{API}/{DB_COM}/query").mock(side_effect=_compromisos)
         mock.post(f"{API}/{DB_TRA}/query").mock(side_effect=httpx.ConnectError("sin red"))
         with caplog.at_level(logging.ERROR, logger="apps.personal.notion"):
-            items = ctx().today_items()
-        assert {i.base for i in items} == {"Compromisos y agenda"}
+            # Google sin autorizar no es un fallo: solo falla Notion → solo el aviso.
+            assert [i.titulo for i in ctx().today_items()] == ["⚠️ No pude leer Notion"]
+            with pytest.raises(PersonalReadError, match="Académico"):
+                ctx().week_deadlines()
         assert "Académico" in caplog.text
-        ctx().today_items()
         assert aca.call_count == 2  # el error no quedó en caché
 
 

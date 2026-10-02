@@ -17,11 +17,17 @@ from core.contracts import Item
 
 from . import calendar as gcal
 from . import notion
+from .notion import PersonalReadError
 from .notion_write import CreateOnlyNotionClient, NotionWriter
 
 log = logging.getLogger(__name__)
 
 CALENDAR_ORDEN = 10**6  # a igual hora, los eventos van después de las páginas de Notion
+
+
+def _warning(text: str) -> Item:
+    """Item sintético de aviso: sin fecha, así el brief lo muestra como "• ⚠️ ... (Aviso)"."""
+    return Item(titulo=f"⚠️ {text}", base="Aviso", estado="error")
 
 
 class NotionPersonalContext:
@@ -33,9 +39,13 @@ class NotionPersonalContext:
     - `week_deadlines()`: no terminados cuyo vencimiento (fin del rango, o la fecha)
       cae entre mañana y hoy+7, ordenados por fecha. Para rangos `fecha` es el fin.
       Suma los eventos de Google Calendar de hoy (4.P5, `calendar.events_for_day`, caché de
-      10 min); sin credencial de Google o si falla → solo Notion y un warning, nunca levanta.
+      10 min). Sin credencial de Google = no configurado → solo Notion. Si UNA fuente
+      falla (4.P6: "falló" ≠ "vacío"), devuelve la otra más un `Item` de aviso al principio
+      ("⚠️ No pude leer el calendario" / "⚠️ No pude leer Notion", base "Aviso"); si fallan las
+      dos, levanta `PersonalReadError` (el brief muestra su sección como no leída).
     - `week_deadlines()` sigue siendo solo Notion (el doc de 4.T1 pide calendario solo en "hoy").
-    - Sin `NOTION_TOKEN` o sin fuentes activas → [] y un log; nunca levanta.
+    - Sin `NOTION_TOKEN` o sin fuentes activas → [] y un log (no configurado, no es un fallo).
+    Un error leyendo Notion levanta `PersonalReadError` (también en `week_deadlines`).
     - `add_item(...)`: ver `notion_write.NotionWriter` (solo crea; levanta `ValueError`,
       `NotionNotConfigured` o `NotionWriteError`).
     """
@@ -84,25 +94,48 @@ class NotionPersonalContext:
         return out
 
     def _calendar_items(self, today: date) -> list[Item]:
-        """Eventos de Google Calendar de hoy; sin credencial o si Google falla → [] y un warning."""
+        """Eventos de Google Calendar de hoy. Sin credencial = no configurado → [] y un warning;
+        cualquier otro fallo levanta `PersonalReadError`."""
         try:
             return gcal.events_for_day(today)
+        except gcal.NotAuthorized as exc:
+            log.warning("Google Calendar sin autorizar; 'hoy' sin eventos: %s", exc)
+            return []
         except gcal.CalendarError as exc:
-            log.warning("Google Calendar no disponible; 'hoy' sin eventos: %s", exc)
-        except Exception:
-            log.exception("error inesperado leyendo Google Calendar; 'hoy' sin eventos")
-        return []
+            log.warning("Google Calendar no disponible: %s", exc)
+            raise PersonalReadError(f"no pude leer Google Calendar: {exc}") from exc
+        except Exception as exc:
+            log.exception("error inesperado leyendo Google Calendar")
+            raise PersonalReadError("no pude leer Google Calendar") from exc
 
     def today_items(self) -> list[Item]:
         today = self.today()
-        rows = [(o, e.item) for o, e in self._entries(today) if e.start_day <= today <= e.end_day]
+        # Degradación parcial (4.P6): si una fuente falla se devuelve la otra más un aviso
+        # (primero en la lista); si fallan las dos, se levanta.
+        warnings: list[Item] = []
+        errors: list[PersonalReadError] = []
+        try:
+            entries = self._entries(today)
+        except PersonalReadError as exc:
+            errors.append(exc)
+            entries = []
+            warnings.append(_warning("No pude leer Notion"))
+        try:
+            calendar_items = self._calendar_items(today)
+        except PersonalReadError as exc:
+            errors.append(exc)
+            calendar_items = []
+            warnings.append(_warning("No pude leer el calendario"))
+        if len(errors) == 2:
+            raise PersonalReadError("; ".join(str(e) for e in errors)) from errors[0]
+        rows = [(o, e.item) for o, e in entries if e.start_day <= today <= e.end_day]
         # Un evento con el mismo título y la misma fecha que una página de Notion se cuenta una vez.
         seen = {(i.titulo.casefold(), i.fecha) for _, i in rows}
         rows.extend(
-            (CALENDAR_ORDEN, i) for i in self._calendar_items(today) if (i.titulo.casefold(), i.fecha) not in seen
+            (CALENDAR_ORDEN, i) for i in calendar_items if (i.titulo.casefold(), i.fecha) not in seen
         )
         rows.sort(key=lambda r: (not r[1].todo_el_dia, r[1].fecha, r[0], r[1].titulo.casefold()))
-        return [copy.deepcopy(i) for _, i in rows]
+        return warnings + [copy.deepcopy(i) for _, i in rows]
 
     def week_deadlines(self) -> list[Item]:
         today = self.today()
