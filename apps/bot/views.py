@@ -13,7 +13,7 @@ from django.utils.html import escape
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from .router import router
+from .router import is_owner, parse_update, router
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +40,14 @@ def webhook(request, secret: str) -> HttpResponse:
         log.warning("webhook de Telegram con JSON inválido")
         return HttpResponse(status=200)  # 200: que Telegram no reintente basura
     try:
-        router.dispatch(update)
+        incoming = parse_update(update)
+        if incoming.kind == "text" and incoming.text.strip() and is_owner(incoming.chat_id):
+            # Lenguaje natural (LLM, lento y pago): fuera del request; gunicorn mata a los 30 s.
+            from .tasks import process_natural_text
+
+            process_natural_text.delay(incoming.update_id, incoming.chat_id, incoming.message_id, incoming.text)
+        else:
+            router.dispatch(update)
     except Exception:  # un handler roto no debe hacer que Telegram reintente en loop
         log.exception("error despachando update %s", update.get("update_id"))
     return HttpResponse(status=200)
