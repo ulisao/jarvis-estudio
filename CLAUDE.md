@@ -5,6 +5,11 @@ clientes (Vapi web), fábrica de servicios y asistente personal. Spec y tareas e
 `docs/fases/` (solo lectura). Presupuesto de producción: **USD 10/mes**; todo gasto
 de API pasa por `core.costs`.
 
+**Antes de hacer nada, leé [`docs/CONTEXTO.md`](docs/CONTEXTO.md):** estado actual,
+decisiones tomadas en chats (voz en pausa, deploy en la PC de la abuela, presupuesto)
+y qué sigue. Las conversaciones previas no se conservan; si se decide algo nuevo,
+anotalo ahí y en `docs/decisiones.md`.
+
 ## Stack
 
 Django 5 + DRF (el Django Admin es el CRM) · Celery + Redis + beat · Postgres 16 ·

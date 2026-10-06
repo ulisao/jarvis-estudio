@@ -1,0 +1,92 @@
+# Contexto del proyecto (leer primero)
+
+Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
+historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
+está acá o en los archivos que se enlazan. Última actualización: 2026-10-06.
+
+## Qué es y en qué estado está
+
+Jarvis es una herramienta interna de un solo usuario (Ulises): prospecta comercios
+de la zona (Google Places + puntuación con Haiku), manda un brief diario por
+Telegram, arma borradores de servicios (landing, bot de WhatsApp, recepcionista) y
+funciona como asistente personal (Notion + Google Calendar + lenguaje natural por
+texto).
+
+- **Todo el código de las Fases 0 a 4 está hecho y mergeado en `integracion`.**
+  Suite completa: **924 tests en verde** (commit `00c0d07`).
+- Lo que falta es **parte humana**: cargar claves, crear cuentas, OAuth y pruebas
+  reales. Está todo en [`PENDIENTES_ULISES.md`](../PENDIENTES_ULISES.md) y, paso a
+  paso, en [`docs/guia/01-puesta-en-marcha.md`](guia/01-puesta-en-marcha.md).
+- Nunca se corrió con claves reales: los costos reales están **sin medir**.
+
+## Decisiones vigentes (tomadas en chats, no están en el spec original)
+
+| Fecha | Decisión | Efecto |
+| --- | --- | --- |
+| 2026-09-30 | Voz local (Whisper/Piper) apagada por defecto | `stt`/`tts` en el profile `voice` del compose; 4.T2 es solo texto (un audio responde "la voz está desactivada") |
+| 2026-10-01 | **Toda la voz en pausa** (Vapi + local) hasta que Jarvis se pague solo | Sin `VAPI_PUBLIC_KEY`, `/voice/status` da `enabled: false` y no gasta. Pasos de voz en "Para más adelante" de `PENDIENTES_ULISES.md` |
+| 2026-10-01 | **Jarvis va a correr en la PC vieja de la abuela de Ulises** (no VPS, no homelab) | Cero alquiler; la voz local sigue apagada porque la PC es floja |
+| 2026-10-01 | Presupuesto proyectado sin voz: **~USD 2/mes** (tope duro USD 10 en `core.costs`) | Haiku por defecto; Sonnet solo en la Fábrica |
+| — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
+
+El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
+(append-only, una línea por decisión con su id de tarea).
+
+## Mapa de documentos
+
+| Archivo | Para qué |
+| --- | --- |
+| `CLAUDE.md` | Reglas del repo, stack, carpetas por agente, cómo correr |
+| `docs/CONTEXTO.md` | Este archivo: estado y decisiones de los chats |
+| `docs/fases/` | Spec original por fase (solo lectura) |
+| `docs/COLA.md` | Todas las tareas con estado y rama |
+| `PROGRESS.md` | Qué hizo cada tarea, 3–5 líneas |
+| `PENDIENTES_ULISES.md` | Lo que solo puede hacer Ulises |
+| `docs/CONTRATOS.md` | Puertos (Protocols) entre apps |
+| `docs/decisiones.md` | Decisiones técnicas por tarea |
+| `docs/guia/` | Guía de usuario: puesta en marcha, arquitectura, uso, troubleshooting |
+| `docs/IDEAS.md` | Ideas sin planificar (ampliar zona de prospección, prender la voz) |
+| `odd/tasks/guia-usuario.md` | Seguimiento de cuando se escribió la guía |
+
+## Cómo se trabajó (para seguir igual)
+
+- La sesión principal de Claude actúa de **Despachante**: lee `docs/COLA.md`,
+  marca tareas `en_curso`, lanza un subagente por tarea en un worktree aislado
+  (rama `faseN/<agente>/<id>` desde `integracion`), revisa, mergea a `integracion`,
+  corre la suite completa y actualiza `COLA.md`, `PROGRESS.md` y
+  `PENDIENTES_ULISES.md`. Las reglas de los subagentes están en `CLAUDE.md`.
+- Arreglos nuevos se agregan como filas en la tabla "Arreglos" de `docs/COLA.md`.
+- Commits con el formato de `CLAUDE.md` (`[faseN][agente] <id>: ...` o
+  `[despachante] ...`).
+- `integracion` es la rama de trabajo y está pusheada a `origin`. **`main` quedó
+  atrás** (145 commits): mergear `integracion` → `main` cuando Ulises lo decida.
+- Las carpetas `.claude/worktrees/` son locales y desechables; no hace falta
+  migrarlas (todas las ramas útiles ya están mergeadas en `integracion`).
+
+## Qué sigue
+
+1. Instalar Jarvis en la PC de la abuela siguiendo `docs/guia/01-puesta-en-marcha.md`.
+2. Cargar claves en este orden: `.env` de prod → Anthropic → Telegram + túnel →
+   Google Places → Notion → Google Calendar → Cloudflare Pages.
+3. Pruebas reales: corrida mínima de 1.Q (medir costo), `/armar` real (3.T1),
+   Lighthouse (3.F1), 8/10 de lenguaje natural (4.T2), checklist legal (4.Q).
+4. Anotar resultados reales en `PROGRESS.md`.
+5. Más adelante: ampliar zona de prospección y prender la voz (`docs/IDEAS.md`).
+
+## Migración a Windows (2026-10)
+
+Ulises pasa de Fedora a Windows para desarrollar. Para que todo siga andando:
+
+- **Clonar dentro de WSL2** (Ubuntu), no en `C:\`: Docker Desktop con backend
+  WSL2, y el repo en `~/jarvis-estudio` de WSL. Los bind mounts desde `C:\` son
+  lentos y cambian permisos.
+- Antes de clonar: `git config --global core.autocrlf input` (los archivos tienen
+  que quedar con LF; CRLF rompe scripts y Dockerfiles dentro de los contenedores).
+- `git clone https://github.com/ulisao/jarvis-estudio.git && git checkout integracion`
+- El `.env` **no está en git**. En la máquina vieja no había uno cargado (todo
+  corría con defaults); en la nueva: `cp .env.example .env`.
+- Verificar: `docker compose build && docker compose run --rm --no-deps web pytest`
+  → 924 passed.
+- La memoria de Claude (Engram y `~/.claude`) **no se migra**: este archivo la
+  reemplaza. Si se toma una decisión nueva en un chat, agregarla a la tabla de
+  "Decisiones vigentes" de arriba y a `docs/decisiones.md`.
