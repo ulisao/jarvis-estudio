@@ -48,7 +48,7 @@ flowchart LR
         CFT[Cloudflare Tunnel]
     end
 
-    subgraph Compose["docker compose (homelab / VPS)"]
+    subgraph Compose["docker compose (VPS)"]
         CLOUD[cloudflared<br/>profile tunnel]
         WEB[web<br/>gunicorn :8000]
         WORKER[worker<br/>Celery]
@@ -270,7 +270,7 @@ Comandos y prefijos de botón definidos hoy (detalle en la sección 4.2):
 | --- | --- | --- |
 | `base.py` | Siempre (los otros lo importan con `*`) | Todo lo común; lee el entorno y el `.env` (opcional). Variables vacías (`FOO=`) valen como ausentes y toman el default. |
 | `dev.py` | Default de compose (`DJANGO_SETTINGS_MODULE=core.settings.dev`) | `DEBUG=True`, `SECRET_KEY` de desarrollo, `ALLOWED_HOSTS="*"` |
-| `prod.py` | Homelab/VPS (`core.settings.prod` en `.env`) | Exige `DJANGO_SECRET_KEY` (si falta, `ImproperlyConfigured`), cookies `Secure`, confía en `X-Forwarded-Proto` (TLS termina en Cloudflare) |
+| `prod.py` | VPS (`core.settings.prod` en `.env`) | Exige `DJANGO_SECRET_KEY` (si falta, `ImproperlyConfigured`), cookies `Secure`, confía en `X-Forwarded-Proto` (TLS termina en Cloudflare) |
 | `test.py` | pytest (forzado con `--ds` en `pytest.ini`) | SQLite en memoria, caché locmem, Celery eager, **todas las claves externas vacías**, `JARVIS_PORTS={}` (fakes) |
 
 Notas:
@@ -790,14 +790,14 @@ Estado al momento de escribir esta guía (todas las tareas del plan están integ
 - **Voz local apagada.** `stt` y `tts` están en el profile `voice`; no arrancan con
   `docker compose up -d`. El código de `apps/personal/voice.py` y los servicios se conservan
   para reactivarlos con `docker compose --profile voice up -d`. Motivo (decisión de Ulises): no
-  hay homelab todavía y la PC disponible es floja. No confundir con la voz de **Vapi** (el
+  hay servidor todavía y un VPS de 4 GB queda justo para Whisper/Piper. No confundir con la voz de **Vapi** (el
   widget de la web del estudio), que es otra cosa y no depende de `stt`/`tts`.
 - **4.T2 es solo texto.** El lenguaje natural funciona con mensajes de texto. Un audio o nota
   de voz recibe "La voz está desactivada por ahora"; no existe `/voz on` y no se llama a
   `transcribe` ni a `speak`. Falta medir el criterio "8 de 10" con mensajes reales.
 - **Brief de lunes a viernes a las 07:30** (hora de Córdoba), `daily_brief` en
   `CELERY_BEAT_SCHEDULE`. Los fines de semana no hay brief.
-- **Todavía no hay homelab.** Todo se probó en la máquina de desarrollo y con HTTP mockeado.
+- **Todavía no hay servidor** (el VPS está decidido, falta contratarlo). Todo se probó en la máquina de desarrollo y con HTTP mockeado.
   Tampoco hay claves reales cargadas ni túnel creado; el orden sugerido está en
   `PENDIENTES_ULISES.md` (la guía `01-puesta-en-marcha.md` lo ordena de lo más simple a lo más
   complejo).

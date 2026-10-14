@@ -28,7 +28,7 @@ Guías relacionadas: [01 — Puesta en marcha](01-puesta-en-marcha.md),
 - [Todo "anda" pero con datos de mentira (`JARVIS_PORTS`)](#todo-anda-pero-con-datos-de-mentira-jarvis_ports)
 - [La búsqueda de leads no encuentra algo que existe](#la-búsqueda-de-leads-no-encuentra-algo-que-existe)
 - [Desapareció la base de datos](#desapareció-la-base-de-datos)
-- [Disco lleno o la PC vieja se está muriendo](#disco-lleno-o-la-pc-vieja-se-está-muriendo)
+- [Disco lleno o servidor sin recursos](#disco-lleno-o-servidor-sin-recursos)
 - [Voz local (`stt`/`tts`)](#voz-local-stttts)
 
 ---
@@ -130,7 +130,7 @@ Si `inspect` no responde o tarda, el worker no está conectado a Redis o está c
 | Contraseña de Postgres distinta | Ver [la sección siguiente](#postgres-la-contraseña-no-coincide): `password authentication failed for user "jarvis"` | Ahí |
 | Puerto 8000 ocupado | `Bind for 127.0.0.1:8000 failed: port is already allocated` | Cambiar `WEB_PORT=8001` en `.env` y `docker compose up -d` (ojo con el túnel SSH y las pruebas locales, que usan ese puerto) |
 | Compose viejo | Un error de validación sobre `include` en el `docker-compose.yml` (por ejemplo, algo como `Additional property include is not allowed`; texto exacto no verificado) | Actualizar el plugin Compose a 2.20 o más nuevo (`docker compose version`) |
-| Sin memoria | `docker inspect <contenedor> --format '{{.State.OOMKilled}}'` da `true`; o `dmesg` con `Out of memory` | Más RAM/swap; ver [Disco lleno o la PC vieja](#disco-lleno-o-la-pc-vieja-se-está-muriendo) |
+| Sin memoria | `docker inspect <contenedor> --format '{{.State.OOMKilled}}'` da `true`; o `dmesg` con `Out of memory` | Más RAM/swap; ver [Disco lleno o servidor sin recursos](#disco-lleno-o-servidor-sin-recursos) |
 | Imagen desactualizada tras un `git pull` que cambió `requirements.txt`/`Dockerfile` | `ModuleNotFoundError` en el log | `docker compose build && docker compose up -d` |
 | Migración que falla | Traceback de `migrate` al inicio de `docker compose logs web` | Leer el error; si es de base, ver el caso de Postgres |
 | `cloudflared` en bucle | `docker compose --profile tunnel logs cloudflared` | Token vacío o inválido: revisar `CLOUDFLARE_TUNNEL_TOKEN` |
@@ -608,10 +608,10 @@ pierden notas, estados e historial. Lo demás (Notion, Calendar, Vapi) está afu
 
 ---
 
-## Disco lleno o la PC vieja se está muriendo
+## Disco lleno o servidor sin recursos
 
 **Síntoma:** `postgres` no arranca o se cuelga, errores `No space left on device`, `/armar` falla en
-`npm ci`, el sistema se pone lentísimo, contenedores que se reinician solos, reinicios espontáneos.
+`npm ci`, el sistema se pone lentísimo, contenedores que se reinician solos.
 
 **Causas probables (disco):** logs de Docker sin rotar; imágenes viejas; la carpeta `builds/` (cada
 build trae su propio `node_modules` y nada la limpia sola); los volúmenes de voz (`voice_models`)
@@ -635,18 +635,18 @@ docker compose exec postgres du -sh /var/lib/postgresql/data
 - Logs de Docker: configurar rotación (ver [01, 1.3](01-puesta-en-marcha.md#13-sistema-base)).
 - Backups viejos: limpiarlos.
 
-**PC vieja con hardware en mal estado (síntomas y chequeos):**
+**Servidor con poca RAM o disco al límite (síntomas y chequeos):**
 
 ```bash
-sudo smartctl -a /dev/sda        # salud del disco (paquete smartmontools); mirá reallocated/pending sectors
 free -h && swapon --show         # ¿poca RAM / swap agotado?
 docker stats --no-stream         # consumo por contenedor
 dmesg | rg -i "error|oom|i/o"    # errores de disco o procesos matados por falta de memoria
 ```
 
-Señales de que hay que mudarse: errores de I/O en `dmesg`, sectores reasignados que crecen,
-`OOMKilled` seguido, reinicios por temperatura. Como todo el estado está en `pgdata` y `.env`, la
-mudanza es simple ([01, 6.4](01-puesta-en-marcha.md#64-mudarse-a-otro-servidor)): **mantené backups fuera de esa máquina**.
+Señales de que hay que agrandar el plan del VPS o mudarse: `OOMKilled` seguido, errores de I/O en
+`dmesg` o el disco del plan siempre al límite. Como todo el estado está en `pgdata` y `.env`, la
+mudanza es simple ([01, 6.4](01-puesta-en-marcha.md#64-mudarse-a-otro-servidor)): **mantené backups
+fuera del VPS** (los snapshots del proveedor no reemplazan un `pg_dump`).
 
 ---
 

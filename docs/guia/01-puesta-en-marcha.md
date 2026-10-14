@@ -21,9 +21,10 @@ el equivalente; los nombres de variables y comandos de Jarvis, en cambio, son fi
 
 ## 1. Elegir y preparar el servidor
 
-Todavía no hay servidor. Las dos opciones que estás mirando son una PC vieja o un VPS barato.
-Jarvis **no necesita IP pública ni abrir puertos**: el túnel de Cloudflare sale desde el
-servidor hacia afuera, y `web` solo escucha en `127.0.0.1`.
+Jarvis corre en un **VPS pago** (servidor Linux alquilado), decisión del 2026-10-14. Todavía
+falta contratarlo. Jarvis **no necesita abrir puertos**: el túnel de Cloudflare sale desde el
+servidor hacia afuera, y `web` solo escucha en `127.0.0.1`. El VPS sí tiene IP pública fija,
+útil para restringir la clave de Google Places.
 
 ### 1.1 Requisitos mínimos
 
@@ -42,26 +43,35 @@ probó en la máquina de desarrollo). Sirven para descartar hardware, no como ga
 La voz local está **apagada por defecto** y hoy no le sirve a nada del bot (ver
 [sección 5](#5-opcional-voz-local)). Elegí el servidor pensando en el stack por defecto.
 
-### 1.2 PC vieja vs VPS
+### 1.2 El VPS elegido
 
-| | PC vieja de tu abuela | VPS barato |
+Se descartó la PC vieja de la abuela: depende de la luz y del internet de una casa, y el
+disco viejo es el punto débil (`postgres` y las compilaciones escriben mucho). Un VPS está en
+un datacenter (casi siempre arriba, para que el brief de las 07:30 llegue), no te obliga a
+ocuparte del hardware y trae IP pública fija. A cambio, tus leads y notas quedan en un tercero
+(las claves están en `.env`) y el costo es fijo todos los meses, **fuera de `core.costs`**: el
+tope de USD 10/mes cubre solo las APIs.
+
+El proveedor todavía no está elegido. Referencias de precio (**verificalas antes de comprar**,
+cambian seguido):
+
+| Opción | Recursos | Precio aproximado |
 | --- | --- | --- |
-| Costo | Cero de alquiler; consume luz | Mensual, fuera del presupuesto de USD 10/mes de las APIs. Los precios varían por proveedor y cambian: **verificalos** (para 2 GB de RAM suele ser del orden de unos pocos USD al mes, a confirmar) |
-| Disponibilidad | Depende de la luz y del internet de la casa; se corta con la luz | Datacenter: casi siempre arriba |
-| Hardware | Puede fallar (disco viejo, ventilador). Un HDD lento o gastado es el punto débil: `postgres` y las compilaciones escriben mucho | Vos no te ocupás del hardware |
-| Rendimiento | Variable; con poca RAM `/armar landing` puede fallar o tardar | Fijo según el plan |
-| Datos | Físicamente en tu casa | En un tercero (la base tiene tus leads y notas; las claves están en `.env`) |
-| Voz local | Posible si la CPU aguanta | Los planes baratos suelen ser flojos para Whisper |
-| Mantenimiento | Configurar que encienda sola tras un corte de luz (BIOS: "restore on AC power loss" o equivalente) y que no se suspenda | Actualizaciones del sistema y firewall del proveedor |
+| Hetzner Cloud CX23 (referencia) | 2 vCPU, 4 GB RAM, 40 GB NVMe | ~EUR 5,49/mes tras el aumento de junio de 2026 (~USD 6-7) |
+| Contabo Cloud VPS S | 8 GB RAM | ~USD 7/mes |
+| DigitalOcean / Vultr de 4 GB | 4 GB RAM | ~USD 24/mes (descartados por caros) |
 
-Recomendación corta: un VPS de 2 GB si querés que el brief de las 07:30 llegue siempre; la PC
-vieja sirve para empezar y probar, siempre que tenga SSD y la dejes con backups (sección 6).
-Como todo se mueve con un `pg_dump` y el `.env`, elegir mal ahora **no es irreversible**.
+Recomendación: 4 GB de RAM (cómodo para armar landings) y 20 GB de disco o más. Presupuesto
+total proyectado: APIs ~USD 2 + VPS ~USD 6-7 = ~USD 8-9/mes (peor caso, con las APIs al tope:
+~USD 16-17/mes). La voz local sigue apagada: un VPS de 4 GB queda justo para Whisper/Piper.
+Como todo se mueve con un `pg_dump` y el `.env`, cambiar de proveedor después **no es
+irreversible** (sección 6).
 
 ### 1.3 Sistema base
 
-Cualquier Linux con Docker sirve. Una opción simple: Ubuntu Server 24.04 LTS o Debian 12
-(sugerencia, no requisito del proyecto).
+Cualquier Linux con Docker sirve. Al contratar el VPS, elegí la imagen Ubuntu 24.04 LTS (o
+Debian 12), sugerencia y no requisito del proyecto. El VPS clona el código desde git (el repo
+guarda LF, así que el problema de CRLF de Windows solo afecta al Docker local de desarrollo).
 
 1. Instalá Docker Engine y el plugin Compose siguiendo la guía oficial de tu distribución
    (https://docs.docker.com/engine/install/). Después:

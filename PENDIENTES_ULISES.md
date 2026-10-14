@@ -13,8 +13,18 @@ _(nada por ahora)_
 
 ## Claves y cuentas
 
+### [0.0] Contratar el VPS
+- Por qué: decisión del 2026-10-14, Jarvis corre en un VPS pago y no en la PC de la abuela. Todo lo demás se instala ahí.
+- Pasos:
+  1. Elegir proveedor y plan: 4 GB de RAM, 20 GB de disco o más, Linux. Referencia (verificá el precio antes de comprar): Hetzner Cloud CX23 (2 vCPU, 4 GB, 40 GB NVMe) ~EUR 5,49/mes (~USD 6-7); alternativa Contabo Cloud VPS S (8 GB) ~USD 7/mes.
+  2. Imagen Ubuntu 24.04 LTS, con tu clave SSH cargada.
+  3. Anotar la IP pública (se usa en 1.D2) y seguir `docs/guia/01-puesta-en-marcha.md` desde la sección 1.3.
+- Costo: ~USD 6-7/mes fijos, **fuera de `core.costs`** (el tope de USD 10 cubre solo las APIs). Total proyectado ~USD 8-9/mes.
+- Cómo saber que anduvo: `ssh` al servidor y `docker compose version` da 2.20 o más nuevo.
+- Desbloquea: todos los pasos de abajo que se prueban en producción.
+
 ### [0.1] Preparar el `.env` de producción y el superusuario
-- Por qué: el esqueleto corre sin `.env` (modo dev), pero en el homelab tiene que ir con settings de prod.
+- Por qué: el esqueleto corre sin `.env` (modo dev), pero en el VPS tiene que ir con settings de prod.
 - Pasos:
   1. `cp .env.example .env`
   2. En `.env`: `DJANGO_SETTINGS_MODULE=core.settings.prod`, un `POSTGRES_PASSWORD` propio (antes del primer `up`) y `DJANGO_SECRET_KEY` generado con
@@ -39,7 +49,7 @@ _(nada por ahora)_
 - Pasos:
   1. console.cloud.google.com → proyecto "jarvis-estudio" con facturación vinculada (Places lo exige aunque quede en el tier gratis).
   2. APIs y servicios → Biblioteca → habilitar **Places API (New)** (no la vieja).
-  3. Credenciales → Crear clave de API → Editar: *Restricciones de API* = solo Places API (New); *Restricciones de aplicación* = IP pública del homelab (o Ninguna si cambia).
+  3. Credenciales → Crear clave de API → Editar: *Restricciones de API* = solo Places API (New); *Restricciones de aplicación* = la IP pública fija del VPS.
   4. `.env`: `GOOGLE_PLACES_KEY=...` y `docker compose up -d`.
   5. Facturación → Presupuestos y alertas: USD 5 con alertas al 50/90/100 %.
   6. Places API (New) → Cuotas: Text Search 60/día y Place Details 60/día (tope por si falla el contador local).
@@ -81,7 +91,7 @@ _(nada por ahora)_
 - Escritura (4.P3): pegar también el id (o URL) de la base **Ideas** en `/admin/personal/notionsource/` y compartirla con la integración. Puede quedar inactiva (solo se escribe). Académico y Compromisos y agenda ya son escribibles con el id del paso 4.
 
 ### [0.4] Crear el túnel de Cloudflare
-- Por qué: Telegram y Vapi necesitan llegar al homelab desde internet.
+- Por qué: Telegram y Vapi necesitan llegar al VPS desde internet.
 - Pasos:
   1. Cloudflare Zero Trust → Networks → Tunnels → Create tunnel → Cloudflared, nombre `jarvis`. Copiar el token (lo que va después de `--token`).
   2. En *Public Hostnames*, tres entradas en `jarvis.<dominio>`, todas `HTTP` → `web:8000`, con path `^/healthz$`, `^/tg/.*` y `^/voice/.*` (esta última podés dejarla para cuando prendas la voz). **No** publicar `/admin` ni el hostname sin path (si querés el admin afuera: Cloudflare Access + `ADMIN_VIA_TUNNEL=true`).
@@ -181,8 +191,8 @@ Whisper ni Piper. Nada de esto bloquea el resto. Cuando se prenda, seguir estos 
 - Cómo saber que anduvo: llamada en Call Logs de Vapi con las tools respondiendo; en Telegram el "🔴 Quiere hablar ahora" y el resumen al cortar; en el admin el `Call` y el lead.
 - Desbloquea: las 20 llamadas de prueba de 2.Q.
 
-### [4.P4] Probar la voz local en el homelab
-- Por qué: se midió en la máquina de desarrollo; el homelab puede ser más lento.
+### [4.P4] Probar la voz local en el VPS
+- Por qué: se midió en la máquina de desarrollo; un VPS de 4 GB puede ser más lento y queda justo de RAM.
 - Pasos: 1) `docker compose up -d --build stt tts` (baja ~500 MB de Whisper y ~110 MB de Piper la primera vez)  2) esperar `healthy` en `docker compose ps`  3) `docker compose run --rm web python manage.py voice_selftest`  4) si dice `LENTO`, poner `WHISPER_MODEL=base` en `.env` y `docker compose up -d stt`.
 - Cómo saber que anduvo: el selftest muestra la transcripción y un tiempo < 15 s para 30 s de audio.
 - Desbloquea: nada.

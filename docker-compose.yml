@@ -1,4 +1,4 @@
-# Jarvis del Estudio — homelab.
+# Jarvis del Estudio — VPS.
 # Postgres y Redis NO publican puertos (varios worktrees corren tests en paralelo).
 # Funciona sin `.env` (todo tiene default); con `.env` toma las claves de ahí.
 

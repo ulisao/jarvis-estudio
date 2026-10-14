@@ -6,7 +6,7 @@ clientes (Vapi web), fábrica de servicios y asistente personal. Spec y tareas e
 de API pasa por `core.costs`.
 
 **Antes de hacer nada, leé [`docs/CONTEXTO.md`](docs/CONTEXTO.md):** estado actual,
-decisiones tomadas en chats (voz en pausa, deploy en la PC de la abuela, presupuesto)
+decisiones tomadas en chats (voz en pausa, deploy en un VPS pago, presupuesto)
 y qué sigue. Las conversaciones previas no se conservan; si se decide algo nuevo,
 anotalo ahí y en `docs/decisiones.md`.
 
@@ -15,7 +15,7 @@ anotalo ahí y en `docs/decisiones.md`.
 Django 5 + DRF (el Django Admin es el CRM) · Celery + Redis + beat · Postgres 16 ·
 Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en Fábrica) ·
 python-telegram-bot (webhook) · Notion API · Vapi Web SDK · pytest + pytest-django,
-respx/responses para mockear HTTP, freezegun. Corre en el homelab con Docker Compose.
+respx/responses para mockear HTTP, freezegun. Corre en un VPS con Docker Compose.
 
 ## Estructura
 
@@ -84,7 +84,7 @@ docker compose down            # (-v borra también los datos)
 - Sin `.env` funciona todo con defaults. Para claves: `cp .env.example .env` y
   completar. **Nunca commitear `.env`.**
 - Postgres y Redis no publican puertos. `web` escucha en `127.0.0.1:${WEB_PORT:-8000}`.
-- Settings: compose usa `core.settings.dev` por defecto; en el homelab poner
+- Settings: compose usa `core.settings.dev` por defecto; en el VPS poner
   `DJANGO_SETTINGS_MODULE=core.settings.prod` y `DJANGO_SECRET_KEY` en `.env`.
 - Toda variable de `.env.example` está disponible como `settings.X`.
 

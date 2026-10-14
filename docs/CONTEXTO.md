@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-10-06.
+está acá o en los archivos que se enlazan. Última actualización: 2026-10-14.
 
 ## Qué es y en qué estado está
 
@@ -25,8 +25,10 @@ texto).
 | --- | --- | --- |
 | 2026-09-30 | Voz local (Whisper/Piper) apagada por defecto | `stt`/`tts` en el profile `voice` del compose; 4.T2 es solo texto (un audio responde "la voz está desactivada") |
 | 2026-10-01 | **Toda la voz en pausa** (Vapi + local) hasta que Jarvis se pague solo | Sin `VAPI_PUBLIC_KEY`, `/voice/status` da `enabled: false` y no gasta. Pasos de voz en "Para más adelante" de `PENDIENTES_ULISES.md` |
-| 2026-10-01 | **Jarvis va a correr en la PC vieja de la abuela de Ulises** (no VPS, no homelab) | Cero alquiler; la voz local sigue apagada porque la PC es floja |
-| 2026-10-01 | Presupuesto proyectado sin voz: **~USD 2/mes** (tope duro USD 10 en `core.costs`) | Haiku por defecto; Sonnet solo en la Fábrica |
+| 2026-10-01 | ~~Jarvis va a correr en la PC vieja de la abuela de Ulises (no VPS, no homelab)~~ **(reemplazada el 2026-10-14)** | Ver la fila del 2026-10-14 |
+| 2026-10-14 | **Jarvis va a correr en un VPS pago** (servidor Linux alquilado), no en la PC de la abuela. Proveedor sin elegir; referencia (verificar antes de comprar): Hetzner Cloud CX23, 2 vCPU, 4 GB RAM, 40 GB NVMe, ~EUR 5,49/mes (~USD 6-7); alternativa Contabo Cloud VPS S (8 GB) ~USD 7/mes. DigitalOcean/Vultr de 4 GB (~USD 24/mes) quedan descartados por caros | Tamaño según `docs/guia/01-puesta-en-marcha.md` §1.1: 2 GB mínimo, 4 GB cómodo, 20 GB de disco. IP pública fija: la clave de Google Places se puede restringir a esa IP. La voz local sigue apagada (un VPS de 4 GB queda justo para Whisper/Piper) |
+| 2026-10-01 | Presupuesto de APIs sin voz: **~USD 2/mes** (tope duro USD 10 en `core.costs`, que cubre **solo las APIs**) | Haiku por defecto; Sonnet solo en la Fábrica |
+| 2026-10-14 | Presupuesto total: APIs ~USD 2 + VPS ~USD 6-7 = **~USD 8-9/mes** (peor caso con las APIs al tope: ~USD 16-17/mes) | El VPS es un costo fijo **fuera de `core.costs`**: el contador y el tope de USD 10 no lo ven |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
@@ -65,7 +67,8 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
 
 ## Qué sigue
 
-1. Instalar Jarvis en la PC de la abuela siguiendo `docs/guia/01-puesta-en-marcha.md`.
+1. Contratar un VPS (4 GB de RAM, Linux, p. ej. Ubuntu 24.04 LTS) e instalar Jarvis
+   siguiendo `docs/guia/01-puesta-en-marcha.md`.
 2. Cargar claves en este orden: `.env` de prod → Anthropic → Telegram + túnel →
    Google Places → Notion → Google Calendar → Cloudflare Pages.
 3. Pruebas reales: corrida mínima de 1.Q (medir costo), `/armar` real (3.T1),
@@ -75,7 +78,9 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
 
 ## Migración a Windows (2026-10)
 
-Ulises pasa de Fedora a Windows para desarrollar. Para que todo siga andando:
+Ulises pasa de Fedora a Windows para desarrollar. Esto aplica **solo al desarrollo
+local**: producción corre en el VPS, que clona desde git (el repo guarda LF, así que
+el problema de CRLF solo afecta al Docker local de Windows). Para que todo siga andando:
 
 - **Clonar dentro de WSL2** (Ubuntu), no en `C:\`: Docker Desktop con backend
   WSL2, y el repo en `~/jarvis-estudio` de WSL. Los bind mounts desde `C:\` son

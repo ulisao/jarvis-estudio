@@ -7,7 +7,7 @@ Cuatro documentos en `docs/guia/` para que Ulises pueda poner en marcha, entende
 Todo el código lo escribieron agentes; Ulises no conoce los archivos ni el flujo. Si algo se rompe en producción necesita una referencia local y versionada.
 
 ## Alcance
-- `docs/guia/01-puesta-en-marcha.md`: paso a paso desde cero (servidor sin decidir: PC vieja o VPS) hasta la primera prueba real, claves ordenadas de lo más barato/simple a lo más complejo.
+- `docs/guia/01-puesta-en-marcha.md`: paso a paso desde cero (servidor: VPS pago, decidido el 2026-10-14) hasta la primera prueba real, claves ordenadas de lo más barato/simple a lo más complejo.
 - `docs/guia/02-arquitectura.md`: cómo funciona y qué hace cada archivo del repo (excepto `docs/fases/` y el detalle de cada test).
 - `docs/guia/03-uso.md`: cómo usarlo día a día (Telegram, admin, widget, Fábrica).
 - `docs/guia/04-troubleshooting.md`: síntomas → causa → cómo verificar → cómo arreglar.
@@ -17,7 +17,7 @@ Todo el código lo escribieron agentes; Ulises no conoce los archivos ni el fluj
 - Solo documentación; no se toca código.
 - Español, mismo registro que los docs existentes del repo.
 - Todo comando, ruta, variable y nombre de comando debe existir en el código (verificado, no inventado).
-- Reflejar decisiones vigentes: voz local apagada (profile `voice`), 4.T2 solo texto, brief 07:30 lun–vie, sin homelab todavía.
+- Reflejar decisiones vigentes: voz local apagada (profile `voice`), 4.T2 solo texto, brief 07:30 lun–vie, sin servidor todavía (VPS decidido, sin contratar).
 
 ## Tareas
 - [x] T1 — `02-arquitectura.md` (mapa completo de archivos y flujos). Ruta: delegado (writer; requiere leer ~200 archivos → gatillo de mapeo/escritura).
