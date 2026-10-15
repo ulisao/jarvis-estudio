@@ -242,4 +242,9 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": env_or("LOG_LEVEL", "INFO")},
+    # httpx/httpcore log full request URLs at INFO/DEBUG, and Telegram URLs embed the bot token.
+    "loggers": {
+        "httpx": {"level": "WARNING"},
+        "httpcore": {"level": "WARNING"},
+    },
 }

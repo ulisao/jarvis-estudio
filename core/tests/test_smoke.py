@@ -1,3 +1,5 @@
+import logging
+
 import pytest
 from django.apps import apps
 from django.conf import settings
@@ -43,6 +45,12 @@ def test_settings_exponen_variables(name):
 def test_apps_instaladas():
     for label in ["leads", "llm", "bot", "voice", "factory", "personal"]:
         assert apps.get_app_config(label).name == f"apps.{label}"
+
+
+@pytest.mark.parametrize("name", ["httpx", "httpcore"])
+def test_logs_http_no_filtran_tokens_en_la_url(name):
+    # httpx logs every request URL at INFO; Telegram URLs carry the bot token.
+    assert not logging.getLogger(name).isEnabledFor(logging.INFO)
 
 
 def test_env_example_tiene_todas_las_variables():
