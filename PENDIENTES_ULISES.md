@@ -91,6 +91,7 @@ _(nada por ahora)_
 - Escritura (4.P3): pegar también el id (o URL) de la base **Ideas** en `/admin/personal/notionsource/` y compartirla con la integración. Puede quedar inactiva (solo se escribe). Académico y Compromisos y agenda ya son escribibles con el id del paso 4.
 
 ### [0.4] Crear el túnel de Cloudflare
+- **Estado (2026-10-14): hecho en la PC de desarrollo** con `jarvis.friese.com.ar`. En el VPS hay que repetir los pasos 3–5 (el túnel y las rutas ya existen en Cloudflare). La UI nueva no deja seguir hasta que el conector se conecta: levantar `cloudflared` con Docker (no instalar el `.msi`). En *Published application* la *Service URL* es `http://web:8000`.
 - Por qué: Telegram y Vapi necesitan llegar al VPS desde internet.
 - Pasos:
   1. Cloudflare Zero Trust → Networks → Tunnels → Create tunnel → Cloudflared, nombre `jarvis`. Copiar el token (lo que va después de `--token`).
@@ -102,6 +103,7 @@ _(nada por ahora)_
 - Desbloquea: el webhook real de Telegram (1.T1) y de Vapi (2.V2).
 
 ### [1.T1] Crear el bot de Telegram y registrar el webhook
+- **Estado (2026-10-14): hecho y probado** (`/start`, `/help`, `/gasto`). Token rotado una vez. En el VPS: copiar las variables `TELEGRAM_*` y volver a correr `set_telegram_webhook`.
 - Por qué: el bot está listo pero necesita token, tu chat_id y el túnel (0.4).
 - Pasos:
   1. En Telegram, @BotFather → `/newbot` → nombre y usuario terminado en `bot` → copiar el token a `.env` como `TELEGRAM_BOT_TOKEN=`.

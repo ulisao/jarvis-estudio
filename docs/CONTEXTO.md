@@ -18,6 +18,11 @@ texto).
   reales. Está todo en [`PENDIENTES_ULISES.md`](../PENDIENTES_ULISES.md) y, paso a
   paso, en [`docs/guia/01-puesta-en-marcha.md`](guia/01-puesta-en-marcha.md).
 - Nunca se corrió con claves reales: los costos reales están **sin medir**.
+- **2026-10-14: primera prueba real del bot, OK.** En la PC de desarrollo (Windows +
+  Docker Desktop/WSL2) corren todos los contenedores más el túnel; Telegram contesta
+  `/start`, `/help` y `/gasto` vía `https://jarvis.friese.com.ar`. Cargados en `.env`
+  local: Anthropic, Telegram (token ya rotado una vez), túnel y `PUBLIC_BASE_URL`.
+  El `.env` no está en git: al pasar al VPS hay que copiarlo a mano.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 
@@ -29,6 +34,8 @@ texto).
 | 2026-10-14 | **Jarvis va a correr en un VPS pago** (servidor Linux alquilado), no en la PC de la abuela. Proveedor sin elegir; referencia (verificar antes de comprar): Hetzner Cloud CX23, 2 vCPU, 4 GB RAM, 40 GB NVMe, ~EUR 5,49/mes (~USD 6-7); alternativa Contabo Cloud VPS S (8 GB) ~USD 7/mes. DigitalOcean/Vultr de 4 GB (~USD 24/mes) quedan descartados por caros | Tamaño según `docs/guia/01-puesta-en-marcha.md` §1.1: 2 GB mínimo, 4 GB cómodo, 20 GB de disco. IP pública fija: la clave de Google Places se puede restringir a esa IP. La voz local sigue apagada (un VPS de 4 GB queda justo para Whisper/Piper) |
 | 2026-10-01 | Presupuesto de APIs sin voz: **~USD 2/mes** (tope duro USD 10 en `core.costs`, que cubre **solo las APIs**) | Haiku por defecto; Sonnet solo en la Fábrica |
 | 2026-10-14 | Presupuesto total: APIs ~USD 2 + VPS ~USD 6-7 = **~USD 8-9/mes** (peor caso con las APIs al tope: ~USD 16-17/mes) | El VPS es un costo fijo **fuera de `core.costs`**: el contador y el tope de USD 10 no lo ven |
+| 2026-10-14 | El túnel usa `jarvis.friese.com.ar` (dominio de otro proyecto de Ulises) | Solo lo ven Telegram/Vapi, no la gente. Si se prende el widget de voz en la web del estudio, la URL aparece en el código fuente: ahí conviene un dominio propio (cambiar `PUBLIC_BASE_URL`, rutas del túnel, `set_telegram_webhook` y `sync_vapi_assistant --force`) |
+| 2026-10-14 | Logs de `httpx`/`httpcore` en `WARNING` | En `INFO` imprimían la URL de Telegram con el token del bot |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
@@ -70,7 +77,8 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
 1. Contratar un VPS (4 GB de RAM, Linux, p. ej. Ubuntu 24.04 LTS) e instalar Jarvis
    siguiendo `docs/guia/01-puesta-en-marcha.md`.
 2. Cargar claves en este orden: `.env` de prod → Anthropic → Telegram + túnel →
-   Google Places → Notion → Google Calendar → Cloudflare Pages.
+   Google Places → Notion → Google Calendar → Cloudflare Pages. (Anthropic, Telegram y
+   túnel ya probados en local el 2026-10-14; lo próximo en local es Google Places.)
 3. Pruebas reales: corrida mínima de 1.Q (medir costo), `/armar` real (3.T1),
    Lighthouse (3.F1), 8/10 de lenguaje natural (4.T2), checklist legal (4.Q).
 4. Anotar resultados reales en `PROGRESS.md`.
