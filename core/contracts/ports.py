@@ -241,8 +241,8 @@ class BrandLLMClient(LLMClient, Protocol):
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """Deduce la identidad de marca a partir de fotos (bytes de imagen, ya
         descargadas) y datos del lead (`lead_context`: nombre, rubro, bio, captions...).
-        Usa Sonnet con visión si hay presupuesto, si no Haiku; sin presupuesto ni para
-        Haiku lanza `BudgetExceeded`."""
+        Usa Haiku con visión (decisión de Fase 5: presupuesto); sin presupuesto lanza
+        `BudgetExceeded`."""
         ...
 
 
