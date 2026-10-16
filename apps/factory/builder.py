@@ -81,7 +81,7 @@ def load_schema(kind: ServiceKind, base: Path | None = None) -> dict[str, Any]:
 
 def lead_context(lead: Lead, interactions: list[Interaction]) -> dict[str, Any]:
     """Ficha que ve la IA. Notas = historial sin los cambios de estado automáticos."""
-    return {
+    ctx: dict[str, Any] = {
         "nombre": lead.nombre,
         "rubro": lead.rubro,
         "localidad": lead.localidad,
@@ -93,6 +93,45 @@ def lead_context(lead: Lead, interactions: list[Interaction]) -> dict[str, Any]:
         "cantidad_resenas": lead.user_rating_count,
         "notas": [i.text for i in interactions if i.kind != InteractionKind.ESTADO and i.text],
     }
+    if lead.instagram:
+        ctx["instagram"] = lead.instagram
+    if lead.brand_profile:
+        ctx["brand_profile"] = dict(lead.brand_profile)
+    return ctx
+
+
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+LOCAL_PHOTO = re.compile(r"^/fotos/[A-Za-z0-9._/-]+$")
+
+
+def sanitize_landing(content: Any, ctx: dict[str, Any]) -> Any:
+    """Red de seguridad sobre lo que devuelve la IA (5.F2); muta y devuelve `content`.
+
+    - `galeria` con alguna foto que no sea `/fotos/...` local se descarta entera (la
+      plantilla usa stock del rubro): el modelo no puede meter imágenes remotas.
+    - Si el perfil trae ≥ 2 colores válidos, completa `colores.primario/secundario`
+      faltantes o inválidos; nunca pisa un color válido elegido por el modelo.
+    """
+    if not isinstance(content, dict):
+        return content
+    galeria = content.get("galeria")
+    if isinstance(galeria, list) and not all(
+        isinstance(f, dict) and isinstance(f.get("src"), str) and LOCAL_PHOTO.match(f["src"])
+        for f in galeria
+    ):
+        del content["galeria"]
+    profile = ctx.get("brand_profile")
+    paleta = profile.get("paleta") if isinstance(profile, dict) else None
+    valid = [c for c in paleta if isinstance(c, str) and HEX_COLOR.match(c)] if isinstance(paleta, list) else []
+    if len(valid) >= 2:
+        colores = content.get("colores")
+        if not isinstance(colores, dict):
+            colores = content["colores"] = {}
+        for key, color in zip(("primario", "secundario"), valid):
+            actual = colores.get(key)
+            if not (isinstance(actual, str) and HEX_COLOR.match(actual)):
+                colores[key] = color
+    return content
 
 
 def json_path(parts) -> str:
@@ -294,6 +333,8 @@ class TemplateServiceBuilder:
 
     def _generate(self, kind: ServiceKind, ctx: dict[str, Any], schema: dict[str, Any]):
         generated = self.llm.generate_content(kind, ctx, schema)
+        if kind == ServiceKind.LANDING:
+            sanitize_landing(generated.content, ctx)
         errors = validation_errors(generated.content, schema)
         if not errors:
             return generated, []
