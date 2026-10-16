@@ -25,7 +25,8 @@ Todo se puede importar también desde `core.contracts` (`from core.contracts imp
 - **Enums** son `StrEnum`: `LeadStatus("contactar") == "contactar"`. Guardar en DB el `.value`.
 - Los métodos devuelven **copias**: mutar un `Lead` devuelto no cambia el repositorio.
 - **Excepciones** (`core.contracts.ports`): `LeadNotFound` (subclase de `KeyError`),
-  `BudgetExceeded`, `BatchNotReady`; todas heredan de `ContractError`.
+  `BudgetExceeded`, `BatchNotReady`; todas heredan de `ContractError`. Fase 5: `InstagramError`
+  (base de `InstagramNotFound` e `InstagramPrivate`) e `InvalidInstagramUsername` (también `ValueError`).
 
 ## Tipos
 
@@ -37,7 +38,7 @@ Todo se puede importar también desde `core.contracts` (`from core.contracts imp
 | `LeadSource` | `places`, `manual`, `voz` |
 | `DeliverableStatus` | `borrador`, `enviado`, `aprobado`, `descartado` |
 | `PlaceData` | `place_id`, `nombre`, `direccion`, `telefono`, `web`, `rating`, `user_rating_count`, `types`, `rubro`, `localidad` (estos dos los pone quien busca, desde el `SearchTarget`), `maps_url` |
-| `Lead` | `id`, `nombre`, `status`, `place_id` (None si es manual), `rubro`, `localidad`, `direccion`, `telefono`, `web`, `rating`, `user_rating_count`, `types`, `web_check` (dict), `score` (0–100 o None), `motivo`, `servicio_sugerido`, `next_action_at`, `source`, `created_at`, `updated_at`, `refreshed_at`, `maps_url` |
+| `Lead` | `id`, `nombre`, `status`, `place_id` (None si es manual), `rubro`, `localidad`, `direccion`, `telefono`, `web`, `rating`, `user_rating_count`, `types`, `web_check` (dict), `score` (0–100 o None), `motivo`, `servicio_sugerido`, `next_action_at`, `source`, `created_at`, `updated_at`, `refreshed_at`, `instagram` (usuario normalizado, `""` si no hay; 5.0), `brand_profile` (dict de `BrandProfile.to_dict()`; `{}` = sin analizar; 5.0), `maps_url` |
 | `LeadScore` | `lead_id`, `score` (int 0–100, validado), `motivo`, `servicio_sugerido` |
 | `Interaction` | `id`, `lead_id`, `kind`, `text`, `created_at`, `extra` (dict JSON) |
 | `Button` | `text` + exactamente uno de `callback_data` (≤ 64 bytes) o `url` (`https://`, `tel:`, `wa.me`) |
@@ -47,9 +48,15 @@ Todo se puede importar también desde `core.contracts` (`from core.contracts imp
 | `Call` | `id`, `vapi_call_id`, `duracion_seg`, `costo_usd` (Decimal), `resultado`, `resumen`, `lead_id`, `transcript_url`, `nombre`, `telefono`, `callback_pendiente`, `created_at` |
 | `GeneratedContent` | `content` (dict), `model` (`"sonnet"`/`"haiku"`), `economico` |
 | `Deliverable` | `id`, `lead_id`, `kind`, `estado`, `preview_url`, `content`, `campos_completar`, `modelo_economico`, `created_at` |
+| `InstagramPost` | `imagen_url`, `caption=""` |
+| `InstagramProfile` | `usuario`, `bio=""`, `seguidores` (int o None), `posts` (`list[InstagramPost]`) |
+| `BrandProfile` | `paleta` (`list[str]` de `#RRGGBB`, se normalizan a mayúsculas; `ValueError` si no cumplen), `estilo_fotos`, `tono`, `destacados`, `palabras_clave`; `to_dict()` / `BrandProfile.from_dict(d)` (ignora claves de más, tolera faltantes, valida igual) |
 
 Helpers: `normalize_phone(tel)` (deja área + número, 10 dígitos; `"+54 9 3472 42-1234"` y
-`"03472 42-1234"` dan `"3472421234"`), `ensure_aware(dt)`.
+`"03472 42-1234"` dan `"3472421234"`), `ensure_aware(dt)`, `normalize_instagram_username(raw)`
+(en `ports`, re-exportado: saca espacios, `@`, prefijo `instagram.com/`, query y `/` final; minúsculas;
+`InvalidInstagramUsername` si no son 1–30 caracteres de letras ASCII, dígitos, `.` y `_`, p. ej. una URL de post).
+Todas las implementaciones lo usan.
 
 ## Puertos
 
@@ -76,6 +83,18 @@ for lead in repo.pending_for_brief(5):
 repo.set_status(lead.id, LeadStatus.MAS_TARDE, next_action_at=timezone.now() + timedelta(days=7))
 repo.add_interaction(lead.id, InteractionKind.NOTA, "Le interesa la landing")
 ```
+
+#### Fase 5: `InstagramLeadRepository` (extiende `LeadRepository`) — Agente Datos (5.D1)
+
+`set_instagram(lead_id, usuario) -> Lead`: guarda `Lead.instagram` ya normalizado con
+`normalize_instagram_username` (`LeadNotFound`, `InvalidInstagramUsername`); no toca `brand_profile`.
+`save_brand_profile(lead_id, perfil: BrandProfile) -> Lead`: guarda `perfil.to_dict()` (`LeadNotFound`).
+`upsert_from_place` no pisa `instagram` ni `brand_profile`.
+
+> Están en un Protocol aparte (no en `LeadRepository`) para que la implementación real
+> existente siga cumpliendo `isinstance(x, LeadRepository)` hasta que 5.D1 los agregue. Al
+> integrar 5.D1 el Despachante pliega ambos métodos en `LeadRepository`. Chequeos:
+> `conformance.LEAD_REPOSITORY_INSTAGRAM_CHECKS` (aparte de `LEAD_REPOSITORY_CHECKS`).
 
 ### `LLMClient` — Agente IA (1.I1, 1.I2, 3.I1) · puerto `llm_client`
 
@@ -162,6 +181,42 @@ for call in get_call_log().recent(10):
     print(call.created_at, call.duracion_seg, call.costo_usd, call.resultado)
 ```
 
+#### Fase 5: `BrandLLMClient` (extiende `LLMClient`) — Agente IA (5.I1)
+
+`analyze_brand(lead_context: dict, imagenes: list[bytes]) -> BrandProfile`: deduce paleta, estilo
+de fotos, tono, destacados y palabras clave a partir de fotos ya descargadas y datos del lead.
+`BudgetExceeded` si no hay presupuesto. Mismo motivo que `InstagramLeadRepository`: Protocol aparte hasta
+que 5.I1 lo implemente; el Despachante lo pliega en `LLMClient`. Chequeos: `conformance.LLM_BRAND_CHECKS`.
+
+### `InstagramSource` — Agente Datos (5.D1) · puerto `instagram_source`
+
+Perfil público de Instagram (Apify). Cada llamada paga pasa por `core.costs` con la clave `apify`.
+
+- `fetch(usuario) -> InstagramProfile`: normaliza con `normalize_instagram_username`.
+  Lanza `InvalidInstagramUsername`, `InstagramNotFound`, `InstagramPrivate` o `BudgetExceeded`.
+- `download_images(profile, max_images=9) -> list[bytes]`: bytes de las imágenes de los primeros
+  `max_images` posts, en orden; las que fallen se omiten; `max_images <= 0` da `[]`. `BudgetExceeded`
+  si el presupuesto no alcanza.
+
+```python
+from core.contracts import BudgetExceeded, InstagramNotFound, InstagramPrivate
+from core.contracts.registry import get_instagram_source, get_lead_repository, get_llm_client
+
+src = get_instagram_source()
+try:
+    profile = src.fetch("@Ferreteria.Tornillo")
+except (InstagramNotFound, InstagramPrivate):
+    ...  # avisar a Ulises
+imagenes = src.download_images(profile)
+perfil = get_llm_client().analyze_brand({"nombre": "Ferretería", "bio": profile.bio}, imagenes)
+get_lead_repository().save_brand_profile(lead_id, perfil)
+```
+
+Sin entrada en `JARVIS_PORTS` usa `FakeInstagramSource`; 5.D1 la apunta a
+`apps.leads.instagram.ApifyInstagramSource` (clase sin argumentos). Chequeos:
+`conformance.INSTAGRAM_SOURCE_CHECKS`, `check_instagram_roundtrip(source, usuario)` (perfil
+público con 3+ posts) y `check_instagram_private(source, usuario)`.
+
 ### `ServiceBuilder` — Agente Fábrica (3.F4) · puerto `service_builder`
 
 Arma un borrador con preview a partir de un lead. `estimate_usd` sirve para confirmar el
@@ -196,13 +251,14 @@ calendario en `America/Argentina/Cordoba`.
 | `anthropic` | `anthropic` (sin modelo; se trata como Sonnet) | `BUDGET_HARD_STOP_USD` (9) |
 | `google_places` | `google_places` | `BUDGET_HARD_STOP_USD` (9) |
 | `vapi` | `vapi` | `BUDGET_HARD_STOP_USD` (9) |
+| `apify` | `apify` | `BUDGET_HARD_STOP_USD` (9) |
 
 - `allow(clave, estimado_usd=0) -> bool`: `True` si `month_total() + estimado < techo`.
   Con USD 9 gastados en el mes se apagan voz, Sonnet y Places; queda solo Haiku hasta USD 10.
 - `track(clave, concepto, usd, **metadata) -> ApiCost`: registra el gasto (aunque se pase del
   techo: ya ocurrió). `metadata` tiene que ser JSON-serializable (tokens, `vapi_call_id`, ...).
 - `month_total(now=None) -> Decimal` y `month_by_provider(now=None) -> dict[str, Decimal]`
-  (siempre con `anthropic`, `google_places`, `vapi`).
+  (siempre con `anthropic`, `google_places`, `vapi`, `apify`).
 - Extras: `limit_for(clave)`, `month_bounds(now)`, `to_usd(valor)`, `PROVIDER_KEYS`.
 - Clave desconocida → `ValueError`. El modelo `ApiCost` (app `costs`) se ve en el Admin,
   solo lectura.
@@ -230,7 +286,7 @@ print(costs.month_total(), costs.month_by_provider())
 
 `get_lead_repository()`, `get_llm_client()`, `get_notifier()`, `get_calendar()`,
 `get_personal_context()`, `get_personal_writer()`, `get_call_log()`, `get_service_builder()`,
-y el genérico `get(puerto)`.
+`get_instagram_source()` (puerto `instagram_source`, fake por defecto) y el genérico `get(puerto)`.
 
 - Qué implementación se usa lo decide `settings.JARVIS_PORTS` (en `core/settings/base.py`):
   `{"lead_repository": "apps.leads.repository.DjangoLeadRepository", ...}`. La ruta apunta a
@@ -246,18 +302,20 @@ y el genérico `get(puerto)`.
 | Fake | Estado inspeccionable / perillas |
 | --- | --- |
 | `FakeLeadRepository(now=None)` | `leads` (dict id → Lead) |
-| `FakeLLMClient(scores, responses, contents, pending_polls, budget_exceeded, sonnet_blocked)` | `calls`, `batches`; sin `scores` usa `default_score` (sin web = 85, web moderna = 20) |
+| `FakeLLMClient(scores, responses, contents, pending_polls, budget_exceeded, sonnet_blocked, brand)` | `calls` (incluye `analyze_brand`), `batches`; sin `scores` usa `default_score` (sin web = 85, web moderna = 20) |
 | `FakeNotifier()` | `sent` (lista de `SentMessage`), `last` |
 | `FakeCalendar(weekdays, start, end, tz)` | `events` |
 | `FakePersonalContext(items, now, tz)` | `items`, `created` (implementa `PersonalContext` y `PersonalWriter`) |
 | `FakeCallLog()` | `calls` |
 | `FakeServiceBuilder(repo=None, llm=None)` | `built`; preview en `https://fake-preview.invalid/...` |
+| `FakeInstagramSource(profiles, private, budget_exceeded)` | `profiles` (usuario normalizado → `InstagramProfile`), `private` (set), `calls`; `download_images` devuelve `b"fake-image:<url>"` por post |
 
 ## Suite de conformidad (`core.contracts.conformance`)
 
 Listas de chequeos `check_xxx(impl)` que reciben una instancia vacía: `LEAD_REPOSITORY_CHECKS`,
 `LLM_CLIENT_CHECKS`, `NOTIFIER_CHECKS`, `CALENDAR_CHECKS`, `PERSONAL_CHECKS`, `CALL_LOG_CHECKS`,
-y `check_service_builder_roundtrip(builder, lead_id)`. Helper: `make_place(place_id, **campos)`.
+y `check_service_builder_roundtrip(builder, lead_id)`. Fase 5 (aparte, para que cada agente los sume al implementar):
+`LEAD_REPOSITORY_INSTAGRAM_CHECKS`, `LLM_BRAND_CHECKS`, `INSTAGRAM_SOURCE_CHECKS`. Helper: `make_place(place_id, **campos)`.
 
 ```python
 import pytest

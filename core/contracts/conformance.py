@@ -30,7 +30,13 @@ from zoneinfo import ZoneInfo
 from .ports import (
     BatchNotReady,
     CalendarPort,
+    BrandLLMClient,
     CallLog,
+    ContractError,
+    InstagramLeadRepository,
+    InstagramNotFound,
+    InstagramPrivate,
+    InstagramSource,
     LeadNotFound,
     LeadRepository,
     LLMClient,
@@ -40,6 +46,7 @@ from .ports import (
     ServiceBuilder,
 )
 from .types import (
+    BrandProfile,
     Button,
     Call,
     Deliverable,
@@ -246,6 +253,76 @@ LEAD_REPOSITORY_CHECKS: list[Check] = [
 ]
 
 
+# Fase 5: se listan aparte para que los agentes de 5.D1 / 5.I1 los sumen a su
+# parametrización cuando implementen los métodos nuevos (no están en
+# LEAD_REPOSITORY_CHECKS para no romper las implementaciones reales existentes).
+
+
+def check_instagram_repo_protocol(repo: LeadRepository) -> None:
+    assert isinstance(repo, InstagramLeadRepository)
+
+
+def check_set_instagram_normalizes(repo: LeadRepository) -> None:
+    lead = repo.upsert_from_place(make_place())
+    assert lead.instagram == "" and lead.brand_profile == {}
+    saved = repo.set_instagram(lead.id, " @Ferreteria.Tornillo ")
+    assert saved.instagram == "ferreteria.tornillo"
+    assert repo.get(lead.id).instagram == "ferreteria.tornillo"
+    repo.set_instagram(lead.id, "https://www.instagram.com/Otra_Cuenta/?hl=es")
+    assert repo.get(lead.id).instagram == "otra_cuenta"
+
+
+def check_set_instagram_invalid_or_missing(repo: LeadRepository) -> None:
+    lead = repo.upsert_from_place(make_place())
+    repo.set_instagram(lead.id, "valido")
+    for bad in ["", "con espacios", "x" * 31, "ñandu", "instagram.com/p/ABC/"]:
+        try:
+            repo.set_instagram(lead.id, bad)
+        except ContractError:
+            pass
+        else:
+            raise AssertionError(f"set_instagram({bad!r}) tiene que lanzar ContractError")
+    assert repo.get(lead.id).instagram == "valido"
+    try:
+        repo.set_instagram(987654, "valido")
+    except LeadNotFound:
+        return
+    raise AssertionError("set_instagram con id inexistente tiene que lanzar LeadNotFound")
+
+
+def check_save_brand_profile_roundtrip(repo: LeadRepository) -> None:
+    lead = repo.upsert_from_place(make_place())
+    perfil = BrandProfile(["#112233"], "fotos de producto", "cercano", ["herramientas"], ["ferretería"])
+    saved = repo.save_brand_profile(lead.id, perfil)
+    assert saved.brand_profile == perfil.to_dict()
+    got = repo.get(lead.id)
+    assert BrandProfile.from_dict(got.brand_profile) == perfil
+    assert got.status == LeadStatus.NUEVO
+    try:
+        repo.save_brand_profile(987654, perfil)
+    except LeadNotFound:
+        return
+    raise AssertionError("save_brand_profile con id inexistente tiene que lanzar LeadNotFound")
+
+
+def check_upsert_keeps_instagram_and_brand(repo: LeadRepository) -> None:
+    lead = repo.upsert_from_place(make_place())
+    repo.set_instagram(lead.id, "ferre")
+    repo.save_brand_profile(lead.id, BrandProfile(["#000000"], "", "formal", [], []))
+    repo.upsert_from_place(make_place(nombre="Otro nombre"))
+    got = repo.get(lead.id)
+    assert got.instagram == "ferre" and got.brand_profile["tono"] == "formal"
+
+
+LEAD_REPOSITORY_INSTAGRAM_CHECKS: list[Check] = [
+    check_instagram_repo_protocol,
+    check_set_instagram_normalizes,
+    check_set_instagram_invalid_or_missing,
+    check_save_brand_profile_roundtrip,
+    check_upsert_keeps_instagram_and_brand,
+]
+
+
 # --- LLMClient (con el SDK mockeado en la implementación real) -------------------
 
 
@@ -290,6 +367,71 @@ LLM_CLIENT_CHECKS: list[Check] = [
     check_llm_complete_returns_text,
     check_llm_batch_roundtrip,
     check_llm_generate_content,
+]
+
+
+def check_llm_brand_protocol(llm: LLMClient) -> None:
+    assert isinstance(llm, BrandLLMClient)
+
+
+def check_llm_analyze_brand(llm: LLMClient) -> None:
+    perfil = llm.analyze_brand({"nombre": "Ferretería", "rubro": "ferretería"}, [b"img1", b"img2"])
+    assert isinstance(perfil, BrandProfile)
+    assert all(len(c) == 7 and c.startswith("#") for c in perfil.paleta)
+    assert isinstance(perfil.estilo_fotos, str) and isinstance(perfil.tono, str)
+    assert BrandProfile.from_dict(perfil.to_dict()) == perfil
+
+
+# Aparte de LLM_CLIENT_CHECKS: el agente de 5.I1 lo suma cuando implemente `analyze_brand`.
+LLM_BRAND_CHECKS: list[Check] = [check_llm_brand_protocol, check_llm_analyze_brand]
+
+
+# --- InstagramSource ------------------------------------------------------------
+
+
+def check_instagram_protocol(source: InstagramSource) -> None:
+    assert isinstance(source, InstagramSource)
+
+
+def check_instagram_not_found(source: InstagramSource) -> None:
+    try:
+        source.fetch("no.existe.jarvis.zzz")
+    except InstagramNotFound:
+        return
+    raise AssertionError("fetch de un usuario inexistente tiene que lanzar InstagramNotFound")
+
+
+def check_instagram_invalid_username(source: InstagramSource) -> None:
+    try:
+        source.fetch("con espacios")
+    except ContractError:
+        return
+    raise AssertionError("fetch de un usuario inválido tiene que lanzar ContractError")
+
+
+def check_instagram_roundtrip(source: InstagramSource, usuario: str) -> None:
+    """`usuario` tiene que ser un perfil público con al menos 3 posts."""
+    profile = source.fetch(usuario)
+    assert profile.usuario == usuario and len(profile.posts) >= 3
+    images = source.download_images(profile)
+    assert 0 < len(images) <= 9 and all(isinstance(b, bytes) and b for b in images)
+    assert len(source.download_images(profile, max_images=2)) == 2
+
+
+def check_instagram_private(source: InstagramSource, usuario: str) -> None:
+    """`usuario` tiene que ser una cuenta privada."""
+    try:
+        source.fetch(usuario)
+    except InstagramPrivate:
+        return
+    raise AssertionError("fetch de una cuenta privada tiene que lanzar InstagramPrivate")
+
+
+# Los que no necesitan datos previos (los de ida y vuelta reciben el usuario).
+INSTAGRAM_SOURCE_CHECKS: list[Check] = [
+    check_instagram_protocol,
+    check_instagram_not_found,
+    check_instagram_invalid_username,
 ]
 
 

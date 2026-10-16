@@ -14,12 +14,22 @@ from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from .ports import BatchNotReady, BudgetExceeded, LeadNotFound, ModelAlias
+from .ports import (
+    BatchNotReady,
+    BudgetExceeded,
+    InstagramNotFound,
+    InstagramPrivate,
+    LeadNotFound,
+    ModelAlias,
+    normalize_instagram_username,
+)
 from .types import (
+    BrandProfile,
     ButtonRows,
     Call,
     Deliverable,
     GeneratedContent,
+    InstagramProfile,
     Interaction,
     InteractionKind,
     Item,
@@ -211,6 +221,16 @@ class FakeLeadRepository:
     def interactions(self, lead_id: int) -> list[Interaction]:
         return [copy.deepcopy(i) for i in self._interactions if i.lead_id == lead_id]
 
+    def set_instagram(self, lead_id: int, usuario: str) -> Lead:
+        lead = self._get(lead_id)
+        lead.instagram = normalize_instagram_username(usuario)
+        return self._touch(lead)
+
+    def save_brand_profile(self, lead_id: int, perfil: BrandProfile) -> Lead:
+        lead = self._get(lead_id)
+        lead.brand_profile = perfil.to_dict()
+        return self._touch(lead)
+
 
 # --- LLMClient ------------------------------------------------------------------
 
@@ -257,6 +277,7 @@ class FakeLLMClient:
     - `contents`: `{kind: dict}` para `generate_content` (si no, `fill_from_schema`).
     - `budget_exceeded=True` hace que todo lance `BudgetExceeded`;
       `sonnet_blocked=True` hace que `sonnet` caiga a `haiku`.
+    - `brand`: `BrandProfile` fijo para `analyze_brand` (si no, uno determinístico).
     - `calls` registra cada llamada: `(metodo, kwargs)`.
     """
 
@@ -268,7 +289,9 @@ class FakeLLMClient:
         pending_polls: int = 0,
         budget_exceeded: bool = False,
         sonnet_blocked: bool = False,
+        brand: BrandProfile | None = None,
     ) -> None:
+        self.brand = brand
         self.scores = dict(scores or {})
         self.responses = list(responses or [])
         self.contents = dict(contents or {})
@@ -342,6 +365,24 @@ class FakeLLMClient:
             preset = preset.pop(0) if len(preset) > 1 else (preset[0] if preset else None)
         content = copy.deepcopy(preset) if preset is not None else fill_from_schema(schema)
         return GeneratedContent(content=content, model=used, economico=used != "sonnet")
+
+    def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
+        self._check_budget()
+        self.calls.append((
+            "analyze_brand",
+            {"lead_context": copy.deepcopy(lead_context), "n_imagenes": len(imagenes)},
+        ))
+        if self.brand is not None:
+            return copy.deepcopy(self.brand)
+        nombre = str(lead_context.get("nombre", ""))
+        rubro = str(lead_context.get("rubro", ""))
+        return BrandProfile(
+            paleta=["#1F3A5F", "#F2B134"],
+            estilo_fotos=f"fake: {len(imagenes)} fotos",
+            tono="cercano",
+            destacados=[nombre] if nombre else [],
+            palabras_clave=[rubro] if rubro else [],
+        )
 
 
 # --- Notifier -------------------------------------------------------------------
@@ -537,3 +578,48 @@ class FakeServiceBuilder:
             if d.id == deliverable_id:
                 return copy.deepcopy(d)
         return None
+
+
+# --- InstagramSource ------------------------------------------------------------
+
+
+class FakeInstagramSource:
+    """`InstagramSource` en memoria, sin red.
+
+    - `profiles`: `{usuario: InstagramProfile}` (claves ya normalizadas).
+    - `private`: usuarios privados (`InstagramPrivate`); lo que no está en `profiles`
+      ni en `private` lanza `InstagramNotFound`.
+    - `budget_exceeded=True` hace que todo lance `BudgetExceeded`.
+    - `calls` registra cada llamada: `(metodo, kwargs)`.
+    - `download_images` devuelve `b"fake-image:<url>"` por post, hasta `max_images`.
+    """
+
+    def __init__(
+        self,
+        profiles: dict[str, InstagramProfile] | None = None,
+        private: set[str] | None = None,
+        budget_exceeded: bool = False,
+    ) -> None:
+        self.profiles = dict(profiles or {})
+        self.private = {normalize_instagram_username(u) for u in (private or set())}
+        self.budget_exceeded = budget_exceeded
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def _check_budget(self) -> None:
+        if self.budget_exceeded:
+            raise BudgetExceeded("fake: presupuesto de apify agotado")
+
+    def fetch(self, usuario: str) -> InstagramProfile:
+        user = normalize_instagram_username(usuario)
+        self.calls.append(("fetch", {"usuario": user}))
+        self._check_budget()
+        if user in self.private:
+            raise InstagramPrivate(user)
+        if user not in self.profiles:
+            raise InstagramNotFound(user)
+        return copy.deepcopy(self.profiles[user])
+
+    def download_images(self, profile: InstagramProfile, max_images: int = 9) -> list[bytes]:
+        self.calls.append(("download_images", {"usuario": profile.usuario, "max_images": max_images}))
+        self._check_budget()
+        return [f"fake-image:{p.imagen_url}".encode() for p in profile.posts[: max(0, max_images)]]

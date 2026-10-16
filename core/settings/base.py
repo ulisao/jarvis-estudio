@@ -185,6 +185,7 @@ ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
 # Only needed for user keys (sk-ant-usr-...) that are not scoped to a workspace.
 ANTHROPIC_WORKSPACE_ID = env("ANTHROPIC_WORKSPACE_ID", default="")
 GOOGLE_PLACES_KEY = env("GOOGLE_PLACES_KEY", default="")
+APIFY_TOKEN = env("APIFY_TOKEN", default="")
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 TELEGRAM_OWNER_CHAT_ID = env("TELEGRAM_OWNER_CHAT_ID", default="")
 TELEGRAM_WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET", default="")
@@ -227,7 +228,9 @@ CALENDAR_SLOTS = env_or("CALENDAR_SLOTS", "1-5 18:00-21:00")
 # --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
-# personal_writer, call_log, service_builder. Lo edita solo el Despachante.
+# personal_writer, call_log, service_builder, instagram_source (sin entrada hasta que 5.D1
+# cree `apps.leads.instagram.ApifyInstagramSource`: el registro importa la ruta al primer
+# `get()` y rompería). Lo edita solo el Despachante.
 JARVIS_PORTS: dict[str, str] = {
     "notifier": "apps.bot.notifier.TelegramNotifier",
     "lead_repository": "apps.leads.repository.DjangoLeadRepository",
