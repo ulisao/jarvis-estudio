@@ -86,8 +86,8 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
 - Arreglos nuevos se agregan como filas en la tabla "Arreglos" de `docs/COLA.md`.
 - Commits con el formato de `CLAUDE.md` (`[faseN][agente] <id>: ...` o
   `[despachante] ...`).
-- `integracion` es la rama de trabajo y está pusheada a `origin`. **`main` quedó
-  atrás** (145 commits): mergear `integracion` → `main` cuando Ulises lo decida.
+- `integracion` es la rama de trabajo y está pusheada a `origin`. `main` se puso al
+  día con `integracion` el 2026-10-15 (fast-forward); mergear de nuevo cuando Ulises lo decida.
 - Las carpetas `.claude/worktrees/` son locales y desechables; no hace falta
   migrarlas (todas las ramas útiles ya están mergeadas en `integracion`).
 
