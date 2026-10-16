@@ -23,6 +23,15 @@ texto).
   `/start`, `/help` y `/gasto` vía `https://jarvis.friese.com.ar`. Cargados en `.env`
   local: Anthropic, Telegram (token ya rotado una vez), túnel y `PUBLIC_BASE_URL`.
   El `.env` no está en git: al pasar al VPS hay que copiarlo a mano.
+- **2026-10-15: Anthropic y Notion andando en local.** Lenguaje natural por Telegram
+  clasifica y crea recordatorios en Notion. Google Places/Calendar **bloqueados**: el
+  antifraude de Google Payments rechazó el alta de facturación (`OR_BACR2_59`, ver
+  `PENDIENTES_ULISES.md` [1.D2]).
+- Notion: la página se llama **"🧠 Jarvis"** (no "Mi Vida - Jarvis"). Fuentes cargadas en
+  el admin con sus columnas reales: Compromisos y agenda (`Evento`/`Fecha`, sin estado),
+  Académico (`Materia`/`Fecha limite`/`Estado`), Trabajo (`Tarea`/`Fecha`/`Estado`), Ideas
+  (`Idea`, solo escritura) y Rutina y hábitos (inactiva: no tiene columna de fecha). Las
+  fuentes viven en la base de datos, no en git: en el VPS hay que cargarlas de nuevo.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 
@@ -35,6 +44,7 @@ texto).
 | 2026-10-01 | Presupuesto de APIs sin voz: **~USD 2/mes** (tope duro USD 10 en `core.costs`, que cubre **solo las APIs**) | Haiku por defecto; Sonnet solo en la Fábrica |
 | 2026-10-14 | Presupuesto total: APIs ~USD 2 + VPS ~USD 6-7 = **~USD 8-9/mes** (peor caso con las APIs al tope: ~USD 16-17/mes) | El VPS es un costo fijo **fuera de `core.costs`**: el contador y el tope de USD 10 no lo ven |
 | 2026-10-14 | El túnel usa `jarvis.friese.com.ar` (dominio de otro proyecto de Ulises) | Solo lo ven Telegram/Vapi, no la gente. Si se prende el widget de voz en la web del estudio, la URL aparece en el código fuente: ahí conviene un dominio propio (cambiar `PUBLIC_BASE_URL`, rutas del túnel, `set_telegram_webhook` y `sync_vapi_assistant --force`) |
+| 2026-10-15 | La clave de Anthropic tiene que tener ámbito de **workspace** (Default) | Las de ámbito "Organización" (`sk-ant-usr-...`) dan 400 sin el header `anthropic-workspace-id`; como alternativa Jarvis acepta `ANTHROPIC_WORKSPACE_ID` en `.env` |
 | 2026-10-14 | Logs de `httpx`/`httpcore` en `WARNING` | En `INFO` imprimían la URL de Telegram con el token del bot |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 

@@ -23,3 +23,21 @@ a `docs/COLA.md` como tarea.
 - **Cuándo:** con un servidor con más CPU/RAM. El código de 4.P4 está completo;
   se levanta con `docker compose --profile voice up -d`. Falta reconectar la parte
   de audio de 4.T2 en `apps/bot/` (hoy responde "la voz está desactivada").
+
+## Otras vías de prospección (además de Google Places)
+- **Problema:** muchos comercios de pueblo no están en Google Places o tienen la
+  ficha abandonada; Places solo trae los que Google conoce.
+- **Ya existe:** `Lead.source` acepta `manual` (y `voz`); se carga a mano desde el admin.
+- **Propuesta 1 (prioridad):** cargar un lead por Telegram, p. ej.
+  `/lead Panadería Juan, Marcos Juárez`; Haiku completa rubro/localidad y queda
+  como `source=manual` para puntuar con el resto. Encaja con que Ulises recorre la
+  zona en persona. Dueños: Telegram (`apps/bot/`) + Datos (`apps/leads/`).
+- **Propuesta 2:** OpenStreetMap (Overpass API, gratis) como segunda fuente
+  automática; en pueblos chicos suele tener menos comercios que Google.
+- **Descartado:** scrapear Instagram/Facebook (sin API de búsqueda; viola sus términos).
+
+## Respuesta útil para mensajes "otro"
+- **Problema:** un mensaje libre que no es recordatorio/idea/nota/pregunta (p. ej.
+  "¿qué podés hacer?") recibe "no te entendí", que parece una falla.
+- **Propuesta:** para la intención `otro`, contestar con ejemplos de lo que entiende
+  (los 4 tipos + `/help`). Sin costo extra de LLM. Dueño: Telegram (`apps/bot/natural.py`).

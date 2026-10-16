@@ -45,6 +45,7 @@ _(nada por ahora)_
 - Desbloquea: nada (todo avanza con mocks).
 
 ### [1.D2] Clave de Google Places y alerta de presupuesto
+- **Estado (2026-10-15): bloqueado.** Proyecto `jarvis` creado en Google Cloud, pero la cuenta de facturación falla con `OR_BACR2_59`: el antifraude de Google Payments marcó el alta como no autorizada. Hecho/por hacer: escaneo de malware + cambio de contraseña, revisar pay.google.com por verificación de identidad y esperar el mail de revisión. Si vuelve a fallar: tarjeta a nombre del titular de la cuenta, o soporte de facturación.
 - Por qué: el cliente está listo pero sin clave no busca.
 - Pasos:
   1. console.cloud.google.com → proyecto "jarvis-estudio" con facturación vinculada (Places lo exige aunque quede en el tier gratis).
