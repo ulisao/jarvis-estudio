@@ -179,6 +179,23 @@ def test_sdk_por_http_con_settings(db, settings, api):
     assert ApiCost.objects.get().usd == Decimal("0.000130")
 
 
+def test_sdk_manda_workspace_si_esta_configurado(db, settings, api):
+    # Las claves de usuario (sk-ant-usr-...) no están atadas a un workspace.
+    settings.ANTHROPIC_API_KEY = "sk-ant-usr-test-no-real"
+    settings.ANTHROPIC_WORKSPACE_ID = "wrkspc_test"
+    route = api.post(API).mock(return_value=httpx.Response(200, json=_body()))
+    AnthropicLLMClient().complete("hola")
+    assert route.calls.last.request.headers["anthropic-workspace-id"] == "wrkspc_test"
+
+
+def test_sdk_sin_workspace_no_manda_el_header(db, settings, api):
+    settings.ANTHROPIC_API_KEY = "sk-ant-test-no-real"
+    settings.ANTHROPIC_WORKSPACE_ID = ""
+    route = api.post(API).mock(return_value=httpx.Response(200, json=_body()))
+    AnthropicLLMClient().complete("hola")
+    assert "anthropic-workspace-id" not in route.calls.last.request.headers
+
+
 def test_error_http_no_registra_costo(db, api):
     api.post(API).mock(
         return_value=httpx.Response(

@@ -182,6 +182,8 @@ REST_FRAMEWORK = {
 
 # --- Claves externas (vacías por defecto; nunca commitear valores reales) -----
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
+# Only needed for user keys (sk-ant-usr-...) that are not scoped to a workspace.
+ANTHROPIC_WORKSPACE_ID = env("ANTHROPIC_WORKSPACE_ID", default="")
 GOOGLE_PLACES_KEY = env("GOOGLE_PLACES_KEY", default="")
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 TELEGRAM_OWNER_CHAT_ID = env("TELEGRAM_OWNER_CHAT_ID", default="")

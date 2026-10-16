@@ -100,7 +100,10 @@ class AnthropicLLMClient:
                 raise LLMNotConfigured("falta ANTHROPIC_API_KEY en .env")
             import anthropic
 
-            self._client = anthropic.Anthropic(api_key=api_key)
+            # User keys (sk-ant-usr-...) are not workspace-scoped: the API requires this header.
+            workspace = getattr(settings, "ANTHROPIC_WORKSPACE_ID", "")
+            headers = {"anthropic-workspace-id": workspace} if workspace else None
+            self._client = anthropic.Anthropic(api_key=api_key, default_headers=headers)
         return self._client
 
     def choose_model(
