@@ -22,6 +22,14 @@ _(nada por ahora)_
 - Costo: ~USD 6-7/mes fijos, **fuera de `core.costs`** (el tope de USD 10 cubre solo las APIs). Total proyectado ~USD 8-9/mes.
 - Cómo saber que anduvo: `ssh` al servidor y `docker compose version` da 2.20 o más nuevo.
 - Desbloquea: todos los pasos de abajo que se prueban en producción.
+- **Estado (2026-10-15): pendiente, es lo siguiente grande.** Hoy Jarvis corre en la PC de desarrollo (anda solo con la PC prendida).
+- Mudanza desde la PC (lo que ya está configurado en local y no vive en git):
+  1. Copiar el `.env` de la PC al VPS (por `scp`, nunca por git) y pasarlo a prod: `DJANGO_SETTINGS_MODULE=core.settings.prod`, `DJANGO_SECRET_KEY` nuevo.
+  2. **Apagar el túnel de la PC antes de prender el del VPS** (`docker compose stop cloudflared` en la PC): con el mismo token, Cloudflare reparte el tráfico entre los dos conectores.
+  3. En el VPS: `docker compose up -d` y `set_telegram_webhook --drop-pending`.
+  4. Volver a cargar las fuentes de Notion en el admin (viven en la base de datos, no en git; columnas en `docs/CONTEXTO.md`).
+  5. Editar el token `jarvisito-pages` de Cloudflare y restringirlo a la IP fija del VPS.
+  6. Cuando Google destrabe la facturación: restringir la clave de Places a esa misma IP (1.D2).
 
 ### [0.1] Preparar el `.env` de producción y el superusuario
 - Por qué: el esqueleto corre sin `.env` (modo dev), pero en el VPS tiene que ir con settings de prod.
