@@ -55,6 +55,8 @@ texto).
 | 2026-10-14 | El túnel usa `jarvis.friese.com.ar` (dominio de otro proyecto de Ulises) | Solo lo ven Telegram/Vapi, no la gente. Si se prende el widget de voz en la web del estudio, la URL aparece en el código fuente: ahí conviene un dominio propio (cambiar `PUBLIC_BASE_URL`, rutas del túnel, `set_telegram_webhook` y `sync_vapi_assistant --force`) |
 | 2026-10-15 | La clave de Anthropic tiene que tener ámbito de **workspace** (Default) | Las de ámbito "Organización" (`sk-ant-usr-...`) dan 400 sin el header `anthropic-workspace-id`; como alternativa Jarvis acepta `ANTHROPIC_WORKSPACE_ID` en `.env` |
 | 2026-10-14 | Logs de `httpx`/`httpcore` en `WARNING` | En `INFO` imprimían la URL de Telegram con el token del bot |
+| 2026-10-15 | Presupuesto de APIs: el tope sigue en **USD 10**; se puede subir a **USD 20** solo si es muy necesario | No se cambia `core.costs` por adelantado; si una función lo exige, justificarlo y anotarlo acá |
+| 2026-10-15 | Fase 5: estética del negocio desde su Instagram (`/ig` a mano + Apify + Haiku) y landing componible | Plan y tareas en `docs/COLA.md` → Fase 5 |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
