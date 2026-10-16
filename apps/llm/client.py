@@ -33,9 +33,9 @@ from typing import Any
 
 from core import costs
 from core.contracts.ports import BatchNotReady, BudgetExceeded
-from core.contracts.types import GeneratedContent, Lead, LeadScore, ServiceKind
+from core.contracts.types import BrandProfile, GeneratedContent, Lead, LeadScore, ServiceKind
 
-from . import content, scoring
+from . import brand, content, scoring
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
 from .tokens import estimate_cost_usd
 
@@ -321,3 +321,50 @@ class AnthropicLLMClient:
             logger.warning("generate_content(%s): respuesta cortada por max_tokens", kind.value)
         data = content.postprocess(content.parse_content(self.text_of(message)), lead_context, schema)
         return GeneratedContent(content=data, model=alias, economico=alias != "sonnet")
+
+    def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
+        """`BrandProfile` del comercio desde sus fotos (hasta 9) y los datos de
+        `lead_context` (bio, captions). Solo Haiku con visión; sin imágenes válidas
+        trabaja con el texto y deja `estilo_fotos` vacío. Si la respuesta no es JSON
+        reintenta una vez con un mensaje de corrección (`InvalidBrandProfile` si
+        sigue mal). `BudgetExceeded` sin presupuesto (también antes del reintento).
+        Ver `apps.llm.brand`."""
+        sdk = self.sdk
+        prompt = brand.load_brand_prompt()
+        blocks = brand.image_blocks(imagenes)
+        text = brand.user_text(lead_context, len(blocks))
+        system = [{"type": "text", "text": prompt.text, "cache_control": {"type": "ephemeral"}}]
+        messages: list[dict[str, Any]] = [
+            {"role": "user", "content": [*blocks, {"type": "text", "text": text}]}
+        ]
+        for attempt in (1, 2):
+            alias = self.choose_model(
+                "haiku", lambda a: brand.estimate_cost(a, text, prompt.text, len(blocks))
+            )
+            message = sdk.messages.create(
+                model=model_id(alias),
+                max_tokens=brand.BRAND_MAX_TOKENS,
+                system=system,
+                messages=messages,
+            )
+            extra: dict[str, Any] = {"imagenes": len(blocks), "prompt_version": prompt.version}
+            if attempt == 2:
+                extra["reintento"] = True
+            self.track_usage(alias, brand.BRAND_CONCEPTO, message.usage, **extra)
+            answer = self.text_of(message)
+            try:
+                perfil = brand.parse_profile(answer)
+            except brand.InvalidBrandProfile as exc:
+                logger.warning("analyze_brand: respuesta sin JSON válido (intento %d): %s", attempt, exc)
+                if attempt == 2:
+                    raise
+                messages = [
+                    *messages,
+                    {"role": "assistant", "content": answer or "(vacío)"},
+                    {"role": "user", "content": brand.CORRECTION},
+                ]
+                continue
+            if not blocks:
+                perfil.estilo_fotos = ""
+            return perfil
+        raise AssertionError("inalcanzable")  # pragma: no cover
