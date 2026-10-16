@@ -445,6 +445,47 @@ def test_asset_hash_estable():
     assert len(asset_hash(b"x", "css")) == 32
 
 
+def test_content_type_de_fotos_y_fuentes_de_la_landing():
+    from apps.factory.pages import content_type
+
+    assert content_type("hero.webp") == "image/webp"
+    assert content_type("outfit.woff2") == "font/woff2"
+    assert content_type("icon.svg") == "image/svg+xml"
+    assert content_type("index.html") == "text/html"
+    assert content_type("x.desconocido") == "application/octet-stream"
+
+
+def test_deploy_sube_binarios_anidados_con_su_content_type(cf, tmp_path):
+    site = tmp_path / "out"
+    (site / "fotos" / "gastronomia").mkdir(parents=True)
+    (site / "fonts").mkdir()
+    (site / "index.html").write_text("<html></html>")
+    (site / "fotos" / "gastronomia" / "hero.webp").write_bytes(b"RIFF\x00\x01\x02WEBP")
+    (site / "fonts" / "inter.woff2").write_bytes(b"wOF2\x00\x01")
+    PagesClient("cf-test-token", ACCOUNT).deploy("jv-x", site)
+
+    upload = next(c for c in cf.calls if c.request.url.path.endswith("/assets/upload"))
+    batch = json.loads(upload.request.content)
+    ctypes = sorted(item["metadata"]["contentType"] for item in batch)
+    assert ctypes == ["font/woff2", "image/webp", "text/html"]
+    assert all(item["base64"] for item in batch)
+    deploy_call = next(c for c in cf.calls if c.request.url.path.endswith("/deployments"))
+    body = deploy_call.request.content.decode()
+    manifest = json.loads(re.search(r'name="manifest"\r\n\r\n(.*?)\r\n--', body, re.S).group(1))
+    assert set(manifest) == {"/index.html", "/fotos/gastronomia/hero.webp", "/fonts/inter.woff2"}
+
+
+def test_landing_copia_public_con_fotos_y_fuentes(tmp_path):
+    """`COPY_IGNORE` no debe filtrar `public/` (fotos, fuentes): salen en `out/` al compilar."""
+    from apps.factory.builder import COPY_IGNORE
+
+    src = TEMPLATES / "landing"
+    ignorados = COPY_IGNORE(str(src / "public"), ["fotos", "fonts", "CREDITOS.md"])
+    assert not ignorados
+    assert (src / "public" / "fotos" / "gastronomia" / "hero.webp").is_file()
+    assert (src / "public" / "fonts" / "inter.woff2").is_file()
+
+
 def test_pages_client_sin_credenciales():
     from apps.factory.pages import PagesError
 

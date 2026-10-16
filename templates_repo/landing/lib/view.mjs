@@ -1,4 +1,6 @@
 // Helpers puros para armar la página a partir de content.json (sin dependencias).
+import { ICONOS_POR_RUBRO, SUPERFICIES, fotosDeRubro, resolveDiseno, resolveGaleria, resolveRubro } from "./diseno.mjs";
+
 const COMPLETAR = "[COMPLETAR]";
 
 export const DEFAULT_PRIMARIO = "#1f4e79";
@@ -45,6 +47,24 @@ export function accessiblePair(bg) {
   return { fondo, texto: textOn(fondo) };
 }
 
+function lighten(hex, factor) {
+  const ch = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(c + (255 - c) * factor);
+  });
+  return `#${ch.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Color de acento legible (AA 4.5:1) como texto sobre `bg`: oscurece sobre fondos claros, aclara sobre oscuros. */
+export function ensureContrast(hex, bg) {
+  const fondoOscuro = luminance(bg) < 0.2;
+  let c = hex;
+  for (let i = 0; i < 30 && contrastRatio(c, bg) < 4.5; i++) {
+    c = fondoOscuro ? lighten(c, 0.15) : darken(c, 0.9);
+  }
+  return c;
+}
+
 /** Link a WhatsApp; null si el número está sin completar. */
 export function whatsappUrl(numero, mensaje) {
   if (!/^[0-9]{10,15}$/.test(numero || "")) return null;
@@ -69,20 +89,36 @@ export function buildView(c) {
   const primario = accessiblePair(color(c.colores.primario, DEFAULT_PRIMARIO));
   const secundario = accessiblePair(color(c.colores.secundario, DEFAULT_SECUNDARIO));
   const t = c.textos;
+  const rubroKey = resolveRubro(c.rubro);
+  const diseno = resolveDiseno(c.diseno, rubroKey);
+  const galeria = resolveGaleria(c.galeria, rubroKey);
+  const sup = SUPERFICIES[diseno.estilo];
+  // Acento para texto/íconos sobre las superficies del estilo (AA contra fondo y fondo alterno).
+  const base = diseno.estilo === "oscuro" ? color(c.colores.secundario, DEFAULT_SECUNDARIO) : primario.fondo;
+  const acento = ensureContrast(ensureContrast(base, sup.fondo), sup.alt);
+  const stock = fotosDeRubro(rubroKey);
+  const heroImg = c.galeria && c.galeria.length > 0 ? { ...c.galeria[0], alt: "", width: 1600, height: 900 } : stock.hero;
   return {
     ...c,
-    resenas: c.resenas || [],
+    rubroKey,
+    diseno,
+    galeria: galeria.map((g) => ({ width: 800, height: 600, ...g })),
+    heroImg,
+    iconos: ICONOS_POR_RUBRO[rubroKey],
+    resenas: (c.resenas || []).map((r) => ({ estrellas: 5, ...r })),
     css: {
       "--primario": primario.fondo,
       "--secundario": secundario.fondo,
       "--sobre-primario": primario.texto,
       "--sobre-secundario": secundario.texto,
+      "--acento": acento,
     },
     textos: {
       servicios_titulo: "Servicios",
       sobre_nosotros_titulo: "Sobre nosotros",
       resenas_titulo: "Reseñas",
       ubicacion_titulo: "Dónde estamos",
+      galeria_titulo: "Un vistazo",
       ...t,
       parrafos: t.sobre_nosotros.split(/\n+/).map((p) => p.trim()).filter(Boolean),
     },
