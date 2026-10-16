@@ -39,8 +39,10 @@ Reglas comunes:
 | Campo | Tipo | Notas |
 | --- | --- | --- |
 | `colores` | `{primario, secundario}` | `#RRGGBB` o `[COMPLETAR]` (usa un color por defecto). |
-| `textos` | objeto | Obligatorios: `hero_subtitulo`, `cta`, `sobre_nosotros`. Opcionales: `servicios_titulo`, `sobre_nosotros_titulo`, `resenas_titulo`, `ubicacion_titulo`, `whatsapp_mensaje`. |
-| `resenas` | lista de `{texto, autor}` | Opcional, máx. 12. Las carga Ulises; no admite `[COMPLETAR]`. Vacía u omitida: la sección no aparece. |
+| `textos` | objeto | Obligatorios: `hero_subtitulo`, `cta`, `sobre_nosotros`. Opcionales: `servicios_titulo`, `sobre_nosotros_titulo`, `resenas_titulo`, `ubicacion_titulo`, `galeria_titulo`, `whatsapp_mensaje`. |
+| `resenas` | lista de `{texto, autor, estrellas?}` | Opcional, máx. 12. Las carga Ulises; no admite `[COMPLETAR]`. `estrellas` 1–5 (default 5). Vacía u omitida: la sección no aparece. |
+| `diseno` | `{hero?, servicios?, tipografia?, estilo?}` | Opcional (5.F1). `hero`: `foto` \| `dividido` \| `tipografico`; `servicios`: `tarjetas` \| `lista` \| `grilla_iconos`; `tipografia`: `moderna` \| `clasica` \| `calida` \| `industrial`; `estilo`: `claro` \| `oscuro` \| `calido`. Lo que falta toma el default del rubro. |
+| `galeria` | lista de `{src, alt}` | Opcional (5.F1), máx. 8. `src`: `/fotos/...` o `https://...`. Omitida: fotos de stock del rubro; `[]`: sin galería; si hay, la primera también es el hero. |
 
 ### Agregados del bot de WhatsApp (3.F2)
 

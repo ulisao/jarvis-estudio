@@ -37,6 +37,9 @@ const MENSAJES = {
   type: (e) => `tiene que ser de tipo ${e.params.type}`,
   const: (e) => `tiene que valer ${JSON.stringify(e.params.allowedValue)}`,
   pattern: () => "no tiene el formato esperado",
+  enum: (e) => `tiene que ser uno de: ${e.params.allowedValues.join(", ")}`,
+  minimum: (e) => `tiene que ser como mínimo ${e.params.limit}`,
+  maximum: (e) => `tiene que ser como máximo ${e.params.limit}`,
   not: () => `no puede ser "${COMPLETAR}" (tiene que ser un texto real)`,
   anyOf: () => `valor inválido (ver formato en schema.json; se admite "${COMPLETAR}")`,
 };

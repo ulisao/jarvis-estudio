@@ -86,6 +86,7 @@
         "sobre_nosotros": { "$ref": "#/definitions/texto", "description": "Párrafo(s); los saltos de línea separan párrafos." },
         "resenas_titulo": { "$ref": "#/definitions/texto" },
         "ubicacion_titulo": { "$ref": "#/definitions/texto" },
+        "galeria_titulo": { "$ref": "#/definitions/texto", "description": "Opcional. Título de la galería (default \"Un vistazo\")." },
         "whatsapp_mensaje": { "$ref": "#/definitions/texto", "description": "Mensaje precargado al abrir WhatsApp." }
       }
     },
@@ -99,7 +100,55 @@
         "required": ["texto", "autor"],
         "properties": {
           "texto": { "$ref": "#/definitions/textoReal" },
-          "autor": { "$ref": "#/definitions/textoReal" }
+          "autor": { "$ref": "#/definitions/textoReal" },
+          "estrellas": {
+            "description": "Opcional. Puntaje de 1 a 5 que dejó el cliente. Si falta se muestran 5 estrellas.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          }
+        }
+      }
+    },
+    "diseno": {
+      "description": "Opcional. Variantes visuales. Cada clave es opcional; lo que falta toma el default del rubro (gastronomía, ropa, ferretería, estética, veterinaria, inmobiliaria, gimnasio, taller, genérico).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hero": {
+          "description": "foto: foto a sangre con overlay; dividido: texto + foto; tipografico: tipografía grande sin foto.",
+          "enum": ["foto", "dividido", "tipografico"]
+        },
+        "servicios": {
+          "description": "tarjetas, lista (filas numeradas) o grilla_iconos (tarjetas con ícono).",
+          "enum": ["tarjetas", "lista", "grilla_iconos"]
+        },
+        "tipografia": {
+          "description": "Par tipográfico auto-alojado: moderna (Outfit+Inter), clasica (Playfair Display+Source Sans 3), calida (DM Serif Display+DM Sans), industrial (Barlow Condensed+Barlow).",
+          "enum": ["moderna", "clasica", "calida", "industrial"]
+        },
+        "estilo": {
+          "description": "Superficie: claro, oscuro o calido (crema).",
+          "enum": ["claro", "oscuro", "calido"]
+        }
+      }
+    },
+    "galeria": {
+      "description": "Opcional. Fotos del comercio. Omitida: se usan fotos de stock del rubro. [] (vacía): sin galería. Si hay fotos, la primera también es la del hero.",
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["src", "alt"],
+        "properties": {
+          "src": {
+            "description": "Ruta bajo /fotos/ (carpeta public/fotos de la plantilla) o URL https absoluta.",
+            "type": "string",
+            "pattern": "^(/fotos/[A-Za-z0-9._/-]+|https://[^\\s\"'<>]+)$",
+            "maxLength": 500
+          },
+          "alt": { "$ref": "#/definitions/textoReal", "description": "Descripción de la foto para lectores de pantalla." }
         }
       }
     }

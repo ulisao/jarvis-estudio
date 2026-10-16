@@ -15,10 +15,26 @@ export const viewport = {
   themeColor: view.css["--primario"],
 };
 
+// Fuentes que usa cada par tipográfico (las del título y del cuerpo se precargan: evita el salto al cargar).
+const FUENTES = {
+  moderna: ["outfit", "inter"],
+  clasica: ["playfair-display", "source-sans-3"],
+  calida: ["dm-serif-display", "dm-sans"],
+  industrial: ["barlow-condensed-700", "barlow-400", "barlow-600"],
+};
+
 export default function RootLayout({ children }) {
+  const { tipografia, estilo } = view.diseno;
   return (
     <html lang="es-AR">
-      <body style={view.css}>{children}</body>
+      <head>
+        {FUENTES[tipografia].map((f) => (
+          <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
+        ))}
+      </head>
+      <body data-tipo={tipografia} data-estilo={estilo} style={view.css}>
+        {children}
+      </body>
     </html>
   );
 }

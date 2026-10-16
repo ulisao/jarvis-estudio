@@ -1,11 +1,12 @@
-# Plantilla landing (3.F1)
+# Plantilla landing (3.F1, rediseñada en 5.F1)
 
 Landing de una página para comercios. Next.js 16 con `output: "export"`: el build deja
-HTML/CSS estático en `out/`, listo para Cloudflare Pages. Sin librerías de UI, sin
-imágenes y con fuentes del sistema, para que ande bien en celulares.
+HTML/CSS estático en `out/`, listo para Cloudflare Pages. Sin librerías de UI ni de íconos;
+fuentes y fotos auto-alojadas (nada de CDNs), para que ande bien en celulares.
 
-Secciones: hero, servicios, sobre nosotros, reseñas (solo si hay), ubicación (embed de
-Google Maps sin API key) y botón flotante de WhatsApp. Formato de `content.json`: ver
+Secciones (cada una es un componente en `app/components/`): barra superior fija, hero,
+servicios, galería (si hay fotos), nosotros, reseñas (solo si hay), ubicación (embed de
+Google Maps sin API key), pie y botón flotante de WhatsApp. Formato de `content.json`: ver
 `../README.md` y `schema.json`.
 
 ## Uso
@@ -15,7 +16,8 @@ npm ci
 cp /ruta/al/content.json .          # o: CONTENT_PATH=/ruta/content.json npm run build
 npm run build                       # corre `npm run validate` antes (prebuild)
 # resultado: out/  (subir out/ a Cloudflare Pages)
-npm test                            # tests de schema y helpers (node --test)
+npm test                            # schema, variantes, alias de rubro, fotos (node --test)
+npm run test:build                  # compila el ejemplo y una variante por hero (lento)
 ```
 
 De dónde sale el contenido (lo usa `validate` y el build):
@@ -34,13 +36,58 @@ ERROR: content.json no cumple schema.json:
   - servicios: tiene que tener al menos 3 elementos
 ```
 
+## Diseño: `diseno` (opcional)
+
+Todo es opcional: un `content.json` sin `diseno` ni `galeria` sigue compilando y toma los
+defaults del rubro. Cada clave de `diseno` también es opcional (la que falta toma el default).
+
+| Clave | Valores | Qué hace |
+| --- | --- | --- |
+| `hero` | `foto`, `dividido`, `tipografico` | Foto a sangre con overlay · texto + foto en dos columnas · tipografía grande sin foto |
+| `servicios` | `tarjetas`, `lista`, `grilla_iconos` | Tarjetas · filas numeradas con precio a la derecha · tarjetas con ícono SVG |
+| `tipografia` | `moderna`, `clasica`, `calida`, `industrial` | Outfit+Inter · Playfair Display+Source Sans 3 · DM Serif Display+DM Sans · Barlow Condensed+Barlow |
+| `estilo` | `claro`, `oscuro`, `calido` | Superficie: blanco · casi negro · crema |
+
+El rubro (`rubro` en `content.json`) se normaliza (sin tildes, minúsculas) y se mapea con una
+tabla de alias a uno de: `gastronomia`, `ropa`, `ferreteria`, `estetica`, `veterinaria`,
+`inmobiliaria`, `gimnasio`, `taller`, `generico` (`lib/diseno.mjs`: "panadería", "restaurante",
+"café"... caen en gastronomía; lo desconocido en genérico). Defaults por rubro:
+
+| Rubro | hero | servicios | tipografia | estilo |
+| --- | --- | --- | --- | --- |
+| gastronomía | foto | tarjetas | calida | calido |
+| ropa | dividido | grilla_iconos | moderna | claro |
+| ferretería | foto | lista | industrial | claro |
+| estética | dividido | grilla_iconos | clasica | calido |
+| veterinaria | dividido | grilla_iconos | moderna | claro |
+| inmobiliaria | foto | tarjetas | clasica | claro |
+| gimnasio | foto | lista | industrial | oscuro |
+| taller | foto | grilla_iconos | industrial | oscuro |
+| genérico | dividido | tarjetas | moderna | claro |
+
+## Fotos
+
+- `public/fotos/<rubro>/`: `hero.webp` (1600x900) y `1.webp`…`3.webp` (800x600) de stock por
+  rubro (Pexels License, uso comercial libre; autores en `public/fotos/CREDITOS.md`).
+  Hero y galería las usan cuando el `content.json` no trae fotos propias.
+- `galeria: [{src, alt}]` (hasta 8): `src` es `/fotos/...` (archivo dentro de `public/fotos/`)
+  o una URL `https://`. Si se pasa, la primera foto también es la del hero.
+  Omitida: fotos de stock del rubro. `[]`: sin galería.
+- Las imágenes son `<img>` con `width`/`height`, `loading="lazy"` (el hero: `eager` +
+  `fetchpriority="high"`) y `decoding="async"`. El export estático no optimiza imágenes: agregar
+  fotos propias ya recortadas y en WebP (~1600 px de ancho el hero, ~800 px la galería).
+- `resenas[].estrellas` (1 a 5, opcional; si falta se muestran 5) y `textos.galeria_titulo`.
+
 ## Comportamiento
 
 - `[COMPLETAR]` se muestra resaltado en amarillo. Sin WhatsApp no hay link (el botón
   queda gris) y sin dirección no hay mapa.
 - Colores: si el texto no llega a contraste AA (4.5:1) ni en blanco ni en negro, el fondo
-  se oscurece un poco. Así se mantiene la accesibilidad de Lighthouse con cualquier color.
+  se oscurece un poco (`--primario`/`--secundario`). El color de acento para texto/íconos
+  (`--acento`) se ajusta contra las superficies del estilo elegido.
 - El mapa es un iframe con `loading="lazy"`: no pesa en la carga inicial.
+- Fuentes WOFF2 latin con `font-display: swap` en `public/fonts/` (licencias en
+  `public/fonts/LICENCIAS.md`); el par elegido se precarga.
 - Para no mandar telemetría de Next: `NEXT_TELEMETRY_DISABLED=1` en el entorno del build.
 - Los comandos van desde esta carpeta (o con `npm --prefix`): el código resuelve las rutas
   con `process.cwd()`.

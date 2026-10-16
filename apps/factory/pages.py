@@ -35,6 +35,13 @@ API = "https://api.cloudflare.com/client/v4"
 SPECIAL_FILES = ("_headers", "_redirects", "_routes.json")
 UPLOAD_BATCH_FILES = 50
 UPLOAD_BATCH_BYTES = 20 * 1024 * 1024
+# Tipos que `mimetypes` no siempre conoce según el sistema (fotos WebP y fuentes de la plantilla landing).
+CONTENT_TYPES = {".webp": "image/webp", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".avif": "image/avif"}
+
+
+def content_type(name: str) -> str:
+    ext = Path(name).suffix.lower()
+    return CONTENT_TYPES.get(ext) or mimetypes.guess_type(name)[0] or "application/octet-stream"
 
 
 class PagesError(Exception):
@@ -115,7 +122,7 @@ class PagesClient:
         for h in missing:
             file = by_hash[h]
             data = base64.b64encode(file.read_bytes()).decode()
-            ctype = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+            ctype = content_type(file.name)
             batch.append({"key": h, "value": data, "metadata": {"contentType": ctype}, "base64": True})
             size += len(data)
             if len(batch) >= UPLOAD_BATCH_FILES or size >= UPLOAD_BATCH_BYTES:

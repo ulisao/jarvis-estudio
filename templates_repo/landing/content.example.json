@@ -7,16 +7,43 @@
   "localidad": "Marcos Juárez, Córdoba",
   "whatsapp": "5493472000000",
   "horarios": [
-    { "dias": "Lunes a sábado", "horas": "7 a 13 y 17 a 21" },
-    { "dias": "Domingos y feriados", "horas": "8 a 13" }
+    {
+      "dias": "Lunes a sábado",
+      "horas": "7 a 13 y 17 a 21"
+    },
+    {
+      "dias": "Domingos y feriados",
+      "horas": "8 a 13"
+    }
   ],
   "servicios": [
-    { "titulo": "Pan del día", "descripcion": "Francés, integral y de campo, horneado cada mañana." },
-    { "titulo": "Facturas y medialunas", "descripcion": "De manteca y de grasa, para el desayuno o la merienda." },
-    { "titulo": "Tortas por encargo", "descripcion": "Cumpleaños y eventos. Encargá con 48 horas de anticipación." },
-    { "titulo": "Catering para eventos", "descripcion": "Sándwiches de miga, bocaditos y lunch para reuniones." }
+    {
+      "titulo": "Pan del día",
+      "descripcion": "Francés, integral y de campo, horneado cada mañana."
+    },
+    {
+      "titulo": "Facturas y medialunas",
+      "descripcion": "De manteca y de grasa, para el desayuno o la merienda."
+    },
+    {
+      "titulo": "Tortas por encargo",
+      "descripcion": "Cumpleaños y eventos. Encargá con 48 horas de anticipación."
+    },
+    {
+      "titulo": "Catering para eventos",
+      "descripcion": "Sándwiches de miga, bocaditos y lunch para reuniones."
+    }
   ],
-  "colores": { "primario": "#8a4b14", "secundario": "#f4c46a" },
+  "colores": {
+    "primario": "#8a4b14",
+    "secundario": "#f4c46a"
+  },
+  "diseno": {
+    "hero": "foto",
+    "servicios": "grilla_iconos",
+    "tipografia": "calida",
+    "estilo": "calido"
+  },
   "textos": {
     "hero_subtitulo": "Panadería de barrio en el centro de Marcos Juárez.",
     "cta": "Pedí por WhatsApp",
@@ -25,9 +52,28 @@
     "sobre_nosotros": "Somos una panadería familiar. Amasamos todos los días con recetas de siempre.\nTe esperamos en el local o te lo preparamos para retirar.",
     "resenas_titulo": "Lo que dicen nuestros clientes",
     "ubicacion_titulo": "Dónde estamos",
-    "whatsapp_mensaje": "Hola, quería hacer un pedido"
+    "whatsapp_mensaje": "Hola, quería hacer un pedido",
+    "galeria_titulo": "Un vistazo a la panadería"
   },
   "resenas": [
-    { "texto": "Ejemplo de reseña: acá va el texto real que carga Ulises.", "autor": "Cliente de ejemplo" }
+    {
+      "texto": "Ejemplo de reseña: acá va el texto real que carga Ulises.",
+      "autor": "Cliente de ejemplo",
+      "estrellas": 5
+    }
+  ],
+  "galeria": [
+    {
+      "src": "/fotos/gastronomia/hero.webp",
+      "alt": "Panes variados en estantes de una panadería"
+    },
+    {
+      "src": "/fotos/gastronomia/1.webp",
+      "alt": "Panes rústicos en estantes de madera"
+    },
+    {
+      "src": "/fotos/gastronomia/2.webp",
+      "alt": "Baguettes recién horneadas"
+    }
   ]
 }
