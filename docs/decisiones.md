@@ -291,3 +291,9 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [5.D1] set_instagram con un usuario distinto al ya guardado limpia brand_profile — describía otra cuenta; con el mismo usuario (o si no había) no lo toca.
 - [5.D1] Pillow no está en requirements.txt (ni en la imagen): download_images lo usa solo si está instalado (reduce a 1024 px JPEG q85); si no, conserva bytes solo si pesan ≤ 3.5 MB.
 - [5.D1] Cuenta inexistente = lista vacía o item con "error" en el dataset; privada = flag "private" del item. Se cobra (track) igual en ambos casos. Carrusel sin displayUrl usa la primera imagen hija; posts sin imagen se saltean.
+- [5.T1] /ig sin paso de confirmación: el costo (~USD 0,03 = Apify ~0,01 + Haiku ~0,018) se muestra al encolar; Ulises ya escribió el comando a propósito y el pick de varios leads es el único botón.
+- [5.T1] Lock por `lead+usuario` (15 min) y no por message_id: cubre doble toque del botón y comando repetido; la tarea lo libera solo si falla, así se puede reintentar tras un error.
+- [5.T1] El último token del comando es el usuario (@usuario o URL de instagram.com) y se valida con `normalize_instagram_username` antes de buscar el lead: usuario inválido no gasta ni toca el lead.
+- [5.T1] Pista de `/ig` en el brief dentro de `brief.lead_section` (la usan el brief de leads y el unificado): una línea al final de la sección si algún lead mostrado no tiene `instagram`.
+- [5.T1] Paleta en Telegram como código `#RRGGBB` + cuadrado emoji aproximado por matiz/luminosidad (rojo, naranja, amarillo, verde, azul, violeta, marrón, blanco, negro).
+- [5.T1] Errores de la tarea sin detalle de la excepción (podría traer secretos); el usuario queda guardado en el lead en todos los casos porque `set_instagram` corre antes de encolar.

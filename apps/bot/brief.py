@@ -50,6 +50,7 @@ SERVICE_LABELS: dict[ServiceKind, str] = {
 }
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 EMPTY_TEXT = "Sin leads nuevos hoy."
+IG_HINT = "📸 Tip: /ig <id> @usuario para que la landing tome su estética"
 
 _MD_SPECIAL = ("\\", "_", "*", "`", "[")
 
@@ -158,12 +159,15 @@ def lead_section(
 ) -> tuple[str, ButtonRows]:
     """Bloques + filas de botones para `(lead_id, lead)` en orden."""
     done = set(done_ids)
+    entries = list(entries)
     blocks: list[str] = []
     rows: ButtonRows = []
     for n, (lead_id, lead) in enumerate(entries, start=1):
         is_done = lead is None or lead_id in done
         blocks.append(lead_block(n, lead, lead_id, done=is_done))
         rows.append(lead_buttons(n, lead_id, lead, done=is_done))
+    if any(lead is not None and not lead.instagram for _, lead in entries):
+        blocks.append(IG_HINT)
     return "\n\n".join(blocks), rows
 
 
