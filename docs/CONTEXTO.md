@@ -32,6 +32,15 @@ texto).
   Académico (`Materia`/`Fecha limite`/`Estado`), Trabajo (`Tarea`/`Fecha`/`Estado`), Ideas
   (`Idea`, solo escritura) y Rutina y hábitos (inactiva: no tiene columna de fecha). Las
   fuentes viven en la base de datos, no en git: en el VPS hay que cargarlas de nuevo.
+- **2026-10-15: Cloudflare Pages andando.** `/armar landing` con un lead manual de
+  prueba subió bien (Direct Upload real OK, `noindex` OK). El link por deploy
+  (`<hash>.<proyecto>.pages.dev`) da error SSL los primeros minutos de un proyecto
+  nuevo; el del proyecto anda enseguida. La landing sale **muy básica**: rediseño
+  anotado en `docs/IDEAS.md` como prioridad antes de usarla con clientes. El lead de
+  prueba se borró; el proyecto `jv-panaderia-de-prueba-jarvis-1-1` queda en Pages
+  hasta el borrado automático (60 días).
+- **Próxima sesión:** rediseño de la landing, o destrabar Google (Places + Calendar)
+  si llegó el mail de revisión, o contratar el VPS.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 

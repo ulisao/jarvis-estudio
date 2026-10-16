@@ -41,3 +41,13 @@ a `docs/COLA.md` como tarea.
   "¿qué podés hacer?") recibe "no te entendí", que parece una falla.
 - **Propuesta:** para la intención `otro`, contestar con ejemplos de lo que entiende
   (los 4 tipos + `/help`). Sin costo extra de LLM. Dueño: Telegram (`apps/bot/natural.py`).
+
+## Rediseñar la plantilla de landing (Fábrica)
+- **Problema (2026-10-15, primera prueba real de `/armar landing`):** la landing sale
+  muy básica: hero de color, 4 tarjetas de texto, "sobre nosotros" y ubicación, sin
+  ninguna imagen. Es lo que se le muestra al comercio para venderle: así no vende.
+- **Propuesta:** rediseño de `templates_repo/` (landing): fotos de stock por rubro,
+  mejor tipografía y jerarquía, botón de WhatsApp destacado, mapa, sección de
+  reseñas cuando el lead las tenga (Places). Sin inventar datos del comercio.
+- **Prioridad:** alta, antes de usar `/armar` con clientes reales. Dueño: Fábrica
+  (`apps/factory/`, `templates_repo/`).
