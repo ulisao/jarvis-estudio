@@ -39,8 +39,12 @@ texto).
   anotado en `docs/IDEAS.md` como prioridad antes de usarla con clientes. El lead de
   prueba se borró; el proyecto `jv-panaderia-de-prueba-jarvis-1-1` queda en Pages
   hasta el borrado automático (60 días).
-- **Próxima sesión:** rediseño de la landing, o destrabar Google (Places + Calendar)
-  si llegó el mail de revisión, o contratar el VPS.
+- **2026-10-15: Fase 5 completa** (`docs/COLA.md` → Fase 5, `PROGRESS.md`): `/ig <lead>
+  @usuario` trae el Instagram con Apify, Haiku arma un perfil de marca y `/armar landing`
+  lo usa; landing rediseñada como sistema componible con fotos de stock por rubro.
+  Suite: 1104 passed. Falta la parte humana: token de Apify y aprobar fotos.
+- **Próxima sesión:** probar `/ig` + `/armar` con token real, destrabar Google (Places +
+  Calendar) si llegó el mail de revisión, o contratar el VPS.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 

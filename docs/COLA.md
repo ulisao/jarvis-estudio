@@ -75,4 +75,4 @@ defecto (`usar_fotos_ig`), para el borrador final hace falta permiso del dueño.
 | 5.I2 Prompt de landing usa perfil y variantes | IA | 5.0, 5.F1 | hecha | fase5/ia/5.I2 | be75d19; 10 tests; prompt landing v2; `galeria` y `diseno` inválidos se descartan en postprocess |
 | 5.F2 Builder pasa el perfil y fotos | Fábrica | 5.F1, 5.I2, 5.D1 | hecha | fase5/fabrica/5.F2 | e879cba; 8 tests; galería remota descartada, paleta rellena colores faltantes; fotos de Instagram en la landing diferidas (URLs vencen + permiso del dueño) |
 | 5.T1 Comando `/ig` | Telegram | 5.D1, 5.I1 | hecha | fase5/telegram/5.T1 | 4e0ceb4; 36 tests; sin confirmación previa (encola directo, lock 15 min); falta probar con token real de Apify |
-| 5.Q Integración Fase 5 | QA | 5.T1, 5.F2 | en_curso | fase5/qa/5.Q | e2e con fakes: `/ig` → perfil → `/armar landing` usa paleta y variantes; sin Instagram, igual que hoy; cuenta privada → mensaje y `/armar` sigue andando |
+| 5.Q Integración Fase 5 | QA | 5.T1, 5.F2 | hecha | fase5/qa/5.Q | 950e5c0; 9 e2e con puertos reales y HTTP mockeado; suite 1104 passed; sin bugs; falta prueba con token real de Apify |

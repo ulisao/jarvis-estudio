@@ -209,3 +209,26 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - `apps/personal/voice.py`: `transcribe(path) -> str`, `speak(text) -> ogg_path`, `VoiceError`; comando `manage.py voice_selftest`. 18 tests con respx.
 - Medido en la máquina de desarrollo (Ryzen 7 7730U, sin GPU): 30 s de audio transcritos en 6,2 s → queda `small`.
 - Fuera: `STT_URL`/`TTS_URL` no están en `core/settings` (el código cae al entorno con el mismo default); `stt`/`tts` no están en `depends_on` del worker.
+
+## Fase 5 — Estética del negocio (2026-10-15)
+
+### 5.0 Contratos — hecha (`fase5/arquitecto/5.0`)
+- `Lead.instagram`/`brand_profile`, `InstagramProfile`/`BrandProfile`, puerto `InstagramSource`, `LLMClient.analyze_brand` (Haiku), proveedor `apify` en `core.costs` (tope 9). Plegado en las interfaces base con 5.0b.
+
+### 5.F1 Landing componible — hecha (`fase5/fabrica/5.F1`)
+- 9 componentes; variantes de hero y servicios; 4 pares tipográficos auto-alojados; estilos claro/oscuro/cálido; 36 fotos Pexels por rubro (~2,4 MB). Lighthouse móvil 93-96 / 96-100 / 96-100 / 100 (Edge).
+
+### 5.D1 Instagram vía Apify — hecha (`fase5/datos/5.D1`)
+- `ApifyInstagramSource` (actor `apify~instagram-profile-scraper`, máx. 9 posts, USD 0,01 por corrida); migración 0004 de leads. Falta probar con token real.
+
+### 5.I1 Análisis de estética — hecha (`fase5/ia/5.I1`)
+- `analyze_brand` con Haiku y visión; ~USD 0,018 con 9 fotos; reintenta una vez si el JSON viene mal.
+
+### 5.T1 Comando `/ig` — hecha (`fase5/telegram/5.T1`)
+- `/ig <lead> @usuario` encola fetch + análisis y responde con el perfil; tip en el brief.
+
+### 5.I2 + 5.F2 Landing usa el perfil — hechas
+- Prompt v2: paleta, tono y variantes desde el perfil; postprocess y builder descartan galería remota y `diseno` inválido; la paleta rellena colores faltantes. Fotos de Instagram en la landing: diferidas.
+
+### 5.Q Integración — hecha (`fase5/qa/5.Q`)
+- 9 e2e del flujo `/ig` → `/armar landing` y los errores. Suite: 1104 passed, 1 skipped.

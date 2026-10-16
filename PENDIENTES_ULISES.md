@@ -123,6 +123,18 @@ _(nada por ahora)_
 - Cómo saber que anduvo: `/start` desde tu cuenta responde; desde otra cuenta, silencio.
 - Desbloquea: nada (todo avanza con fakes).
 
+### [5.D1] Cuenta y token de Apify (para `/ig`)
+- Por qué: `/ig` trae el Instagram del negocio con Apify. Sin token responde que no está configurado.
+- Pasos:
+  1. Crear cuenta en https://apify.com (plan gratis).
+  2. Settings → API & Integrations → copiar el *Personal API token* a `.env`: `APIFY_TOKEN=...` (y agregar la línea `APIFY_TOKEN=` vacía a `.env.example`).
+  3. `docker compose up -d`.
+- Cómo saber que anduvo: en Telegram `/ig <id de un lead> @usuario` de un comercio con cuenta pública → llega el perfil de marca. Probar también una cuenta que no exista (el comportamiento de Apify para ese caso se asumió).
+
+### [5.F1] Revisar las fotos de stock y las landings nuevas
+- Las fotos por rubro están en `templates_repo/landing/public/fotos/` (créditos en `CREDITOS.md`). Las más flojas: genérico e inmobiliaria. Reemplazar las que no gusten por otras de Pexels (WebP, 1600x900 el hero, 800x600 el resto) y actualizar `CREDITOS.md`.
+- Hacer un `/armar landing` real y medir Lighthouse con Chrome (se midió con Edge).
+
 ## Revisiones y checkpoints
 
 ### [0.3] Revisar los contratos
