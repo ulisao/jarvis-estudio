@@ -106,7 +106,54 @@ def build_and_report(kind: str, lead_id: int, chat_message_id: int | None = None
         return None
 
 
-NATURAL_DEDUP_TTL = 60 * 60 * 24  # Telegram reintenta durante horas como mucho; 24 h sobra
+@shared_task(name="apps.bot.tasks.analyze_instagram")
+def analyze_instagram(lead_id: int, usuario: str, chat_message_id: int | None = None) -> int | None:
+    """Analiza la estética del Instagram de un lead (5.T1): fetch + fotos (`InstagramSource`),
+    `analyze_brand` (Haiku), guarda el perfil en el lead y se lo manda a Ulises. Nunca lanza:
+    cualquier error se avisa con un mensaje amable (sin detalles de la excepción) y el usuario
+    queda guardado en el lead. Si falla se libera el lock para poder reintentar.
+    Devuelve el `message_id` del aviso (o None si falló el envío)."""
+    from django.core.cache import cache
+
+    from core.contracts.ports import BudgetExceeded, InstagramError
+
+    from . import ig_text
+
+    llm_stage = False
+    try:
+        repo = registry.get_lead_repository()
+        lead = repo.get(lead_id)
+        if lead is None:
+            raise KeyError(lead_id)
+        source = registry.get_instagram_source()
+        profile = source.fetch(usuario)
+        images = source.download_images(profile)
+        context = {
+            "nombre": lead.nombre,
+            "rubro": lead.rubro,
+            "localidad": lead.localidad,
+            "bio": profile.bio,
+            "captions": [p.caption for p in profile.posts if p.caption],
+        }
+        llm_stage = True
+        perfil = registry.get_llm_client().analyze_brand(context, images)
+        repo.save_brand_profile(lead_id, perfil)
+        text = ig_text.result_text(usuario, lead_id, lead.nombre, perfil)
+    except Exception as exc:
+        log.log(
+            logging.WARNING if isinstance(exc, (InstagramError, BudgetExceeded)) else logging.ERROR,
+            "analyze_instagram(%s, %s, msg=%s) falló", lead_id, usuario, chat_message_id, exc_info=True,
+        )
+        cache.delete(ig_text.lock_key(lead_id, usuario))
+        text = ig_text.error_text(usuario, exc, llm=llm_stage)
+    try:
+        return registry.get_notifier().send(text).message_id
+    except Exception:
+        log.exception("analyze_instagram: no se pudo enviar el resultado")
+        return None
+
+
+NATURAL_DEDUP_TTL =60 * 60 * 24  # Telegram reintenta durante horas como mucho; 24 h sobra
 NATURAL_ERROR = "⚠️ No pude procesar tu mensaje. Probá de nuevo en un rato o usá los comandos (/help)."
 
 
