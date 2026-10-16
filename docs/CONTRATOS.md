@@ -84,17 +84,15 @@ repo.set_status(lead.id, LeadStatus.MAS_TARDE, next_action_at=timezone.now() + t
 repo.add_interaction(lead.id, InteractionKind.NOTA, "Le interesa la landing")
 ```
 
-#### Fase 5: `InstagramLeadRepository` (extiende `LeadRepository`) — Agente Datos (5.D1)
+#### Fase 5: Instagram y perfil de marca en `LeadRepository` — Agente Datos (5.D1)
 
 `set_instagram(lead_id, usuario) -> Lead`: guarda `Lead.instagram` ya normalizado con
 `normalize_instagram_username` (`LeadNotFound`, `InvalidInstagramUsername`); no toca `brand_profile`.
 `save_brand_profile(lead_id, perfil: BrandProfile) -> Lead`: guarda `perfil.to_dict()` (`LeadNotFound`).
 `upsert_from_place` no pisa `instagram` ni `brand_profile`.
 
-> Están en un Protocol aparte (no en `LeadRepository`) para que la implementación real
-> existente siga cumpliendo `isinstance(x, LeadRepository)` hasta que 5.D1 los agregue. Al
-> integrar 5.D1 el Despachante pliega ambos métodos en `LeadRepository`. Chequeos:
-> `conformance.LEAD_REPOSITORY_INSTAGRAM_CHECKS` (aparte de `LEAD_REPOSITORY_CHECKS`).
+> Parte de `LeadRepository`. `InstagramLeadRepository` queda como alias de compatibilidad
+> (`InstagramLeadRepository = LeadRepository`). Chequeos: en `conformance.LEAD_REPOSITORY_CHECKS`.
 
 ### `LLMClient` — Agente IA (1.I1, 1.I2, 3.I1) · puerto `llm_client`
 
@@ -181,12 +179,12 @@ for call in get_call_log().recent(10):
     print(call.created_at, call.duracion_seg, call.costo_usd, call.resultado)
 ```
 
-#### Fase 5: `BrandLLMClient` (extiende `LLMClient`) — Agente IA (5.I1)
+#### Fase 5: `analyze_brand` en `LLMClient` — Agente IA (5.I1)
 
 `analyze_brand(lead_context: dict, imagenes: list[bytes]) -> BrandProfile`: deduce paleta, estilo
 de fotos, tono, destacados y palabras clave a partir de fotos ya descargadas y datos del lead.
-`BudgetExceeded` si no hay presupuesto. Mismo motivo que `InstagramLeadRepository`: Protocol aparte hasta
-que 5.I1 lo implemente; el Despachante lo pliega en `LLMClient`. Chequeos: `conformance.LLM_BRAND_CHECKS`.
+Usa Haiku. `BudgetExceeded` si no hay presupuesto. Parte de `LLMClient`; `BrandLLMClient` queda como
+alias de compatibilidad (`BrandLLMClient = LLMClient`). Chequeo en `conformance.LLM_CLIENT_CHECKS`.
 
 ### `InstagramSource` — Agente Datos (5.D1) · puerto `instagram_source`
 
@@ -314,8 +312,8 @@ print(costs.month_total(), costs.month_by_provider())
 
 Listas de chequeos `check_xxx(impl)` que reciben una instancia vacía: `LEAD_REPOSITORY_CHECKS`,
 `LLM_CLIENT_CHECKS`, `NOTIFIER_CHECKS`, `CALENDAR_CHECKS`, `PERSONAL_CHECKS`, `CALL_LOG_CHECKS`,
-y `check_service_builder_roundtrip(builder, lead_id)`. Fase 5 (aparte, para que cada agente los sume al implementar):
-`LEAD_REPOSITORY_INSTAGRAM_CHECKS`, `LLM_BRAND_CHECKS`, `INSTAGRAM_SOURCE_CHECKS`. Helper: `make_place(place_id, **campos)`.
+y `check_service_builder_roundtrip(builder, lead_id)`. Fase 5: `INSTAGRAM_SOURCE_CHECKS`
+(los chequeos de Instagram/marca ya están dentro de `LEAD_REPOSITORY_CHECKS` y `LLM_CLIENT_CHECKS`). Helper: `make_place(place_id, **campos)`.
 
 ```python
 import pytest

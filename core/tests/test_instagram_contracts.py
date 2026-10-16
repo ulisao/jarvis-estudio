@@ -17,6 +17,7 @@ from core.contracts import (
     InvalidInstagramUsername,
     Lead,
     LeadNotFound,
+    LeadRepository,
     LLMClient,
     normalize_instagram_username,
     registry,
@@ -142,16 +143,11 @@ def test_fakes_cumplen_protocols():
     assert isinstance(FakeLLMClient(), LLMClient)
     assert isinstance(FakeLLMClient(), BrandLLMClient)
     assert isinstance(FakeLeadRepository(), InstagramLeadRepository)
-    # Las extensiones son subtipos: lo que cumple la extensión cumple la base.
-    assert issubclass(BrandLLMClient, LLMClient)
+    # Los nombres de la extensión de Fase 5 son alias de la base.
+    assert BrandLLMClient is LLMClient and InstagramLeadRepository is LeadRepository
 
 
 # --- LeadRepository (fake) -----------------------------------------------------------------
-
-
-@pytest.mark.parametrize("check", conf.LEAD_REPOSITORY_INSTAGRAM_CHECKS, ids=_ids)
-def test_fake_lead_repository_instagram(check):
-    check(FakeLeadRepository())
 
 
 def test_fake_repo_devuelve_copia_del_brand_profile():
@@ -169,11 +165,6 @@ def test_fake_repo_save_brand_profile_lead_inexistente():
 
 
 # --- LLMClient.analyze_brand (fake) ------------------------------------------------------------
-
-
-@pytest.mark.parametrize("check", conf.LLM_BRAND_CHECKS, ids=_ids)
-def test_fake_llm_brand(check):
-    check(FakeLLMClient())
 
 
 def test_fake_llm_analyze_brand_determinista_y_registra():

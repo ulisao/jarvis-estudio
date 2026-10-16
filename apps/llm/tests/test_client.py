@@ -230,6 +230,8 @@ def test_conformidad(llm, sdk, check):
     if check is conformance.check_llm_generate_content:
         # el fake por defecto contesta "hola": acá, un JSON como el que pide el prompt
         sdk.queue.append(make_message(json.dumps({"nombre": "Ferretería"}), model="claude-sonnet-5"))
+    if check is conformance.check_llm_analyze_brand:
+        sdk.queue.append(make_message(json.dumps({"paleta": ["#1A2B3C"], "estilo_fotos": "cálido", "tono": "cercano"})))
     check(llm)
 
 

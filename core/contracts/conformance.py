@@ -30,10 +30,8 @@ from zoneinfo import ZoneInfo
 from .ports import (
     BatchNotReady,
     CalendarPort,
-    BrandLLMClient,
     CallLog,
     ContractError,
-    InstagramLeadRepository,
     InstagramNotFound,
     InstagramPrivate,
     InstagramSource,
@@ -253,13 +251,7 @@ LEAD_REPOSITORY_CHECKS: list[Check] = [
 ]
 
 
-# Fase 5: se listan aparte para que los agentes de 5.D1 / 5.I1 los sumen a su
-# parametrización cuando implementen los métodos nuevos (no están en
-# LEAD_REPOSITORY_CHECKS para no romper las implementaciones reales existentes).
-
-
-def check_instagram_repo_protocol(repo: LeadRepository) -> None:
-    assert isinstance(repo, InstagramLeadRepository)
+# Fase 5 (Instagram y perfil de marca): se suman al final a LEAD_REPOSITORY_CHECKS.
 
 
 def check_set_instagram_normalizes(repo: LeadRepository) -> None:
@@ -314,8 +306,7 @@ def check_upsert_keeps_instagram_and_brand(repo: LeadRepository) -> None:
     assert got.instagram == "ferre" and got.brand_profile["tono"] == "formal"
 
 
-LEAD_REPOSITORY_INSTAGRAM_CHECKS: list[Check] = [
-    check_instagram_repo_protocol,
+LEAD_REPOSITORY_CHECKS += [
     check_set_instagram_normalizes,
     check_set_instagram_invalid_or_missing,
     check_save_brand_profile_roundtrip,
@@ -370,10 +361,6 @@ LLM_CLIENT_CHECKS: list[Check] = [
 ]
 
 
-def check_llm_brand_protocol(llm: LLMClient) -> None:
-    assert isinstance(llm, BrandLLMClient)
-
-
 def check_llm_analyze_brand(llm: LLMClient) -> None:
     perfil = llm.analyze_brand({"nombre": "Ferretería", "rubro": "ferretería"}, [b"img1", b"img2"])
     assert isinstance(perfil, BrandProfile)
@@ -382,8 +369,7 @@ def check_llm_analyze_brand(llm: LLMClient) -> None:
     assert BrandProfile.from_dict(perfil.to_dict()) == perfil
 
 
-# Aparte de LLM_CLIENT_CHECKS: el agente de 5.I1 lo suma cuando implemente `analyze_brand`.
-LLM_BRAND_CHECKS: list[Check] = [check_llm_brand_protocol, check_llm_analyze_brand]
+LLM_CLIENT_CHECKS.append(check_llm_analyze_brand)
 
 
 # --- InstagramSource ------------------------------------------------------------

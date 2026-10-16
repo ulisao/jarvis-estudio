@@ -229,10 +229,4 @@ def test_sin_presupuesto_para_el_reintento_lanza_budget_exceeded(llm, sdk, monke
     assert len(sdk.calls) == 1
 
 
-# --- conformidad --------------------------------------------------------------
-
-
-@pytest.mark.parametrize("check", conformance.LLM_BRAND_CHECKS, ids=lambda c: c.__name__)
-def test_conformidad_brand(llm, sdk, check):
-    sdk.queue.append(reply())
-    check(llm)
+# La conformidad de analyze_brand corre en test_client.py (LLM_CLIENT_CHECKS).

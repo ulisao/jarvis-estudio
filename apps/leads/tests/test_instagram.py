@@ -234,12 +234,6 @@ def repo(db):
     return DjangoLeadRepository()
 
 
-@pytest.mark.django_db
-@pytest.mark.parametrize("check", conformance.LEAD_REPOSITORY_INSTAGRAM_CHECKS, ids=lambda f: f.__name__)
-def test_conformidad_repo(repo, check):
-    check(repo)
-
-
 def test_set_instagram_no_toca_brand_profile(repo):
     lead = repo.upsert_from_place(conformance.make_place())
     repo.set_instagram(lead.id, "ferre")
