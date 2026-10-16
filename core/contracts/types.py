@@ -145,6 +145,8 @@ class Lead:
     created_at: datetime | None = None
     updated_at: datetime | None = None
     refreshed_at: datetime | None = None  # último dato traído de Places (1.D4)
+    instagram: str = ""  # usuario normalizado (sin "@"); "" si no se cargó (5.0)
+    brand_profile: dict[str, Any] = field(default_factory=dict)  # BrandProfile.to_dict(); {} = sin analizar
 
     @property
     def maps_url(self) -> str:
@@ -270,3 +272,74 @@ class Deliverable:
     error: str = ""  # por qué no hay preview (validación, compilación, Cloudflare, credenciales)
     build_path: str = ""  # carpeta del build o JSON renderizado (bot, recepcionista)
     created_at: datetime | None = None
+
+
+# --- Instagram y perfil de marca (Fase 5) ----------------------------------------
+
+_HEX_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
+
+
+@dataclass
+class InstagramPost:
+    """Un post público de Instagram: la imagen (URL) y su texto."""
+
+    imagen_url: str
+    caption: str = ""
+
+
+@dataclass
+class InstagramProfile:
+    """Perfil público de Instagram tal como lo devuelve `InstagramSource.fetch`."""
+
+    usuario: str
+    bio: str = ""
+    seguidores: int | None = None
+    posts: list[InstagramPost] = field(default_factory=list)
+
+
+def _str_list(value: Any, name: str) -> list[str]:
+    if not isinstance(value, (list, tuple)) or not all(isinstance(x, str) for x in value):
+        raise ValueError(f"{name} tiene que ser una lista de strings: {value!r}")
+    return list(value)
+
+
+@dataclass
+class BrandProfile:
+    """Identidad de marca de un comercio, deducida por la IA de su Instagram (5.I1).
+
+    `paleta`: colores `#RRGGBB` (se normalizan a mayúsculas). Se guarda en
+    `Lead.brand_profile` con `to_dict()` y se reconstruye con `from_dict()`.
+    """
+
+    paleta: list[str] = field(default_factory=list)
+    estilo_fotos: str = ""
+    tono: str = ""
+    destacados: list[str] = field(default_factory=list)
+    palabras_clave: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        colores = _str_list(self.paleta, "paleta")
+        for color in colores:
+            if not _HEX_COLOR.fullmatch(color):
+                raise ValueError(f"color inválido (se espera #RRGGBB): {color!r}")
+        self.paleta = [c.upper() for c in colores]
+        if not isinstance(self.estilo_fotos, str) or not isinstance(self.tono, str):
+            raise ValueError("estilo_fotos y tono tienen que ser str")
+        self.destacados = _str_list(self.destacados, "destacados")
+        self.palabras_clave = _str_list(self.palabras_clave, "palabras_clave")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "paleta": list(self.paleta),
+            "estilo_fotos": self.estilo_fotos,
+            "tono": self.tono,
+            "destacados": list(self.destacados),
+            "palabras_clave": list(self.palabras_clave),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "BrandProfile":
+        """Reconstruye desde `to_dict()`. Ignora claves desconocidas, tolera faltantes
+        y valida igual que el constructor (`ValueError`)."""
+        known = ("paleta", "estilo_fotos", "tono", "destacados", "palabras_clave")
+        return cls(**{k: data[k] for k in known if k in data})

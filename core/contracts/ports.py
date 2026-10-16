@@ -6,15 +6,18 @@ con `core.contracts.registry`. Python puro: no importa Django.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from .types import (
+    BrandProfile,
     ButtonRows,
     Call,
     Deliverable,
     GeneratedContent,
+    InstagramProfile,
     Interaction,
     InteractionKind,
     Item,
@@ -47,6 +50,44 @@ class BudgetExceeded(ContractError):
 
 class BatchNotReady(ContractError):
     """El batch todavía se está procesando; reintentar más tarde."""
+
+
+class InstagramError(ContractError):
+    """Falla de `InstagramSource` (base de `InstagramNotFound` e `InstagramPrivate`)."""
+
+
+class InstagramNotFound(InstagramError):
+    """El usuario de Instagram no existe."""
+
+
+class InstagramPrivate(InstagramError):
+    """La cuenta es privada: no se pueden leer sus posts."""
+
+
+class InvalidInstagramUsername(ContractError, ValueError):
+    """El usuario no cumple las reglas de Instagram (1–30 de letras, dígitos, "." y "_")."""
+
+
+_IG_URL_PREFIX = re.compile(r"^(?:https?://)?(?:www\.)?instagram\.com/", re.IGNORECASE)
+_IG_USERNAME = re.compile(r"[a-z0-9._]{1,30}")
+
+
+def normalize_instagram_username(raw: str | None) -> str:
+    """Usuario de Instagram normalizado: sin espacios, sin "@" ni prefijo
+    `instagram.com/`, sin query/fragmento/barra final, en minúsculas.
+
+    `"@Ferre.Tornillo"` y `"https://www.instagram.com/ferre.tornillo/?hl=es"` dan lo
+    mismo. Lanza `InvalidInstagramUsername` (`ContractError` y `ValueError`) si lo que
+    queda no son 1–30 caracteres de letras ASCII, dígitos, "." y "_" (incluye URLs a
+    posts, p. ej. `instagram.com/p/XYZ/`). Todas las implementaciones usan este helper.
+    """
+    text = (raw or "").strip()
+    text = _IG_URL_PREFIX.sub("", text)
+    text = re.split(r"[?#]", text, maxsplit=1)[0].rstrip("/")
+    text = text.removeprefix("@").lower()
+    if not _IG_USERNAME.fullmatch(text):
+        raise InvalidInstagramUsername(f"usuario de Instagram inválido: {raw!r}")
+    return text
 
 
 # --- Datos (apps/leads) ---------------------------------------------------------
@@ -123,6 +164,27 @@ class LeadRepository(Protocol):
         ...
 
 
+
+@runtime_checkable
+class InstagramLeadRepository(LeadRepository, Protocol):
+    """`LeadRepository` + Instagram y perfil de marca (Fase 5). Implementa: Agente Datos (5.D1).
+
+    Es una extensión aparte de `LeadRepository` para que la implementación real
+    existente siga cumpliendo `isinstance(x, LeadRepository)` hasta que 5.D1 agregue
+    estos métodos; el Despachante los pliega en `LeadRepository` al integrar 5.D1.
+    """
+
+    def set_instagram(self, lead_id: int, usuario: str) -> Lead:
+        """Guarda `Lead.instagram` normalizado con `normalize_instagram_username`.
+        Lanza `LeadNotFound` o `InvalidInstagramUsername` (`ContractError`).
+        No toca `brand_profile`."""
+        ...
+
+    def save_brand_profile(self, lead_id: int, perfil: BrandProfile) -> Lead:
+        """Guarda `perfil.to_dict()` en `Lead.brand_profile`. Lanza `LeadNotFound`."""
+        ...
+
+
 # --- IA (apps/llm) --------------------------------------------------------------
 
 
@@ -165,6 +227,45 @@ class LLMClient(Protocol):
         """`content.json` para una plantilla de la Fábrica, generado según `schema`
         (lo valida el llamador). Lo que no se puede inferir queda como `"[COMPLETAR]"`.
         `previous_error`: errores de validación del intento anterior, para un reintento."""
+        ...
+
+
+@runtime_checkable
+class BrandLLMClient(LLMClient, Protocol):
+    """`LLMClient` + análisis de marca (Fase 5). Implementa: Agente IA (5.I1).
+
+    Extensión aparte de `LLMClient` por la misma razón que `InstagramLeadRepository`:
+    el Despachante la pliega en `LLMClient` al integrar 5.I1.
+    """
+
+    def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
+        """Deduce la identidad de marca a partir de fotos (bytes de imagen, ya
+        descargadas) y datos del lead (`lead_context`: nombre, rubro, bio, captions...).
+        Usa Sonnet con visión si hay presupuesto, si no Haiku; sin presupuesto ni para
+        Haiku lanza `BudgetExceeded`."""
+        ...
+
+
+# --- Instagram (apps/leads) -----------------------------------------------------
+
+
+@runtime_checkable
+class InstagramSource(Protocol):
+    """Lectura de perfiles públicos de Instagram (Apify). Implementa: Agente Datos (5.D1).
+
+    Cada llamada paga pasa por `core.costs` (proveedor `apify`); sin presupuesto lanza
+    `BudgetExceeded`.
+    """
+
+    def fetch(self, usuario: str) -> InstagramProfile:
+        """Perfil y posts recientes. Normaliza `usuario` con `normalize_instagram_username`
+        (`InvalidInstagramUsername` si es inválido). Lanza `InstagramNotFound`,
+        `InstagramPrivate` o `BudgetExceeded`."""
+        ...
+
+    def download_images(self, profile: InstagramProfile, max_images: int = 9) -> list[bytes]:
+        """Bytes de las imágenes de hasta `max_images` posts, en orden. Las que fallen
+        se omiten. `max_images <= 0` devuelve `[]`."""
         ...
 
 

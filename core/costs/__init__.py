@@ -17,6 +17,7 @@ Claves de proveedor aceptadas (`PROVIDER_KEYS`):
 - `anthropic`        -> igual que `anthropic:sonnet` (sin modelo = caso caro)
 - `google_places`    -> techo `BUDGET_HARD_STOP_USD`
 - `vapi`             -> techo `BUDGET_HARD_STOP_USD`
+- `apify`            -> techo `BUDGET_HARD_STOP_USD` (scraping de Instagram, Fase 5)
 
 `allow(key, est)` es True si `gastado_mes + est < techo`. El mes es el calendario de
 `America/Argentina/Cordoba`. Montos en `Decimal` con 6 decimales.
@@ -60,9 +61,10 @@ _KEYS: dict[str, tuple[str, str | None, bool]] = {
     "anthropic": ("anthropic", None, False),
     "google_places": ("google_places", None, False),
     "vapi": ("vapi", None, False),
+    "apify": ("apify", None, False),
 }
 PROVIDER_KEYS: tuple[str, ...] = tuple(_KEYS)
-BASE_PROVIDERS: tuple[str, ...] = ("anthropic", "google_places", "vapi")
+BASE_PROVIDERS: tuple[str, ...] = ("anthropic", "google_places", "vapi", "apify")
 
 
 def _parse_key(proveedor: str) -> tuple[str, str | None, bool]:
@@ -136,8 +138,8 @@ def month_total(now: datetime | None = None) -> Decimal:
 
 
 def month_by_provider(now: datetime | None = None) -> dict[str, Decimal]:
-    """Gasto del mes por proveedor base. Siempre trae `anthropic`, `google_places` y
-    `vapi` (0 si no hubo gasto)."""
+    """Gasto del mes por proveedor base. Siempre trae `anthropic`, `google_places`,
+    `vapi` y `apify` (0 si no hubo gasto)."""
     from django.db.models import Sum
 
     out = {p: Decimal("0.000000") for p in BASE_PROVIDERS}
@@ -150,7 +152,7 @@ def allow(proveedor: str, estimado_usd: Any = 0) -> bool:
     """True si se puede gastar `estimado_usd` con esa clave este mes.
 
     False si `month_total() + estimado >= limit_for(proveedor)`. Con USD 9 gastados se
-    apagan `vapi`, `anthropic:sonnet`, `anthropic` y `google_places`; `anthropic:haiku`
+    apagan `vapi`, `apify`, `anthropic:sonnet`, `anthropic` y `google_places`; `anthropic:haiku`
     sigue hasta USD 10. Lanza `ValueError` con clave desconocida o monto inválido.
     """
     limit = limit_for(proveedor)

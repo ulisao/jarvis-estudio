@@ -14,7 +14,7 @@ from core.costs.models import ApiCost
 
 pytestmark = pytest.mark.django_db
 
-NO_HAIKU = ["anthropic:sonnet", "anthropic", "google_places", "vapi"]
+NO_HAIKU = ["anthropic:sonnet", "anthropic", "google_places", "vapi", "apify"]
 MID_MONTH = "2026-09-15 12:00:00-03:00"
 
 
@@ -124,6 +124,7 @@ def test_month_by_provider():
         "anthropic": Decimal("0"),
         "google_places": Decimal("0"),
         "vapi": Decimal("0"),
+        "apify": Decimal("0"),
     }
     costs.track("anthropic:haiku", "brief", "0.10")
     costs.track("anthropic:sonnet", "fabrica", "0.25")
@@ -133,6 +134,7 @@ def test_month_by_provider():
         "anthropic": Decimal("0.35"),
         "google_places": Decimal("0"),
         "vapi": Decimal("0.6"),
+        "apify": Decimal("0"),
     }
     assert all(isinstance(v, Decimal) for v in by.values())
     assert costs.month_total() == Decimal("0.95")
