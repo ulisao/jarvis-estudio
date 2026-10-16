@@ -16,7 +16,7 @@ from django.db.models import F, Q, QuerySet
 from django.utils import timezone
 
 from core.contracts import types as ct
-from core.contracts.ports import LeadNotFound
+from core.contracts.ports import LeadNotFound, normalize_instagram_username
 
 from .models import Interaction, Lead
 
@@ -155,3 +155,32 @@ class DjangoLeadRepository:
     def interactions(self, lead_id: int) -> list[ct.Interaction]:
         qs = Interaction.objects.filter(lead_id=lead_id).order_by("created_at", "id")
         return [i.to_contract() for i in qs]
+
+    # --- Instagram y perfil de marca (5.D1) ---
+
+    def set_instagram(self, lead_id: int, usuario: str) -> ct.Lead:
+        """Guarda el usuario normalizado (`InvalidInstagramUsername` si no vale).
+
+        Si cambia a una cuenta distinta, `brand_profile` se limpia: describía otra cuenta.
+        Con el mismo usuario no se toca.
+        """
+        normalizado = normalize_instagram_username(usuario)
+        with transaction.atomic():
+            try:
+                lead = Lead.objects.select_for_update().get(pk=lead_id)
+            except Lead.DoesNotExist:
+                raise LeadNotFound(lead_id) from None
+            fields = ["instagram", "updated_at"]
+            if lead.instagram != normalizado:
+                if lead.instagram:
+                    lead.brand_profile = {}
+                    fields.append("brand_profile")
+                lead.instagram = normalizado
+                lead.save(update_fields=fields)
+        return lead.to_contract()
+
+    def save_brand_profile(self, lead_id: int, perfil: ct.BrandProfile) -> ct.Lead:
+        lead = self._get(lead_id)
+        lead.brand_profile = perfil.to_dict()
+        lead.save(update_fields=["brand_profile", "updated_at"])
+        return lead.to_contract()

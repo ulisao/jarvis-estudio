@@ -1,0 +1,192 @@
+"""Perfiles públicos de Instagram vía Apify (5.D1).
+
+Uso (lo que llama 5.T1):
+
+    source = ApifyInstagramSource()
+    profile = source.fetch("@ferre.tornillo")      # InstagramProfile
+    images = source.download_images(profile)       # list[bytes], listas para la IA
+
+Actor: `apify/instagram-profile-scraper`, endpoint síncrono
+`POST /v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items` con
+`{"usernames": [usuario]}`; devuelve un array de items. Campos usados: `username`,
+`biography`, `followersCount`, `private`, `latestPosts[].displayUrl|caption|type|childPosts`.
+Una cuenta inexistente vuelve como array vacío o como item con `error`.
+
+Reglas:
+- Presupuesto: `costs.allow("apify", ESTIMATE_USD)` antes; `costs.track("apify", ...)` después
+  de toda respuesta 2xx (aunque el perfil no exista o sea privado: Apify igual cobra).
+- El token va solo en el header `Authorization`; nunca en mensajes ni logs.
+- Descargar imágenes es un GET al CDN de Instagram: no pasa por `core.costs`.
+"""
+
+from __future__ import annotations
+
+import io
+import logging
+from typing import Any
+
+import httpx
+from django.conf import settings
+
+from core import costs
+from core.contracts import types as ct
+from core.contracts.ports import (
+    BudgetExceeded,
+    InstagramError,
+    InstagramNotFound,
+    InstagramPrivate,
+    normalize_instagram_username,
+)
+
+try:  # Pillow no está en requirements.txt: si la imagen lo trae, se usa; si no, se sigue sin él.
+    from PIL import Image as _Image
+except ImportError:  # pragma: no cover - depende del entorno
+    _Image = None
+
+logger = logging.getLogger(__name__)
+
+__all__ = ["ApifyInstagramSource", "InstagramNotConfigured", "ESTIMATE_USD", "RUN_SYNC_URL"]
+
+PROVIDER = "apify"
+ACTOR = "apify~instagram-profile-scraper"
+RUN_SYNC_URL = f"https://api.apify.com/v2/acts/{ACTOR}/run-sync-get-dataset-items"
+
+# Estimación conservadora por corrida de un perfil. Fuente: página del actor en Apify
+# (pay-per-event, USD 1.60-2.60 por 1000 perfiles según plan => ~0.003 por perfil); se
+# usa 0.01 para cubrir el evento de arranque y cambios de precio. Se usa para `allow` y
+# para `track` (Apify no devuelve el costo en la respuesta síncrona).
+ESTIMATE_USD = 0.01
+
+FETCH_TIMEOUT_S = 120.0
+IMAGE_TIMEOUT_S = 15.0
+MAX_POSTS = 9
+MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024  # más que esto se descarta
+MAX_RAW_BYTES = int(3.5 * 1024 * 1024)  # sin Pillow, solo pasan imágenes de hasta esto
+MAX_SIDE_PX = 1024
+ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+
+
+class InstagramNotConfigured(InstagramError):
+    """Falta `APIFY_TOKEN`: no se hace ninguna request."""
+
+
+def _first_image(post: dict[str, Any]) -> str:
+    """Imagen del post: `displayUrl` (también es la portada de videos); en un carrusel
+    sin portada, la de su primer hijo."""
+    url = post.get("displayUrl")
+    if isinstance(url, str) and url:
+        return url
+    for child in post.get("childPosts") or []:
+        child_url = child.get("displayUrl") if isinstance(child, dict) else None
+        if isinstance(child_url, str) and child_url:
+            return child_url
+    return ""
+
+
+class ApifyInstagramSource:
+    """`InstagramSource` con Apify. `http` se inyecta en tests (o se usa respx)."""
+
+    def __init__(self, api_token: str | None = None, *, http: httpx.Client | None = None) -> None:
+        self.api_token = api_token if api_token is not None else getattr(settings, "APIFY_TOKEN", "")
+        self.http = http or httpx.Client(timeout=FETCH_TIMEOUT_S)
+
+    def fetch(self, usuario: str) -> ct.InstagramProfile:
+        usuario = normalize_instagram_username(usuario)
+        if not self.api_token:
+            logger.error("Instagram: falta APIFY_TOKEN; no se hace la request")
+            raise InstagramNotConfigured("falta APIFY_TOKEN en .env")
+        if not costs.allow(PROVIDER, ESTIMATE_USD):
+            logger.warning("Instagram: core.costs.allow() negó la corrida (techo del mes)")
+            raise BudgetExceeded("presupuesto del mes agotado (core.costs)")
+        try:
+            response = self.http.post(
+                RUN_SYNC_URL,
+                headers={"Authorization": f"Bearer {self.api_token}"},
+                json={"usernames": [usuario]},
+                timeout=FETCH_TIMEOUT_S,
+            )
+        except httpx.HTTPError as exc:
+            # No se incluye `exc`: podría arrastrar la URL/headers.
+            raise InstagramError(f"Apify: error de red ({type(exc).__name__})") from None
+        if response.status_code >= 400:
+            raise InstagramError(f"Apify respondió {response.status_code}")
+        try:
+            items = response.json()
+        except ValueError:
+            raise InstagramError("Apify: respuesta no es JSON") from None
+        status = "ok"
+        posts_n = 0
+        try:
+            profile = self._parse(usuario, items)
+            posts_n = len(profile.posts)
+            return profile
+        except InstagramNotFound:
+            status = "not_found"
+            raise
+        except InstagramPrivate:
+            status = "private"
+            raise
+        finally:
+            costs.track(PROVIDER, "instagram_profile", ESTIMATE_USD, usuario=usuario, posts=posts_n, status=status)
+
+    @staticmethod
+    def _parse(usuario: str, items: Any) -> ct.InstagramProfile:
+        if not isinstance(items, list):
+            raise InstagramError("Apify: respuesta inesperada")
+        raw = next((i for i in items if isinstance(i, dict) and not i.get("error") and i.get("username")), None)
+        if raw is None:
+            raise InstagramNotFound(f"no existe @{usuario}")
+        if raw.get("private") or raw.get("isPrivate"):
+            raise InstagramPrivate(f"@{usuario} es una cuenta privada")
+        posts: list[ct.InstagramPost] = []
+        for post in raw.get("latestPosts") or []:
+            if not isinstance(post, dict):
+                continue
+            url = _first_image(post)
+            if not url:
+                continue
+            posts.append(ct.InstagramPost(imagen_url=url, caption=str(post.get("caption") or "")))
+            if len(posts) >= MAX_POSTS:
+                break
+        followers = raw.get("followersCount")
+        return ct.InstagramProfile(
+            usuario=usuario,
+            bio=str(raw.get("biography") or ""),
+            seguidores=int(followers) if isinstance(followers, (int, float)) else None,
+            posts=posts,
+        )
+
+    def download_images(self, profile: ct.InstagramProfile, max_images: int = 9) -> list[bytes]:
+        out: list[bytes] = []
+        for post in profile.posts:
+            if len(out) >= max_images:
+                break
+            data = self._download(post.imagen_url)
+            if data:
+                out.append(data)
+        return out
+
+    def _download(self, url: str) -> bytes | None:
+        try:
+            response = self.http.get(url, timeout=IMAGE_TIMEOUT_S)
+        except httpx.HTTPError:
+            logger.info("Instagram: no se pudo bajar una imagen")
+            return None
+        ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
+        content = response.content
+        if response.status_code != 200 or ctype not in ALLOWED_TYPES or not content:
+            return None
+        if len(content) > MAX_DOWNLOAD_BYTES:
+            return None
+        if _Image is None:
+            return content if len(content) <= MAX_RAW_BYTES else None
+        try:
+            with _Image.open(io.BytesIO(content)) as img:
+                img = img.convert("RGB")
+                img.thumbnail((MAX_SIDE_PX, MAX_SIDE_PX))
+                buf = io.BytesIO()
+                img.save(buf, "JPEG", quality=85)
+                return buf.getvalue()
+        except Exception:  # noqa: BLE001 - imagen corrupta: se saltea
+            logger.info("Instagram: imagen ilegible; se saltea")
+            return None

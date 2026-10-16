@@ -35,6 +35,8 @@ class Lead(models.Model):
     user_rating_count = models.PositiveIntegerField("cantidad de reseñas", null=True, blank=True)
     types = models.JSONField("tipos (Places)", default=list, blank=True)
     web_check = models.JSONField("chequeo de web", default=dict, blank=True)
+    instagram = models.CharField("Instagram", max_length=30, blank=True, default="", db_index=True)
+    brand_profile = models.JSONField("perfil de marca (IA)", default=dict, blank=True)
     score = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)]
     )
@@ -99,6 +101,8 @@ class Lead(models.Model):
             user_rating_count=self.user_rating_count,
             types=list(self.types or []),
             web_check=dict(self.web_check or {}),
+            instagram=self.instagram,
+            brand_profile=dict(self.brand_profile or {}),
             score=self.score,
             motivo=self.motivo,
             servicio_sugerido=ct.ServiceKind(self.servicio_sugerido) if self.servicio_sugerido else None,
