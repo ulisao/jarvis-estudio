@@ -228,9 +228,7 @@ CALENDAR_SLOTS = env_or("CALENDAR_SLOTS", "1-5 18:00-21:00")
 # --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
-# personal_writer, call_log, service_builder, instagram_source (sin entrada hasta que 5.D1
-# cree `apps.leads.instagram.ApifyInstagramSource`: el registro importa la ruta al primer
-# `get()` y rompería). Lo edita solo el Despachante.
+# personal_writer, call_log, service_builder, instagram_source. Lo edita solo el Despachante.
 JARVIS_PORTS: dict[str, str] = {
     "notifier": "apps.bot.notifier.TelegramNotifier",
     "lead_repository": "apps.leads.repository.DjangoLeadRepository",
@@ -240,6 +238,7 @@ JARVIS_PORTS: dict[str, str] = {
     "personal_writer": "apps.personal.context.NotionPersonalContext",
     "service_builder": "apps.factory.builder.TemplateServiceBuilder",
     "calendar": "apps.personal.calendar.GoogleCalendar",
+    "instagram_source": "apps.leads.instagram.ApifyInstagramSource",
 }
 
 LOGGING = {
