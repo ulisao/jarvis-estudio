@@ -196,6 +196,33 @@ def sanitize(
     return content, removed
 
 
+def drop_unusable_landing_fields(content: dict[str, Any], schema: dict[str, Any]) -> list[str]:
+    """Defensa de la landing (5.I2), in place. Devuelve las rutas sacadas.
+
+    - `galeria`: la IA nunca la completa (solo hay fotos de stock); si vino, se saca.
+    - `diseno`: se sacan las claves/valores fuera de los enums del schema (la
+      plantilla usa el default del rubro); si queda vacío, se saca entero."""
+    props = schema.get("properties") or {}
+    dropped: list[str] = []
+    if "galeria" in props and "galeria" in content:
+        del content["galeria"]
+        dropped.append("galeria")
+    if "diseno" in props and "diseno" in content:
+        diseno = content["diseno"]
+        if not isinstance(diseno, dict):
+            del content["diseno"]
+            return dropped + ["diseno"]
+        allowed = _resolve(props["diseno"], schema).get("properties") or {}
+        for key in list(diseno):
+            enum = _resolve(allowed.get(key, {}), schema).get("enum")
+            if enum is None or diseno[key] not in enum:
+                del diseno[key]
+                dropped.append(f"diseno.{key}")
+        if not diseno:
+            del content["diseno"]
+    return dropped
+
+
 # --- campos requeridos faltantes ---------------------------------------------------
 
 
@@ -349,6 +376,9 @@ def postprocess(
     content, removed = sanitize(content, lead_context, schema)
     if removed:
         logger.warning("generate_content: se sacó contenido inventado: %s", ", ".join(removed))
+    unusable = drop_unusable_landing_fields(content, schema)
+    if unusable:
+        logger.warning("generate_content: se sacó lo que la IA no puede decidir: %s", ", ".join(unusable))
     dropped = drop_invalid_completar(content, schema)
     if dropped:
         logger.info("generate_content: opcionales sin dato que no admiten [COMPLETAR]: %s", ", ".join(dropped))

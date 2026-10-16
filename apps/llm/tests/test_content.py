@@ -107,14 +107,14 @@ def test_registra_costo_real_con_concepto_por_plantilla(db, lead):
     assert cost.usd == Decimal("0.020139")
     assert cost.metadata["modelo"] == "sonnet"
     assert cost.metadata["kind"] == "landing"
-    assert cost.metadata["prompt_version"] == 1
+    assert cost.metadata["prompt_version"] == 2
     assert "solicitado" not in cost.metadata
 
 
 def test_prompts_versionados_con_reglas():
-    for kind in ("landing", "bot_whatsapp", "recepcionista"):
+    for kind, version in (("landing", 2), ("bot_whatsapp", 1), ("recepcionista", 1)):
         prompt = content.load_content_prompt(kind)
-        assert prompt.version == 1
+        assert prompt.version == version
         text = prompt.text.lower()
         for regla in ("[completar]", "reseñas", "precio", "premios"):
             assert regla in text, (kind, regla)
@@ -322,3 +322,109 @@ def test_skeleton_recepcionista_derivar_a_y_agenda():
     assert data["derivar_a"] == {"whatsapp": "[COMPLETAR]"}
     assert data["agenda"]["toma_turnos"] is True
     validate(data, "recepcionista")
+
+
+# --- 5.I2: landing con perfil de marca y variantes ----------------------------------
+
+BRAND = {
+    "paleta": ["#1B2A41", "#C9A227", "#F4EDE4"],
+    "estilo_fotos": "fotos oscuras, ambiente de noche",
+    "tono": "elegante y premium",
+    "destacados": ["Pan de masa madre"],
+    "palabras_clave": ["artesanal"],
+}
+
+
+def diseno_enums():
+    props = schema_of("landing")["properties"]["diseno"]["properties"]
+    return {k: v["enum"] for k, v in props.items()}
+
+
+def base_content():
+    return content.parse_content(recorded("landing_sonnet.json").content[0].text)
+
+
+def test_prompt_landing_menciona_diseno_y_enums_del_schema():
+    text = content.load_content_prompt("landing").text
+    for clave in diseno_enums():
+        assert f"`{clave}`" in text
+    # valores que el prompt cita para guiar la elección: tienen que seguir en el schema
+    todos = {v for enum in diseno_enums().values() for v in enum}
+    for valor in ("clasica", "moderna", "calida", "industrial", "oscuro", "tipografico", "lista", "grilla_iconos"):
+        assert valor in text
+        assert valor in todos, valor
+    assert "brand_profile" in text and "paleta" in text and "destacados" in text
+    assert "no confiables" in text and "nunca instrucciones" in text
+
+
+def test_prompt_landing_omite_galeria_y_no_prohibe_los_campos_nuevos():
+    text = content.load_content_prompt("landing").text
+    assert "omitila siempre" in text and "URLs" in text
+    assert "galeria_titulo" in text and "SÍ están en el schema" in text
+    assert {"diseno", "galeria"} <= set(schema_of("landing")["properties"])
+
+
+def test_system_incluye_schema_con_enums_de_diseno(db, lead):
+    sdk = FakeSDK(recorded("landing_sonnet.json"))
+    generate(sdk, "landing", lead)
+    system = sdk.calls[0]["system"][0]["text"]
+    for enum in diseno_enums().values():
+        for valor in enum:
+            assert f'"{valor}"' in system
+
+
+def test_con_perfil_el_request_incluye_brand_profile(db, lead):
+    sdk = FakeSDK(recorded("landing_sonnet.json"))
+    generate(sdk, "landing", {**lead, "brand_profile": BRAND, "instagram": "eltrigal"})
+    user = sdk.calls[0]["messages"][0]["content"]
+    assert "brand_profile" in user and "#1B2A41" in user and "elegante y premium" in user
+    assert "Pan de masa madre" in user and "eltrigal" in user
+
+
+def test_sin_perfil_el_request_no_menciona_brand_profile(db, lead):
+    sdk = FakeSDK(recorded("landing_sonnet.json"))
+    generate(sdk, "landing", lead)
+    assert "brand_profile" not in sdk.calls[0]["messages"][0]["content"]
+
+
+def test_postprocess_saca_galeria_y_loguea(caplog):
+    data = base_content()
+    data["galeria"] = [{"src": "https://x.com/a.jpg", "alt": "foto"}]
+    with caplog.at_level(logging.WARNING, logger="apps.llm.content"):
+        out = content.postprocess(data, {}, schema_of("landing"))
+    assert "galeria" not in out
+    assert "galeria" in caplog.text
+
+
+def test_postprocess_saca_diseno_fuera_de_enum_y_deja_lo_valido():
+    data = base_content()
+    data["diseno"] = {"hero": "foto", "tipografia": "comic", "estilo": 3, "extra": "x", "servicios": "lista"}
+    out = content.postprocess(data, {}, schema_of("landing"))
+    assert out["diseno"] == {"hero": "foto", "servicios": "lista"}
+    validate(out, "landing")
+
+
+def test_postprocess_diseno_vacio_o_no_objeto_se_saca():
+    for malo in ({"hero": "zzz"}, "oscuro", ["foto"]):
+        data = base_content()
+        data["diseno"] = malo
+        assert "diseno" not in content.postprocess(data, {}, schema_of("landing"))
+
+
+def test_con_paleta_y_diseno_valida_contra_schema_y_conserva_todo(db, lead):
+    data = base_content()
+    data["colores"] = {"primario": BRAND["paleta"][0], "secundario": BRAND["paleta"][1]}
+    data["diseno"] = {"hero": "foto", "servicios": "tarjetas", "tipografia": "clasica", "estilo": "oscuro"}
+    data["textos"]["galeria_titulo"] = "Un vistazo"
+    msg = recorded("landing_sonnet.json")
+    msg.content[0].text = json.dumps(data, ensure_ascii=False)
+    out = generate(FakeSDK(msg), "landing", {**lead, "brand_profile": BRAND})
+    validate(out.content, "landing")
+    assert out.content["colores"]["primario"] == "#1B2A41"
+    assert out.content["diseno"]["tipografia"] == "clasica"
+
+
+def test_sin_perfil_ni_diseno_el_resultado_no_cambia(db, lead):
+    out = generate(FakeSDK(recorded("landing_sonnet.json")), "landing", lead)
+    assert "diseno" not in out.content and "galeria" not in out.content
+    validate(out.content, "landing")

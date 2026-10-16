@@ -306,3 +306,7 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [5.F1] Íconos de `grilla_iconos` fijos por rubro (6 por rubro, rotan según el índice del servicio) porque `servicios[]` no trae campo de ícono; así no se le pide nada nuevo a la IA.
 - [5.F1] `apps/factory/pages.py`: tabla explícita `CONTENT_TYPES` (.webp, .woff2, .svg, .avif) antes de `mimetypes`, para no depender de los tipos del sistema al subir assets. `COPY_IGNORE` y `add_noindex` no necesitaron cambios (`public/` se copia y `out/` trae fotos/fuentes anidadas).
 - [5.F1] `npm run test:build` (compila el ejemplo y variantes) queda separado de `npm test` por lento; en Windows falla 1 test viejo de rutas POSIX (`/x/c.json`), ajeno a este cambio y verde en Linux/Docker.
+- [5.I2] `content_landing.md` pasa a `version: 2` (cambió el comportamiento); los tests de versión y costo se actualizaron.
+- [5.I2] `resenas` sigue siempre `[]` (sanitize las vacía igual): el prompt le dice a la IA que no use `resenas[].estrellas`, que queda para las reseñas reales que carga Ulises.
+- [5.I2] `galeria` se omite siempre: el prompt lo exige y `postprocess` la saca (con warning) si vino; `diseno` con claves o valores fuera de los enums del schema se saca (queda el default del rubro) y un `diseno` vacío o no objeto se elimina entero. Ambos solo si el schema los declara.
+- [5.I2] `brand_profile`/`instagram` llegan al modelo porque `user_message` ya serializa todo `lead_context`; no hizo falta tocar `user_message` ni `client.py`. Sin `brand_profile` el mensaje es idéntico al de antes.
