@@ -163,17 +163,6 @@ class LeadRepository(Protocol):
         """Historial del lead, del más viejo al más nuevo."""
         ...
 
-
-
-@runtime_checkable
-class InstagramLeadRepository(LeadRepository, Protocol):
-    """`LeadRepository` + Instagram y perfil de marca (Fase 5). Implementa: Agente Datos (5.D1).
-
-    Es una extensión aparte de `LeadRepository` para que la implementación real
-    existente siga cumpliendo `isinstance(x, LeadRepository)` hasta que 5.D1 agregue
-    estos métodos; el Despachante los pliega en `LeadRepository` al integrar 5.D1.
-    """
-
     def set_instagram(self, lead_id: int, usuario: str) -> Lead:
         """Guarda `Lead.instagram` normalizado con `normalize_instagram_username`.
         Lanza `LeadNotFound` o `InvalidInstagramUsername` (`ContractError`).
@@ -183,6 +172,11 @@ class InstagramLeadRepository(LeadRepository, Protocol):
     def save_brand_profile(self, lead_id: int, perfil: BrandProfile) -> Lead:
         """Guarda `perfil.to_dict()` en `Lead.brand_profile`. Lanza `LeadNotFound`."""
         ...
+
+
+
+# Alias de compatibilidad (Fase 5 los tenía como extensión aparte).
+InstagramLeadRepository = LeadRepository
 
 
 # --- IA (apps/llm) --------------------------------------------------------------
@@ -229,21 +223,16 @@ class LLMClient(Protocol):
         `previous_error`: errores de validación del intento anterior, para un reintento."""
         ...
 
-
-@runtime_checkable
-class BrandLLMClient(LLMClient, Protocol):
-    """`LLMClient` + análisis de marca (Fase 5). Implementa: Agente IA (5.I1).
-
-    Extensión aparte de `LLMClient` por la misma razón que `InstagramLeadRepository`:
-    el Despachante la pliega en `LLMClient` al integrar 5.I1.
-    """
-
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """Deduce la identidad de marca a partir de fotos (bytes de imagen, ya
         descargadas) y datos del lead (`lead_context`: nombre, rubro, bio, captions...).
         Usa Haiku con visión (decisión de Fase 5: presupuesto); sin presupuesto lanza
         `BudgetExceeded`."""
         ...
+
+
+# Alias de compatibilidad (Fase 5 lo tenía como extensión aparte).
+BrandLLMClient = LLMClient
 
 
 # --- Instagram (apps/leads) -----------------------------------------------------
