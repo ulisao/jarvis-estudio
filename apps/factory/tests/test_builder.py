@@ -532,3 +532,75 @@ def test_default_compile_usa_builder_configurado(tmp_path, settings):
 def test_builders_dir_por_defecto(settings):
     del settings.BUILDS_DIR
     assert builder_mod.builds_dir() == Path(settings.BASE_DIR) / "builds"
+
+
+# --- 5.F2: perfil de marca y red de seguridad ------------------------------------------
+
+
+PERFIL = {"paleta": ["#C0392B", "#F5E6D3", "#222222"], "tono": "cálido", "estilo_fotos": "", "destacados": [], "palabras_clave": []}
+
+
+def _landing_ctx(llm):
+    return llm.calls[0][1]["lead_context"]
+
+
+def test_contexto_sin_perfil_ni_instagram_no_trae_las_claves(repo, lead_id, cf):
+    builder, llm = make_builder(repo)
+    builder.build(ServiceKind.LANDING, lead_id)
+    assert "brand_profile" not in _landing_ctx(llm) and "instagram" not in _landing_ctx(llm)
+
+
+def test_contexto_con_perfil_e_instagram(repo, lead_id, cf):
+    repo.leads[lead_id].brand_profile = dict(PERFIL)
+    repo.leads[lead_id].instagram = "laespiga"
+    builder, llm = make_builder(repo)
+    builder.build(ServiceKind.LANDING, lead_id)
+    ctx = _landing_ctx(llm)
+    assert ctx["brand_profile"] == PERFIL and ctx["instagram"] == "laespiga"
+    assert ctx["nombre"] == "Panadería La Espiga"
+
+
+def _build_with(repo, lead_id, mutate):
+    content = example("landing")
+    mutate(content)
+    builder, _ = make_builder(repo, llm=FakeLLMClient(contents={ServiceKind.LANDING: content}))
+    d = builder.build(ServiceKind.LANDING, lead_id)
+    return Deliverable.objects.get(pk=d.id)
+
+
+def test_galeria_remota_se_descarta(repo, lead_id, cf):
+    def m(c):
+        c["galeria"] = [{"src": "/fotos/a.jpg", "alt": "a"}, {"src": "https://otro.example/x.jpg", "alt": "b"}]
+    row = _build_with(repo, lead_id, m)
+    assert "galeria" not in row.content and row.error == ""
+
+
+def test_galeria_local_se_conserva(repo, lead_id, cf):
+    galeria = [{"src": "/fotos/a.jpg", "alt": "a"}, {"src": "/fotos/b/c.webp", "alt": "b"}]
+    row = _build_with(repo, lead_id, lambda c: c.update(galeria=galeria))
+    assert row.content["galeria"] == galeria
+
+
+def test_paleta_completa_colores_invalidos(repo, lead_id, cf):
+    repo.leads[lead_id].brand_profile = dict(PERFIL)
+    row = _build_with(repo, lead_id, lambda c: c.update(colores={"primario": "[COMPLETAR]", "secundario": "rojo"}))
+    assert row.content["colores"] == {"primario": "#C0392B", "secundario": "#F5E6D3"}
+    assert row.error == ""
+
+
+def test_paleta_completa_colores_faltantes(repo, lead_id, cf):
+    repo.leads[lead_id].brand_profile = dict(PERFIL)
+    row = _build_with(repo, lead_id, lambda c: c.pop("colores"))
+    assert row.content["colores"] == {"primario": "#C0392B", "secundario": "#F5E6D3"}
+
+
+def test_paleta_no_pisa_colores_validos(repo, lead_id, cf):
+    repo.leads[lead_id].brand_profile = dict(PERFIL)
+    row = _build_with(repo, lead_id, lambda c: c.update(colores={"primario": "#112233", "secundario": "#445566"}))
+    assert row.content["colores"] == {"primario": "#112233", "secundario": "#445566"}
+
+
+def test_paleta_con_menos_de_dos_colores_no_se_usa(repo, lead_id, cf):
+    repo.leads[lead_id].brand_profile = {**PERFIL, "paleta": ["#C0392B"]}
+    row = _build_with(repo, lead_id, lambda c: c.update(colores={"primario": "[COMPLETAR]", "secundario": "#445566"}))
+    assert row.content["colores"]["primario"] == "[COMPLETAR]"
