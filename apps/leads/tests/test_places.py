@@ -251,16 +251,21 @@ def test_get_place_404_devuelve_none(db):
 
 
 def test_semilla_de_search_targets(db):
-    assert SearchTarget.objects.count() == 48
     localidades = set(SearchTarget.objects.values_list("localidad", flat=True))
     assert "Marcos Juárez, Córdoba" in localidades and len(localidades) == 6
     assert all(loc.endswith(", Córdoba") for loc in localidades)
-    rubros = set(SearchTarget.objects.values_list("rubro", flat=True))
-    assert rubros == {
-        "gastronomía", "ropa", "ferretería", "estética",
-        "veterinaria", "inmobiliaria", "gimnasio", "taller mecánico",
+    activos = SearchTarget.objects.filter(activo=True)
+    assert activos.count() == 66
+    assert set(activos.values_list("rubro", flat=True)) == {
+        "gastronomía", "ropa", "cosméticos", "gimnasio", "estudio de abogados",
+        "inmobiliaria", "estudio de arquitectura", "bazar", "suplementos deportivos",
+        "regalería", "mueblería",
     }
-    assert SearchTarget.objects.filter(activo=False).count() == 0
+    inactivos = SearchTarget.objects.filter(activo=False)
+    assert inactivos.count() == 24
+    assert set(inactivos.values_list("rubro", flat=True)) == {
+        "ferretería", "estética", "veterinaria", "taller mecánico",
+    }
 
 
 def test_search_target_unico_por_rubro_y_localidad(db):
