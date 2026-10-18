@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-10-14.
+está acá o en los archivos que se enlazan. Última actualización: 2026-10-18.
 
 ## Qué es y en qué estado está
 
@@ -43,8 +43,16 @@ texto).
   @usuario` trae el Instagram con Apify, Haiku arma un perfil de marca y `/armar landing`
   lo usa; landing rediseñada como sistema componible con fotos de stock por rubro.
   Suite: 1104 passed. Falta la parte humana: token de Apify y aprobar fotos.
-- **Próxima sesión:** probar `/ig` + `/armar` con token real, destrabar Google (Places +
-  Calendar) si llegó el mail de revisión, o contratar el VPS.
+- **2026-10-17: Apify andando.** `/ig` + `/armar landing` probados con un lead manual
+  (Cafe Racer, cargado desde el admin). La landing sigue muy básica: fotos de stock
+  equivocadas (panadería para un café), `[COMPLETAR]` visibles, layout de plantilla.
+- **2026-10-18: rubros nuevos y referencias listas.** Prospección apunta a gastronomía,
+  ropa, cosméticos, gimnasio, abogados, inmobiliaria, arquitectura, bazar, suplementos,
+  regalería y mueblería (migración `leads/0005`, 66 búsquedas activas). `inspo/` tiene 54
+  referencias filtradas por Ulises, agrupadas en 6 estilos en `inspo/ESTILOS.md`. **La
+  landing todavía no cambió:** los estilos se programan en la Fase 6.
+- **Próxima sesión:** planificar la Fase 6 en `docs/COLA.md` a partir de `inspo/ESTILOS.md`
+  y ejecutarla. Pendiente aparte: destrabar Google o contratar el VPS.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 
@@ -61,6 +69,9 @@ texto).
 | 2026-10-14 | Logs de `httpx`/`httpcore` en `WARNING` | En `INFO` imprimían la URL de Telegram con el token del bot |
 | 2026-10-15 | Presupuesto de APIs: el tope sigue en **USD 10**; se puede subir a **USD 20** solo si es muy necesario | No se cambia `core.costs` por adelantado; si una función lo exige, justificarlo y anotarlo acá |
 | 2026-10-15 | Fase 5: estética del negocio desde su Instagram (`/ig` a mano + Apify + Haiku) y landing componible | Plan y tareas en `docs/COLA.md` → Fase 5 |
+| 2026-10-17 | Landings: la Fase 5 quedó básica. Plan Fase 6: Ulises junta referencias en `inspo/<rubro>/` (5–8 por rubro), se diseñan a mano 5–6 **estilos de código** transversales a los rubros y el bot elige estilo según el Instagram (Haiku/Sonnet devuelve JSON, no HTML). Descartado que Sonnet genere el HTML completo (~USD 0,30–0,40 por landing, inconsistente) | `inspo/README.md`. Fotos del Instagram en hero/galería y no publicar con `[COMPLETAR]` visibles |
+| 2026-10-18 | Rubros de prospección: se suman cosméticos, abogados, arquitectura, bazar, suplementos deportivos, regalería y mueblería; ferretería, estética, veterinaria y taller quedan desactivados | Migración `leads/0005`; se prenden o apagan desde el admin (`SearchTarget`). Las carpetas de `inspo/` siguen estos rubros |
+| 2026-10-18 | Fase 6: 6 estilos transversales (oscuro, editorial, cálido, color, profesional, tipográfico) | `inspo/ESTILOS.md`; el rubro queda como estilo por defecto si el Instagram no da señales |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
