@@ -50,7 +50,7 @@ Todo se puede importar también desde `core.contracts` (`from core.contracts imp
 | `Deliverable` | `id`, `lead_id`, `kind`, `estado`, `preview_url`, `content`, `campos_completar`, `modelo_economico`, `created_at` |
 | `InstagramPost` | `imagen_url`, `caption=""` |
 | `InstagramProfile` | `usuario`, `bio=""`, `seguidores` (int o None), `posts` (`list[InstagramPost]`) |
-| `BrandProfile` | `paleta` (`list[str]` de `#RRGGBB`, se normalizan a mayúsculas; `ValueError` si no cumplen), `estilo_fotos`, `tono`, `destacados`, `palabras_clave`; `to_dict()` / `BrandProfile.from_dict(d)` (ignora claves de más, tolera faltantes, valida igual) |
+| `BrandProfile` | `paleta` (`list[str]` de `#RRGGBB`, se normalizan a mayúsculas; `ValueError` si no cumplen), `estilo_fotos`, `tono`, `destacados`, `palabras_clave`, `fotos_utiles` (`list[int]`, 6.0: índices base 0 de las fotos de Instagram usables en una web —fotos reales del lugar, producto o gente; sin flyers ni gráficos con mucho texto—; default `[]`; se normaliza: sin repetidos, acepta `"2"`/`2.0`; `ValueError` si hay negativos, bool u otros tipos; los perfiles guardados sin la clave siguen andando); `to_dict()` / `BrandProfile.from_dict(d)` (ignora claves de más, tolera faltantes, valida igual) |
 
 Helpers: `normalize_phone(tel)` (deja área + número, 10 dígitos; `"+54 9 3472 42-1234"` y
 `"03472 42-1234"` dan `"3472421234"`), `ensure_aware(dt)`, `normalize_instagram_username(raw)`
@@ -215,6 +215,23 @@ Sin entrada en `JARVIS_PORTS` usa `FakeInstagramSource`; 5.D1 la apunta a
 `conformance.INSTAGRAM_SOURCE_CHECKS`, `check_instagram_roundtrip(source, usuario)` (perfil
 público con 3+ posts) y `check_instagram_private(source, usuario)`.
 
+### `InstagramPhotoStore` — Agente Datos (6.D*) · puerto `instagram_photo_store` (6.0)
+
+Fotos de Instagram de un lead guardadas en disco (para que la Fábrica las use en la web).
+Protocol **aparte** de `LeadRepository` (no lo amplía, para no romper la implementación existente).
+
+| Método | Contrato |
+| --- | --- |
+| `save_instagram_photos(lead_id: int, images: list[bytes]) -> list[str]` | Guarda las imágenes en orden y **reemplaza** las anteriores de ese lead (`[]` las borra). Devuelve rutas **relativas** (a `MEDIA_ROOT`), mismo orden. |
+| `instagram_photos(lead_id: int) -> list[str]` | Rutas **absolutas**, en el orden guardado. `[]` si no hay o el lead no existe (no lanza `LeadNotFound`). |
+
+El índice de `BrandProfile.fotos_utiles` apunta a la posición en esta lista (y en la lista de
+bytes que recibió `analyze_brand`). Registro: `get_instagram_photo_store()`; sin entrada en
+`JARVIS_PORTS` usa `FakeInstagramPhotoStore(root="/fake-media")` (rutas relativas
+`instagram/<lead_id>/<n>.jpg`, atributo `photos`). Chequeos: `conformance.INSTAGRAM_PHOTO_STORE_CHECKS`
+(ida y vuelta y orden, reemplazo, aislamiento entre leads, vacío y lead desconocido) y
+`conformance.check_brand_profile_fotos_utiles()`.
+
 ### `ServiceBuilder` — Agente Fábrica (3.F4) · puerto `service_builder`
 
 Arma un borrador con preview a partir de un lead. `estimate_usd` sirve para confirmar el
@@ -307,6 +324,7 @@ print(costs.month_total(), costs.month_by_provider())
 | `FakeCallLog()` | `calls` |
 | `FakeServiceBuilder(repo=None, llm=None)` | `built`; preview en `https://fake-preview.invalid/...` |
 | `FakeInstagramSource(profiles, private, budget_exceeded)` | `profiles` (usuario normalizado → `InstagramProfile`), `private` (set), `calls`; `download_images` devuelve `b"fake-image:<url>"` por post |
+| `FakeInstagramPhotoStore(root="/fake-media")` | `photos` (`lead_id` → `list[bytes]`) |
 
 ## Suite de conformidad (`core.contracts.conformance`)
 

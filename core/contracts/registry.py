@@ -20,6 +20,7 @@ from . import fakes
 from .ports import (
     CalendarPort,
     CallLog,
+    InstagramPhotoStore,
     InstagramSource,
     LeadRepository,
     LLMClient,
@@ -39,6 +40,7 @@ PORTS: dict[str, type] = {
     "call_log": CallLog,
     "service_builder": ServiceBuilder,
     "instagram_source": InstagramSource,
+    "instagram_photo_store": InstagramPhotoStore,
 }
 
 
@@ -61,6 +63,7 @@ FALLBACKS: dict[str, Callable[[], Any]] = {
         repo=get("lead_repository"), llm=get("llm_client")
     ),
     "instagram_source": fakes.FakeInstagramSource,
+    "instagram_photo_store": fakes.FakeInstagramPhotoStore,
 }
 
 _instances: dict[str, Any] = {}
@@ -162,3 +165,7 @@ def get_service_builder() -> ServiceBuilder:
 
 def get_instagram_source() -> InstagramSource:
     return get("instagram_source")
+
+
+def get_instagram_photo_store() -> InstagramPhotoStore:
+    return get("instagram_photo_store")

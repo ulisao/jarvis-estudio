@@ -258,6 +258,28 @@ class InstagramSource(Protocol):
         ...
 
 
+# --- Fotos de Instagram guardadas (apps/leads, 6.0) -----------------------------
+
+
+@runtime_checkable
+class InstagramPhotoStore(Protocol):
+    """Fotos de Instagram de un lead guardadas en disco. Implementa: Agente Datos.
+
+    Protocol aparte de `LeadRepository` (no lo amplía) para no romper implementaciones
+    existentes. No lanza `LeadNotFound`: un lead desconocido simplemente no tiene fotos.
+    """
+
+    def save_instagram_photos(self, lead_id: int, images: list[bytes]) -> list[str]:
+        """Guarda las imágenes (en orden), reemplazando las anteriores de ese lead.
+        Devuelve las rutas **relativas** (a `MEDIA_ROOT` o equivalente), mismo orden."""
+        ...
+
+    def instagram_photos(self, lead_id: int) -> list[str]:
+        """Rutas **absolutas** de las fotos guardadas, en el orden en que se guardaron.
+        `[]` si no hay o el lead no existe."""
+        ...
+
+
 # --- Telegram (apps/bot) --------------------------------------------------------
 
 

@@ -109,6 +109,7 @@ def test_brand_profile_roundtrip():
         "tono": "cercano",
         "destacados": ["herramientas"],
         "palabras_clave": ["ferretería", "hogar"],
+        "fotos_utiles": [],  # 6.0
     }
     assert BrandProfile.from_dict(data) == perfil
     data["paleta"].append("#000000")  # to_dict devuelve copias
