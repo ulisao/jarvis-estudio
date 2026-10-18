@@ -303,6 +303,26 @@ def _str_list(value: Any, name: str) -> list[str]:
     return list(value)
 
 
+def _index_list(value: Any, name: str) -> list[int]:
+    """Lista de índices >= 0 sin repetir (orden de aparición). Acepta int, float entero
+    y str numérico; `ValueError` con cualquier otra cosa (bool incluido)."""
+    if not isinstance(value, (list, tuple)):
+        raise ValueError(f"{name} tiene que ser una lista de enteros >= 0: {value!r}")
+    out: list[int] = []
+    for item in value:
+        if isinstance(item, bool):
+            raise ValueError(f"{name}: índice inválido {item!r}")
+        if isinstance(item, str) and item.strip().isdigit():
+            item = int(item)
+        elif isinstance(item, float) and item.is_integer():
+            item = int(item)
+        if not isinstance(item, int) or item < 0:
+            raise ValueError(f"{name}: índice inválido {item!r}")
+        if item not in out:
+            out.append(item)
+    return out
+
+
 @dataclass
 class BrandProfile:
     """Identidad de marca de un comercio, deducida por la IA de su Instagram (5.I1).
@@ -316,6 +336,9 @@ class BrandProfile:
     tono: str = ""
     destacados: list[str] = field(default_factory=list)
     palabras_clave: list[str] = field(default_factory=list)
+    # 6.0: índices (base 0) de las fotos de Instagram aptas para una web (fotos reales
+    # del lugar, producto o gente; sin flyers ni gráficos con mucho texto).
+    fotos_utiles: list[int] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         colores = _str_list(self.paleta, "paleta")
@@ -327,6 +350,7 @@ class BrandProfile:
             raise ValueError("estilo_fotos y tono tienen que ser str")
         self.destacados = _str_list(self.destacados, "destacados")
         self.palabras_clave = _str_list(self.palabras_clave, "palabras_clave")
+        self.fotos_utiles = _index_list(self.fotos_utiles, "fotos_utiles")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -335,11 +359,12 @@ class BrandProfile:
             "tono": self.tono,
             "destacados": list(self.destacados),
             "palabras_clave": list(self.palabras_clave),
+            "fotos_utiles": list(self.fotos_utiles),
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "BrandProfile":
         """Reconstruye desde `to_dict()`. Ignora claves desconocidas, tolera faltantes
         y valida igual que el constructor (`ValueError`)."""
-        known = ("paleta", "estilo_fotos", "tono", "destacados", "palabras_clave")
+        known = ("paleta", "estilo_fotos", "tono", "destacados", "palabras_clave", "fotos_utiles")
         return cls(**{k: data[k] for k in known if k in data})

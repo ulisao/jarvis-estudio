@@ -623,3 +623,23 @@ class FakeInstagramSource:
         self.calls.append(("download_images", {"usuario": profile.usuario, "max_images": max_images}))
         self._check_budget()
         return [f"fake-image:{p.imagen_url}".encode() for p in profile.posts[: max(0, max_images)]]
+
+
+# --- InstagramPhotoStore ----------------------------------------------------------
+
+
+class FakeInstagramPhotoStore:
+    """`InstagramPhotoStore` en memoria. Rutas relativas `instagram/<lead_id>/<n>.jpg`;
+    las absolutas cuelgan de `root` (por defecto `/fake-media`)."""
+
+    def __init__(self, root: str = "/fake-media") -> None:
+        self.root = root.rstrip("/")
+        self.photos: dict[int, list[bytes]] = {}
+
+    def save_instagram_photos(self, lead_id: int, images: list[bytes]) -> list[str]:
+        self.photos[lead_id] = [bytes(b) for b in images]
+        return [f"instagram/{lead_id}/{i}.jpg" for i in range(len(images))]
+
+    def instagram_photos(self, lead_id: int) -> list[str]:
+        n = len(self.photos.get(lead_id, []))
+        return [f"{self.root}/instagram/{lead_id}/{i}.jpg" for i in range(n)]

@@ -33,6 +33,7 @@ from .ports import (
     CallLog,
     ContractError,
     InstagramNotFound,
+    InstagramPhotoStore,
     InstagramPrivate,
     InstagramSource,
     LeadNotFound,
@@ -284,7 +285,7 @@ def check_set_instagram_invalid_or_missing(repo: LeadRepository) -> None:
 
 def check_save_brand_profile_roundtrip(repo: LeadRepository) -> None:
     lead = repo.upsert_from_place(make_place())
-    perfil = BrandProfile(["#112233"], "fotos de producto", "cercano", ["herramientas"], ["ferretería"])
+    perfil = BrandProfile(["#112233"], "fotos de producto", "cercano", ["herramientas"], ["ferretería"], [0, 2])
     saved = repo.save_brand_profile(lead.id, perfil)
     assert saved.brand_profile == perfil.to_dict()
     got = repo.get(lead.id)
@@ -418,6 +419,56 @@ INSTAGRAM_SOURCE_CHECKS: list[Check] = [
     check_instagram_protocol,
     check_instagram_not_found,
     check_instagram_invalid_username,
+]
+
+
+# --- BrandProfile.fotos_utiles / InstagramPhotoStore (Fase 6) ---------------------
+
+
+def check_brand_profile_fotos_utiles() -> None:
+    assert BrandProfile().fotos_utiles == []
+    perfil = BrandProfile(fotos_utiles=[1, 4])
+    assert perfil.to_dict()["fotos_utiles"] == [1, 4]
+    assert BrandProfile.from_dict(perfil.to_dict()) == perfil
+    assert BrandProfile.from_dict({"tono": "x"}).fotos_utiles == []  # perfil viejo sin la clave
+
+
+def check_photos_roundtrip_and_order(store: InstagramPhotoStore) -> None:
+    rel = store.save_instagram_photos(7, [b"uno", b"dos", b"tres"])
+    assert len(rel) == 3 and len(set(rel)) == 3 and all(isinstance(p, str) and p for p in rel)
+    absolutas = store.instagram_photos(7)
+    assert len(absolutas) == 3 and all(isinstance(p, str) and p for p in absolutas)
+    # mismo orden: la ruta relativa i es el final de la absoluta i
+    for a, r in zip(absolutas, rel):
+        assert a.replace("\\", "/").endswith(r.replace("\\", "/"))
+
+
+def check_photos_replace(store: InstagramPhotoStore) -> None:
+    store.save_instagram_photos(7, [b"a", b"b", b"c"])
+    rel = store.save_instagram_photos(7, [b"x"])
+    assert len(rel) == 1 and len(store.instagram_photos(7)) == 1
+    store.save_instagram_photos(7, [])
+    assert store.instagram_photos(7) == []
+
+
+def check_photos_isolated_between_leads(store: InstagramPhotoStore) -> None:
+    store.save_instagram_photos(1, [b"a", b"b"])
+    store.save_instagram_photos(2, [b"c"])
+    assert len(store.instagram_photos(1)) == 2 and len(store.instagram_photos(2)) == 1
+    assert not set(store.instagram_photos(1)) & set(store.instagram_photos(2))
+
+
+def check_photos_empty_and_unknown(store: InstagramPhotoStore) -> None:
+    assert store.instagram_photos(123456) == []
+    assert store.save_instagram_photos(5, []) == []
+    assert store.instagram_photos(5) == []
+
+
+INSTAGRAM_PHOTO_STORE_CHECKS: list[Check] = [
+    check_photos_roundtrip_and_order,
+    check_photos_replace,
+    check_photos_isolated_between_leads,
+    check_photos_empty_and_unknown,
 ]
 
 
