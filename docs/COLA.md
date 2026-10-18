@@ -76,3 +76,33 @@ defecto (`usar_fotos_ig`), para el borrador final hace falta permiso del dueño.
 | 5.F2 Builder pasa el perfil y fotos | Fábrica | 5.F1, 5.I2, 5.D1 | hecha | fase5/fabrica/5.F2 | e879cba; 8 tests; galería remota descartada, paleta rellena colores faltantes; fotos de Instagram en la landing diferidas (URLs vencen + permiso del dueño) |
 | 5.T1 Comando `/ig` | Telegram | 5.D1, 5.I1 | hecha | fase5/telegram/5.T1 | 4e0ceb4; 36 tests; sin confirmación previa (encola directo, lock 15 min); falta probar con token real de Apify |
 | 5.Q Integración Fase 5 | QA | 5.T1, 5.F2 | hecha | fase5/qa/5.Q | 950e5c0; 9 e2e con puertos reales y HTTP mockeado; suite 1104 passed; sin bugs; falta prueba con token real de Apify |
+
+### Fase 6 — Landings con estilo (6 temas + fotos reales)
+
+Decidido con Ulises el 2026-10-17/18 (ver `docs/CONTEXTO.md`). Esta sección es la spec. La Fase 5
+dejó la landing básica: un solo juego de fotos de stock por rubro (panadería para un café),
+`[COMPLETAR]` visibles en amarillo, layout de plantilla y las fotos de Instagram nunca se muestran.
+Objetivo: que cada landing salga con uno de **6 temas** diseñados a partir de `inspo/ESTILOS.md`
+(mirar las imágenes de `inspo/`), con fotos que correspondan al negocio y sin marcas de
+`[COMPLETAR]`. El modelo sigue devolviendo JSON (nunca HTML). Reglas que no cambian: nunca inventar
+datos del comercio, `noindex`, contraste AA, todo gasto por `core.costs`, presupuesto USD 10/mes.
+
+**Temas** (`diseno.tema`, enum fijo, todas las tareas lo usan igual): `oscuro`, `editorial`,
+`calido`, `color`, `profesional`, `tipografico`. Default por rubro: gastronomia→`calido`,
+ropa→`editorial`, cosmetica→`editorial`, gimnasio→`oscuro`, abogados→`profesional`,
+inmobiliaria→`profesional`, arquitectura→`tipografico`, tiendas→`color`, generico→`profesional`.
+
+**Rubros de la plantilla** (claves de `resolveRubro`): gastronomia, ropa, cosmetica, gimnasio,
+abogados, inmobiliaria, arquitectura, tiendas, generico (más sub-rubros de fotos, ver 6.F2). Los
+viejos (ferreteria, estetica, veterinaria, taller) pueden quedar como alias para leads existentes.
+
+| Tarea | Agente | Depende de | Estado | Rama | Nota |
+| --- | --- | --- | --- | --- | --- |
+| 6.0 Contratos de Fase 6 | Arquitecto | — | en_curso | fase6/arquitecto/6.0 | `BrandProfile.fotos_utiles: list[int]` (índices 0-based de las fotos del Instagram aptas para web: fotos reales del local, producto o gente; sin flyers ni texto encima), default `[]`, en `to_dict`/conformance. Puerto nuevo de extensión para fotos de Instagram guardadas: `save_instagram_photos(lead_id, images: list[bytes]) -> list[str]` (devuelve rutas relativas, reemplaza las anteriores) y `instagram_photos(lead_id) -> list[str]` (rutas absolutas, en el orden guardado). Fakes en memoria y tests de conformance. Actualizar `docs/CONTRATOS.md` |
+| 6.F1 Seis temas y modo limpio | Fábrica | — | en_curso | fase6/fabrica/6.F1 | En `templates_repo/landing`: `diseno.tema` (enum de arriba) en `schema.json` y `lib/diseno.mjs`; cada tema define tipografías (woff2 OFL autoalojadas, agregar las que hagan falta con su licencia en `LICENCIAS.md`), superficies, forma del hero, de servicios, galería, nosotros, ubicación y footer, siguiendo `inspo/ESTILOS.md` y sus referencias. `tema` manda; `hero/servicios/tipografia/estilo` quedan como overrides opcionales para no romper contenido viejo. Defaults por rubro de arriba; `resolveRubro` con los rubros nuevos (cosmetica: cosmétic, perfumer, maquillaje, skincare; abogados: abogad, estudio jurídico, legal; arquitectura: arquitect, construct, interiorismo; tiendas: bazar, suplement, regaler, muebler, deco, librer, juguet). **Modo limpio**: ningún `[COMPLETAR]` visible ni en `<title>`/meta; el campo o la sección se omite (sin WhatsApp no hay botón; sin horarios no hay bloque; sin dirección no hay mapa). `npm run validate` sigue avisando. Contraste AA en los 6 temas. Tests node por tema y `test:build` con los 6 |
+| 6.F2 Fotos de stock por sub-rubro | Fábrica | 6.F1 | pendiente | fase6/fabrica/6.F2 | Juegos de fotos (hero 1600x900 + 3 de galería 800x600, webp, Pexels con créditos) para: cafe, restaurante, hamburgueseria, pizzeria, panaderia, heladeria/bar (gastronomía); ropa; cosmetica; gimnasio; abogados; inmobiliaria; arquitectura; bazar, suplementos, muebleria, regaleria (tiendas); generico (rehacer, hoy es un cartel "open"). Sub-rubro por regex sobre el texto del rubro (café no matchea panadería). Alts por juego. Mantener los juegos viejos que usan los alias. Peso total razonable (<6 MB) |
+| 6.I1 Prompts: tema y fotos útiles | IA | 6.0 | pendiente | fase6/ia/6.I1 | Prompt `content_landing` v3: elegir `diseno.tema` según `brand_profile` (estilo_fotos, tono, paleta, palabras_clave) y, sin señales, el default del rubro; usar `destacados` y `palabras_clave` en eslogan, servicios y sobre nosotros; `rubro` normalizado a una de las claves de la plantilla. Postprocess: descartar `tema` fuera del enum. Prompt `brand_profile` v2: devolver `fotos_utiles` (índices de fotos aptas para web, máx. 6, mejor primero). Costos por `core.costs` igual que hoy |
+| 6.D1 Guardar fotos de Instagram | Datos | 6.0 | pendiente | fase6/datos/6.D1 | Implementar el puerto de 6.0 en `apps/leads`: archivos en `MEDIA_ROOT/instagram/<lead_id>/NN.webp` (o el formato que venga), reemplazo atómico, límite de 9 fotos y ~1 MB c/u. Si hay Pillow, achicar a 1600 px; si no, guardar tal cual. Registrar en el `registry` |
+| 6.T1 `/ig` guarda las fotos | Telegram | 6.0 | pendiente | fase6/telegram/6.T1 | En la tarea de `/ig` (`apps/bot/tasks.py`), después de `download_images`, llamar a `save_instagram_photos`. Si falla guardar, el análisis sigue igual (log + aviso corto). Tests con fakes |
+| 6.F3 Builder usa fotos de Instagram | Fábrica | 6.0, 6.F1 | pendiente | fase6/fabrica/6.F3 | En `apps/factory/builder.py`: si el lead tiene fotos guardadas y `brand_profile.fotos_utiles`, copiarlas al build en `public/fotos/ig/` y armar `galeria` (la primera útil es el hero) con alts genéricos; setting `LANDING_USAR_FOTOS_IG` (default `true`: el preview es `noindex` y lo ve el dueño en persona; para el borrador final hace falta su permiso). Sin fotos útiles, stock como hoy. El `Deliverable.campos_completar` lista lo que se omitió por modo limpio y el mensaje de `/armar` lo muestra (si hace falta tocar `apps/bot`, proponerlo) |
+| 6.Q Integración Fase 6 | QA | 6.F2, 6.I1, 6.D1, 6.T1, 6.F3 | pendiente | fase6/qa/6.Q | e2e: `/ig` guarda fotos → `/armar landing` arma con tema elegido y fotos de IG; sin IG cae en stock del sub-rubro y tema por defecto; ningún `[COMPLETAR]` en el HTML; suite completa en verde |
