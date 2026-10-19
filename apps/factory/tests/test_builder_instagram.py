@@ -19,6 +19,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def _settings(settings, tmp_path):
     settings.BUILDS_DIR = tmp_path / "builds"
+    settings.LANDING_MODO = "plantilla"  # estos tests cubren el flujo de plantilla (8.F1: el default es html)
     registry.reset()
     yield
     registry.reset()

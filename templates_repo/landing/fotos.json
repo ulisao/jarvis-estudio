@@ -1,0 +1,133 @@
+{
+  "_doc": "Fuente unica del mapeo rubro -> tema y rubro -> juego de fotos de stock (public/fotos/<juego>/). Lo leen lib/diseno.mjs y apps/factory (Python). Las regex se evaluan sobre el rubro sin tildes y en minusculas; la primera que coincide gana.",
+  "rubros": [
+    [
+      "veterinaria",
+      "veterinari|mascota|forrajeri|pet ?shop|petshop|animales"
+    ],
+    [
+      "cosmetica",
+      "cosmetic|perfumer|maquillaje|skincare|skin care|dermocosmet"
+    ],
+    [
+      "estetica",
+      "estetic|peluquer|barberi|\\bspa\\b|belleza|manicur|unas|\\bsalon\\b|cosmetolog|depilacion"
+    ],
+    [
+      "abogados",
+      "abogad|estudio juridic|juridic|\\blegal|escriban|notari"
+    ],
+    [
+      "arquitectura",
+      "arquitect|construct|interiorismo|diseno de interiores|paisajis"
+    ],
+    [
+      "ferreteria",
+      "ferreter|corralon|materiales|herramienta|pintureri|sanitari|bulonera|electricidad|construccion"
+    ],
+    [
+      "gimnasio",
+      "gimnasi|\\bgym\\b|fitness|crossfit|pilates|\\byoga\\b|entrenamiento|musculacion"
+    ],
+    [
+      "inmobiliaria",
+      "inmobiliari|bienes raices|propiedades|alquileres|consorcio|corredor inmobiliario"
+    ],
+    [
+      "taller",
+      "taller|mecani|automotor|gomeri|lubricentro|chapa y pintura|repuestos|\\bauto(s|movil)?\\b|\\bmotos?\\b"
+    ],
+    [
+      "ropa",
+      "\\bropa\\b|indumentaria|boutique|calzado|zapateri|\\bmoda\\b|lenceri|vestimenta|tienda de ropa"
+    ],
+    [
+      "tiendas",
+      "bazar|suplement|regaler|muebler|\\bdeco|librer|juguet"
+    ],
+    [
+      "gastronomia",
+      "panaderi|confiteri|pasteleri|restaurant|\\bresto\\b|cafe|cafeteri|\\bbar\\b|rotiseri|heladeri|pizzeri|parrilla|comida|gastronomi|carniceri|fiambreri|catering|sandwicheri|hamburgueseri|dulces"
+    ]
+  ],
+  "tema_por_rubro": {
+    "gastronomia": "calido",
+    "ropa": "editorial",
+    "cosmetica": "editorial",
+    "gimnasio": "oscuro",
+    "abogados": "profesional",
+    "inmobiliaria": "profesional",
+    "arquitectura": "tipografico",
+    "tiendas": "color",
+    "generico": "profesional",
+    "ferreteria": "profesional",
+    "estetica": "editorial",
+    "veterinaria": "calido",
+    "taller": "oscuro"
+  },
+  "juego_de_fotos": {
+    "gastronomia": "restaurante",
+    "ropa": "ropa",
+    "cosmetica": "cosmetica",
+    "gimnasio": "gimnasio",
+    "abogados": "abogados",
+    "inmobiliaria": "inmobiliaria",
+    "arquitectura": "arquitectura",
+    "tiendas": "generico",
+    "generico": "generico",
+    "ferreteria": "ferreteria",
+    "estetica": "estetica",
+    "veterinaria": "veterinaria",
+    "taller": "taller"
+  },
+  "subjuegos_por_familia": {
+    "gastronomia": [
+      [
+        "hamburgueseria",
+        "hamburgues|burger"
+      ],
+      [
+        "pizzeria",
+        "pizz"
+      ],
+      [
+        "heladeria",
+        "helad|gelat"
+      ],
+      [
+        "cafe",
+        "cafe|cafeter|coffee"
+      ],
+      [
+        "panaderia",
+        "panader|pasteler|confiter"
+      ],
+      [
+        "restaurante",
+        "restaurant|\\bresto\\b|parrill|bodegon|comedor"
+      ],
+      [
+        "bar",
+        "\\bbar\\b|cerveceri|vinoteca"
+      ]
+    ],
+    "tiendas": [
+      [
+        "suplementos",
+        "suplement"
+      ],
+      [
+        "muebleria",
+        "muebl|\\bdeco"
+      ],
+      [
+        "regaleria",
+        "regal"
+      ],
+      [
+        "bazar",
+        "bazar"
+      ]
+    ]
+  }
+}

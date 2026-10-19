@@ -36,6 +36,10 @@ class Deliverable(models.Model):
     modelo = models.CharField(blank=True, max_length=20)
     modelo_economico = models.BooleanField(default=False, help_text="Generado con modelo económico (Haiku).")
     error = models.TextField(blank=True)
+    nota = models.TextField(
+        blank=True,
+        help_text="Aviso que no es un error (ej. la landing a medida falló y se armó con la plantilla de respaldo).",
+    )
     preview_borrado_at = models.DateTimeField(
         null=True, blank=True, help_text="Cuándo se borró el preview de Cloudflare Pages (60 días)."
     )

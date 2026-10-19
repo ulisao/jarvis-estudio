@@ -45,6 +45,7 @@ class BoomStore:
 @pytest.fixture(autouse=True)
 def _settings(settings, tmp_path):
     settings.BUILDS_DIR = tmp_path / "builds"
+    settings.LANDING_MODO = "plantilla"  # estos tests cubren el flujo de plantilla (8.F1: el default es html)
     settings.LANDING_USAR_FOTOS_IG = True
     registry.reset()
     yield
