@@ -93,9 +93,9 @@ function dimsWebp(file) {
   throw new Error(`${file}: chunk WebP desconocido ${tipo}`);
 }
 
-// Los juegos viejos (Fase 5) llegan a ~310 KB; los nuevos de 6.F2 quedan bajo 250 KB.
+// Cada foto pesa menos de 320 KB (la mayoría ronda 70-120 KB).
 function revisarJuego(f, etiqueta, maxKB = 320) {
-  assert.ok(f.galeria.length >= 3, etiqueta);
+  assert.equal(f.galeria.length, 6, `${etiqueta}: cada juego es hero + 6`);
   const todas = [f.hero, ...f.galeria];
   for (const foto of todas) {
     const file = path.join("public", foto.src);
@@ -105,7 +105,7 @@ function revisarJuego(f, etiqueta, maxKB = 320) {
   }
   assert.deepEqual([f.hero.width, f.hero.height], [1600, 900]);
   for (const g of f.galeria) {
-    assert.deepEqual([g.width, g.height], [800, 600]);
+    assert.deepEqual([g.width, g.height], [1200, 900]);
     assert.ok(g.alt.length > 10, `${etiqueta}: alt corto en ${g.src}`);
   }
 }
@@ -124,6 +124,26 @@ test("fotos de stock: cada juego de la tabla JUEGO_DE_FOTOS existe y no hay carp
   for (const j of usados) assert.ok(existsSync(path.join("public", "fotos", j, "hero.webp")), j);
   for (const d of readdirSync(path.join("public", "fotos"), { withFileTypes: true })) {
     if (d.isDirectory()) assert.ok(usados.has(d.name), `carpeta sin uso: fotos/${d.name}`);
+  }
+});
+
+test("fotos de stock: cada juego tiene hero + 6 con alt, archivos únicos y sin repetir foto", () => {
+  const juegos = readdirSync(path.join("public", "fotos"), { withFileTypes: true }).filter((d) => d.isDirectory());
+  assert.ok(juegos.length >= 22);
+  const vistos = new Set();
+  for (const d of juegos) {
+    const { hero, galeria } = fotosDelJuego(d.name);
+    assert.equal(galeria.length, 6, `${d.name}: hero + 6`);
+    assert.deepEqual(galeria.map((g) => g.src), [1, 2, 3, 4, 5, 6].map((n) => `/fotos/${d.name}/${n}.webp`));
+    for (const f of [hero, ...galeria]) {
+      assert.ok(existsSync(path.join("public", f.src)), `${f.src} no existe`);
+      assert.ok(!vistos.has(f.src));
+      vistos.add(f.src);
+    }
+    for (const g of galeria) assert.ok(g.alt.trim().length > 10, `${d.name}: alt de ${g.src}`);
+    assert.equal(new Set(galeria.map((g) => g.alt)).size, 6, `${d.name}: alts repetidos`);
+    const archivos = readdirSync(path.join("public", "fotos", d.name)).sort();
+    assert.deepEqual(archivos, ["1.webp", "2.webp", "3.webp", "4.webp", "5.webp", "6.webp", "hero.webp"], `${d.name}: archivos sueltos`);
   }
 });
 
