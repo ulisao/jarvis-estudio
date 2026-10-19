@@ -112,6 +112,22 @@ def working_text(kind: ServiceKind, lead_name: str) -> str:
     return f"⏳ Armando *{md(label(kind))}* para *{md(lead_name)}*… Te aviso cuando esté (tarda unos minutos)."
 
 
+_CAMPOS_LEGIBLES = {"whatsapp": "WhatsApp", "direccion": "dirección", "horarios": "horarios"}
+
+
+def _modo_line(d: Deliverable) -> str | None:
+    """Una línea con el modo de la landing: a medida (HTML) o plantilla de respaldo."""
+    if d.kind != ServiceKind.LANDING:
+        return None
+    if (d.content or {}).get("modo") == "html":
+        return "🎨 Landing a medida"
+    nota = (d.nota or "").strip()
+    if nota:
+        motivo = clip(nota.splitlines()[0].strip(), 200)
+        return f"🧩 Se armó con la plantilla (la versión a medida falló: {md(motivo)})"
+    return None
+
+
 def result_text(d: Deliverable, lead_name: str) -> str:
     """Mensaje final del build (recortado a 4096)."""
     kind = ServiceKind(d.kind)
@@ -126,9 +142,17 @@ def result_text(d: Deliverable, lead_name: str) -> str:
         head.append(
             f"📦 El JSON quedó en el servidor: {md(d.build_path)} (bajalo desde el admin, borrador #{d.id})."
         )
+    modo = _modo_line(d)
+    if modo:
+        head.append(modo)
     footer = "🔒 No se mandó nada al cliente. Revisalo antes de mandarlo."
     campos = list(d.campos_completar or [])
-    if campos:
+    if (d.content or {}).get("modo") == "html" and d.kind == ServiceKind.LANDING:
+        if campos:
+            legibles = ", ".join(_CAMPOS_LEGIBLES.get(c, c) for c in campos)
+            head.append(f"✏️ Datos que faltan para completarla: {md(legibles)}")
+        body = "\n\n".join(head)
+    elif campos:
         title = "\n\n".join(head) + f"\n\n✏️ *Campos \\[COMPLETAR]* ({len(campos)}):"
         body = join_blocks(title, [f"• {md(c)}" for c in campos], sep="\n", limit=4096 - len(footer) - 2)
     else:

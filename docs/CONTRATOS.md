@@ -47,7 +47,7 @@ Todo se puede importar también desde `core.contracts` (`from core.contracts imp
 | `Item` | `titulo`, `base`, `fecha`, `todo_el_dia`, `estado`, `notas`, `url`, `id` |
 | `Call` | `id`, `vapi_call_id`, `duracion_seg`, `costo_usd` (Decimal), `resultado`, `resumen`, `lead_id`, `transcript_url`, `nombre`, `telefono`, `callback_pendiente`, `created_at` |
 | `GeneratedContent` | `content` (dict), `model` (`"sonnet"`/`"haiku"`), `economico` |
-| `Deliverable` | `id`, `lead_id`, `kind`, `estado`, `preview_url`, `content`, `campos_completar`, `modelo_economico`, `created_at` |
+| `Deliverable` | `id`, `lead_id`, `kind`, `estado`, `preview_url`, `content`, `campos_completar`, `modelo_economico`, `created_at`, `nota` (8.T1: aviso que no es error, ej. la landing a medida falló y se armó con la plantilla; default `""`) |
 | `InstagramPost` | `imagen_url`, `caption=""` |
 | `InstagramProfile` | `usuario`, `bio=""`, `seguidores` (int o None), `posts` (`list[InstagramPost]`) |
 | `BrandProfile` | `paleta` (`list[str]` de `#RRGGBB`, se normalizan a mayúsculas; `ValueError` si no cumplen), `estilo_fotos`, `tono`, `destacados`, `palabras_clave`, `fotos_utiles` (`list[int]`, 6.0: índices base 0 de las fotos de Instagram usables en una web —fotos reales del lugar, producto o gente; sin flyers ni gráficos con mucho texto—; default `[]`; se normaliza: sin repetidos, acepta `"2"`/`2.0`; `ValueError` si hay negativos, bool u otros tipos; los perfiles guardados sin la clave siguen andando); `to_dict()` / `BrandProfile.from_dict(d)` (ignora claves de más, tolera faltantes, valida igual) |

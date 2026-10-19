@@ -370,3 +370,4 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [8.F1] Solo se copian al build (y se listan en `content["fotos"]`) las fotos cuyo `src` aparece en el HTML; `campos_completar` = `whatsapp` (sin teléfono), `direccion`, `horarios` (ninguna nota del lead los menciona).
 - [8.F1] `estimate_usd(LANDING)` sigue en 0,05 aunque el modo HTML cueste ~0,30–0,50: el e2e de Fase 3 (QA) lo exige; proponer al Despachante que 8.Q lo suba a ~0,50 en modo html.
 - [8.F1] Los tests de plantilla existentes fijan `LANDING_MODO="plantilla"` porque el default de test es `html`.
+- [8.T1] `Deliverable.nota: str = ""` en el contrato; `/armar landing` muestra "Landing a medida" si `modo==html`, o la plantilla de respaldo si hay `nota` (motivo = primera línea recortada a 200); plantilla sin nota queda igual. En modo HTML los campos faltantes se traducen (whatsapp a WhatsApp, direccion a dirección) y reemplazan la lista [COMPLETAR].
