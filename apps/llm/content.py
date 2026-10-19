@@ -36,6 +36,9 @@ from .scoring import InvalidScore, Prompt, extract_json, load_prompt
 logger = logging.getLogger(__name__)
 
 COMPLETAR = "[COMPLETAR]"
+# 6.I1: temas visuales de la landing (`diseno.tema`). Única fuente en apps/llm; tiene que
+# coincidir con el enum de `templates_repo/landing/schema.json` (6.F1).
+TEMAS = ("oscuro", "editorial", "calido", "color", "profesional", "tipografico")
 CONTENT_MAX_TOKENS = 4000  # un content.json de landing ronda 1000–1500 tokens
 CONTENT_KINDS = (ServiceKind.LANDING, ServiceKind.BOT_WHATSAPP, ServiceKind.RECEPCIONISTA)
 
@@ -201,7 +204,8 @@ def drop_unusable_landing_fields(content: dict[str, Any], schema: dict[str, Any]
 
     - `galeria`: la IA nunca la completa (solo hay fotos de stock); si vino, se saca.
     - `diseno`: se sacan las claves/valores fuera de los enums del schema (la
-      plantilla usa el default del rubro); si queda vacío, se saca entero."""
+      plantilla usa el default del rubro); `tema` se valida contra `TEMAS`. Si queda
+      vacío, se saca entero."""
     props = schema.get("properties") or {}
     dropped: list[str] = []
     if "galeria" in props and "galeria" in content:
@@ -214,7 +218,10 @@ def drop_unusable_landing_fields(content: dict[str, Any], schema: dict[str, Any]
             return dropped + ["diseno"]
         allowed = _resolve(props["diseno"], schema).get("properties") or {}
         for key in list(diseno):
-            enum = _resolve(allowed.get(key, {}), schema).get("enum")
+            if key == "tema":  # enum fijo propio, aunque el schema todavía no lo declare
+                enum = TEMAS
+            else:
+                enum = _resolve(allowed.get(key, {}), schema).get("enum")
             if enum is None or diseno[key] not in enum:
                 del diseno[key]
                 dropped.append(f"diseno.{key}")

@@ -353,7 +353,7 @@ class AnthropicLLMClient:
             self.track_usage(alias, brand.BRAND_CONCEPTO, message.usage, **extra)
             answer = self.text_of(message)
             try:
-                perfil = brand.parse_profile(answer)
+                perfil = brand.parse_profile(answer, n_images=len(blocks))
             except brand.InvalidBrandProfile as exc:
                 logger.warning("analyze_brand: respuesta sin JSON válido (intento %d): %s", attempt, exc)
                 if attempt == 2:
@@ -366,5 +366,8 @@ class AnthropicLLMClient:
                 continue
             if not blocks:
                 perfil.estilo_fotos = ""
+            # los índices del modelo son de las fotos enviadas: pasarlos a la lista original
+            originales = brand.valid_image_indices(imagenes)
+            perfil.fotos_utiles = [originales[i] for i in perfil.fotos_utiles]
             return perfil
         raise AssertionError("inalcanzable")  # pragma: no cover
