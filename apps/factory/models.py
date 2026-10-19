@@ -65,4 +65,5 @@ class Deliverable(models.Model):
             error=self.error or "",
             build_path=self.build_path or "",
             created_at=self.created_at,
+            nota=self.nota or "",
         )

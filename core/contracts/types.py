@@ -281,6 +281,7 @@ class Deliverable:
     error: str = ""  # por qué no hay preview (validación, compilación, Cloudflare, credenciales)
     build_path: str = ""  # carpeta del build o JSON renderizado (bot, recepcionista)
     created_at: datetime | None = None
+    nota: str = ""  # aviso que no es error (ej. landing a medida fallida -> plantilla de respaldo)
 
 
 # --- Instagram y perfil de marca (Fase 5) ----------------------------------------
