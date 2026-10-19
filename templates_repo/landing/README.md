@@ -80,7 +80,7 @@ tabla de alias (`lib/diseno.mjs`) a: `gastronomia`, `ropa`, `cosmetica`, `gimnas
 
 ## Fotos
 
-- `public/fotos/<juego>/`: `hero.webp` (1600x900) y `1.webp`…`3.webp` (800x600) de stock
+- `public/fotos/<juego>/`: `hero.webp` (1600x900) y `1.webp`…`6.webp` (1200x900) de stock
   (Pexels License, uso comercial libre; autores en `public/fotos/CREDITOS.md`).
   Hero y galería las usan cuando el `content.json` no trae fotos propias.
 - El juego sale de `resolverJuegoDeFotos(rubroKey, rubro)` (`lib/diseno.mjs`): primero un sub-juego por el
