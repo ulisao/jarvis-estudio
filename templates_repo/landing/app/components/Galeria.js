@@ -8,7 +8,7 @@ export default function Galeria({ v }) {
           {v.rubro ? <span className="eyebrow">{v.rubro}</span> : null}
           <h2>{v.textos.galeria_titulo}</h2>
         </div>
-        <ul className="galeria">
+        <ul className="galeria" data-n={v.galeria.length}>
           {v.galeria.map((g, i) => (
             <li key={i}>
               <img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />

@@ -33,7 +33,7 @@ export default function Servicios({ v }) {
           {v.rubro ? <span className="eyebrow">{v.rubro}</span> : null}
           <h2>{v.textos.servicios_titulo}</h2>
         </div>
-        <ul className={`servicios servicios--${clase}`}>
+        <ul className={`servicios servicios--${clase}`} data-n={v.servicios.length}>
           {v.servicios.map((s, i) =>
             variante === "lista" ? (
               <li key={i}>

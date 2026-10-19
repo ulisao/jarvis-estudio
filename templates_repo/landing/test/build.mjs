@@ -34,6 +34,8 @@ let html = build(null);
 assert.match(html, /data-tema="calido"/);
 assert.match(html, /hero--dividido/);
 assert.match(html, /servicios--tarjetas/);
+assert.match(html, /class="servicios servicios--tarjetas" data-n="4"/);
+assert.match(html, /class="galeria" data-n="3"/);
 assert.ok(!html.includes("[COMPLETAR]"));
 assert.ok(existsSync("out/fotos/panaderia/hero.webp"), "falta out/fotos/panaderia/hero.webp");
 assert.ok(existsSync("out/fonts/dm-sans.woff2"), "falta out/fonts");
