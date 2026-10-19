@@ -258,3 +258,19 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 
 ### 6.Q Integración — hecha_parcial (`fase6/qa/6.Q`)
 - 16 e2e de `/ig` → `/armar landing` con fotos y tema. Suite: 1188 passed, 4 skipped. Falta la prueba con un lead real.
+
+## Fase 7 — Composición de la landing (2026-10-19)
+
+- 7.F1: cada tema tiene su orden de secciones y variantes (`lib/composicion.mjs`): manifiesto, banda de foto a sangre, CTA final, servicios con foto (`alternado`, `tarjetas_foto`), nosotros con foto, footer con columnas; reparto de fotos sin repetir; sin WhatsApp el CTA es Instagram (el builder inyecta `instagram`).
+- 7.I1: prompt `content_landing` v4: `textos.frase`, `textos.cta_titulo`, servicios concretos y títulos con la voz de la marca.
+- 7.F2: 22 juegos de stock con hero + 6 (11,4 MB); reemplazadas las fotos flojas.
+- 7.Q absorbida por 8.Q. Además: el bot manda la URL del proyecto de Pages (la del deploy daba error SSL los primeros minutos).
+
+## Fase 8 — Landing a medida (2026-10-19)
+
+- 8.0: contrato `LLMClient.generate_landing_html(...) -> GeneratedHtml`, fake configurable, setting `LANDING_MODO` (`html` por defecto).
+- 8.I1: prompt `landing_html` v1; Sonnet con visión y streaming (32k tokens) escribe un HTML autocontenido con las fotos recibidas; estimado ~USD 0,25–0,40.
+- 8.F1: builder modo HTML: fotos de IG o stock (manifiesto compartido `templates_repo/landing/fotos.json`), 2–3 referencias de `inspo/`, validador (noindex, `</html>`, sin recursos externos salvo Google Fonts, srcs existentes, sin `[COMPLETAR]`), 1 reintento y respaldo a plantilla con motivo en `Deliverable.nota` (migración `factory/0002`).
+- 8.T1: `/armar` dice "Landing a medida" o que usó la plantilla y por qué, y lista los datos que faltan.
+- 8.Q: 9 e2e del modo HTML; e2e viejos fijan modo plantilla; estimado de la landing a USD 0,50. Suite: 1297 passed, 5 skipped. Pendiente: Pillow (con Pillow fallan e2e de fase 6 del guardado de fotos) y prueba real.
+

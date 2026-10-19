@@ -123,18 +123,17 @@ _(nada por ahora)_
 - Cómo saber que anduvo: `/start` desde tu cuenta responde; desde otra cuenta, silencio.
 - Desbloquea: nada (todo avanza con fakes).
 
-### [6.Q] Probar la Fase 6 con un lead real (gasta ~USD 0,07)
-- Por qué: los 6 temas, las fotos de Instagram y el modo sin `[COMPLETAR]` solo se probaron con tests y capturas del ejemplo.
+### [8.Q] Probar la landing a medida con un lead real (gasta ~USD 0,30–0,50)
+- Por qué: la Fase 8 (Sonnet escribe el HTML) solo se probó con fakes; el prompt nunca vio fotos reales.
 - Pasos:
-  1. `docker compose up -d` (aplica la migración de rubros y levanta todo).
-  2. En Telegram: `/ig <id del lead> @usuario` de un comercio con fotos reales → la respuesta dice cuántas fotos sirven para la landing.
-  3. `/armar landing <id del lead>` → abrir el preview.
-- Cómo saber que anduvo: la landing usa un tema acorde al Instagram, el hero y la galería son fotos del comercio, no hay ningún `[COMPLETAR]` a la vista (la respuesta de `/armar` lista lo que falta completar) y las fotos de stock, si aparecen, son del tipo de negocio correcto.
-- Si el tema no convence: el JSON del contenido queda en el `Deliverable` del admin; se puede forzar otro tema editando `diseno.tema` y volviendo a armar.
+  1. `docker compose up -d` (aplica la migración `factory/0002` y levanta todo).
+  2. En Telegram: `/ig 2 @cafe.racerok` (el `/ig` viejo de Cafe Racer es de antes de la Fase 6 y no guardó fotos).
+  3. `/armar landing 2` → la respuesta dice "🎨 Landing a medida" (o que usó la plantilla y por qué) y trae el link `https://<proyecto>.pages.dev`.
+- Cómo saber que anduvo: la página usa las fotos del Instagram, tiene un diseño propio acorde al local (comparar con tu demo de VG Accesorios), no inventa precios ni horarios y se ve bien en el celular.
+- Si no convence: pasame el link y lo que no te gusta; se ajusta `apps/llm/prompts/landing_html.md`. Para volver a la plantilla: `LANDING_MODO=plantilla` en `.env`.
 
-### [6.F2] Revisar las fotos de stock nuevas
-- Juegos por sub-rubro en `templates_repo/landing/public/fotos/` (créditos en `CREDITOS.md`). Las más flojas: suplementos (frascos), regalería (cajas de regalo), el hero de bazar y "THE LAW" visible en un libro de abogados. Reemplazar las que no gusten por otras de Pexels (WebP, 1600x900 el hero, 800x600 el resto, < 250 KB) y actualizar `CREDITOS.md`.
-- Medir Lighthouse con Chrome en un preview real (se midió con Edge).
+### [7.F2] Revisar las fotos de stock (respaldo)
+- Juegos de hero + 6 en `templates_repo/landing/public/fotos/` (créditos en `CREDITOS.md`). Ya se cambiaron suplementos, regalería, el hero de bazar y "THE LAW". Los más flojos que quedan: inmobiliaria y heladería.
 
 ## Revisiones y checkpoints
 
