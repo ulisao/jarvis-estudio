@@ -246,6 +246,10 @@ JARVIS_PORTS: dict[str, str] = {
 # BASE_DIR es el bind mount del repo, así que sobreviven a recrear los contenedores.
 MEDIA_ROOT = Path(env_or("MEDIA_ROOT", str(BASE_DIR / "media")))
 
+# Landing: usar las fotos útiles del Instagram del lead en hero y galería (6.F3).
+# El preview es noindex y lo ve el dueño en persona; para publicar, su permiso.
+LANDING_USAR_FOTOS_IG = env_bool("LANDING_USAR_FOTOS_IG", True)
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
