@@ -168,7 +168,9 @@ def test_lead_de_fixture_termina_en_url_de_preview(repo, lead_id, cf, tmp_path):
     (kind, build_dir), = calls
     assert build_dir.parent == tmp_path / "builds"
     assert re.fullmatch(rf"{lead_id}-\d{{8}}-\d{{6}}", build_dir.name)
-    assert json.loads((build_dir / "content.json").read_text()) == example("landing")
+    # `instagram` lo pone el builder desde el lead (7.F1); el lead de este fixture no tiene, así que no queda
+    esperado = {k: v for k, v in example("landing").items() if k != "instagram"}
+    assert json.loads((build_dir / "content.json").read_text()) == esperado
     assert row.build_path == str(build_dir / "out")
 
     # contexto del lead: ficha + web_check + notas (sin cambios de estado)

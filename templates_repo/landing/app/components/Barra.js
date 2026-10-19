@@ -1,4 +1,4 @@
-import { BotonWhatsApp } from "./comunes.js";
+import { BotonPrincipal } from "./comunes.js";
 
 /** Barra fija arriba: nombre, anclas (solo de secciones que existen) y botón de WhatsApp. */
 export default function Barra({ v }) {
@@ -14,7 +14,7 @@ export default function Barra({ v }) {
           {s.nosotros ? <a href="#nosotros">Nosotros</a> : null}
           {s.ubicacion ? <a href="#ubicacion">Ubicación</a> : null}
         </nav>
-        <BotonWhatsApp v={v} className="boton-chico" />
+        <BotonPrincipal v={v} className="boton-chico" textoIg="Instagram" />
       </div>
     </div>
   );

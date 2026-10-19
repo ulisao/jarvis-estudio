@@ -16,7 +16,7 @@ export function WhatsAppIcon({ size = 28 }) {
   );
 }
 
-/** Botón principal: abre WhatsApp; sin número no hay botón. */
+/** Botón de WhatsApp; sin número no hay botón. */
 export function BotonWhatsApp({ v, className = "" }) {
   if (!v.wa) return null;
   return (
@@ -24,4 +24,42 @@ export function BotonWhatsApp({ v, className = "" }) {
       {v.textos.cta}
     </a>
   );
+}
+
+export function InstagramIcon({ size = 20 }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Botón "Seguinos en Instagram"; sin usuario no hay botón. */
+export function BotonInstagram({ v, className = "", texto = "Seguinos en Instagram" }) {
+  if (!v.igUrl) return null;
+  return (
+    <a className={`boton boton-ig ${className}`} href={v.igUrl} target="_blank" rel="noopener noreferrer">
+      <InstagramIcon />
+      {texto}
+    </a>
+  );
+}
+
+/** Botón principal: WhatsApp si hay número; si no, Instagram. Sin ninguno de los dos, no hay botón. */
+export function BotonPrincipal({ v, className = "", textoIg }) {
+  if (v.wa) return <BotonWhatsApp v={v} className={className} />;
+  return <BotonInstagram v={v} className={className} texto={textoIg} />;
 }

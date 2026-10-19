@@ -1,4 +1,4 @@
-import { BotonWhatsApp } from "./comunes.js";
+import { BotonInstagram, BotonPrincipal } from "./comunes.js";
 
 function Texto({ v }) {
   return (
@@ -8,11 +8,13 @@ function Texto({ v }) {
       {v.eslogan ? <p className="eslogan">{v.eslogan}</p> : null}
       {v.textos.hero_subtitulo ? <p className="subtitulo">{v.textos.hero_subtitulo}</p> : null}
       <div className="hero-acciones">
-        <BotonWhatsApp v={v} />
+        <BotonPrincipal v={v} />
         {v.secciones.ubicacion ? (
           <a className="boton boton-ghost" href="#ubicacion">
             Cómo llegar
           </a>
+        ) : v.wa ? (
+          <BotonInstagram v={v} className="boton-ghost" texto="Instagram" />
         ) : null}
       </div>
     </div>

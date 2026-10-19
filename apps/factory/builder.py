@@ -162,6 +162,19 @@ def instagram_photo_files(lead: Lead) -> list[Path]:
     return [by_index[i] for i in indices if i in by_index][:IG_MAX_PHOTOS]
 
 
+IG_USER_RE = re.compile(r"^[A-Za-z0-9._]{1,30}$")
+
+
+def inject_instagram(content: dict[str, Any], lead: Lead) -> None:
+    """Pone `content["instagram"]` desde `lead.instagram` (sin `@`, solo si cumple el pattern del schema).
+    Lo decide el builder, nunca el modelo: si el lead no tiene uno válido, se borra lo que haya traído."""
+    user = (lead.instagram or "").strip().lstrip("@")
+    if IG_USER_RE.match(user):
+        content["instagram"] = user
+    else:
+        content.pop("instagram", None)
+
+
 def ig_galeria(lead: Lead, photos: list[Path]) -> list[dict[str, str]]:
     alt = f"Foto de {lead.nombre.strip()}"[:120] if (lead.nombre or "").strip() else "Foto del negocio"
     return [{"src": f"/fotos/ig/{p.name}", "alt": alt} for p in photos]
@@ -316,6 +329,7 @@ class TemplateServiceBuilder:
         generated, errors = self._generate(kind, ctx, schema)  # BudgetExceeded sube
         photos: list[Path] = []
         if kind == ServiceKind.LANDING and not errors:
+            inject_instagram(generated.content, lead)
             photos = instagram_photo_files(lead)
             if photos:
                 generated.content["galeria"] = ig_galeria(lead, photos)

@@ -50,7 +50,9 @@
     "resenas_titulo": "Lo que dicen nuestros clientes",
     "ubicacion_titulo": "Dónde estamos",
     "whatsapp_mensaje": "Hola, quería hacer un pedido",
-    "galeria_titulo": "Un vistazo a la panadería"
+    "galeria_titulo": "Un vistazo a la panadería",
+    "frase": "El pan de cada día, amasado con las manos de siempre.",
+    "cta_titulo": "¿Pasás por un pancito?"
   },
   "resenas": [
     {
@@ -72,5 +74,6 @@
       "src": "/fotos/panaderia/2.webp",
       "alt": "Baguettes recién horneadas"
     }
-  ]
+  ],
+  "instagram": "laespiga"
 }

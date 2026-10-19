@@ -1,8 +1,7 @@
-const CON_FOTO = ["calido", "profesional"];
-
+/** "Sobre nosotros": con foto grande al costado (o encima en móvil) cuando el reparto le dio una. */
 export default function Nosotros({ v }) {
   if (!v.secciones.nosotros) return null;
-  const foto = CON_FOTO.includes(v.diseno.tema) ? v.galeria[1] || v.galeria[0] : null;
+  const foto = v.fotos.nosotros;
   return (
     <section id="nosotros" className="seccion">
       <div className={`wrap nosotros${foto ? " nosotros--foto" : ""}`}>
