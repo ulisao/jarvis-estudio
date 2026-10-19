@@ -1,8 +1,8 @@
-import { isCompletar } from "../../lib/view.mjs";
+import { limpio } from "../../lib/view.mjs";
 
-// Muestra el texto; si quedó "[COMPLETAR]" lo resalta para que Ulises lo vea en el preview.
+// Modo limpio: muestra el texto; si falta o quedó "[COMPLETAR]" no muestra nada (nunca una marca visible).
 export function T({ v }) {
-  return isCompletar(v) ? <mark className="completar">{v}</mark> : v;
+  return limpio(v) || null;
 }
 
 export function WhatsAppIcon({ size = 28 }) {
@@ -16,18 +16,12 @@ export function WhatsAppIcon({ size = 28 }) {
   );
 }
 
-/** Botón principal: abre WhatsApp; sin número queda inactivo (y se ve el [COMPLETAR]). */
+/** Botón principal: abre WhatsApp; sin número no hay botón. */
 export function BotonWhatsApp({ v, className = "" }) {
-  if (v.wa) {
-    return (
-      <a className={`boton ${className}`} href={v.wa} target="_blank" rel="noopener noreferrer">
-        <T v={v.textos.cta} />
-      </a>
-    );
-  }
+  if (!v.wa) return null;
   return (
-    <p className={`boton boton-inactivo ${className}`}>
-      <T v={v.textos.cta} /> (WhatsApp <T v={v.whatsapp} />)
-    </p>
+    <a className={`boton ${className}`} href={v.wa} target="_blank" rel="noopener noreferrer">
+      {v.textos.cta}
+    </a>
   );
 }

@@ -1,25 +1,18 @@
 import { WhatsAppIcon } from "./comunes.js";
 
-/** Botón fijo abajo a la derecha. Sin número queda gris y con el aviso [COMPLETAR]. */
+/** Botón fijo abajo a la derecha. Sin número no se muestra. */
 export default function WhatsAppFlotante({ v }) {
-  if (v.wa) {
-    return (
-      <a
-        className="wa-flotante"
-        href={v.wa}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Escribinos por WhatsApp a ${v.nombre}`}
-      >
-        <WhatsAppIcon />
-        <span>WhatsApp</span>
-      </a>
-    );
-  }
+  if (!v.wa) return null;
   return (
-    <span className="wa-flotante wa-inactivo" title="WhatsApp [COMPLETAR]">
+    <a
+      className="wa-flotante"
+      href={v.wa}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={v.nombre ? `Escribinos por WhatsApp a ${v.nombre}` : "Escribinos por WhatsApp"}
+    >
       <WhatsAppIcon />
-      <mark className="completar">[COMPLETAR]</mark>
-    </span>
+      <span>WhatsApp</span>
+    </a>
   );
 }

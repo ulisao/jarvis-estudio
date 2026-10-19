@@ -1,5 +1,7 @@
-/* Mobile first. Colores de marca (--primario/--secundario/--acento) vienen de content.json como variables en <body>.
-   Estilo (data-estilo) y tipografía (data-tipo) se eligen con `diseno` en content.json. */
+/* Mobile first. Colores de marca (--primario/--secundario/--acento) y superficies (--fondo, --fondo-alt, --tarjeta,
+   --texto, --texto-suave) vienen de lib/view.mjs como variables en <body> (un test exige contraste AA).
+   El tema (body[data-tema]) define tipografía, forma y disposición de cada sección; `data-tipo` y `data-estilo`
+   solo aparecen si content.json trae esos overrides y se declaran al final del archivo para ganar al tema. */
 
 /* ---------- Fuentes auto-alojadas (latin, OFL; ver public/fonts/LICENCIAS.md) ---------- */
 @font-face {
@@ -57,6 +59,31 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("/fonts/cormorant-garamond.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Anton";
+  src: url("/fonts/anton.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo Black";
+  src: url("/fonts/archivo-black.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 /* ---------- Tokens ---------- */
 body {
   --sistema: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -66,47 +93,10 @@ body {
   --radio: 16px;
   --sombra: 0 1px 2px rgba(15, 20, 30, 0.06), 0 8px 24px rgba(15, 20, 30, 0.07);
 }
-body[data-tipo="clasica"] {
-  --f-titulo: "Playfair Display", Georgia, "Times New Roman", serif;
-  --f-cuerpo: "Source Sans 3", var(--sistema);
-  --peso-titulo: 700;
-}
-body[data-tipo="calida"] {
-  --f-titulo: "DM Serif Display", Georgia, "Times New Roman", serif;
-  --f-cuerpo: "DM Sans", var(--sistema);
-  --peso-titulo: 400;
-}
-body[data-tipo="industrial"] {
-  --f-titulo: "Barlow Condensed", "Arial Narrow", var(--sistema);
-  --f-cuerpo: "Barlow", var(--sistema);
-  --peso-titulo: 700;
-}
-
-body,
-body[data-estilo="claro"] {
-  --fondo: #ffffff;
-  --fondo-alt: #f4f5f7;
-  --texto: #16181d;
-  --texto-suave: #4a5060;
-  --tarjeta: #ffffff;
-  --borde: #e4e6eb;
-}
-body[data-estilo="calido"] {
-  --fondo: #fdf8f1;
-  --fondo-alt: #f5ebdc;
-  --texto: #2a2118;
-  --texto-suave: #5c4e3f;
-  --tarjeta: #fffdf9;
-  --borde: #e8dcc8;
-}
-body[data-estilo="oscuro"] {
-  --fondo: #0f1115;
-  --fondo-alt: #171a21;
-  --texto: #f1f2f4;
-  --texto-suave: #b4b9c6;
-  --tarjeta: #1d212b;
-  --borde: #2a2f3b;
-  --sombra: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+body {
+  --borde: color-mix(in srgb, var(--texto) 14%, var(--fondo));
+  --t-mayus: none;
+  --t-espaciado: -0.01em;
 }
 
 /* ---------- Base ---------- */
@@ -138,7 +128,8 @@ h3 {
   font-family: var(--f-titulo);
   font-weight: var(--peso-titulo);
   line-height: 1.12;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--t-espaciado);
+  text-transform: var(--t-mayus);
   margin: 0 0 0.75rem;
 }
 
@@ -734,15 +725,6 @@ figcaption {
   background: #6b6b6b;
 }
 
-/* Campos sin completar: bien visibles en el preview */
-.completar {
-  background: #ffe600;
-  color: #111111;
-  padding: 0 0.25em;
-  border-radius: 3px;
-  font-style: normal;
-}
-
 /* Aparición suave al hacer scroll (solo con soporte nativo; sin JS) */
 @keyframes aparecer {
   from {
@@ -851,5 +833,1040 @@ figcaption {
 
   .seccion .wrap > * {
     animation: none;
+  }
+}
+
+/* =====================================================================
+   TEMAS (body[data-tema]). Referencias en inspo/ESTILOS.md.
+   ===================================================================== */
+
+/* ---------- Oscuro contundente ---------- */
+body[data-tema="oscuro"] {
+  --f-titulo: "Anton", "Arial Narrow", Impact, var(--sistema);
+  --f-cuerpo: "Barlow", var(--sistema);
+  --peso-titulo: 400;
+  --t-mayus: uppercase;
+  --t-espaciado: 0.01em;
+  --radio: 14px;
+  --sombra: none;
+  font-size: 1.125rem;
+}
+body[data-tema="oscuro"] h2 {
+  font-size: clamp(2.4rem, 9vw, 4.5rem);
+  line-height: 1;
+}
+body[data-tema="oscuro"] h3 {
+  font-size: 1.6rem;
+  line-height: 1.05;
+}
+body[data-tema="oscuro"] .barra {
+  background: color-mix(in srgb, var(--fondo) 80%, transparent);
+}
+body[data-tema="oscuro"] .barra-nombre {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 1.35rem;
+}
+body[data-tema="oscuro"] .barra-links a {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+body[data-tema="oscuro"] .boton {
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+body[data-tema="oscuro"] .hero--foto {
+  min-height: min(92svh, 50rem);
+  align-items: flex-end;
+  padding: 7rem 0 5.5rem;
+}
+body[data-tema="oscuro"] .hero--foto::before {
+  background: linear-gradient(to top, rgba(8, 8, 9, 0.96) 6%, rgba(8, 8, 9, 0.55) 55%, rgba(8, 8, 9, 0.7) 100%);
+}
+body[data-tema="oscuro"] .hero--foto::after {
+  display: none;
+}
+body[data-tema="oscuro"] .hero h1 {
+  font-size: clamp(3.4rem, 16vw, 9rem);
+  line-height: 0.92;
+  max-width: 11ch;
+  letter-spacing: 0.005em;
+}
+body[data-tema="oscuro"] .rubro {
+  border: 0;
+  padding: 0.3rem 0.7rem;
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+  border-radius: 4px;
+}
+body[data-tema="oscuro"] .eslogan {
+  font-family: var(--f-cuerpo);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+body[data-tema="oscuro"] .boton-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+body[data-tema="oscuro"] .seccion {
+  padding: 5.5rem 0;
+}
+body[data-tema="oscuro"] .eyebrow {
+  display: inline-block;
+  padding-left: 2.2rem;
+  position: relative;
+}
+body[data-tema="oscuro"] .eyebrow::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1.5rem;
+  height: 3px;
+  background: var(--acento);
+}
+body[data-tema="oscuro"] .tarjeta {
+  border-color: transparent;
+  background: var(--tarjeta);
+  border-radius: var(--radio);
+  padding: 1.9rem 1.6rem;
+}
+body[data-tema="oscuro"] .servicios--tarjetas .tarjeta {
+  border-top: 0;
+  border-left: 4px solid var(--secundario);
+}
+body[data-tema="oscuro"] .servicios--lista li {
+  border-color: var(--borde);
+}
+body[data-tema="oscuro"] .servicio-num {
+  color: var(--secundario);
+}
+body[data-tema="oscuro"] .precio {
+  font-family: var(--f-titulo);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+body[data-tema="oscuro"] .galeria {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+body[data-tema="oscuro"] .galeria li {
+  border-radius: 10px;
+}
+body[data-tema="oscuro"] .galeria li:first-child {
+  grid-column: span 2;
+}
+body[data-tema="oscuro"] .galeria img {
+  filter: saturate(1.1) contrast(1.05);
+}
+body[data-tema="oscuro"] .nosotros-texto {
+  border-left: 4px solid var(--secundario);
+  padding-left: 1.4rem;
+}
+body[data-tema="oscuro"] .pie {
+  background: var(--fondo-alt);
+  color: var(--texto);
+  border-top: 4px solid var(--secundario);
+}
+body[data-tema="oscuro"] .pie-nombre {
+  font-size: clamp(3rem, 14vw, 8rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+body[data-tema="oscuro"] .wa-flotante {
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+  border-radius: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ---------- Editorial elegante ---------- */
+body[data-tema="editorial"] {
+  --f-titulo: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --f-cuerpo: "Inter", var(--sistema);
+  --peso-titulo: 500;
+  --t-espaciado: 0;
+  --radio: 0;
+  --sombra: none;
+  font-size: 1rem;
+  line-height: 1.85;
+}
+body[data-tema="editorial"] h2 {
+  font-size: clamp(2.3rem, 7vw, 3.8rem);
+  line-height: 1.05;
+}
+body[data-tema="editorial"] h3 {
+  font-size: 1.7rem;
+}
+body[data-tema="editorial"] .barra {
+  background: color-mix(in srgb, var(--fondo) 92%, transparent);
+}
+body[data-tema="editorial"] .barra-nombre {
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-weight: 500;
+}
+body[data-tema="editorial"] .barra-links a {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+body[data-tema="editorial"] .boton {
+  border-radius: 0;
+  background: var(--secundario);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 0.9rem 2rem;
+}
+body[data-tema="editorial"] .boton-ghost {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+body[data-tema="editorial"] .hero--foto {
+  min-height: min(94svh, 52rem);
+  justify-content: center;
+  text-align: center;
+  padding: 7rem 0;
+}
+body[data-tema="editorial"] .hero--foto::before {
+  background: radial-gradient(ellipse at center, rgba(12, 9, 6, 0.5) 0%, rgba(12, 9, 6, 0.74) 100%);
+}
+body[data-tema="editorial"] .hero--foto::after {
+  display: none;
+}
+body[data-tema="editorial"] .hero--foto .hero-texto {
+  margin: 0 auto;
+  max-width: 46rem;
+}
+body[data-tema="editorial"] .hero h1 {
+  font-size: clamp(2.8rem, 11vw, 6.75rem);
+  line-height: 0.98;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+}
+body[data-tema="editorial"] .rubro {
+  border: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.34em;
+  font-weight: 500;
+  margin-bottom: 1.5rem;
+}
+body[data-tema="editorial"] .eslogan {
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.35rem, 4vw, 2rem);
+}
+body[data-tema="editorial"] .subtitulo {
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 0.95rem;
+}
+body[data-tema="editorial"] .hero-acciones {
+  justify-content: center;
+  margin-top: 1rem;
+}
+body[data-tema="editorial"] .seccion {
+  padding: 6.5rem 0;
+}
+body[data-tema="editorial"] .seccion-cabecera {
+  text-align: center;
+  margin: 0 auto 3.5rem;
+}
+body[data-tema="editorial"] .seccion-cabecera::after {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 1px;
+  margin: 1.75rem auto 0;
+  background: var(--acento);
+}
+body[data-tema="editorial"] .eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.34em;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+body[data-tema="editorial"] .servicios--lista {
+  max-width: 46rem;
+  margin: 0 auto;
+  border-top: 0;
+}
+body[data-tema="editorial"] .servicios--lista li {
+  border-bottom: 1px dotted color-mix(in srgb, var(--texto) 45%, transparent);
+  padding: 1.75rem 0;
+}
+body[data-tema="editorial"] .servicio-num {
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  font-family: var(--f-cuerpo);
+  min-width: 2rem;
+  padding-top: 0.55rem;
+}
+body[data-tema="editorial"] .servicios--lista h3 {
+  margin-bottom: 0.2rem;
+}
+body[data-tema="editorial"] .precio {
+  font-family: var(--f-titulo);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+body[data-tema="editorial"] .tarjeta {
+  box-shadow: none;
+  background: var(--tarjeta);
+}
+body[data-tema="editorial"] .galeria {
+  gap: 1rem;
+  align-items: start;
+}
+body[data-tema="editorial"] .galeria li {
+  background: transparent;
+}
+body[data-tema="editorial"] .galeria img {
+  aspect-ratio: 3 / 4;
+}
+body[data-tema="editorial"] .galeria li:nth-child(even) img {
+  aspect-ratio: 4 / 3;
+}
+body[data-tema="editorial"] .galeria li:nth-child(even) {
+  margin-top: 2.5rem;
+}
+body[data-tema="editorial"] .nosotros {
+  max-width: 40rem;
+  text-align: center;
+}
+body[data-tema="editorial"] .nosotros .seccion-cabecera {
+  margin-bottom: 2rem;
+}
+body[data-tema="editorial"] .nosotros-texto p:first-child {
+  font-family: var(--f-titulo);
+  font-size: clamp(1.6rem, 4.6vw, 2.2rem);
+  line-height: 1.3;
+  font-style: italic;
+}
+body[data-tema="editorial"] .nosotros-texto p {
+  font-size: 1rem;
+}
+body[data-tema="editorial"] .resena {
+  text-align: center;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 1rem;
+}
+body[data-tema="editorial"] blockquote {
+  font-family: var(--f-titulo);
+  font-style: italic;
+  font-size: 1.5rem;
+  line-height: 1.4;
+}
+body[data-tema="editorial"] .pie {
+  background: var(--fondo-alt);
+  color: var(--texto);
+  text-align: center;
+  padding-top: 5rem;
+}
+body[data-tema="editorial"] .pie-grid {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+body[data-tema="editorial"] .pie-nombre {
+  font-size: clamp(1.8rem, 6vw, 3rem);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  margin-bottom: 1.5rem;
+}
+body[data-tema="editorial"] .pie-copy {
+  border-top-color: var(--borde);
+}
+
+/* ---------- Cálido natural ---------- */
+body[data-tema="calido"] {
+  --f-titulo: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --f-cuerpo: "DM Sans", var(--sistema);
+  --peso-titulo: 400;
+  --radio: 26px;
+  --sombra: 0 2px 4px rgba(70, 45, 15, 0.05), 0 14px 34px rgba(70, 45, 15, 0.1);
+}
+body[data-tema="calido"] .boton {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+body[data-tema="calido"] .boton-ghost {
+  background: transparent;
+  color: var(--texto);
+  border-color: var(--texto);
+}
+body[data-tema="calido"] .barra {
+  background: color-mix(in srgb, var(--fondo) 90%, transparent);
+}
+body[data-tema="calido"] .hero--dividido {
+  background: var(--fondo-alt);
+  color: var(--texto);
+}
+body[data-tema="calido"] .hero h1 {
+  font-size: clamp(2.6rem, 9vw, 4.6rem);
+  line-height: 1.04;
+}
+body[data-tema="calido"] .rubro {
+  border: 0;
+  padding: 0.35rem 0.95rem;
+  background: var(--fondo);
+  border-radius: 999px;
+  letter-spacing: 0.1em;
+  color: var(--acento);
+}
+body[data-tema="calido"] .eslogan {
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+body[data-tema="calido"] .hero--dividido .hero-foto {
+  margin: 1.25rem 1.25rem 0;
+  border-radius: 999px 999px var(--radio) var(--radio);
+  height: 22rem;
+  box-shadow: var(--sombra);
+}
+body[data-tema="calido"] .seccion {
+  padding: 5.5rem 0;
+}
+body[data-tema="calido"] .eyebrow {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 1rem;
+  font-weight: 700;
+}
+body[data-tema="calido"] .servicios--tarjetas .tarjeta {
+  border-top: 0;
+  padding: 2rem 1.75rem;
+}
+body[data-tema="calido"] .servicios--tarjetas .tarjeta::before {
+  content: "";
+  display: block;
+  width: 2.25rem;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--acento);
+  margin-bottom: 1.1rem;
+}
+body[data-tema="calido"] .galeria li {
+  padding: 0.5rem;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  box-shadow: var(--sombra);
+  border-radius: calc(var(--radio) - 4px);
+}
+body[data-tema="calido"] .galeria img {
+  border-radius: calc(var(--radio) - 10px);
+}
+body[data-tema="calido"] .galeria li:nth-child(odd) {
+  transform: rotate(-1.2deg);
+}
+body[data-tema="calido"] .galeria li:nth-child(even) {
+  transform: rotate(1deg);
+}
+body[data-tema="calido"] .nosotros--foto .nosotros-foto {
+  margin: 0;
+  border-radius: var(--radio) var(--radio) 999px 999px;
+  overflow: hidden;
+  box-shadow: var(--sombra);
+}
+body[data-tema="calido"] .nosotros-foto img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  height: auto;
+}
+body[data-tema="calido"] .pie {
+  background: var(--primario);
+  color: var(--sobre-primario);
+  border-radius: 36px 36px 0 0;
+}
+
+/* ---------- Juguetón de color ---------- */
+body[data-tema="color"] {
+  --f-titulo: "Bricolage Grotesque", "Arial Black", var(--sistema);
+  --f-cuerpo: "DM Sans", var(--sistema);
+  --peso-titulo: 800;
+  --t-mayus: uppercase;
+  --t-espaciado: -0.025em;
+  --radio: 24px;
+  --sombra: 5px 5px 0 var(--texto);
+}
+body[data-tema="color"] h2 {
+  font-size: clamp(2.3rem, 10vw, 5rem);
+  line-height: 0.95;
+}
+body[data-tema="color"] h3 {
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: 1.45rem;
+}
+body[data-tema="color"] .barra {
+  background: var(--fondo);
+  border-bottom: 3px solid var(--texto);
+}
+body[data-tema="color"] .barra-nombre {
+  text-transform: uppercase;
+}
+body[data-tema="color"] .barra-links a {
+  color: var(--texto);
+  font-weight: 700;
+}
+body[data-tema="color"] .boton {
+  border: 3px solid var(--texto);
+  box-shadow: 3px 3px 0 var(--texto);
+}
+body[data-tema="color"] .boton:hover,
+body[data-tema="color"] .boton:focus-visible {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--texto);
+  filter: none;
+}
+body[data-tema="color"] .boton-ghost {
+  background: var(--fondo);
+  color: var(--texto);
+}
+body[data-tema="color"] .hero--tipografico {
+  padding: 3.5rem 0 4rem;
+  overflow: visible;
+}
+body[data-tema="color"] .hero--tipografico::before,
+body[data-tema="color"] .hero--tipografico::after {
+  display: none;
+}
+body[data-tema="color"] .hero h1 {
+  font-size: clamp(3rem, 14vw, 8.5rem);
+  line-height: 0.88;
+  max-width: 11ch;
+  overflow-wrap: break-word;
+}
+body[data-tema="color"] .rubro {
+  border: 3px solid currentColor;
+  border-radius: 999px;
+  padding: 0.25rem 0.9rem;
+}
+body[data-tema="color"] .eslogan {
+  font-family: var(--f-cuerpo);
+  font-weight: 700;
+  text-transform: none;
+}
+body[data-tema="color"] .hero--tipografico .wrap {
+  display: grid;
+  gap: 2.25rem;
+}
+body[data-tema="color"] .hero-foto {
+  margin: 0;
+  border: 3px solid var(--texto);
+  border-radius: var(--radio);
+  overflow: hidden;
+  box-shadow: 8px 8px 0 var(--secundario);
+  transform: rotate(-2deg);
+  background: var(--fondo-alt);
+}
+body[data-tema="color"] .hero-foto img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+body[data-tema="color"] .cinta {
+  overflow: hidden;
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+  border-top: 3px solid var(--texto);
+  border-bottom: 3px solid var(--texto);
+  font-family: var(--f-titulo);
+  text-transform: uppercase;
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0.85rem 0;
+  white-space: nowrap;
+}
+body[data-tema="color"] .cinta-pista {
+  display: flex;
+  width: max-content;
+  animation: cinta 38s linear infinite;
+}
+body[data-tema="color"] .cinta span {
+  display: flex;
+}
+body[data-tema="color"] .cinta b {
+  font-weight: 800;
+  padding: 0 1.2rem;
+}
+body[data-tema="color"] .cinta b::after {
+  content: "*";
+  margin-left: 2.4rem;
+}
+@keyframes cinta {
+  to {
+    transform: translateX(-50%);
+  }
+}
+body[data-tema="color"] .seccion {
+  padding: 5rem 0;
+}
+body[data-tema="color"] .seccion--alt {
+  background: var(--fondo-alt);
+}
+body[data-tema="color"] .tarjeta {
+  border: 3px solid var(--texto);
+  box-shadow: var(--sombra);
+}
+body[data-tema="color"] .servicios--iconos .tarjeta:nth-child(3n + 1) {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+body[data-tema="color"] .servicios--iconos .tarjeta:nth-child(3n + 2) {
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+}
+body[data-tema="color"] .servicios--iconos .tarjeta:nth-child(3n + 1) .servicio-desc,
+body[data-tema="color"] .servicios--iconos .tarjeta:nth-child(3n + 2) .servicio-desc,
+body[data-tema="color"] .servicios--iconos .tarjeta:nth-child(3n + 1) .precio,
+body[data-tema="color"] .servicios--iconos .tarjeta:nth-child(3n + 2) .precio {
+  color: inherit;
+}
+body[data-tema="color"] .servicios--iconos .tarjeta:nth-child(3n + 1) .servicio-icono,
+body[data-tema="color"] .servicios--iconos .tarjeta:nth-child(3n + 2) .servicio-icono {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+body[data-tema="color"] .servicio-icono {
+  border-radius: 50%;
+  border: 3px solid currentColor;
+}
+body[data-tema="color"] .galeria {
+  gap: 1.25rem;
+}
+body[data-tema="color"] .galeria li {
+  border: 3px solid var(--texto);
+  box-shadow: 4px 4px 0 var(--texto);
+}
+body[data-tema="color"] .galeria li:nth-child(odd) {
+  transform: rotate(-1.5deg);
+}
+body[data-tema="color"] .galeria li:nth-child(even) {
+  transform: rotate(1.5deg);
+}
+body[data-tema="color"] #nosotros {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+body[data-tema="color"] #nosotros .eyebrow,
+body[data-tema="color"] #nosotros .nosotros-texto p {
+  color: inherit;
+}
+body[data-tema="color"] .resena {
+  background: var(--tarjeta);
+}
+body[data-tema="color"] figcaption,
+body[data-tema="color"] .precio {
+  color: var(--texto);
+}
+body[data-tema="color"] .pie {
+  background: var(--primario);
+  color: var(--sobre-primario);
+  border-top: 3px solid var(--texto);
+}
+body[data-tema="color"] .pie-nombre {
+  font-size: clamp(3rem, 15vw, 8rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+  overflow-wrap: break-word;
+}
+body[data-tema="color"] .wa-flotante {
+  border: 3px solid var(--texto);
+}
+
+/* ---------- Limpio profesional ---------- */
+body[data-tema="profesional"] {
+  --f-titulo: "Outfit", var(--sistema);
+  --f-cuerpo: "Inter", var(--sistema);
+  --peso-titulo: 600;
+  --radio: 12px;
+  --sombra: 0 1px 2px rgba(18, 32, 47, 0.06), 0 10px 28px rgba(18, 32, 47, 0.08);
+}
+body[data-tema="profesional"] h2 {
+  font-size: clamp(1.9rem, 4.6vw, 2.7rem);
+}
+body[data-tema="profesional"] .boton {
+  border-radius: 10px;
+  font-size: 1rem;
+}
+body[data-tema="profesional"] .hero--dividido .hero-texto {
+  padding-top: 3rem;
+}
+body[data-tema="profesional"] .hero h1 {
+  font-size: clamp(2.2rem, 6vw, 3.9rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+body[data-tema="profesional"] .rubro {
+  border: 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  letter-spacing: 0.1em;
+}
+body[data-tema="profesional"] .eslogan {
+  font-weight: 500;
+  opacity: 0.95;
+}
+body[data-tema="profesional"] .boton-ghost {
+  color: inherit;
+}
+body[data-tema="profesional"] .seccion-cabecera {
+  border-left: 4px solid var(--acento);
+  padding-left: 1.1rem;
+}
+body[data-tema="profesional"] .tarjeta {
+  border-radius: var(--radio);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+body[data-tema="profesional"] .tarjeta:hover {
+  transform: translateY(-3px);
+}
+body[data-tema="profesional"] .servicio-icono {
+  border-radius: 10px;
+}
+body[data-tema="profesional"] .galeria li {
+  border-radius: var(--radio);
+}
+body[data-tema="profesional"] .nosotros--foto .nosotros-foto {
+  margin: 0;
+  border-radius: var(--radio);
+  overflow: hidden;
+  box-shadow: var(--sombra);
+}
+body[data-tema="profesional"] .nosotros-foto img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  height: auto;
+}
+body[data-tema="profesional"] .pie {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+body[data-tema="profesional"] .pie-nombre {
+  font-size: 1.75rem;
+}
+
+/* ---------- Tipográfico ---------- */
+body[data-tema="tipografico"] {
+  --f-titulo: "Archivo Black", "Arial Black", var(--sistema);
+  --f-cuerpo: "Inter", var(--sistema);
+  --peso-titulo: 400;
+  --t-espaciado: -0.035em;
+  --radio: 0;
+  --sombra: none;
+}
+body[data-tema="tipografico"] h2 {
+  font-size: clamp(1.9rem, 6vw, 3.2rem);
+  line-height: 0.98;
+}
+body[data-tema="tipografico"] h3 {
+  font-size: 1.5rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+body[data-tema="tipografico"] .barra {
+  background: color-mix(in srgb, var(--fondo) 94%, transparent);
+  border-bottom-color: var(--texto);
+}
+body[data-tema="tipografico"] .barra-nombre {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+body[data-tema="tipografico"] .barra-links a {
+  color: var(--texto);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+body[data-tema="tipografico"] .boton {
+  border-radius: 0;
+  background: var(--texto);
+  color: var(--fondo);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+body[data-tema="tipografico"] .boton-ghost {
+  background: transparent;
+  color: var(--texto);
+  border-color: var(--texto);
+}
+body[data-tema="tipografico"] .hero--tipografico {
+  background: var(--fondo);
+  color: var(--texto);
+  padding: 2.5rem 0 3rem;
+  overflow: visible;
+}
+body[data-tema="tipografico"] .hero--tipografico::before,
+body[data-tema="tipografico"] .hero--tipografico::after {
+  display: none;
+}
+body[data-tema="tipografico"] .hero--tipografico .hero-texto {
+  display: grid;
+}
+body[data-tema="tipografico"] .hero h1 {
+  order: -1;
+  font-size: clamp(2.7rem, 13.5vw, 11rem);
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+  max-width: none;
+  margin: 0 0 1.75rem -0.04em;
+  overflow-wrap: break-word;
+  text-transform: none;
+}
+body[data-tema="tipografico"] .rubro {
+  border: 0;
+  padding: 0;
+  margin-bottom: 0.5rem;
+  color: var(--acento);
+  letter-spacing: 0.16em;
+  justify-self: start;
+}
+body[data-tema="tipografico"] .eslogan {
+  font-family: var(--f-cuerpo);
+  font-weight: 600;
+  max-width: 34rem;
+}
+body[data-tema="tipografico"] .subtitulo {
+  color: var(--texto-suave);
+}
+body[data-tema="tipografico"] .hero-foto {
+  margin: 1rem 0 0;
+  position: relative;
+}
+body[data-tema="tipografico"] .hero-foto::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 38%;
+  height: 0.6rem;
+  background: var(--primario);
+}
+body[data-tema="tipografico"] .hero-foto img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+body[data-tema="tipografico"] .seccion {
+  padding: 4.5rem 0;
+}
+body[data-tema="tipografico"] .seccion-cabecera {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--texto);
+  padding-bottom: 1.25rem;
+  margin-bottom: 0;
+}
+body[data-tema="tipografico"] .eyebrow {
+  letter-spacing: 0.16em;
+}
+body[data-tema="tipografico"] .servicios--lista {
+  border-top: 0;
+}
+body[data-tema="tipografico"] .servicios--lista li {
+  padding: 2rem 0;
+  border-bottom: 1px solid var(--texto);
+}
+body[data-tema="tipografico"] .servicio-num {
+  font-size: 1rem;
+  font-family: var(--f-cuerpo);
+  font-weight: 700;
+  min-width: 3rem;
+}
+body[data-tema="tipografico"] .servicio-desc {
+  max-width: 34rem;
+}
+body[data-tema="tipografico"] .precio {
+  font-family: var(--f-titulo);
+}
+body[data-tema="tipografico"] .tarjeta {
+  box-shadow: none;
+  border-color: var(--texto);
+}
+body[data-tema="tipografico"] .galeria {
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+  margin-top: 2.5rem;
+}
+body[data-tema="tipografico"] .galeria img {
+  aspect-ratio: 16 / 10;
+}
+body[data-tema="tipografico"] .galeria li {
+  background: transparent;
+}
+body[data-tema="tipografico"] .nosotros-texto p:first-child {
+  font-family: var(--f-titulo);
+  font-size: clamp(1.5rem, 4.2vw, 2.4rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+body[data-tema="tipografico"] .pie {
+  background: var(--texto);
+  color: var(--fondo);
+}
+body[data-tema="tipografico"] .pie-nombre {
+  font-size: clamp(2.7rem, 13.5vw, 11rem);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  margin-bottom: 2rem;
+  overflow-wrap: break-word;
+}
+body[data-tema="tipografico"] .pie .boton {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* ---------- Disposición en pantallas medianas y grandes ---------- */
+@media (min-width: 40rem) {
+  body[data-tema="oscuro"] .galeria {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  body[data-tema="oscuro"] .galeria li:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  body[data-tema="oscuro"] .galeria li:not(:first-child) {
+    grid-column: span 2;
+  }
+  body[data-tema="oscuro"] .galeria li,
+  body[data-tema="oscuro"] .galeria img {
+    height: 100%;
+  }
+  body[data-tema="oscuro"] .galeria img {
+    aspect-ratio: auto;
+    min-height: 12rem;
+  }
+  body[data-tema="color"] .hero--tipografico .wrap {
+    grid-template-columns: 1.2fr 1fr;
+    align-items: center;
+    gap: 3rem;
+  }
+  body[data-tema="color"] .servicios--iconos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  body[data-tema="tipografico"] .galeria li:nth-child(even) {
+    width: 72%;
+    margin-left: auto;
+  }
+  body[data-tema="tipografico"] .pie-grid {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+  }
+}
+
+@media (min-width: 60rem) {
+  body[data-tema="editorial"] .galeria {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+  body[data-tema="editorial"] .galeria li:nth-child(3n + 2) {
+    margin-top: 4rem;
+  }
+  body[data-tema="editorial"] .galeria li:nth-child(3n + 3) {
+    margin-top: 1.5rem;
+  }
+  body[data-tema="calido"] .hero--dividido .hero-foto {
+    margin: 2.5rem 2rem 2.5rem 0;
+    height: auto;
+    min-height: 30rem;
+    border-radius: 999px 999px var(--radio) var(--radio);
+  }
+  body[data-tema="color"] .servicios--iconos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  body[data-tema="profesional"] .hero--dividido {
+    min-height: 34rem;
+  }
+  body[data-tema] .nosotros--foto {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "cab foto" "txt foto";
+    gap: 0 4.5rem;
+    align-items: center;
+  }
+  body[data-tema="tipografico"] .hero--tipografico {
+    padding-top: 3.5rem;
+  }
+  body[data-tema="tipografico"] .galeria {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 3rem 1.5rem;
+  }
+  body[data-tema="tipografico"] .galeria li:first-child {
+    grid-column: span 2;
+  }
+  body[data-tema="tipografico"] .galeria li:nth-child(even) {
+    width: 100%;
+    margin-top: 3rem;
+  }
+  body[data-tema="tipografico"] .servicios--lista li {
+    grid-template-columns: 4.5rem 1fr auto;
+  }
+}
+
+/* Nosotros con foto: áreas del grid (en móvil: cabecera, foto, texto) */
+@media (max-width: 59.99rem) {
+  body[data-tema] .nosotros--foto {
+    grid-template-areas: "cab" "foto" "txt";
+  }
+}
+body[data-tema] .nosotros--foto .seccion-cabecera {
+  grid-area: cab;
+  margin-bottom: 0;
+}
+body[data-tema] .nosotros--foto .nosotros-texto {
+  grid-area: txt;
+}
+body[data-tema] .nosotros--foto .nosotros-foto {
+  grid-area: foto;
+}
+
+/* ---------- Overrides de content.json (después de los temas para ganarles) ---------- */
+body[data-tipo="clasica"] {
+  --f-titulo: "Playfair Display", Georgia, "Times New Roman", serif;
+  --f-cuerpo: "Source Sans 3", var(--sistema);
+  --peso-titulo: 700;
+}
+body[data-tipo="calida"] {
+  --f-titulo: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --f-cuerpo: "DM Sans", var(--sistema);
+  --peso-titulo: 400;
+}
+body[data-tipo="industrial"] {
+  --f-titulo: "Barlow Condensed", "Arial Narrow", var(--sistema);
+  --f-cuerpo: "Barlow", var(--sistema);
+  --peso-titulo: 700;
+}
+body[data-tipo="moderna"] {
+  --f-titulo: "Outfit", var(--sistema);
+  --f-cuerpo: "Inter", var(--sistema);
+  --peso-titulo: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-tema="color"] .cinta-pista {
+    animation: none;
+  }
+  body[data-tema] .tarjeta {
+    transition: none;
   }
 }

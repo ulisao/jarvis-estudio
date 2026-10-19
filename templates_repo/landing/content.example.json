@@ -39,10 +39,7 @@
     "secundario": "#f4c46a"
   },
   "diseno": {
-    "hero": "foto",
-    "servicios": "grilla_iconos",
-    "tipografia": "calida",
-    "estilo": "calido"
+    "tema": "calido"
   },
   "textos": {
     "hero_subtitulo": "Panadería de barrio en el centro de Marcos Juárez.",

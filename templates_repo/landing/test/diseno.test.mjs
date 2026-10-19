@@ -52,9 +52,11 @@ test("barbería no se confunde con bar", () => {
 test("cada rubro tiene defaults válidos dentro de los enums", () => {
   for (const rubro of RUBROS) {
     const d = resolveDiseno(undefined, rubro);
-    for (const k of ["hero", "servicios", "tipografia", "estilo"]) {
+    for (const k of ["tema", "hero", "servicios"]) {
       assert.ok(DISENO_ENUMS[k].includes(d[k]), `${rubro}.${k}=${d[k]}`);
     }
+    assert.equal(d.tipografia, null, "tipografia y estilo solo son overrides");
+    assert.equal(d.estilo, null);
   }
 });
 
@@ -75,7 +77,6 @@ test("diseno con valores fuera del enum cae en el default (no rompe el build)", 
 test("fotos de stock: hero y galería existen en public/ para cada rubro", () => {
   for (const rubro of RUBROS) {
     const f = fotosDeRubro(rubro);
-    assert.ok(f.hero.src.startsWith(`/fotos/${rubro}/`));
     assert.ok(f.galeria.length >= 3, rubro);
     for (const foto of [f.hero, ...f.galeria]) {
       assert.ok(existsSync(path.join("public", foto.src)), `${foto.src} no existe`);
@@ -97,6 +98,7 @@ test("buildView: content viejo (sin diseno ni galeria) se arma con defaults del 
   assert.ok(DISENO_ENUMS.hero.includes(v.diseno.hero));
   assert.ok(v.galeria.length >= 3);
   assert.ok(v.heroImg.src.startsWith("/fotos/gastronomia/"));
+  assert.equal(v.diseno.tema, "calido");
   assert.equal(v.resenas.length, 1);
 });
 

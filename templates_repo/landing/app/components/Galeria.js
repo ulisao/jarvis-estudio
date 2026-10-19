@@ -1,11 +1,11 @@
-/** Grilla responsive de fotos; no se muestra si no hay ninguna. */
+/** Fotos de la galería (la disposición depende del tema); no se muestra si no hay ninguna. */
 export default function Galeria({ v }) {
-  if (!v.galeria.length) return null;
+  if (!v.secciones.galeria) return null;
   return (
     <section id="galeria" className="seccion seccion--alt">
       <div className="wrap">
         <div className="seccion-cabecera">
-          <span className="eyebrow">{v.rubro}</span>
+          {v.rubro ? <span className="eyebrow">{v.rubro}</span> : null}
           <h2>{v.textos.galeria_titulo}</h2>
         </div>
         <ul className="galeria">

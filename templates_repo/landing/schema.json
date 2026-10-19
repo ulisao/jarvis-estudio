@@ -111,10 +111,14 @@
       }
     },
     "diseno": {
-      "description": "Opcional. Variantes visuales. Cada clave es opcional; lo que falta toma el default del rubro (gastronomía, ropa, ferretería, estética, veterinaria, inmobiliaria, gimnasio, taller, genérico).",
+      "description": "Opcional. `tema` manda (tipografía, superficies y forma de cada sección); si falta, toma el del rubro (gastronomía: calido, ropa y cosmética: editorial, gimnasio: oscuro, abogados e inmobiliaria: profesional, arquitectura: tipografico, tiendas: color, genérico: profesional). hero, servicios, tipografia y estilo son overrides opcionales sobre el tema.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "tema": {
+          "description": "oscuro (negro + acento, títulos condensados), editorial (crema, serif fina), calido (beige y madera, serif suave), color (bloques saturados, display gruesa), profesional (blanco + color institucional) o tipografico (nombre gigante, mucho aire).",
+          "enum": ["oscuro", "editorial", "calido", "color", "profesional", "tipografico"]
+        },
         "hero": {
           "description": "foto: foto a sangre con overlay; dividido: texto + foto; tipografico: tipografía grande sin foto.",
           "enum": ["foto", "dividido", "tipografico"]

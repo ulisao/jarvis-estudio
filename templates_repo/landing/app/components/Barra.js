@@ -1,21 +1,20 @@
-import { BotonWhatsApp, T } from "./comunes.js";
+import { BotonWhatsApp } from "./comunes.js";
 
-/** Barra fija arriba: nombre, anclas y botón de WhatsApp siempre a mano. */
+/** Barra fija arriba: nombre, anclas (solo de secciones que existen) y botón de WhatsApp. */
 export default function Barra({ v }) {
+  const s = v.secciones;
   return (
     <div className="barra">
       <div className="wrap">
         <a className="barra-nombre" href="#inicio">
-          <T v={v.nombre} />
+          {v.nombre || v.rubro || "Inicio"}
         </a>
         <nav className="barra-links" aria-label="Secciones">
-          <a href="#servicios">
-            <T v={v.textos.servicios_titulo} />
-          </a>
-          <a href="#nosotros">Nosotros</a>
-          <a href="#ubicacion">Ubicación</a>
+          {s.servicios ? <a href="#servicios">{v.textos.servicios_titulo}</a> : null}
+          {s.nosotros ? <a href="#nosotros">Nosotros</a> : null}
+          {s.ubicacion ? <a href="#ubicacion">Ubicación</a> : null}
         </nav>
-        {v.wa ? <BotonWhatsApp v={v} className="boton-chico" /> : null}
+        <BotonWhatsApp v={v} className="boton-chico" />
       </div>
     </div>
   );

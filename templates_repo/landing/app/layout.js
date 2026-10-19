@@ -1,12 +1,13 @@
 import "./globals.css";
 import { loadContent } from "../lib/content.mjs";
-import { buildView } from "../lib/view.mjs";
+import { buildView, tituloMeta } from "../lib/view.mjs";
 
 const view = buildView(loadContent().data);
+const meta = tituloMeta(view);
 
 export const metadata = {
-  title: `${view.nombre} | ${view.rubro}`,
-  description: `${view.eslogan}. ${view.direccion}, ${view.localidad}.`,
+  title: meta.title,
+  description: meta.description,
 };
 
 export const viewport = {
@@ -22,17 +23,26 @@ const FUENTES = {
   calida: ["dm-serif-display", "dm-sans"],
   industrial: ["barlow-condensed-700", "barlow-400", "barlow-600"],
 };
+const FUENTES_TEMA = {
+  oscuro: ["anton", "barlow-400", "barlow-600"],
+  editorial: ["cormorant-garamond", "inter"],
+  calido: FUENTES.calida,
+  color: ["bricolage-grotesque", "dm-sans"],
+  profesional: FUENTES.moderna,
+  tipografico: ["archivo-black", "inter"],
+};
 
 export default function RootLayout({ children }) {
-  const { tipografia, estilo } = view.diseno;
+  const { tipografia, estilo, tema } = view.diseno;
+  const fuentes = tipografia ? FUENTES[tipografia] : FUENTES_TEMA[tema];
   return (
     <html lang="es-AR">
       <head>
-        {FUENTES[tipografia].map((f) => (
+        {fuentes.map((f) => (
           <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />
         ))}
       </head>
-      <body data-tipo={tipografia} data-estilo={estilo} style={view.css}>
+      <body data-tema={tema} data-tipo={tipografia || undefined} data-estilo={estilo || undefined} style={view.css}>
         {children}
       </body>
     </html>

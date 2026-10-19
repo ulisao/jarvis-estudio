@@ -1,5 +1,4 @@
 import { ICONOS } from "../../lib/diseno.mjs";
-import { T } from "./comunes.js";
 
 function Icono({ nombre }) {
   return (
@@ -12,38 +11,27 @@ function Icono({ nombre }) {
 function Descripcion({ s }) {
   return (
     <>
-      <h3>
-        <T v={s.titulo} />
-      </h3>
-      <p className="servicio-desc">
-        <T v={s.descripcion} />
-      </p>
+      <h3>{s.titulo}</h3>
+      {s.descripcion ? <p className="servicio-desc">{s.descripcion}</p> : null}
     </>
   );
 }
 
 function Precio({ s }) {
-  return s.precio ? (
-    <p className="precio">
-      <T v={s.precio} />
-    </p>
-  ) : null;
+  return s.precio ? <p className="precio">{s.precio}</p> : null;
 }
 
-/** Variantes: tarjetas, lista (filas numeradas) y grilla_iconos. */
+/** Variantes: tarjetas, lista (filas numeradas) y grilla_iconos. No se muestra sin servicios. */
 export default function Servicios({ v }) {
+  if (!v.secciones.servicios) return null;
   const variante = v.diseno.servicios;
   const clase = variante === "grilla_iconos" ? "iconos" : variante;
   return (
     <section id="servicios" className="seccion">
       <div className="wrap">
         <div className="seccion-cabecera">
-          <span className="eyebrow">
-            <T v={v.rubro} />
-          </span>
-          <h2>
-            <T v={v.textos.servicios_titulo} />
-          </h2>
+          {v.rubro ? <span className="eyebrow">{v.rubro}</span> : null}
+          <h2>{v.textos.servicios_titulo}</h2>
         </div>
         <ul className={`servicios servicios--${clase}`}>
           {v.servicios.map((s, i) =>

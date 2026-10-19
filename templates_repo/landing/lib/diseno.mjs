@@ -3,45 +3,72 @@
 export const RUBROS = [
   "gastronomia",
   "ropa",
+  "cosmetica",
+  "gimnasio",
+  "abogados",
+  "inmobiliaria",
+  "arquitectura",
+  "tiendas",
+  "generico",
+  // Claves viejas: siguen resolviendo para que los leads existentes no cambien de rubro.
   "ferreteria",
   "estetica",
   "veterinaria",
-  "inmobiliaria",
-  "gimnasio",
   "taller",
-  "generico",
 ];
+
+/** Los 6 temas visuales (inspo/ESTILOS.md). schema.json tiene el mismo enum; un test los cruza. */
+export const TEMAS = ["oscuro", "editorial", "calido", "color", "profesional", "tipografico"];
 
 /** Valores permitidos de `diseno` (schema.json tiene los mismos enums; un test los cruza). */
 export const DISENO_ENUMS = {
+  tema: TEMAS,
   hero: ["foto", "dividido", "tipografico"],
   servicios: ["tarjetas", "lista", "grilla_iconos"],
   tipografia: ["moderna", "clasica", "calida", "industrial"],
   estilo: ["claro", "oscuro", "calido"],
 };
 
-/** Defaults por rubro cuando `diseno` falta (o le faltan claves). */
-export const DISENO_POR_RUBRO = {
-  gastronomia: { hero: "foto", servicios: "tarjetas", tipografia: "calida", estilo: "calido" },
-  ropa: { hero: "dividido", servicios: "grilla_iconos", tipografia: "moderna", estilo: "claro" },
-  ferreteria: { hero: "foto", servicios: "lista", tipografia: "industrial", estilo: "claro" },
-  estetica: { hero: "dividido", servicios: "grilla_iconos", tipografia: "clasica", estilo: "calido" },
-  veterinaria: { hero: "dividido", servicios: "grilla_iconos", tipografia: "moderna", estilo: "claro" },
-  inmobiliaria: { hero: "foto", servicios: "tarjetas", tipografia: "clasica", estilo: "claro" },
-  gimnasio: { hero: "foto", servicios: "lista", tipografia: "industrial", estilo: "oscuro" },
-  taller: { hero: "foto", servicios: "grilla_iconos", tipografia: "industrial", estilo: "oscuro" },
-  generico: { hero: "dividido", servicios: "tarjetas", tipografia: "moderna", estilo: "claro" },
+/** Tema por defecto de cada rubro cuando `diseno.tema` falta o es inválido. */
+export const TEMA_POR_RUBRO = {
+  gastronomia: "calido",
+  ropa: "editorial",
+  cosmetica: "editorial",
+  gimnasio: "oscuro",
+  abogados: "profesional",
+  inmobiliaria: "profesional",
+  arquitectura: "tipografico",
+  tiendas: "color",
+  generico: "profesional",
+  ferreteria: "profesional",
+  estetica: "editorial",
+  veterinaria: "calido",
+  taller: "oscuro",
+};
+
+/** Forma del hero y de los servicios de cada tema (overrides `hero`/`servicios` las pisan). */
+export const TEMA_FORMAS = {
+  oscuro: { hero: "foto", servicios: "tarjetas" },
+  editorial: { hero: "foto", servicios: "lista" },
+  calido: { hero: "dividido", servicios: "tarjetas" },
+  color: { hero: "tipografico", servicios: "grilla_iconos" },
+  profesional: { hero: "dividido", servicios: "grilla_iconos" },
+  tipografico: { hero: "tipografico", servicios: "lista" },
 };
 
 // Orden importa: el primero que coincide gana. Se evalúa sobre el rubro sin tildes y en minúsculas.
 const ALIAS = [
   ["veterinaria", /veterinari|mascota|forrajeri|pet ?shop|petshop|animales/],
-  ["estetica", /estetic|peluquer|barberi|\bspa\b|belleza|manicur|unas|\bsalon\b|cosmetolog|depilacion|maquillaje/],
+  ["cosmetica", /cosmetic|perfumer|maquillaje|skincare|skin care|dermocosmet/],
+  ["estetica", /estetic|peluquer|barberi|\bspa\b|belleza|manicur|unas|\bsalon\b|cosmetolog|depilacion/],
+  ["abogados", /abogad|estudio juridic|juridic|\blegal|escriban|notari/],
+  ["arquitectura", /arquitect|construct|interiorismo|diseno de interiores|paisajis/],
   ["ferreteria", /ferreter|corralon|materiales|herramienta|pintureri|sanitari|bulonera|electricidad|construccion/],
   ["gimnasio", /gimnasi|\bgym\b|fitness|crossfit|pilates|\byoga\b|entrenamiento|musculacion/],
   ["inmobiliaria", /inmobiliari|bienes raices|propiedades|alquileres|consorcio|corredor inmobiliario/],
   ["taller", /taller|mecani|automotor|gomeri|lubricentro|chapa y pintura|repuestos|\bauto(s|movil)?\b|\bmotos?\b/],
   ["ropa", /\bropa\b|indumentaria|boutique|calzado|zapateri|\bmoda\b|lenceri|vestimenta|tienda de ropa/],
+  ["tiendas", /bazar|suplement|regaler|muebler|\bdeco|librer|juguet/],
   [
     "gastronomia",
     /panaderi|confiteri|pasteleri|restaurant|\bresto\b|cafe|cafeteri|\bbar\b|rotiseri|heladeri|pizzeri|parrilla|comida|gastronomi|carniceri|fiambreri|catering|sandwicheri|hamburgueseri|dulces/,
@@ -58,14 +85,20 @@ export function resolveRubro(rubro) {
   return "generico";
 }
 
-/** Mezcla `diseno` (parcial, opcional) con los defaults del rubro; valores inválidos usan el default. */
+/**
+ * `tema` manda (inválido o ausente: el del rubro). `hero` y `servicios` salen del tema salvo override.
+ * `tipografia` y `estilo` son solo overrides: null = los define el tema.
+ */
 export function resolveDiseno(diseno, rubroKey) {
-  const base = DISENO_POR_RUBRO[rubroKey] || DISENO_POR_RUBRO.generico;
-  const out = {};
-  for (const k of Object.keys(DISENO_ENUMS)) {
-    out[k] = diseno && DISENO_ENUMS[k].includes(diseno[k]) ? diseno[k] : base[k];
-  }
-  return out;
+  const valido = (k) => (diseno && DISENO_ENUMS[k].includes(diseno[k]) ? diseno[k] : null);
+  const tema = valido("tema") || TEMA_POR_RUBRO[rubroKey] || TEMA_POR_RUBRO.generico;
+  return {
+    tema,
+    hero: valido("hero") || TEMA_FORMAS[tema].hero,
+    servicios: valido("servicios") || TEMA_FORMAS[tema].servicios,
+    tipografia: valido("tipografia"),
+    estilo: valido("estilo"),
+  };
 }
 
 // Fotos de stock (public/fotos/<rubro>/): hero 1600x900, galería 800x600. Licencias en public/fotos/CREDITOS.md.
@@ -84,8 +117,26 @@ const ALTS = {
   generico: ["Cartel de abierto en la puerta de un local", "Cartel de bienvenida en un comercio", "Cartel de madera de abierto"],
 };
 
+// Juegos de fotos que existen en public/fotos/. Los rubros nuevos sin juego propio usan el más cercano
+// (la tarea 6.F2 agrega juegos propios y actualiza esta tabla).
+export const JUEGO_DE_FOTOS = {
+  gastronomia: "gastronomia",
+  ropa: "ropa",
+  cosmetica: "estetica",
+  gimnasio: "gimnasio",
+  abogados: "generico",
+  inmobiliaria: "inmobiliaria",
+  arquitectura: "inmobiliaria",
+  tiendas: "ropa",
+  generico: "generico",
+  ferreteria: "ferreteria",
+  estetica: "estetica",
+  veterinaria: "veterinaria",
+  taller: "taller",
+};
+
 export function fotosDeRubro(rubroKey) {
-  const clave = RUBROS.includes(rubroKey) ? rubroKey : "generico";
+  const clave = JUEGO_DE_FOTOS[rubroKey] || "generico";
   return {
     hero: { src: `/fotos/${clave}/hero.webp`, alt: "", ...HERO_SIZE },
     galeria: ALTS[clave].map((alt, i) => ({ src: `/fotos/${clave}/${i + 1}.webp`, alt, ...GALERIA_SIZE })),
@@ -124,6 +175,10 @@ export const ICONOS = {
 export const ICONOS_POR_RUBRO = {
   gastronomia: ["cake", "utensils", "heart", "clock", "bag", "star"],
   ropa: ["shirt", "bag", "sparkle", "star", "heart", "calendar"],
+  cosmetica: ["sparkle", "heart", "star", "bag", "calendar", "check"],
+  abogados: ["shield", "chat", "check", "calendar", "key", "clock"],
+  arquitectura: ["home", "key", "check", "star", "calendar", "chat"],
+  tiendas: ["bag", "star", "heart", "sparkle", "check", "clock"],
   ferreteria: ["wrench", "key", "shield", "bag", "clock", "check"],
   estetica: ["scissors", "sparkle", "heart", "star", "calendar", "clock"],
   veterinaria: ["paw", "heart", "shield", "calendar", "check", "clock"],
@@ -133,9 +188,23 @@ export const ICONOS_POR_RUBRO = {
   generico: ["star", "check", "heart", "shield", "chat", "clock"],
 };
 
-/** Superficies por estilo (los mismos valores están en globals.css como variables). */
+/**
+ * Superficies (fondo, fondo alterno, tarjeta, texto, texto suave). view.mjs las vuelca como variables CSS
+ * en <body>, así que son la única fuente de verdad. Un test exige AA (4.5:1) de texto y acento sobre cada una.
+ * El tema `color` deriva las suyas del color secundario (ver view.mjs).
+ */
+export const SUPERFICIES_TEMA = {
+  oscuro: { fondo: "#0c0c0d", alt: "#161618", tarjeta: "#1d1d20", texto: "#f5f5f4", suave: "#b9b9c0" },
+  editorial: { fondo: "#f6f1e7", alt: "#ebe3d2", tarjeta: "#fbf8f1", texto: "#1c1917", suave: "#544e46" },
+  calido: { fondo: "#fbf5ea", alt: "#f2e6d0", tarjeta: "#fffdf8", texto: "#2b2217", suave: "#5a4a38" },
+  color: { fondo: "#fff4e8", alt: "#ffe6cc", tarjeta: "#ffffff", texto: "#1a1410", suave: "#4a3f35" },
+  profesional: { fondo: "#ffffff", alt: "#f2f5f9", tarjeta: "#ffffff", texto: "#12202f", suave: "#46566a" },
+  tipografico: { fondo: "#f3f3f0", alt: "#e6e6e1", tarjeta: "#fafaf8", texto: "#0d0d0d", suave: "#4b4b47" },
+};
+
+/** Superficies de los overrides `diseno.estilo`. */
 export const SUPERFICIES = {
-  claro: { fondo: "#ffffff", alt: "#f4f5f7" },
-  calido: { fondo: "#fdf8f1", alt: "#f5ebdc" },
-  oscuro: { fondo: "#0f1115", alt: "#171a21" },
+  claro: { fondo: "#ffffff", alt: "#f4f5f7", tarjeta: "#ffffff", texto: "#16181d", suave: "#4a5060" },
+  calido: { fondo: "#fdf8f1", alt: "#f5ebdc", tarjeta: "#fffdf9", texto: "#2a2118", suave: "#5c4e3f" },
+  oscuro: { fondo: "#0f1115", alt: "#171a21", tarjeta: "#1d212b", texto: "#f1f2f4", suave: "#b4b9c6" },
 };

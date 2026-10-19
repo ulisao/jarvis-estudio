@@ -1,5 +1,13 @@
 // Helpers puros para armar la página a partir de content.json (sin dependencias).
-import { ICONOS_POR_RUBRO, SUPERFICIES, fotosDeRubro, resolveDiseno, resolveGaleria, resolveRubro } from "./diseno.mjs";
+import {
+  ICONOS_POR_RUBRO,
+  SUPERFICIES,
+  SUPERFICIES_TEMA,
+  fotosDeRubro,
+  resolveDiseno,
+  resolveGaleria,
+  resolveRubro,
+} from "./diseno.mjs";
 
 const COMPLETAR = "[COMPLETAR]";
 
@@ -7,6 +15,9 @@ export const DEFAULT_PRIMARIO = "#1f4e79";
 export const DEFAULT_SECUNDARIO = "#f2b134";
 
 export const isCompletar = (v) => v === COMPLETAR;
+
+/** Modo limpio: el texto si es real; "" si falta, está vacío o es [COMPLETAR]. */
+export const limpio = (v) => (typeof v === "string" && v.trim() && !isCompletar(v) ? v : "");
 
 export function color(value, fallback) {
   return /^#[0-9a-fA-F]{6}$/.test(value || "") ? value : fallback;
@@ -68,14 +79,14 @@ export function ensureContrast(hex, bg) {
 /** Link a WhatsApp; null si el número está sin completar. */
 export function whatsappUrl(numero, mensaje) {
   if (!/^[0-9]{10,15}$/.test(numero || "")) return null;
-  const texto = mensaje && !isCompletar(mensaje) ? `?text=${encodeURIComponent(mensaje)}` : "";
+  const texto = limpio(mensaje) ? `?text=${encodeURIComponent(mensaje)}` : "";
   return `https://wa.me/${numero}${texto}`;
 }
 
 /** Embed de Google Maps sin API key; null si falta la dirección. */
 export function mapsEmbedUrl(direccion, localidad) {
-  if (!direccion || isCompletar(direccion)) return null;
-  const partes = [direccion, localidad && !isCompletar(localidad) ? localidad : "", "Argentina"].filter(Boolean);
+  if (!limpio(direccion)) return null;
+  const partes = [direccion, limpio(localidad), "Argentina"].filter(Boolean);
   return `https://www.google.com/maps?q=${encodeURIComponent(partes.join(", "))}&output=embed`;
 }
 
@@ -84,46 +95,112 @@ export function mapsLinkUrl(direccion, localidad) {
   return embed ? embed.replace("&output=embed", "") : null;
 }
 
-/** Arma todo lo que necesita la página, con títulos por defecto para los textos opcionales. */
+/** Superficies del tema `color`: tintes claros del color secundario (siempre claros: texto oscuro con AA). */
+function superficieColor(secundario) {
+  const base = SUPERFICIES_TEMA.color;
+  return { ...base, fondo: lighten(secundario, 0.9), alt: lighten(secundario, 0.78) };
+}
+
+/** Título y meta del <head>, sin [COMPLETAR] (se omite lo que falte). */
+export function tituloMeta(v) {
+  const title = [v.nombre, v.rubro].filter(Boolean).join(" | ") || "Sitio en preparación";
+  const description = [v.eslogan, v.ubicacionTexto].filter(Boolean).join(". ");
+  return { title, description };
+}
+
+/**
+ * Arma todo lo que necesita la página, con títulos por defecto para los textos opcionales.
+ * Modo limpio: lo que quedó en [COMPLETAR] no llega a los componentes (campo omitido, bloque vacío apagado).
+ */
 export function buildView(c) {
   const primario = accessiblePair(color(c.colores.primario, DEFAULT_PRIMARIO));
-  const secundario = accessiblePair(color(c.colores.secundario, DEFAULT_SECUNDARIO));
+  const secundarioBase = color(c.colores.secundario, DEFAULT_SECUNDARIO);
+  const secundario = accessiblePair(secundarioBase);
   const t = c.textos;
   const rubroKey = resolveRubro(c.rubro);
   const diseno = resolveDiseno(c.diseno, rubroKey);
   const galeria = resolveGaleria(c.galeria, rubroKey);
-  const sup = SUPERFICIES[diseno.estilo];
-  // Acento para texto/íconos sobre las superficies del estilo (AA contra fondo y fondo alterno).
-  const base = diseno.estilo === "oscuro" ? color(c.colores.secundario, DEFAULT_SECUNDARIO) : primario.fondo;
-  const acento = ensureContrast(ensureContrast(base, sup.fondo), sup.alt);
+  const sup = diseno.estilo
+    ? SUPERFICIES[diseno.estilo]
+    : diseno.tema === "color"
+      ? superficieColor(secundario.fondo)
+      : SUPERFICIES_TEMA[diseno.tema];
+  // Acento para texto/íconos sobre las superficies (AA contra fondo, fondo alterno y tarjeta).
+  const base = luminance(sup.fondo) < 0.2 ? secundarioBase : primario.fondo;
+  const acento = [sup.fondo, sup.alt, sup.tarjeta].reduce((a, fondo) => ensureContrast(a, fondo), base);
   const stock = fotosDeRubro(rubroKey);
   const heroImg = c.galeria && c.galeria.length > 0 ? { ...c.galeria[0], alt: "", width: 1600, height: 900 } : stock.hero;
+
+  const textos = { ...DEFAULTS_TEXTOS };
+  for (const [k, val] of Object.entries(t)) if (limpio(val)) textos[k] = val;
+  const parrafos = limpio(t.sobre_nosotros).split(/\n+/).map((p) => p.trim()).filter(Boolean);
+
+  const servicios = c.servicios
+    .filter((s) => limpio(s.titulo))
+    .map((s) => {
+      const out = { titulo: s.titulo, descripcion: limpio(s.descripcion) };
+      if (limpio(s.precio)) out.precio = s.precio;
+      return out;
+    });
+  const horarios = c.horarios.filter((h) => limpio(h.dias) && limpio(h.horas));
+  const direccion = limpio(c.direccion);
+  const localidad = limpio(c.localidad);
+  const ubicacionTexto = [direccion, localidad].filter(Boolean).join(", ");
+  const resenas = (c.resenas || []).map((r) => ({ estrellas: 5, ...r }));
+  const galeriaFinal = galeria.map((g) => ({ width: 800, height: 600, ...g }));
+
+  const { colores: _colores, ...resto } = c;
   return {
-    ...c,
+    ...resto,
+    nombre: limpio(c.nombre),
+    rubro: limpio(c.rubro),
+    eslogan: limpio(c.eslogan),
+    direccion,
+    localidad,
+    ubicacionTexto,
+    whatsapp: limpio(c.whatsapp),
+    horarios,
+    servicios,
     rubroKey,
     diseno,
-    galeria: galeria.map((g) => ({ width: 800, height: 600, ...g })),
+    superficie: sup,
+    galeria: galeriaFinal,
     heroImg,
     iconos: ICONOS_POR_RUBRO[rubroKey],
-    resenas: (c.resenas || []).map((r) => ({ estrellas: 5, ...r })),
+    resenas,
+    secciones: {
+      servicios: servicios.length > 0,
+      galeria: galeriaFinal.length > 0,
+      nosotros: parrafos.length > 0,
+      resenas: resenas.length > 0,
+      horarios: horarios.length > 0,
+      ubicacion: Boolean(ubicacionTexto) || horarios.length > 0,
+    },
     css: {
       "--primario": primario.fondo,
       "--secundario": secundario.fondo,
       "--sobre-primario": primario.texto,
       "--sobre-secundario": secundario.texto,
       "--acento": acento,
+      "--fondo": sup.fondo,
+      "--fondo-alt": sup.alt,
+      "--tarjeta": sup.tarjeta,
+      "--texto": sup.texto,
+      "--texto-suave": sup.suave,
     },
-    textos: {
-      servicios_titulo: "Servicios",
-      sobre_nosotros_titulo: "Sobre nosotros",
-      resenas_titulo: "Reseñas",
-      ubicacion_titulo: "Dónde estamos",
-      galeria_titulo: "Un vistazo",
-      ...t,
-      parrafos: t.sobre_nosotros.split(/\n+/).map((p) => p.trim()).filter(Boolean),
-    },
+    textos: { ...textos, parrafos },
     wa: whatsappUrl(c.whatsapp, t.whatsapp_mensaje),
-    mapa: mapsEmbedUrl(c.direccion, c.localidad),
-    mapaLink: mapsLinkUrl(c.direccion, c.localidad),
+    mapa: mapsEmbedUrl(direccion, localidad),
+    mapaLink: mapsLinkUrl(direccion, localidad),
   };
 }
+
+const DEFAULTS_TEXTOS = {
+  hero_subtitulo: "",
+  cta: "Escribinos por WhatsApp",
+  servicios_titulo: "Servicios",
+  sobre_nosotros_titulo: "Sobre nosotros",
+  resenas_titulo: "Reseñas",
+  ubicacion_titulo: "Dónde estamos",
+  galeria_titulo: "Un vistazo",
+};
