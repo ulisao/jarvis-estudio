@@ -7,6 +7,7 @@ Python puro: no importa Django.
 from __future__ import annotations
 
 import copy
+import html as html_lib
 import itertools
 from dataclasses import replace
 from datetime import datetime, time, timedelta
@@ -29,6 +30,7 @@ from .types import (
     Call,
     Deliverable,
     GeneratedContent,
+    GeneratedHtml,
     InstagramProfile,
     Interaction,
     InteractionKind,
@@ -267,6 +269,26 @@ def fill_from_schema(schema: dict[str, Any]) -> Any:
     return COMPLETAR
 
 
+def minimal_landing_html(srcs: list[str], nombre: str = "") -> str:
+    """HTML mínimo que cumple las reglas de "HTML válido" (Fase 8): doctype, `lang="es"`,
+    `<title>`, `noindex`, viewport, un `<img>` con `alt` por cada `src`, CSS inline, sin
+    `[COMPLETAR]` ni recursos externos."""
+    titulo = html_lib.escape(nombre.strip() or "Landing")
+    imgs = "\n".join(
+        f'<img src="{html_lib.escape(src, quote=True)}" alt="{titulo} - foto {i}">'
+        for i, src in enumerate(srcs, 1)
+    )
+    return (
+        "<!doctype html>\n"
+        '<html lang="es">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        '<meta name="robots" content="noindex">\n'
+        f"<title>{titulo}</title>\n"
+        "<style>body{margin:0;font-family:sans-serif}img{max-width:100%;height:auto}</style>\n"
+        f"</head>\n<body>\n<h1>{titulo}</h1>\n{imgs}\n</body>\n</html>\n"
+    )
+
+
 class FakeLLMClient:
     """`LLMClient` en memoria, sin red.
 
@@ -278,6 +300,9 @@ class FakeLLMClient:
     - `budget_exceeded=True` hace que todo lance `BudgetExceeded`;
       `sonnet_blocked=True` hace que `sonnet` caiga a `haiku`.
     - `brand`: `BrandProfile` fijo para `analyze_brand` (si no, uno determinístico).
+    - `landing_htmls`: HTML para `generate_landing_html`, consumidos en orden (el último se
+      repite); si está vacía, `minimal_landing_html(fotos)`. `landing_usd`: costo devuelto.
+      `landing_budget_exceeded=True` lanza `BudgetExceeded` solo en esa llamada.
     - `calls` registra cada llamada: `(metodo, kwargs)`.
     """
 
@@ -290,8 +315,14 @@ class FakeLLMClient:
         budget_exceeded: bool = False,
         sonnet_blocked: bool = False,
         brand: BrandProfile | None = None,
+        landing_htmls: list[str] | None = None,
+        landing_usd: float = 0.0,
+        landing_budget_exceeded: bool = False,
     ) -> None:
         self.brand = brand
+        self.landing_htmls = list(landing_htmls or [])
+        self.landing_usd = landing_usd
+        self.landing_budget_exceeded = landing_budget_exceeded
         self.scores = dict(scores or {})
         self.responses = list(responses or [])
         self.contents = dict(contents or {})
@@ -365,6 +396,33 @@ class FakeLLMClient:
             preset = preset.pop(0) if len(preset) > 1 else (preset[0] if preset else None)
         content = copy.deepcopy(preset) if preset is not None else fill_from_schema(schema)
         return GeneratedContent(content=content, model=used, economico=used != "sonnet")
+
+    def generate_landing_html(
+        self,
+        lead_context: dict[str, Any],
+        fotos: list[tuple[str, bytes]],
+        referencias: list[bytes],
+        *,
+        previous_error: str | None = None,
+    ) -> GeneratedHtml:
+        self._check_budget()
+        if self.landing_budget_exceeded:
+            raise BudgetExceeded("fake: presupuesto de Sonnet agotado")
+        self.calls.append((
+            "generate_landing_html",
+            {
+                "lead_context": copy.deepcopy(lead_context),
+                "srcs": [src for src, _ in fotos],
+                "n_referencias": len(referencias),
+                "model": "sonnet",
+                "previous_error": previous_error,
+            },
+        ))
+        if self.landing_htmls:
+            html = self.landing_htmls.pop(0) if len(self.landing_htmls) > 1 else self.landing_htmls[0]
+        else:
+            html = minimal_landing_html([src for src, _ in fotos], str(lead_context.get("nombre", "")))
+        return GeneratedHtml(html=html, model="sonnet", usd=self.landing_usd)
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         self._check_budget()

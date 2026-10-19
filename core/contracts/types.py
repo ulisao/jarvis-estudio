@@ -258,6 +258,15 @@ class GeneratedContent:
 
 
 @dataclass
+class GeneratedHtml:
+    """Salida de `LLMClient.generate_landing_html` (8.0): una landing completa en un `index.html`."""
+
+    html: str
+    model: str = "sonnet"
+    usd: float = 0.0  # costo real trackeado
+
+
+@dataclass
 class Deliverable:
     """Un borrador armado por la Fábrica (3.F4)."""
 

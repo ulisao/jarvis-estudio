@@ -33,7 +33,7 @@ from typing import Any
 
 from core import costs
 from core.contracts.ports import BatchNotReady, BudgetExceeded
-from core.contracts.types import BrandProfile, GeneratedContent, Lead, LeadScore, ServiceKind
+from core.contracts.types import BrandProfile, GeneratedContent, GeneratedHtml, Lead, LeadScore, ServiceKind
 
 from . import brand, content, scoring
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
@@ -321,6 +321,17 @@ class AnthropicLLMClient:
             logger.warning("generate_content(%s): respuesta cortada por max_tokens", kind.value)
         data = content.postprocess(content.parse_content(self.text_of(message)), lead_context, schema)
         return GeneratedContent(content=data, model=alias, economico=alias != "sonnet")
+
+    def generate_landing_html(
+        self,
+        lead_context: dict[str, Any],
+        fotos: list[tuple[str, bytes]],
+        referencias: list[bytes],
+        *,
+        previous_error: str | None = None,
+    ) -> GeneratedHtml:
+        """Stub de 8.0 para cumplir el Protocol; 8.I1 lo implementa."""
+        raise NotImplementedError("generate_landing_html: pendiente de 8.I1")
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """`BrandProfile` del comercio desde sus fotos (hasta 9) y los datos de
