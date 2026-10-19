@@ -206,7 +206,7 @@ def test_conformidad_service_builder(repo, lead_id, cf):
 
 def test_estimate_usd():
     b = TemplateServiceBuilder(repo=FakeLeadRepository(), llm=FakeLLMClient())
-    assert b.estimate_usd(ServiceKind.LANDING) == Decimal("0.05")
+    assert b.estimate_usd(ServiceKind.LANDING) == Decimal("0.50")
     assert isinstance(b.estimate_usd(ServiceKind.BOT_WHATSAPP), Decimal)
     with pytest.raises(ValueError):
         b.estimate_usd(ServiceKind.NINGUNO)

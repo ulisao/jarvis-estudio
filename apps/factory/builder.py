@@ -55,9 +55,10 @@ COMPLETAR = "[COMPLETAR]"
 PREVIEW_DAYS = 60
 PROJECT_MAX_LEN = 58  # límite de Cloudflare Pages
 BUILDABLE = (ServiceKind.LANDING, ServiceKind.BOT_WHATSAPP, ServiceKind.RECEPCIONISTA)
-# Peor caso con Sonnet de un `generate_content` (sin contar un reintento de validación).
+# Peor caso con Sonnet (sin contar un reintento de validación). Landing: ~0,25-0,50 en modo HTML
+# (Sonnet con visión escribe la página entera); la plantilla gasta ~0,05.
 ESTIMATES_USD = {
-    ServiceKind.LANDING: Decimal("0.05"),
+    ServiceKind.LANDING: Decimal("0.50"),
     ServiceKind.BOT_WHATSAPP: Decimal("0.04"),
     ServiceKind.RECEPCIONISTA: Decimal("0.04"),
 }
