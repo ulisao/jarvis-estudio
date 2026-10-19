@@ -49,10 +49,14 @@ texto).
 - **2026-10-18: rubros nuevos y referencias listas.** Prospección apunta a gastronomía,
   ropa, cosméticos, gimnasio, abogados, inmobiliaria, arquitectura, bazar, suplementos,
   regalería y mueblería (migración `leads/0005`, 66 búsquedas activas). `inspo/` tiene 54
-  referencias filtradas por Ulises, agrupadas en 6 estilos en `inspo/ESTILOS.md`. **La
-  landing todavía no cambió:** los estilos se programan en la Fase 6.
-- **Próxima sesión:** planificar la Fase 6 en `docs/COLA.md` a partir de `inspo/ESTILOS.md`
-  y ejecutarla. Pendiente aparte: destrabar Google o contratar el VPS.
+  referencias filtradas por Ulises, agrupadas en 6 estilos en `inspo/ESTILOS.md`. Los estilos se
+  programaron en la Fase 6 (abajo).
+- **2026-10-18: Fase 6 completa** (`docs/COLA.md` → Fase 6, `PROGRESS.md`): 6 temas de landing,
+  fotos de stock por sub-rubro, fotos del Instagram del comercio en hero y galería, sin
+  `[COMPLETAR]` visibles. Suite: 1188 passed. Falta probarla con un lead real
+  (`PENDIENTES_ULISES.md` [6.Q]) y que Ulises revise las fotos de stock nuevas.
+- **Próxima sesión:** prueba real de la Fase 6 (`/ig` + `/armar landing`). Pendiente aparte:
+  destrabar Google o contratar el VPS.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 

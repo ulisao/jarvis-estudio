@@ -232,3 +232,29 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 
 ### 5.Q Integración — hecha (`fase5/qa/5.Q`)
 - 9 e2e del flujo `/ig` → `/armar landing` y los errores. Suite: 1104 passed, 1 skipped.
+
+## Fase 6 — Landings con estilo
+
+### 6.0 Contratos — hecha (`fase6/arquitecto/6.0`)
+- `BrandProfile.fotos_utiles` (índices de fotos aptas para web) y puerto `InstagramPhotoStore` (guardar/listar fotos de IG por lead) con fake y conformance.
+
+### 6.F1 Seis temas y modo limpio — hecha (`fase6/fabrica/6.F1`)
+- `diseno.tema`: oscuro, editorial, calido, color, profesional, tipografico (de `inspo/ESTILOS.md`), 4 fuentes nuevas, AA en todos. Sin `[COMPLETAR]` visibles: el campo o la sección se omite.
+
+### 6.F2 Fotos por sub-rubro — hecha (`fase6/fabrica/6.F2`)
+- 14 juegos nuevos de Pexels (café, restaurante, hamburguesería, pizzería, heladería, bar, cosmética, abogados, arquitectura, bazar, suplementos, mueblería, regalería, genérico); un café ya no sale con fotos de panadería.
+
+### 6.I1 Prompts — hecha (`fase6/ia/6.I1`)
+- Landing v3 elige el tema según el Instagram (o el rubro) y usa destacados/palabras clave; brand v2 devuelve `fotos_utiles`.
+
+### 6.D1 + 6.T1 Fotos de Instagram guardadas — hechas
+- `/ig` guarda las fotos en `media/instagram/<lead>/NN.<ext>` (índice original) antes de analizarlas.
+
+### 6.F3 Builder usa las fotos — hecha (`fase6/fabrica/6.F3`)
+- Las fotos útiles van al hero y la galería (`LANDING_USAR_FOTOS_IG`, default true); sin fotos, stock del sub-rubro.
+
+### 6.F4 Pulido — hecha (`fase6/fabrica/6.F4`)
+- Grillas balanceadas por cantidad y "Sobre nosotros" sin huecos, revisado con capturas a 1280 y 360 px.
+
+### 6.Q Integración — hecha_parcial (`fase6/qa/6.Q`)
+- 16 e2e de `/ig` → `/armar landing` con fotos y tema. Suite: 1188 passed, 4 skipped. Falta la prueba con un lead real.

@@ -123,17 +123,18 @@ _(nada por ahora)_
 - Cómo saber que anduvo: `/start` desde tu cuenta responde; desde otra cuenta, silencio.
 - Desbloquea: nada (todo avanza con fakes).
 
-### [5.D1] Cuenta y token de Apify (para `/ig`)
-- Por qué: `/ig` trae el Instagram del negocio con Apify. Sin token responde que no está configurado.
+### [6.Q] Probar la Fase 6 con un lead real (gasta ~USD 0,07)
+- Por qué: los 6 temas, las fotos de Instagram y el modo sin `[COMPLETAR]` solo se probaron con tests y capturas del ejemplo.
 - Pasos:
-  1. Crear cuenta en https://apify.com (plan gratis).
-  2. Settings → API & Integrations → copiar el *Personal API token* a `.env`: `APIFY_TOKEN=...` (y agregar la línea `APIFY_TOKEN=` vacía a `.env.example`).
-  3. `docker compose up -d`.
-- Cómo saber que anduvo: en Telegram `/ig <id de un lead> @usuario` de un comercio con cuenta pública → llega el perfil de marca. Probar también una cuenta que no exista (el comportamiento de Apify para ese caso se asumió).
+  1. `docker compose up -d` (aplica la migración de rubros y levanta todo).
+  2. En Telegram: `/ig <id del lead> @usuario` de un comercio con fotos reales → la respuesta dice cuántas fotos sirven para la landing.
+  3. `/armar landing <id del lead>` → abrir el preview.
+- Cómo saber que anduvo: la landing usa un tema acorde al Instagram, el hero y la galería son fotos del comercio, no hay ningún `[COMPLETAR]` a la vista (la respuesta de `/armar` lista lo que falta completar) y las fotos de stock, si aparecen, son del tipo de negocio correcto.
+- Si el tema no convence: el JSON del contenido queda en el `Deliverable` del admin; se puede forzar otro tema editando `diseno.tema` y volviendo a armar.
 
-### [5.F1] Revisar las fotos de stock y las landings nuevas
-- Las fotos por rubro están en `templates_repo/landing/public/fotos/` (créditos en `CREDITOS.md`). Las más flojas: genérico e inmobiliaria. Reemplazar las que no gusten por otras de Pexels (WebP, 1600x900 el hero, 800x600 el resto) y actualizar `CREDITOS.md`.
-- Hacer un `/armar landing` real y medir Lighthouse con Chrome (se midió con Edge).
+### [6.F2] Revisar las fotos de stock nuevas
+- Juegos por sub-rubro en `templates_repo/landing/public/fotos/` (créditos en `CREDITOS.md`). Las más flojas: suplementos (frascos), regalería (cajas de regalo), el hero de bazar y "THE LAW" visible en un libro de abogados. Reemplazar las que no gusten por otras de Pexels (WebP, 1600x900 el hero, 800x600 el resto, < 250 KB) y actualizar `CREDITOS.md`.
+- Medir Lighthouse con Chrome en un preview real (se midió con Edge).
 
 ## Revisiones y checkpoints
 
