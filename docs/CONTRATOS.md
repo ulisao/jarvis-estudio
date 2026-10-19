@@ -105,6 +105,8 @@ Métodos: `score_leads_batch(leads) -> batch_id`, `collect_batch(batch_id) -> li
 `complete(prompt, model="haiku", max_tokens=1024, system=None) -> str`,
 `generate_content(kind, lead_context, schema, *, previous_error=None) -> GeneratedContent`. No valida: el llamador (3.F4) valida contra el schema y, si falla, reintenta una vez pasando los errores en `previous_error`. En `FakeLLMClient`, `contents[kind]` puede ser una lista de dicts que se devuelven en orden.
 
+**Fase 8 (8.0).** `generate_landing_html(lead_context, fotos: list[tuple[str, bytes]], referencias: list[bytes], *, previous_error=None) -> GeneratedHtml` (`html`, `model="sonnet"`, `usd=0.0`). `fotos` son `(src, bytes)` con el `src` relativo exacto que el HTML debe usar; `referencias` son capturas de estilo. Sin presupuesto de Sonnet lanza `BudgetExceeded` (no cae a Haiku). No valida: lo hace el llamador (8.F1). Fake: `FakeLLMClient(landing_htmls=[...], landing_usd=0.0, landing_budget_exceeded=False)`; `landing_htmls` se devuelven en orden y el último se repite; vacío -> `minimal_landing_html(srcs, nombre)` (válido: un `<img>` con alt por `src`, `noindex`, sin `[COMPLETAR]`). `budget_exceeded=True` también lo lanza. `calls` registra `("generate_landing_html", {lead_context, srcs, n_referencias, model, previous_error})`. Setting `LANDING_MODO` (`html`|`plantilla`, default `html`). Chequeo en `conformance.LLM_CLIENT_CHECKS`.
+
 ```python
 from core.contracts import BatchNotReady, LeadStatus
 from core.contracts.registry import get_llm_client, get_lead_repository

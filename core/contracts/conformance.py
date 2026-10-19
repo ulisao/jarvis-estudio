@@ -51,6 +51,7 @@ from .types import (
     Deliverable,
     DeliverableStatus,
     GeneratedContent,
+    GeneratedHtml,
     InteractionKind,
     Item,
     LeadScore,
@@ -371,6 +372,23 @@ def check_llm_analyze_brand(llm: LLMClient) -> None:
 
 
 LLM_CLIENT_CHECKS.append(check_llm_analyze_brand)
+
+
+def check_llm_generate_landing_html(llm: LLMClient) -> None:
+    fotos = [("fotos/ig/01.jpg", b"a"), ("fotos/ig/02.jpg", b"b")]
+    out = llm.generate_landing_html({"nombre": "Ferretería"}, fotos, [b"ref"])
+    assert isinstance(out, GeneratedHtml)
+    assert out.model == "sonnet" and out.usd >= 0
+    low = out.html.lower()
+    assert low.lstrip().startswith("<!doctype html>") and 'lang="es"' in low and "<title>" in low
+    assert 'name="robots" content="noindex"' in low
+    assert "[COMPLETAR]" not in out.html
+    for src, _ in fotos:
+        assert f'src="{src}"' in out.html
+    assert "http://" not in low and "https://" not in low  # sin recursos externos
+
+
+LLM_CLIENT_CHECKS.append(check_llm_generate_landing_html)
 
 
 # --- InstagramSource ------------------------------------------------------------

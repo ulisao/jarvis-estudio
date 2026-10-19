@@ -210,7 +210,7 @@ def test_error_http_no_registra_costo(db, api):
 
 # --- conformidad -------------------------------------------------------------
 
-_PENDIENTES: dict[str, str] = {}
+_PENDIENTES: dict[str, str] = {"check_llm_generate_landing_html": "8.I1 implementa generate_landing_html"}
 
 
 @pytest.mark.parametrize(

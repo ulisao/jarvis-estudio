@@ -243,3 +243,46 @@ def test_money_y_tiempos():
     assert isinstance(call.costo_usd, Decimal)
     assert call.created_at.tzinfo is not None
     assert FakeServiceBuilder().estimate_usd(ServiceKind.LANDING) == Decimal("0.05")
+
+
+# --- Fase 8 (8.0): generate_landing_html -------------------------------------------------------
+
+def test_fake_landing_html_usa_todos_los_src_y_registra():
+    from core.contracts import GeneratedHtml
+    from core.contracts.fakes import FakeLLMClient
+
+    llm = FakeLLMClient(landing_usd=0.4)
+    fotos = [("fotos/ig/01.jpg", b"x"), ("fotos/ig/02.jpg", b"y")]
+    out = llm.generate_landing_html({"nombre": "VG"}, fotos, [b"r"])
+    assert isinstance(out, GeneratedHtml) and out.usd == 0.4
+    assert out.html.count("<img ") == 2 and 'alt="VG' in out.html
+    assert 'content="noindex"' in out.html and "[COMPLETAR]" not in out.html
+    name, kw = llm.calls[-1]
+    assert name == "generate_landing_html" and kw["srcs"] == ["fotos/ig/01.jpg", "fotos/ig/02.jpg"]
+
+
+def test_fake_landing_html_respuestas_en_orden_y_previous_error():
+    from core.contracts.fakes import FakeLLMClient
+
+    llm = FakeLLMClient(landing_htmls=["uno", "dos"])
+    assert llm.generate_landing_html({}, [], []).html == "uno"
+    assert llm.generate_landing_html({}, [], [], previous_error="falta x").html == "dos"
+    assert llm.generate_landing_html({}, [], []).html == "dos"
+    assert llm.calls[1][1]["previous_error"] == "falta x"
+
+
+def test_fake_landing_html_presupuesto():
+    import pytest as _pt
+
+    from core.contracts import BudgetExceeded
+    from core.contracts.fakes import FakeLLMClient
+
+    with _pt.raises(BudgetExceeded):
+        FakeLLMClient(landing_budget_exceeded=True).generate_landing_html({}, [], [])
+    with _pt.raises(BudgetExceeded):
+        FakeLLMClient(budget_exceeded=True).generate_landing_html({}, [], [])
+    assert FakeLLMClient(landing_budget_exceeded=True).complete("hola").startswith("fake:")
+
+
+def test_landing_modo_default_html(settings):
+    assert settings.LANDING_MODO == "html"

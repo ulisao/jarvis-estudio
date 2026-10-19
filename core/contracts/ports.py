@@ -17,6 +17,7 @@ from .types import (
     Call,
     Deliverable,
     GeneratedContent,
+    GeneratedHtml,
     InstagramProfile,
     Interaction,
     InteractionKind,
@@ -221,6 +222,21 @@ class LLMClient(Protocol):
         """`content.json` para una plantilla de la Fábrica, generado según `schema`
         (lo valida el llamador). Lo que no se puede inferir queda como `"[COMPLETAR]"`.
         `previous_error`: errores de validación del intento anterior, para un reintento."""
+        ...
+
+    def generate_landing_html(
+        self,
+        lead_context: dict[str, Any],
+        fotos: list[tuple[str, bytes]],
+        referencias: list[bytes],
+        *,
+        previous_error: str | None = None,
+    ) -> GeneratedHtml:
+        """Landing completa a medida (Fase 8): Sonnet con visión devuelve un `index.html`.
+        `fotos`: pares `(src, bytes)`; `src` es la ruta relativa exacta que el HTML debe usar.
+        `referencias`: capturas de estilo (no se copian ni se publican). Sin presupuesto de
+        Sonnet lanza `BudgetExceeded` (no cae a Haiku). No valida el HTML: lo hace el llamador
+        (8.F1), que reintenta una vez con `previous_error`."""
         ...
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:

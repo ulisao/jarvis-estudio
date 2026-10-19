@@ -197,6 +197,12 @@ CLOUDFLARE_API_TOKEN = env("CLOUDFLARE_API_TOKEN", default="")
 CLOUDFLARE_TUNNEL_TOKEN = env("CLOUDFLARE_TUNNEL_TOKEN", default="")
 CLOUDFLARE_ACCOUNT_ID = env("CLOUDFLARE_ACCOUNT_ID", default="")
 
+# --- Landing (Fase 8) -----------------------------------------------------------
+# "html": Sonnet escribe la página entera; "plantilla": flujo Next de siempre. Valor inválido -> "html".
+LANDING_MODO = env_or("LANDING_MODO", "html").strip().lower()
+if LANDING_MODO not in ("html", "plantilla"):
+    LANDING_MODO = "html"
+
 # --- Presupuesto --------------------------------------------------------------
 MONTHLY_BUDGET_USD = float(env_or("MONTHLY_BUDGET_USD", "10"))
 BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
