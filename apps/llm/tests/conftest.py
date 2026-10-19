@@ -49,6 +49,25 @@ class FakeMessages:
             return self.sdk.queue.pop(0)
         return make_message(model=kwargs["model"])
 
+    def stream(self, **kwargs: Any) -> FakeStream:
+        return FakeStream(self.create(**kwargs))
+
+
+class FakeStream:
+    """Doble de `messages.stream(...)`: context manager con `get_final_message()`."""
+
+    def __init__(self, message: Message) -> None:
+        self.message = message
+
+    def __enter__(self) -> "FakeStream":
+        return self
+
+    def __exit__(self, *exc: Any) -> bool:
+        return False
+
+    def get_final_message(self) -> Message:
+        return self.message
+
 
 def default_batch_answer(custom_id: str, params: dict[str, Any]) -> str:
     """Respuesta del modelo en el fake: sin web 85/landing, con web 20/ninguno."""
