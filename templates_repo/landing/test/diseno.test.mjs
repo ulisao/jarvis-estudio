@@ -1,16 +1,20 @@
 // Variantes de diseño, alias de rubro, fotos por defecto y galería. `npm test` (node --test).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { validateContent } from "../lib/content.mjs";
 import {
   DISENO_ENUMS,
+  JUEGO_DE_FOTOS,
   RUBROS,
+  SUBJUEGOS,
   fotosDeRubro,
+  fotosDelJuego,
   resolveDiseno,
   resolveGaleria,
   resolveRubro,
+  resolverJuegoDeFotos,
 } from "../lib/diseno.mjs";
 import { buildView, ensureContrast, contrastRatio } from "../lib/view.mjs";
 
@@ -74,15 +78,127 @@ test("diseno con valores fuera del enum cae en el default (no rompe el build)", 
   assert.equal(resolveDiseno({ hero: "nope" }, "ropa").hero, base.hero);
 });
 
-test("fotos de stock: hero y galería existen en public/ para cada rubro", () => {
-  for (const rubro of RUBROS) {
-    const f = fotosDeRubro(rubro);
-    assert.ok(f.galeria.length >= 3, rubro);
-    for (const foto of [f.hero, ...f.galeria]) {
-      assert.ok(existsSync(path.join("public", foto.src)), `${foto.src} no existe`);
-      assert.ok(foto.alt.length > 3 || foto === f.hero);
-    }
+/** Ancho y alto de un WebP (VP8 lossy, VP8L lossless o VP8X extendido) leyendo solo el encabezado. */
+function dimsWebp(file) {
+  const b = readFileSync(file);
+  assert.equal(b.toString("ascii", 0, 4), "RIFF", `${file} no es RIFF`);
+  assert.equal(b.toString("ascii", 8, 12), "WEBP", `${file} no es WebP`);
+  const tipo = b.toString("ascii", 12, 16);
+  if (tipo === "VP8 ") return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
+  if (tipo === "VP8L") {
+    const v = b.readUInt32LE(21);
+    return { width: (v & 0x3fff) + 1, height: ((v >> 14) & 0x3fff) + 1 };
   }
+  if (tipo === "VP8X") return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 };
+  throw new Error(`${file}: chunk WebP desconocido ${tipo}`);
+}
+
+// Los juegos viejos (Fase 5) llegan a ~310 KB; los nuevos de 6.F2 quedan bajo 250 KB.
+function revisarJuego(f, etiqueta, maxKB = 320) {
+  assert.ok(f.galeria.length >= 3, etiqueta);
+  const todas = [f.hero, ...f.galeria];
+  for (const foto of todas) {
+    const file = path.join("public", foto.src);
+    assert.ok(existsSync(file), `${etiqueta}: ${foto.src} no existe`);
+    assert.ok(statSync(file).size < maxKB * 1024, `${etiqueta}: ${foto.src} pesa más de ${maxKB} KB`);
+    assert.deepEqual(dimsWebp(file), { width: foto.width, height: foto.height }, `${etiqueta}: ${foto.src} dimensiones`);
+  }
+  assert.deepEqual([f.hero.width, f.hero.height], [1600, 900]);
+  for (const g of f.galeria) {
+    assert.deepEqual([g.width, g.height], [800, 600]);
+    assert.ok(g.alt.length > 10, `${etiqueta}: alt corto en ${g.src}`);
+  }
+}
+
+test("fotos de stock: cada clave de rubro resuelve a archivos existentes con las dimensiones correctas", () => {
+  for (const rubro of RUBROS) revisarJuego(fotosDeRubro(rubro), rubro);
+});
+
+test("fotos de stock: cada sub-juego existe en disco con las dimensiones correctas", () => {
+  assert.ok(SUBJUEGOS.length >= 11);
+  for (const juego of SUBJUEGOS) revisarJuego(fotosDelJuego(juego), juego, 250);
+});
+
+test("fotos de stock: cada juego de la tabla JUEGO_DE_FOTOS existe y no hay carpetas huérfanas de más", () => {
+  const usados = new Set([...Object.values(JUEGO_DE_FOTOS), ...SUBJUEGOS]);
+  for (const j of usados) assert.ok(existsSync(path.join("public", "fotos", j, "hero.webp")), j);
+  for (const d of readdirSync(path.join("public", "fotos"), { withFileTypes: true })) {
+    if (d.isDirectory()) assert.ok(usados.has(d.name), `carpeta sin uso: fotos/${d.name}`);
+  }
+});
+
+test("sub-juego de fotos: el texto específico del rubro elige el juego", () => {
+  const casos = {
+    "Cafetería": "cafe",
+    "Café de especialidad": "cafe",
+    "Coffee shop": "cafe",
+    "Hamburguesería": "hamburgueseria",
+    "Burger bar": "hamburgueseria",
+    "Pizzería": "pizzeria",
+    "Panadería y confitería": "panaderia",
+    "Pastelería": "panaderia",
+    "Heladería": "heladeria",
+    "Bar": "bar",
+    "Cervecería artesanal": "bar",
+    "Vinoteca": "bar",
+    "Restaurante": "restaurante",
+    "Parrilla": "restaurante",
+    "Bodegón": "restaurante",
+    "Rotisería": "restaurante",
+    "Suplementos deportivos": "suplementos",
+    "Mueblería": "muebleria",
+    "Decoración": "muebleria",
+    "Regalería": "regaleria",
+    "Bazar": "bazar",
+  };
+  for (const [texto, juego] of Object.entries(casos)) {
+    assert.equal(resolverJuegoDeFotos(resolveRubro(texto), texto), juego, texto);
+  }
+});
+
+test("sub-juego de fotos: café no es panadería ni barbería es bar", () => {
+  assert.notEqual(resolverJuegoDeFotos("gastronomia", "Café y panadería"), "panaderia");
+  assert.equal(resolveRubro("Barbería"), "estetica");
+  assert.equal(resolverJuegoDeFotos("estetica", "Barbería"), "estetica");
+  assert.notEqual(resolverJuegoDeFotos(resolveRubro("Barbería clásica"), "Barbería clásica"), "bar");
+});
+
+test("sub-juego de fotos: la clave del rubro no cambia (tema, íconos)", () => {
+  assert.equal(resolveRubro("Suplementos deportivos"), "tiendas");
+  assert.equal(resolveRubro("Hamburguesería"), "gastronomia");
+  assert.equal(resolveRubro("Cafetería"), "gastronomia");
+  const v = buildView({ ...ejemplo(), rubro: "Suplementos deportivos", galeria: undefined, diseno: undefined });
+  assert.equal(v.rubroKey, "tiendas");
+  assert.equal(v.diseno.tema, "color");
+  assert.ok(v.heroImg.src.startsWith("/fotos/suplementos/"));
+  assert.ok(v.galeria.every((g) => g.src.startsWith("/fotos/suplementos/")));
+});
+
+test("sub-juego de fotos: no se cuela en rubros ajenos y los rubros nuevos usan su propio juego", () => {
+  assert.equal(resolverJuegoDeFotos("gimnasio", "Gimnasio y suplementos"), "gimnasio");
+  assert.equal(resolverJuegoDeFotos("arquitectura", "Arquitectura y deco"), "arquitectura");
+  assert.equal(resolverJuegoDeFotos("cosmetica", "Cosmética"), "cosmetica");
+  assert.equal(resolverJuegoDeFotos("abogados", "Estudio jurídico"), "abogados");
+  assert.equal(resolverJuegoDeFotos("inmobiliaria", "Inmobiliaria"), "inmobiliaria");
+  assert.equal(resolverJuegoDeFotos("ropa", "Tienda de ropa"), "ropa");
+  assert.equal(resolverJuegoDeFotos("gastronomia", "Comida casera"), "restaurante");
+  assert.equal(resolverJuegoDeFotos("tiendas", "Librería"), "generico");
+});
+
+test("sub-juego de fotos: desconocido, vacío o sin texto cae en genérico", () => {
+  assert.equal(resolverJuegoDeFotos(resolveRubro("Estudio contable"), "Estudio contable"), "generico");
+  assert.equal(resolverJuegoDeFotos("generico", ""), "generico");
+  assert.equal(resolverJuegoDeFotos("generico", undefined), "generico");
+  assert.equal(resolverJuegoDeFotos("generico", "[COMPLETAR]"), "generico");
+  assert.equal(resolverJuegoDeFotos("no-existe", "algo"), "generico");
+});
+
+test("fotosDeRubro: sin texto usa el juego por defecto de la clave; con texto el sub-juego", () => {
+  assert.ok(fotosDeRubro("gastronomia").hero.src.startsWith("/fotos/restaurante/"));
+  assert.ok(fotosDeRubro("gastronomia", "Cafetería").hero.src.startsWith("/fotos/cafe/"));
+  const cafe = fotosDeRubro("gastronomia", "Cafetería");
+  assert.ok(cafe.galeria.every((g) => !/pan|baguette|panader/i.test(g.alt)), "alts de café sin panes");
+  assert.ok(resolveGaleria(undefined, "tiendas", "Bazar")[0].src.startsWith("/fotos/bazar/"));
 });
 
 test("galería: omitida usa fotos del rubro; vacía la oculta; propia tiene prioridad", () => {
@@ -97,7 +213,7 @@ test("buildView: content viejo (sin diseno ni galeria) se arma con defaults del 
   assert.equal(v.rubroKey, "gastronomia");
   assert.ok(DISENO_ENUMS.hero.includes(v.diseno.hero));
   assert.ok(v.galeria.length >= 3);
-  assert.ok(v.heroImg.src.startsWith("/fotos/gastronomia/"));
+  assert.ok(v.heroImg.src.startsWith("/fotos/panaderia/"));
   assert.equal(v.diseno.tema, "calido");
   assert.equal(v.resenas.length, 1);
 });

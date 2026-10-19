@@ -482,7 +482,7 @@ def test_landing_copia_public_con_fotos_y_fuentes(tmp_path):
     src = TEMPLATES / "landing"
     ignorados = COPY_IGNORE(str(src / "public"), ["fotos", "fonts", "CREDITOS.md"])
     assert not ignorados
-    assert (src / "public" / "fotos" / "gastronomia" / "hero.webp").is_file()
+    assert (src / "public" / "fotos" / "panaderia" / "hero.webp").is_file()
     assert (src / "public" / "fonts" / "inter.woff2").is_file()
 
 

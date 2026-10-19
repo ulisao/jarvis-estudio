@@ -35,7 +35,7 @@ assert.match(html, /data-tema="calido"/);
 assert.match(html, /hero--dividido/);
 assert.match(html, /servicios--tarjetas/);
 assert.ok(!html.includes("[COMPLETAR]"));
-assert.ok(existsSync("out/fotos/gastronomia/hero.webp"), "falta out/fotos/gastronomia/hero.webp");
+assert.ok(existsSync("out/fotos/panaderia/hero.webp"), "falta out/fotos/panaderia/hero.webp");
 assert.ok(existsSync("out/fonts/dm-sans.woff2"), "falta out/fonts");
 console.log("OK ejemplo");
 
