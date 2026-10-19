@@ -14,6 +14,7 @@ from core.contracts.ports import BudgetExceeded
 from core.costs.models import ApiCost
 
 from .conftest import FakeSDK, make_message
+from .test_landing import LANDING_OK
 
 
 def gastar(usd):
@@ -210,7 +211,7 @@ def test_error_http_no_registra_costo(db, api):
 
 # --- conformidad -------------------------------------------------------------
 
-_PENDIENTES: dict[str, str] = {"check_llm_generate_landing_html": "8.I1 implementa generate_landing_html"}
+_PENDIENTES: dict[str, str] = {}
 
 
 @pytest.mark.parametrize(
@@ -232,6 +233,8 @@ def test_conformidad(llm, sdk, check):
         sdk.queue.append(make_message(json.dumps({"nombre": "Ferretería"}), model="claude-sonnet-5"))
     if check is conformance.check_llm_analyze_brand:
         sdk.queue.append(make_message(json.dumps({"paleta": ["#1A2B3C"], "estilo_fotos": "cálido", "tono": "cercano"})))
+    if check is conformance.check_llm_generate_landing_html:
+        sdk.queue.append(make_message(LANDING_OK, model="claude-sonnet-5"))
     check(llm)
 
 

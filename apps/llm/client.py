@@ -22,6 +22,9 @@ con precio de Batch.
 Contenido (3.I1): `generate_content` pide el `content.json` de una plantilla a
 Sonnet (Haiku si no hay presupuesto → `economico=True`), llamada normal con el
 system (prompt + schema) cacheado; ver `apps.llm.content`.
+
+Landing a medida (8.I1): `generate_landing_html` le pide a Sonnet con visión el
+`index.html` completo (streaming, solo Sonnet); ver `apps.llm.landing`.
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ from core import costs
 from core.contracts.ports import BatchNotReady, BudgetExceeded
 from core.contracts.types import BrandProfile, GeneratedContent, GeneratedHtml, Lead, LeadScore, ServiceKind
 
-from . import brand, content, scoring
+from . import brand, content, landing, scoring
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
 from .tokens import estimate_cost_usd
 
@@ -330,8 +333,40 @@ class AnthropicLLMClient:
         *,
         previous_error: str | None = None,
     ) -> GeneratedHtml:
-        """Stub de 8.0 para cumplir el Protocol; 8.I1 lo implementa."""
-        raise NotImplementedError("generate_landing_html: pendiente de 8.I1")
+        """Landing completa a medida: Sonnet con visión escribe el `index.html` (8.I1).
+
+        `fotos`: `(src, bytes)`; el HTML tiene que usar cada `src` tal cual. `referencias`:
+        capturas de estilo (inspiración, no se copian). Solo Sonnet, con streaming: sin
+        presupuesto lanza `BudgetExceeded` (no cae a Haiku). Si la API falla sube la
+        excepción del SDK y no se registra costo. No valida el HTML (lo hace el
+        llamador); si la respuesta se cortó por `max_tokens` el HTML llega sin
+        `</html>`. `previous_error` (keyword opcional) es el error de validación del
+        intento anterior. Ver `apps.llm.landing`."""
+        sdk = self.sdk
+        prompt = landing.load_landing_prompt()  # antes de gastar nada
+        blocks, n_images = landing.build_content(lead_context, fotos, referencias, previous_error)
+        estimate = landing.estimate_cost("sonnet", blocks, prompt.text, n_images)
+        if not costs.allow(budget_key("sonnet"), estimate):
+            raise BudgetExceeded(f"sin presupuesto para Sonnet (estimado USD {estimate})")
+        params = {
+            "model": model_id("sonnet"),
+            "max_tokens": landing.LANDING_MAX_TOKENS,
+            "system": [{"type": "text", "text": prompt.text, "cache_control": {"type": "ephemeral"}}],
+            "messages": [{"role": "user", "content": blocks}],
+        }
+        with sdk.messages.stream(**params) as stream:
+            message = stream.get_final_message()
+        extra: dict[str, Any] = {
+            "imagenes": n_images,
+            "fotos": len(fotos or []),
+            "prompt_version": prompt.version,
+        }
+        if previous_error:
+            extra["reintento"] = True
+        usd = self.track_usage("sonnet", landing.LANDING_CONCEPTO, message.usage, **extra)
+        if getattr(message, "stop_reason", None) == "max_tokens":
+            logger.warning("generate_landing_html: respuesta cortada por max_tokens")
+        return GeneratedHtml(html=landing.extract_html(self.text_of(message)), model="sonnet", usd=float(usd))
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """`BrandProfile` del comercio desde sus fotos (hasta 9) y los datos de
