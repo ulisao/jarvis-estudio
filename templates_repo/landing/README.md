@@ -80,9 +80,14 @@ tabla de alias (`lib/diseno.mjs`) a: `gastronomia`, `ropa`, `cosmetica`, `gimnas
 
 ## Fotos
 
-- `public/fotos/<rubro>/`: `hero.webp` (1600x900) y `1.webp`…`3.webp` (800x600) de stock por
-  rubro (Pexels License, uso comercial libre; autores en `public/fotos/CREDITOS.md`).
+- `public/fotos/<juego>/`: `hero.webp` (1600x900) y `1.webp`…`3.webp` (800x600) de stock
+  (Pexels License, uso comercial libre; autores en `public/fotos/CREDITOS.md`).
   Hero y galería las usan cuando el `content.json` no trae fotos propias.
+- El juego sale de `resolverJuegoDeFotos(rubroKey, rubro)` (`lib/diseno.mjs`): primero un sub-juego por el
+  texto libre del rubro (gastronomía: `cafe`, `restaurante`, `hamburgueseria`, `pizzeria`, `panaderia`,
+  `heladeria`, `bar`; tiendas: `bazar`, `suplementos`, `muebleria`, `regaleria`), si no el juego de la clave
+  (`JUEGO_DE_FOTOS`: gastronomía sin sub-juego -> `restaurante`; tiendas sin sub-juego y desconocido ->
+  `generico`). Solo cambia la foto: tema, íconos y demás siguen la clave del rubro.
 - `galeria: [{src, alt}]` (hasta 8): `src` es `/fotos/...` (archivo dentro de `public/fotos/`)
   o una URL `https://`. Si se pasa, la primera foto también es la del hero.
   Omitida: fotos de stock del rubro. `[]`: sin galería.

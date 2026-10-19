@@ -119,7 +119,7 @@ export function buildView(c) {
   const t = c.textos;
   const rubroKey = resolveRubro(c.rubro);
   const diseno = resolveDiseno(c.diseno, rubroKey);
-  const galeria = resolveGaleria(c.galeria, rubroKey);
+  const galeria = resolveGaleria(c.galeria, rubroKey, c.rubro);
   const sup = diseno.estilo
     ? SUPERFICIES[diseno.estilo]
     : diseno.tema === "color"
@@ -128,7 +128,7 @@ export function buildView(c) {
   // Acento para texto/íconos sobre las superficies (AA contra fondo, fondo alterno y tarjeta).
   const base = luminance(sup.fondo) < 0.2 ? secundarioBase : primario.fondo;
   const acento = [sup.fondo, sup.alt, sup.tarjeta].reduce((a, fondo) => ensureContrast(a, fondo), base);
-  const stock = fotosDeRubro(rubroKey);
+  const stock = fotosDeRubro(rubroKey, c.rubro);
   const heroImg = c.galeria && c.galeria.length > 0 ? { ...c.galeria[0], alt: "", width: 1600, height: 900 } : stock.hero;
 
   const textos = { ...DEFAULTS_TEXTOS };

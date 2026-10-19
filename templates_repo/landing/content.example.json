@@ -61,15 +61,15 @@
   ],
   "galeria": [
     {
-      "src": "/fotos/gastronomia/hero.webp",
+      "src": "/fotos/panaderia/hero.webp",
       "alt": "Panes variados en estantes de una panadería"
     },
     {
-      "src": "/fotos/gastronomia/1.webp",
+      "src": "/fotos/panaderia/1.webp",
       "alt": "Panes rústicos en estantes de madera"
     },
     {
-      "src": "/fotos/gastronomia/2.webp",
+      "src": "/fotos/panaderia/2.webp",
       "alt": "Baguettes recién horneadas"
     }
   ]

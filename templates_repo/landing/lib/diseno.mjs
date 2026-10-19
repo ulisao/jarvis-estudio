@@ -101,33 +101,103 @@ export function resolveDiseno(diseno, rubroKey) {
   };
 }
 
-// Fotos de stock (public/fotos/<rubro>/): hero 1600x900, galería 800x600. Licencias en public/fotos/CREDITOS.md.
+// Fotos de stock (public/fotos/<juego>/): hero 1600x900, galería 800x600. Licencias en public/fotos/CREDITOS.md.
 export const HERO_SIZE = { width: 1600, height: 900 };
 export const GALERIA_SIZE = { width: 800, height: 600 };
 
 const ALTS = {
-  gastronomia: ["Panes rústicos en estantes de madera", "Baguettes recién horneadas", "Vidriera de una panadería con panes"],
+  // gastronomía
+  cafe: [
+    "Máquina de espresso y estantes con café en una cafetería",
+    "Mostrador de una cafetería con máquina de espresso y vasos",
+    "Café con arte latte sobre una mesa de madera",
+  ],
+  restaurante: [
+    "Salón de un restaurante con mesas puestas",
+    "Terraza de un restaurante con mesas y luces colgantes",
+    "Salón de un restaurante con escalera y techo de madera",
+  ],
+  hamburgueseria: [
+    "Hamburguesa con papas fritas y salsas",
+    "Hamburguesa en un plato sobre un mantel a cuadros",
+    "Hamburguesa con carne, queso y vegetales",
+  ],
+  pizzeria: [
+    "Pizzas variadas sobre una mesa de madera",
+    "Pizza en un horno a leña con fuego",
+    "Pizzero sacando una pizza del horno con una pala",
+  ],
+  panaderia: ["Panes rústicos en estantes de madera", "Baguettes recién horneadas", "Vidriera de una panadería con panes"],
+  heladeria: [
+    "Heladera de una heladería con gustos de helado",
+    "Cucurucho y vasito de helado sobre el mostrador",
+    "Dos cucuruchos de helado sostenidos en la mano",
+  ],
+  bar: [
+    "Canillas de cerveza en la barra de un bar",
+    "Fila de canillas de cerveza y vasos en una barra",
+    "Barra de bar con canillas de cerveza y vasos",
+  ],
+  // resto de los rubros
   ropa: ["Ropa y calzado en una boutique", "Prendas de colores en percheros", "Camisas claras en percheros"],
+  cosmetica: [
+    "Pinceles de maquillaje y labiales sobre una mesada",
+    "Labial, paleta y pinceles de maquillaje",
+    "Tubos de crema y pincel de maquillaje sobre papel",
+  ],
+  gimnasio: ["Barra y pesa rusa en el piso del gimnasio", "Rack de pesas rusas", "Sala de entrenamiento con luz azul"],
+  abogados: [
+    "Libros de leyes antiguos en un estante",
+    "Libro de leyes con una balanza de la justicia en la tapa",
+    "Mano sobre un libro de leyes y un cuaderno en un escritorio",
+  ],
+  inmobiliaria: ["Casa de dos pisos con cielo azul", "Casa moderna de madera", "Fachada de una casa"],
+  arquitectura: [
+    "Planos de arquitectura con lápices y regla plegable",
+    "Planos de una obra extendidos sobre una mesa",
+    "Planos, café y lápiz sobre un escritorio",
+  ],
+  bazar: [
+    "Ollas rojas de hierro enlozado en un estante",
+    "Recipientes de cocina apilados en un estante",
+    "Cuencos de madera y jarra de cerámica en un estante",
+  ],
+  suplementos: [
+    "Pote de proteína en polvo con su medida",
+    "Frasco transparente con cápsulas junto a un envase de cartón",
+    "Cápsulas de aceite dorado saliendo de un frasco",
+  ],
+  muebleria: [
+    "Salón de exposición con sillones y mesas ratonas",
+    "Sillones de colores en un local de muebles",
+    "Living de exposición con sofás de tela estampada",
+  ],
+  regaleria: [
+    "Cajas de regalo con moños de colores",
+    "Dos cajas de regalo, una roja y una blanca, con moños",
+    "Cajas de regalo oscuras con cintas blancas",
+  ],
   ferreteria: ["Bulones y tuercas en cajones", "Herramientas variadas", "Mangos de herramientas en fila"],
   estetica: ["Salón de belleza con camillas", "Sesión de maquillaje en un salón", "Peluquero trabajando con un cliente"],
   veterinaria: ["Veterinario revisando a un perro", "Veterinario atendiendo a un perro", "Gatito en una consulta veterinaria"],
-  inmobiliaria: ["Casa de dos pisos con cielo azul", "Casa moderna de madera", "Fachada de una casa"],
-  gimnasio: ["Barra y pesa rusa en el piso del gimnasio", "Rack de pesas rusas", "Sala de entrenamiento con luz azul"],
   taller: ["Autos en un taller mecánico", "Mecánico trabajando en un motor", "Mecánicos en el taller"],
-  generico: ["Cartel de abierto en la puerta de un local", "Cartel de bienvenida en un comercio", "Cartel de madera de abierto"],
+  generico: [
+    "Local con estantes de objetos de diseño y artesanías",
+    "Interior de un local con utensilios de madera colgados",
+    "Pared de madera con cuadros y objetos decorativos",
+  ],
 };
 
-// Juegos de fotos que existen en public/fotos/. Los rubros nuevos sin juego propio usan el más cercano
-// (la tarea 6.F2 agrega juegos propios y actualiza esta tabla).
+/** Juego de fotos por defecto de cada clave de rubro (public/fotos/<juego>/). */
 export const JUEGO_DE_FOTOS = {
-  gastronomia: "gastronomia",
+  gastronomia: "restaurante",
   ropa: "ropa",
-  cosmetica: "estetica",
+  cosmetica: "cosmetica",
   gimnasio: "gimnasio",
-  abogados: "generico",
+  abogados: "abogados",
   inmobiliaria: "inmobiliaria",
-  arquitectura: "inmobiliaria",
-  tiendas: "ropa",
+  arquitectura: "arquitectura",
+  tiendas: "generico",
   generico: "generico",
   ferreteria: "ferreteria",
   estetica: "estetica",
@@ -135,18 +205,60 @@ export const JUEGO_DE_FOTOS = {
   taller: "taller",
 };
 
-export function fotosDeRubro(rubroKey) {
-  const clave = JUEGO_DE_FOTOS[rubroKey] || "generico";
+// Sub-juegos: el primero que coincide gana sobre el texto del rubro (sin tildes, minúsculas). Solo aplican
+// dentro de su familia (o con rubro genérico, p. ej. "cervecería"); la clave del rubro no cambia.
+const SUBJUEGOS_POR_FAMILIA = {
+  gastronomia: [
+    ["hamburgueseria", /hamburgues|burger/],
+    ["pizzeria", /pizz/],
+    ["heladeria", /helad|gelat/],
+    ["cafe", /cafe|cafeter|coffee/],
+    ["panaderia", /panader|pasteler|confiter/],
+    ["restaurante", /restaurant|\bresto\b|parrill|bodegon|comedor/],
+    ["bar", /\bbar\b|cerveceri|vinoteca/],
+  ],
+  tiendas: [
+    ["suplementos", /suplement/],
+    ["muebleria", /muebl|\bdeco/],
+    ["regaleria", /regal/],
+    ["bazar", /bazar/],
+  ],
+};
+
+/** Todos los sub-juegos de fotos (carpetas extra de public/fotos/ elegidas por texto). */
+export const SUBJUEGOS = Object.values(SUBJUEGOS_POR_FAMILIA).flatMap((l) => l.map(([juego]) => juego));
+
+/**
+ * Juego de fotos para un rubro: primero el sub-juego por el texto libre ("cafetería" -> cafe), si no el
+ * juego por defecto de la clave. Desconocido -> generico.
+ */
+export function resolverJuegoDeFotos(rubroKey, rubroTexto) {
+  const norm = typeof rubroTexto === "string" ? sinTildes(rubroTexto) : "";
+  const familias = rubroKey === "generico" ? Object.keys(SUBJUEGOS_POR_FAMILIA) : [rubroKey];
+  if (norm) {
+    for (const familia of familias) {
+      for (const [juego, re] of SUBJUEGOS_POR_FAMILIA[familia] || []) if (re.test(norm)) return juego;
+    }
+  }
+  return JUEGO_DE_FOTOS[rubroKey] || "generico";
+}
+
+export function fotosDelJuego(juego) {
+  const clave = ALTS[juego] ? juego : "generico";
   return {
     hero: { src: `/fotos/${clave}/hero.webp`, alt: "", ...HERO_SIZE },
     galeria: ALTS[clave].map((alt, i) => ({ src: `/fotos/${clave}/${i + 1}.webp`, alt, ...GALERIA_SIZE })),
   };
 }
 
+export function fotosDeRubro(rubroKey, rubroTexto) {
+  return fotosDelJuego(resolverJuegoDeFotos(rubroKey, rubroTexto));
+}
+
 /** Galería propia si hay; omitida -> fotos del rubro; `[]` explícito -> sin galería. */
-export function resolveGaleria(galeria, rubroKey) {
+export function resolveGaleria(galeria, rubroKey, rubroTexto) {
   if (Array.isArray(galeria)) return galeria;
-  return fotosDeRubro(rubroKey).galeria;
+  return fotosDeRubro(rubroKey, rubroTexto).galeria;
 }
 
 // Íconos para servicios (grilla_iconos): trazos simples de 24x24, sin librería. 6 por rubro, en orden.
