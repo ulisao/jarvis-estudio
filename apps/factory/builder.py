@@ -416,7 +416,9 @@ class TemplateServiceBuilder:
             project = pages.ensure_project(name) or {}
             row.pages_project = name
             deployment = pages.deploy(name, site) or {}
-            url = deployment.get("url") or (f"https://{project['subdomain']}" if project.get("subdomain") else "")
+            # Primero la URL del proyecto: la del deploy (`<hash>.<proyecto>`) da error SSL
+            # los primeros minutos de un proyecto nuevo.
+            url = (f"https://{project['subdomain']}" if project.get("subdomain") else "") or deployment.get("url") or ""
             if not url.startswith("https://"):
                 raise PagesError(f"el deployment no devolvió una URL https: {url!r}")
             row.preview_url = url

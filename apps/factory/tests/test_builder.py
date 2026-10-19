@@ -157,7 +157,8 @@ def test_lead_de_fixture_termina_en_url_de_preview(repo, lead_id, cf, tmp_path):
     d = builder.build(ServiceKind.LANDING, lead_id)
 
     assert d.estado == DeliverableStatus.BORRADOR
-    assert re.fullmatch(r"https://[a-z0-9]+\.jv-[a-z0-9-]+\.pages\.dev", d.preview_url), d.preview_url
+    # URL del proyecto, no la del deploy (`<hash>.<proyecto>`): esa da error SSL los primeros minutos.
+    assert re.fullmatch(r"https://jv-[a-z0-9-]+\.pages\.dev", d.preview_url), d.preview_url
     assert d.kind == ServiceKind.LANDING and d.lead_id == lead_id
     row = Deliverable.objects.get(pk=d.id)
     assert row.pages_project in d.preview_url and row.error == ""
