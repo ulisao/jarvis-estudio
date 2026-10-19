@@ -128,6 +128,14 @@ def analyze_instagram(lead_id: int, usuario: str, chat_message_id: int | None = 
         source = registry.get_instagram_source()
         profile = source.fetch(usuario)
         images = source.download_images(profile)
+        photos_saved = True
+        if images:  # sin imágenes se conservan las fotos previas
+            try:
+                # mismo orden que se manda a analyze_brand: fotos_utiles son índices de esta lista
+                registry.get_instagram_photo_store().save_instagram_photos(lead.id, images)
+            except Exception:
+                photos_saved = False
+                log.exception("analyze_instagram(%s): no se pudieron guardar las fotos", lead_id)
         context = {
             "nombre": lead.nombre,
             "rubro": lead.rubro,
@@ -138,7 +146,7 @@ def analyze_instagram(lead_id: int, usuario: str, chat_message_id: int | None = 
         llm_stage = True
         perfil = registry.get_llm_client().analyze_brand(context, images)
         repo.save_brand_profile(lead_id, perfil)
-        text = ig_text.result_text(usuario, lead_id, lead.nombre, perfil)
+        text = ig_text.result_text(usuario, lead_id, lead.nombre, perfil, photos_saved)
     except Exception as exc:
         log.log(
             logging.WARNING if isinstance(exc, (InstagramError, BudgetExceeded)) else logging.ERROR,

@@ -40,6 +40,7 @@ PRIVATE_TEXT = "🔒 @{user} es una cuenta privada: no puedo ver sus fotos. El u
 NOT_FOUND_TEXT = "🤷 No encontré la cuenta @{user} en Instagram. Revisá el usuario y probá de nuevo con /ig."
 GENERIC_IG_TEXT = "⚠️ No pude leer @{user} de Instagram ahora. El usuario quedó guardado; probá de nuevo en un rato."
 LLM_TEXT = "⚠️ Traje las fotos de @{user} pero falló el análisis. El usuario quedó guardado; probá de nuevo en un rato."
+PHOTOS_SAVE_FAILED = "(no pude guardar las fotos para la landing)"
 
 
 def parse_args(args: str) -> tuple[str, str] | None:
@@ -112,7 +113,9 @@ def color_square(hex_color: str) -> str:
     return "🟪"
 
 
-def result_text(user: str, lead_id: int, lead_name: str, perfil: BrandProfile) -> str:
+def result_text(
+    user: str, lead_id: int, lead_name: str, perfil: BrandProfile, photos_saved: bool = True
+) -> str:
     lines = [f"📸 Perfil de marca de *{md(lead_name)}* (@{md(user)})"]
     if perfil.paleta:
         lines.append("🎨 Paleta: " + " ".join(f"{color_square(c)} `{c}`" for c in perfil.paleta))
@@ -122,6 +125,11 @@ def result_text(user: str, lead_id: int, lead_name: str, perfil: BrandProfile) -
         lines.append(f"📷 Estilo de fotos: {md(perfil.estilo_fotos)}")
     if perfil.destacados:
         lines.append("⭐ Destacados: " + ", ".join(md(d) for d in perfil.destacados))
+    n = len(perfil.fotos_utiles)
+    if n > 0:
+        lines.append(f"📸 {n} foto sirve para la landing" if n == 1 else f"📸 {n} fotos sirven para la landing")
+    if not photos_saved:
+        lines.append(PHOTOS_SAVE_FAILED)
     lines.append("")
     lines.append(f"Para armar la landing con esta estética: /armar landing {lead_id}")
     return "\n".join(lines)

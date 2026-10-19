@@ -315,3 +315,64 @@ def test_help_lista_ig(env, bot):
 )
 def test_color_square(color, square):
     assert ig_text.color_square(color) == square
+
+
+# --- 6.T1: fotos para la landing -------------------------------------------------------------
+
+
+@pytest.fixture
+def photos():
+    from core.contracts.fakes import FakeInstagramPhotoStore
+
+    s = FakeInstagramPhotoStore()
+    with registry.override("instagram_photo_store", s):
+        yield s
+
+
+def test_guarda_fotos_en_el_orden_que_recibe_analyze_brand(env, notifier, source, llm, photos):
+    lead = add_lead(env, "Ferretería López")
+    analyze_instagram(lead.id, "ferre.lopez", 55)
+    assert photos.photos[lead.id] == [b"fake-image:https://img/1", b"fake-image:https://img/2"]
+    assert llm.calls[-1][1]["n_imagenes"] == len(photos.photos[lead.id])
+    assert ig_text.PHOTOS_SAVE_FAILED not in notifier.last.text
+
+
+def test_falla_guardar_fotos_no_rompe_y_avisa(env, notifier, source, llm):
+    class Boom:
+        def save_instagram_photos(self, lead_id, images):
+            raise OSError("disco lleno secreto-123")
+
+        def instagram_photos(self, lead_id):
+            return []
+
+    lead = add_lead(env, "Ferretería López")
+    with registry.override("instagram_photo_store", Boom()):
+        analyze_instagram(lead.id, "ferre.lopez", 55)
+    text = notifier.last.text
+    assert text.startswith("📸 Perfil de marca")
+    assert ig_text.PHOTOS_SAVE_FAILED in text
+    assert "secreto-123" not in text
+    assert env.get(lead.id).brand_profile["paleta"] == ["#1F3A5F", "#F2B134"]
+
+
+def test_sin_imagenes_no_llama_a_guardar(env, notifier, llm, photos):
+    lead = add_lead(env, "Ferretería López")
+    photos.photos[lead.id] = [b"previa"]
+    empty = InstagramProfile(usuario="vacia", bio="", posts=[])
+    with registry.override("instagram_source", FakeInstagramSource(profiles={"vacia": empty})):
+        analyze_instagram(lead.id, "vacia", 55)
+    assert photos.photos[lead.id] == [b"previa"]
+    assert ig_text.PHOTOS_SAVE_FAILED not in notifier.last.text
+
+
+def test_linea_de_fotos_utiles_solo_si_hay(env, notifier, source, photos):
+    lead = add_lead(env, "Ferretería López")
+    with registry.override("llm_client", FakeLLMClient(brand=BrandProfile(paleta=["#1F3A5F"], fotos_utiles=[0, 1]))):
+        analyze_instagram(lead.id, "ferre.lopez", 55)
+    assert "📸 2 fotos sirven para la landing" in notifier.last.text
+    with registry.override("llm_client", FakeLLMClient(brand=BrandProfile(paleta=["#1F3A5F"], fotos_utiles=[0]))):
+        analyze_instagram(lead.id, "ferre.lopez", 55)
+    assert "📸 1 foto sirve para la landing" in notifier.last.text
+    with registry.override("llm_client", FakeLLMClient(brand=BrandProfile(paleta=["#1F3A5F"]))):
+        analyze_instagram(lead.id, "ferre.lopez", 55)
+    assert "sirve" not in notifier.last.text and "sirven" not in notifier.last.text
