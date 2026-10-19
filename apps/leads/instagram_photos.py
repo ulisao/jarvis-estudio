@@ -1,6 +1,6 @@
 """Almacén de fotos de Instagram en disco (puerto `InstagramPhotoStore`).
 
-Archivos en `MEDIA_ROOT/instagram/<lead_id>/NN.<ext>`. Reemplazo casi atómico: se
+Archivos en `MEDIA_ROOT/instagram/<lead_id>/NN.<ext>` (NN = índice 0-based en la lista original). Reemplazo casi atómico: se
 escribe en una carpeta temporal hermana y se intercambia; si algo falla se conserva
 el set anterior. Con Pillow instalado se achica a 1600 px y ~1 MB; sin Pillow (o si
 los bytes no se pueden decodificar) se guarda tal cual.
@@ -87,13 +87,15 @@ class DjangoInstagramPhotoStore:
     def save_instagram_photos(self, lead_id: int, images: list[bytes]) -> list[str]:
         base = self._base()
         final = base / str(lead_id)
-        processed: list[tuple[bytes, str]] = []
-        for raw in images:
-            if len(processed) >= MAX_PHOTOS:
+        # (índice original en `images`, bytes, ext): el nombre conserva el índice (huecos ok)
+        processed: list[tuple[int, bytes, str]] = []
+        for idx, raw in enumerate(images):
+            if idx >= MAX_PHOTOS:  # el tope vale para las posiciones originales 0..8
                 break
             if not raw or len(raw) > MAX_RAW_BYTES:
                 continue
-            processed.append(_optimize(raw))
+            data, ext = _optimize(raw)
+            processed.append((idx, data, ext))
 
         if not processed:
             self._remove(final)
@@ -106,8 +108,8 @@ class DjangoInstagramPhotoStore:
         names: list[str] = []
         try:
             tmp.mkdir()
-            for i, (data, ext) in enumerate(processed, start=1):
-                name = f"{i:02d}.{ext}"
+            for idx, data, ext in processed:
+                name = f"{idx:02d}.{ext}"
                 _write_file(tmp / name, data)
                 names.append(name)
         except BaseException:

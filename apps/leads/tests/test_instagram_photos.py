@@ -58,9 +58,9 @@ def test_detect_extension(data, ext):
 def test_guarda_en_media_root_con_nombre_numerado(store, tmp_path):
     rel = store.save_instagram_photos(7, [JPEG, PNG, WEBP])
     assert [r.replace("\\", "/") for r in rel] == [
-        "instagram/7/01.jpg",
-        "instagram/7/02.png",
-        "instagram/7/03.webp",
+        "instagram/7/00.jpg",
+        "instagram/7/01.png",
+        "instagram/7/02.webp",
     ]
     assert store.instagram_photos(7) == [str(tmp_path / r) for r in rel]
     assert all(Path(p).is_absolute() and Path(p).is_file() for p in store.instagram_photos(7))
@@ -76,17 +76,34 @@ def test_saltea_las_demasiado_grandes(store):
     grande = JPEG + b"0" * MAX_RAW_BYTES
     rel = store.save_instagram_photos(1, [JPEG, grande, PNG])
     assert len(rel) == 2
-    assert [Path(p).name for p in store.instagram_photos(1)] == ["01.jpg", "02.png"]
+    assert [Path(p).name for p in store.instagram_photos(1)] == ["00.jpg", "02.png"]
 
 
-def test_saltea_vacias(store):
-    assert len(store.save_instagram_photos(1, [b"", JPEG])) == 1
+def test_saltea_vacias_conservando_el_indice_original(store):
+    rel = store.save_instagram_photos(1, [b"", JPEG])
+    assert [r.replace("\\", "/") for r in rel] == ["instagram/1/01.jpg"]
+
+
+def test_tope_de_nueve_conserva_indices_originales(store):
+    grande = JPEG + b"0" * MAX_RAW_BYTES
+    rel = store.save_instagram_photos(1, [grande] + [JPEG] * 10)
+    nombres = [Path(r).name for r in rel]
+    assert nombres[0] == "01.jpg" and nombres[-1] == "08.jpg" and len(nombres) == 8
+
+
+def test_indice_de_fotos_utiles_mapea_al_archivo_por_prefijo(store):
+    grande = JPEG + b"0" * MAX_RAW_BYTES
+    store.save_instagram_photos(1, [JPEG, grande, PNG, WEBP])
+    por_indice = {int(Path(p).stem): p for p in store.instagram_photos(1)}
+    assert sorted(por_indice) == [0, 2, 3]
+    assert Path(por_indice[2]).read_bytes() == PNG
+    assert Path(por_indice[3]).read_bytes() == WEBP
 
 
 def test_reemplazo_cambia_extensiones_y_no_deja_basura(store, tmp_path):
     store.save_instagram_photos(1, [JPEG, JPEG, JPEG])
     store.save_instagram_photos(1, [PNG])
-    assert [Path(p).name for p in store.instagram_photos(1)] == ["01.png"]
+    assert [Path(p).name for p in store.instagram_photos(1)] == ["00.png"]
     assert _dirs(tmp_path) == ["1"]
 
 
