@@ -133,3 +133,43 @@ genera, ambos los usan igual):
 | 7.I1 Prompt landing v4 | IA | — | hecha | fase7/ia/7.I1 | e328450; prompt v4; `frase` recortada a 160; `instagram` del modelo se descarta. Spec: `content_landing` v4: generar `textos.frase` y `textos.cta_titulo` con la voz de `brand_profile` (tono, palabras_clave); servicios **concretos** sacados de `destacados`/captions (ej. "Pizza a la piedra", no "Pizza artesanal: pizzas hechas en el local"), descripciones cortas con algo específico; títulos de sección (`servicios_titulo`, `galeria_titulo`, `sobre_nosotros_titulo`) con la voz de la marca en vez de genéricos; `sobre_nosotros` de 2 párrafos cortos. Nunca precios, dirección ni horarios inventados. No generar `instagram` (lo pone el builder). Postprocess: recortar `frase` a 160. Costos por `core.costs` |
 | 7.F2 Más fotos de stock por juego | Fábrica | 7.F1 | en_curso | fase7/fabrica/7.F2 | Spec: Llevar cada juego de stock a hero + 6 (hoy 3) para que alcance el reparto de 7.F1 sin repetir; misma fuente (Pexels, créditos), webp 800x600 (galería) / 1200x900 (destacadas), peso total razonable |
 | 7.Q Integración Fase 7 | QA | 7.F1, 7.I1, 7.F2 | pendiente | fase7/qa/7.Q | Spec: e2e: `/armar landing` con IG (fotos repartidas, CTA de Instagram sin WhatsApp) y sin IG (stock); campos nuevos presentes; ningún `[COMPLETAR]`; suite completa en verde |
+
+### Fase 8 — Landing a medida (Sonnet escribe el HTML)
+
+Decidido con Ulises el 2026-10-19. Esta sección es la spec. Diagnóstico: aunque Fase 6/7 subieron el
+techo de la plantilla, el modelo **no ve las fotos y no escribe la página**: completa un JSON que se
+vuelca en una plantilla fija. Ulises consigue landings muy superiores pasándole a Claude fotos del
+Instagram y pidiéndole la página entera (ej. demo "VG Accesorios"). Fase 8 hace eso mismo en
+`/armar landing`: **Sonnet con visión recibe las fotos útiles del IG (o stock), el perfil de marca, los
+datos del lead y 2–3 referencias de `inspo/` del tema, y devuelve un HTML completo a medida**, que se
+valida y se sube a Pages igual que hoy. La plantilla Next queda como **respaldo** si el HTML no valida.
+Costo aceptado por Ulises: **~USD 0,30–0,50 por landing** (vs 0,07). Se revierte la regla "el modelo
+devuelve JSON, nunca HTML" solo para la landing. Reglas que siguen: nunca inventar datos del comercio
+(precios, dirección, teléfono, horarios, reseñas), `noindex`, sin `[COMPLETAR]` visible, todo gasto por
+`core.costs` (clave `anthropic:sonnet`), cero llamadas reales en tests.
+
+**Contrato** (8.0 lo agrega; el resto lo usa igual):
+- `core.contracts.types.GeneratedHtml` (dataclass): `html: str`, `model: str` ("sonnet"),
+  `usd: float = 0.0` (costo real trackeado).
+- `LLMClient.generate_landing_html(lead_context: dict, fotos: list[tuple[str, bytes]], referencias:
+  list[bytes], *, previous_error: str | None = None) -> GeneratedHtml`. `fotos`: pares `(src, bytes)`
+  donde `src` es la ruta relativa **exacta** que el HTML tiene que usar (ej. `"fotos/ig/03.jpg"`) y los
+  bytes son la imagen que el modelo ve. `referencias`: capturas de `inspo/` como guía de estilo (no se
+  copian ni se publican). Sin presupuesto de Sonnet lanza `BudgetExceeded` (no cae a Haiku: Haiku no
+  escribe una landing digna; el builder usa la plantilla). Fake en `fakes.py` que devuelve un HTML
+  mínimo válido que usa todos los `src` recibidos, más conformance.
+
+**HTML válido** (lo que exige el validador de 8.F1 y lo que pide el prompt de 8.I1):
+un solo `index.html` autocontenido (CSS y JS inline); `<meta name="robots" content="noindex">`;
+recursos externos solo de `fonts.googleapis.com` / `fonts.gstatic.com`; imágenes solo los `src`
+recibidos (rutas relativas que existan en el build); sin `<script src>` externo, sin `<form action>`
+externo, sin `<iframe>` salvo Google Maps embed (`https://www.google.com/maps?...&output=embed`) y solo
+si hay dirección; sin `[COMPLETAR]`; links de WhatsApp (`https://wa.me/<número>`) solo con número real;
+≤ 1,5 MB; `lang="es"`, `<title>`, responsive (sin scroll horizontal a 360 px).
+
+| Tarea | Agente | Depende de | Estado | Rama | Nota |
+| --- | --- | --- | --- | --- | --- |
+| 8.0 Contrato `generate_landing_html` | Arquitecto | — | en_curso | fase8/arquitecto/8.0 | Spec: lo de "Contrato" de arriba en `core/contracts/` (types, ports, fakes, conformance) y `docs/CONTRATOS.md`. Setting `LANDING_MODO` en `core/settings/base.py` (`env_or`, valores `html`/`plantilla`, default `html`) y en test `plantilla` NO: default `html` también en test (los tests usan el fake). Tests de conformance del fake (usa todos los src, tiene noindex, sin `[COMPLETAR]`) |
+| 8.I1 Prompt y llamada `landing_html` | IA | 8.0 | pendiente | fase8/ia/8.I1 | Spec: implementar `generate_landing_html` en `apps/llm`. Prompt `apps/llm/prompts/landing_html.md` (system, cacheado): rol de diseñador web senior; leer el perfil de marca y las fotos para captar la esencia; usar las referencias como inspiración de composición (no copiar); página de una sola vista tipo landing comercial de calidad de estudio (hero fuerte con foto, secciones con fotos a distinto tamaño, tipografía con carácter vía Google Fonts, microinteracciones CSS sutiles), copy en español rioplatense natural para el cliente final; todas las reglas de "HTML válido"; usar **todas** las fotos recibidas con su `src` exacto y `alt` descriptivo; dato faltante → se omite la sección o el botón (nunca placeholder). Mensaje: contexto del lead en JSON + fotos como bloques de imagen con su `src` en texto al lado + referencias marcadas como tales. Sonnet, streaming, `max_tokens` ~32000; achicar imágenes a ≤1024 px de lado (Pillow si está; si no, tal cual) para ahorrar tokens. Extraer el HTML (quitar fences/texto fuera de `<!doctype`…`</html>`). Costos: `costs.allow("anthropic:sonnet", estimado)` antes (si no, `BudgetExceeded`), `costs.track` con el uso real (`input_tokens`, `output_tokens`, `cache_*`, `usd` en el resultado). `previous_error` se agrega al mensaje para el reintento. Tests con el SDK mockeado (respx o fake del cliente): arma bien los bloques, recorta fences, trackea costo, BudgetExceeded |
+| 8.F1 Builder modo HTML | Fábrica | 8.0, 7.F2 | pendiente | fase8/fabrica/8.F1 | Spec: en `apps/factory/builder.py`, con `LANDING_MODO == "html"` y kind landing: (1) fotos: las de IG útiles (como 6.F3) o, sin ellas, el juego de stock del sub-rubro (exponer los juegos en un manifiesto JSON en `templates_repo/landing/` que lean `lib/diseno.mjs` y Python, para no duplicar el regex); src `fotos/ig/NN.ext` o `fotos/<juego>/<archivo>`. (2) referencias: 2–3 imágenes de `inspo/` del tema elegido (`brand_profile.tema` o default del rubro) según `inspo/ESTILOS.md`. (3) llamar `generate_landing_html`; (4) build en `builds/<lead>-<stamp>/out/` con `index.html` + fotos copiadas, sin compilar; (5) **validador** con las reglas de "HTML válido" (stdlib `html.parser`): `noindex` faltante se inyecta, el resto es error; con errores, 1 reintento con `previous_error`; si vuelve a fallar o hay `BudgetExceeded`/error del SDK → **respaldo**: flujo de plantilla actual, anotando el motivo en `Deliverable.error`-like (sin perder el preview). (6) `Deliverable.content` = `{"modo": "html", "bytes": n, "fotos": [...]}` y `campos_completar` = datos que faltan del lead (whatsapp, dirección, horarios) para que `/armar` los liste. (7) publicar igual que hoy. Tests con el fake: build HTML OK, validador (cada regla), reintento, respaldo a plantilla, manifiesto de stock compartido (test node también) |
+| 8.Q Integración Fase 8 | QA | 8.I1, 8.F1 | pendiente | fase8/qa/8.Q | Spec: e2e `/ig` → `/armar landing` en modo HTML con fakes (fotos de IG en el build, HTML validado, preview publicado); HTML inválido dos veces → respaldo plantilla; sin presupuesto Sonnet → plantilla; suite completa en verde |
