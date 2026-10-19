@@ -107,12 +107,12 @@ def test_registra_costo_real_con_concepto_por_plantilla(db, lead):
     assert cost.usd == Decimal("0.020139")
     assert cost.metadata["modelo"] == "sonnet"
     assert cost.metadata["kind"] == "landing"
-    assert cost.metadata["prompt_version"] == 2
+    assert cost.metadata["prompt_version"] == 3
     assert "solicitado" not in cost.metadata
 
 
 def test_prompts_versionados_con_reglas():
-    for kind, version in (("landing", 2), ("bot_whatsapp", 1), ("recepcionista", 1)):
+    for kind, version in (("landing", 3), ("bot_whatsapp", 1), ("recepcionista", 1)):
         prompt = content.load_content_prompt(kind)
         assert prompt.version == version
         text = prompt.text.lower()

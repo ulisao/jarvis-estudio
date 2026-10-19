@@ -39,10 +39,11 @@ PALABRAS_MAX = 8
 ESTILO_MAX = 160
 TONO_MAX = 80
 ITEM_MAX = 80
+FOTOS_UTILES_MAX = 6
 
 CORRECTION = (
     "Tu respuesta anterior no era un objeto JSON válido. Respondé SOLO con el objeto JSON "
-    "con las claves paleta, estilo_fotos, tono, destacados y palabras_clave, "
+    "con las claves paleta, estilo_fotos, tono, destacados, palabras_clave y fotos_utiles, "
     "sin texto antes ni después."
 )
 
@@ -98,6 +99,20 @@ def image_blocks(imagenes: list[bytes]) -> list[dict[str, Any]]:
     return blocks
 
 
+def valid_image_indices(imagenes: list[bytes]) -> list[int]:
+    """Posición original de cada imagen que `image_blocks` manda (mismo criterio y orden)."""
+    out: list[int] = []
+    for i, data in enumerate(imagenes or []):
+        if len(out) >= MAX_IMAGES:
+            break
+        if not isinstance(data, (bytes, bytearray)) or not data or len(data) > MAX_IMAGE_BYTES:
+            continue
+        if detect_media_type(bytes(data)) is None:
+            continue
+        out.append(i)
+    return out
+
+
 def user_text(lead_context: dict[str, Any], n_images: int) -> str:
     ficha = json.dumps(lead_context, ensure_ascii=False, sort_keys=True, default=str, indent=1)
     fotos = (
@@ -150,8 +165,29 @@ def _items(value: Any, limit: int) -> list[str]:
     return out
 
 
-def parse_profile(text: str) -> BrandProfile:
-    """`BrandProfile` desde la respuesta del modelo. `InvalidBrandProfile` si no hay objeto JSON."""
+def _photo_indices(value: Any, n_images: int | None) -> list[int]:
+    """`fotos_utiles`: enteros >= 0 (y < `n_images` si se conoce), sin repetir, máx. `FOTOS_UTILES_MAX`."""
+    if not isinstance(value, list):
+        return []
+    out: list[int] = []
+    for item in value:
+        if isinstance(item, bool) or not isinstance(item, (int, str, float)):
+            continue
+        if isinstance(item, str):
+            item = int(item) if item.strip().isdigit() else -1
+        elif isinstance(item, float):
+            item = int(item) if item.is_integer() else -1
+        if item < 0 or (n_images is not None and item >= n_images) or item in out:
+            continue
+        out.append(item)
+        if len(out) >= FOTOS_UTILES_MAX:
+            break
+    return out
+
+
+def parse_profile(text: str, n_images: int | None = None) -> BrandProfile:
+    """`BrandProfile` desde la respuesta del modelo. `InvalidBrandProfile` si no hay objeto JSON.
+    `n_images` = cantidad de fotos enviadas: valida el rango de `fotos_utiles`."""
     try:
         data = extract_json(text)
     except InvalidScore as exc:
@@ -172,4 +208,5 @@ def parse_profile(text: str) -> BrandProfile:
         tono=_text(data.get("tono"), TONO_MAX),
         destacados=_items(data.get("destacados"), DESTACADOS_MAX),
         palabras_clave=_items(data.get("palabras_clave"), PALABRAS_MAX),
+        fotos_utiles=_photo_indices(data.get("fotos_utiles"), n_images),
     )
