@@ -38,32 +38,45 @@ ERROR: content.json no cumple schema.json:
 
 ## Diseño: `diseno` (opcional)
 
-Todo es opcional: un `content.json` sin `diseno` ni `galeria` sigue compilando y toma los
-defaults del rubro. Cada clave de `diseno` también es opcional (la que falta toma el default).
+Todo es opcional: un `content.json` sin `diseno` ni `galeria` sigue compilando y toma el tema
+del rubro. **`tema` manda**: define tipografía, superficies y la forma de hero, servicios,
+galería, nosotros, ubicación y footer (`<body data-tema>`). `hero`, `servicios`, `tipografia` y
+`estilo` son overrides opcionales sobre el tema (contenido viejo sigue funcionando).
+
+| `tema` | Cómo se ve | Tipografía | Hero · servicios |
+| --- | --- | --- | --- |
+| `oscuro` | Negro + acento (el secundario), títulos condensados en mayúsculas, mosaico de fotos | Anton + Barlow | foto · tarjetas |
+| `editorial` | Crema, serif fina, hero centrado, carta con puntos y precios, fotos escalonadas | Cormorant Garamond + Inter | foto · lista |
+| `calido` | Beige y madera, hero con foto en arco, fotos tipo polaroid, esquinas redondas | DM Serif Display + DM Sans | dividido · tarjetas |
+| `color` | Bloques saturados (primario/secundario), bordes gruesos con sombra dura, cinta en movimiento | Bricolage Grotesque + DM Sans | tipografico (con foto) · grilla_iconos |
+| `profesional` | Blanco + color institucional, hero dividido, tarjetas con ícono | Outfit + Inter | dividido · grilla_iconos |
+| `tipografico` | Nombre gigante a todo el ancho, mucho aire, lista de servicios con líneas | Archivo Black + Inter | tipografico (con foto) · lista |
+
+`colores.primario/secundario` siguen siendo el acento de marca en cada tema; el contraste AA
+(4.5:1) de texto, texto suave y acento se garantiza sobre las superficies de todos los temas
+(`SUPERFICIES_TEMA` en `lib/diseno.mjs`; el tema `color` deriva las suyas del secundario).
 
 | Clave | Valores | Qué hace |
 | --- | --- | --- |
-| `hero` | `foto`, `dividido`, `tipografico` | Foto a sangre con overlay · texto + foto en dos columnas · tipografía grande sin foto |
-| `servicios` | `tarjetas`, `lista`, `grilla_iconos` | Tarjetas · filas numeradas con precio a la derecha · tarjetas con ícono SVG |
-| `tipografia` | `moderna`, `clasica`, `calida`, `industrial` | Outfit+Inter · Playfair Display+Source Sans 3 · DM Serif Display+DM Sans · Barlow Condensed+Barlow |
-| `estilo` | `claro`, `oscuro`, `calido` | Superficie: blanco · casi negro · crema |
+| `tema` | `oscuro`, `editorial`, `calido`, `color`, `profesional`, `tipografico` | Ver tabla de arriba |
+| `hero` | `foto`, `dividido`, `tipografico` | Override: foto a sangre · texto + foto · tipografía grande |
+| `servicios` | `tarjetas`, `lista`, `grilla_iconos` | Override: tarjetas · filas numeradas · tarjetas con ícono SVG |
+| `tipografia` | `moderna`, `clasica`, `calida`, `industrial` | Override del par: Outfit+Inter · Playfair+Source Sans 3 · DM Serif+DM Sans · Barlow Condensed+Barlow |
+| `estilo` | `claro`, `oscuro`, `calido` | Override de superficies: blanco · casi negro · crema |
 
 El rubro (`rubro` en `content.json`) se normaliza (sin tildes, minúsculas) y se mapea con una
-tabla de alias a uno de: `gastronomia`, `ropa`, `ferreteria`, `estetica`, `veterinaria`,
-`inmobiliaria`, `gimnasio`, `taller`, `generico` (`lib/diseno.mjs`: "panadería", "restaurante",
-"café"... caen en gastronomía; lo desconocido en genérico). Defaults por rubro:
+tabla de alias (`lib/diseno.mjs`) a: `gastronomia`, `ropa`, `cosmetica`, `gimnasio`, `abogados`,
+`inmobiliaria`, `arquitectura`, `tiendas`, `generico` (y las viejas `ferreteria`, `estetica`,
+`veterinaria`, `taller`, para leads existentes). Lo desconocido cae en genérico. Tema por defecto:
 
-| Rubro | hero | servicios | tipografia | estilo |
-| --- | --- | --- | --- | --- |
-| gastronomía | foto | tarjetas | calida | calido |
-| ropa | dividido | grilla_iconos | moderna | claro |
-| ferretería | foto | lista | industrial | claro |
-| estética | dividido | grilla_iconos | clasica | calido |
-| veterinaria | dividido | grilla_iconos | moderna | claro |
-| inmobiliaria | foto | tarjetas | clasica | claro |
-| gimnasio | foto | lista | industrial | oscuro |
-| taller | foto | grilla_iconos | industrial | oscuro |
-| genérico | dividido | tarjetas | moderna | claro |
+| Rubro | tema |
+| --- | --- |
+| gastronomía, veterinaria | calido |
+| ropa, cosmética, estética | editorial |
+| gimnasio, taller | oscuro |
+| abogados, inmobiliaria, ferretería, genérico | profesional |
+| arquitectura | tipografico |
+| tiendas | color |
 
 ## Fotos
 
@@ -80,8 +93,11 @@ tabla de alias a uno de: `gastronomia`, `ropa`, `ferreteria`, `estetica`, `veter
 
 ## Comportamiento
 
-- `[COMPLETAR]` se muestra resaltado en amarillo. Sin WhatsApp no hay link (el botón
-  queda gris) y sin dirección no hay mapa.
+- **Modo limpio**: `[COMPLETAR]` nunca se ve (ni en el cuerpo, ni en `<title>` ni en meta). El
+  campo se omite y el bloque que queda vacío desaparece: sin WhatsApp no hay botón ni botón
+  flotante, sin horarios no hay bloque de horarios, sin dirección no hay mapa (y sin ambos,
+  no hay sección de ubicación), sin texto "sobre nosotros" no hay esa sección, servicios sin
+  título se descartan. `npm run validate` sigue avisando qué campos quedaron sin completar.
 - Colores: si el texto no llega a contraste AA (4.5:1) ni en blanco ni en negro, el fondo
   se oscurece un poco (`--primario`/`--secundario`). El color de acento para texto/íconos
   (`--acento`) se ajusta contra las superficies del estilo elegido.

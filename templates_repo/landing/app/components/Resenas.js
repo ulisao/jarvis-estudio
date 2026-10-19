@@ -1,4 +1,4 @@
-import { T } from "./comunes.js";
+
 
 function Estrellas({ n }) {
   return (
@@ -20,15 +20,13 @@ function Estrellas({ n }) {
 
 /** Reseñas reales como tarjetas con estrellas; no se muestra si no hay. */
 export default function Resenas({ v }) {
-  if (!v.resenas.length) return null;
+  if (!v.secciones.resenas) return null;
   return (
     <section id="resenas" className="seccion seccion--alt">
       <div className="wrap">
         <div className="seccion-cabecera">
           <span className="eyebrow">Opiniones</span>
-          <h2>
-            <T v={v.textos.resenas_titulo} />
-          </h2>
+          <h2>{v.textos.resenas_titulo}</h2>
         </div>
         <ul className="resenas">
           {v.resenas.map((r, i) => (

@@ -1,21 +1,16 @@
-import { T } from "./comunes.js";
-
-/** Tarjeta con dirección y horarios, y el mapa al lado (sin mapa si no hay dirección). */
+/** Dirección, horarios y mapa; cada bloque aparece solo si tiene datos, y la sección entera si hay alguno. */
 export default function Ubicacion({ v }) {
+  if (!v.secciones.ubicacion) return null;
   return (
-    <section id="ubicacion" className={v.resenas.length ? "seccion" : "seccion seccion--alt"}>
+    <section id="ubicacion" className={v.secciones.resenas ? "seccion" : "seccion seccion--alt"}>
       <div className="wrap">
         <div className="seccion-cabecera">
           <span className="eyebrow">Visitanos</span>
-          <h2>
-            <T v={v.textos.ubicacion_titulo} />
-          </h2>
+          <h2>{v.textos.ubicacion_titulo}</h2>
         </div>
-        <div className="ubicacion">
+        <div className={`ubicacion${v.mapa ? " ubicacion--mapa" : ""}`}>
           <div className="tarjeta">
-            <p className="direccion">
-              <T v={v.direccion} />, <T v={v.localidad} />
-            </p>
+            {v.ubicacionTexto ? <p className="direccion">{v.ubicacionTexto}</p> : null}
             {v.mapaLink ? (
               <p>
                 <a className="boton boton-chico" href={v.mapaLink} target="_blank" rel="noopener noreferrer">
@@ -23,25 +18,25 @@ export default function Ubicacion({ v }) {
                 </a>
               </p>
             ) : null}
-            <h3 className="horarios-titulo">Horarios</h3>
-            <dl className="horarios">
-              {v.horarios.map((h, i) => (
-                <div key={i}>
-                  <dt>
-                    <T v={h.dias} />
-                  </dt>
-                  <dd>
-                    <T v={h.horas} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {v.secciones.horarios ? (
+              <>
+                <h3 className="horarios-titulo">Horarios</h3>
+                <dl className="horarios">
+                  {v.horarios.map((h, i) => (
+                    <div key={i}>
+                      <dt>{h.dias}</dt>
+                      <dd>{h.horas}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </>
+            ) : null}
           </div>
           {v.mapa ? (
             <iframe
               className="mapa"
               src={v.mapa}
-              title={`Mapa: ${v.direccion}, ${v.localidad}`}
+              title={`Mapa: ${v.ubicacionTexto}`}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
