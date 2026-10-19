@@ -24,7 +24,7 @@ export const TEMAS = ["oscuro", "editorial", "calido", "color", "profesional", "
 export const DISENO_ENUMS = {
   tema: TEMAS,
   hero: ["foto", "dividido", "tipografico"],
-  servicios: ["tarjetas", "lista", "grilla_iconos"],
+  servicios: ["tarjetas", "lista", "grilla_iconos", "alternado", "tarjetas_foto"],
   tipografia: ["moderna", "clasica", "calida", "industrial"],
   estilo: ["claro", "oscuro", "calido"],
 };
@@ -48,10 +48,10 @@ export const TEMA_POR_RUBRO = {
 
 /** Forma del hero y de los servicios de cada tema (overrides `hero`/`servicios` las pisan). */
 export const TEMA_FORMAS = {
-  oscuro: { hero: "foto", servicios: "tarjetas" },
-  editorial: { hero: "foto", servicios: "lista" },
-  calido: { hero: "dividido", servicios: "tarjetas" },
-  color: { hero: "tipografico", servicios: "grilla_iconos" },
+  oscuro: { hero: "foto", servicios: "tarjetas_foto" },
+  editorial: { hero: "foto", servicios: "alternado" },
+  calido: { hero: "dividido", servicios: "tarjetas_foto" },
+  color: { hero: "tipografico", servicios: "alternado" },
   profesional: { hero: "dividido", servicios: "grilla_iconos" },
   tipografico: { hero: "tipografico", servicios: "lista" },
 };

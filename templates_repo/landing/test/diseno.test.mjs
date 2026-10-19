@@ -212,7 +212,7 @@ test("buildView: content viejo (sin diseno ni galeria) se arma con defaults del 
   const v = buildView(ejemplo());
   assert.equal(v.rubroKey, "gastronomia");
   assert.ok(DISENO_ENUMS.hero.includes(v.diseno.hero));
-  assert.ok(v.galeria.length >= 3);
+  assert.ok(v.fotos.banda && v.fotos.nosotros); // 7.F1: la galería es lo que sobra del reparto
   assert.ok(v.heroImg.src.startsWith("/fotos/panaderia/"));
   assert.equal(v.diseno.tema, "calido");
   assert.equal(v.resenas.length, 1);
@@ -223,7 +223,8 @@ test("buildView: galería propia reemplaza la foto del hero", () => {
   c.galeria = [{ src: "https://example.com/a.jpg", alt: "Local" }, { src: "/fotos/x/b.webp", alt: "Otra" }];
   const v = buildView(c);
   assert.equal(v.heroImg.src, "https://example.com/a.jpg");
-  assert.equal(v.galeria.length, 2);
+  assert.equal(v.fotos.nosotros.src, "/fotos/x/b.webp"); // el resto del pool va a las secciones (calido: nosotros)
+  assert.equal(v.galeria.length, 0);
 });
 
 test("ensureContrast: el acento cumple AA sobre fondo claro y oscuro", () => {

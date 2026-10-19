@@ -771,9 +771,6 @@ figcaption {
     display: flex;
   }
 
-  .pie-grid {
-    grid-template-columns: 1.4fr 1fr;
-  }
 }
 
 @media (min-width: 60rem) {
@@ -1179,7 +1176,6 @@ body[data-tema="editorial"] .pie {
   padding-top: 5rem;
 }
 body[data-tema="editorial"] .pie-grid {
-  grid-template-columns: 1fr;
   justify-items: center;
 }
 body[data-tema="editorial"] .pie-nombre {
@@ -1766,10 +1762,6 @@ body[data-tema="tipografico"] .pie .boton {
     width: 72%;
     margin-left: auto;
   }
-  body[data-tema="tipografico"] .pie-grid {
-    grid-template-columns: 1fr auto;
-    align-items: end;
-  }
 }
 
 @media (min-width: 60rem) {
@@ -1968,6 +1960,758 @@ body[data-tema] .nosotros--foto .nosotros-foto {
   }
   body[data-tema] .nosotros--foto .nosotros-texto {
     padding-top: 1.25rem;
+  }
+}
+
+/* =====================================================================
+   7.F1 COMPOSICIÓN: secciones nuevas (manifiesto, banda, CTA), servicios con foto, nosotros con foto
+   y pie con columnas. El orden de las secciones lo define lib/composicion.mjs por tema.
+   ===================================================================== */
+
+.boton-ig svg {
+  flex: none;
+}
+
+/* Manifiesto */
+.manifiesto {
+  padding: 4.5rem 0;
+  text-align: center;
+}
+.manifiesto-frase {
+  max-width: 26ch;
+  margin: 0 auto;
+  font-family: var(--f-titulo);
+  font-weight: var(--peso-titulo);
+  text-transform: var(--t-mayus);
+  letter-spacing: var(--t-espaciado);
+  font-size: clamp(1.8rem, 5.4vw, 3.3rem);
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.manifiesto-firma {
+  margin: 1.5rem 0 0;
+  color: var(--acento);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Banda de foto a sangre */
+.banda {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(19rem, 60vw, 34rem);
+  padding: 3.5rem 0;
+  overflow: hidden;
+  color: #ffffff;
+  background: #111111;
+}
+.banda-img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.banda::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgba(8, 8, 10, 0.62), rgba(8, 8, 10, 0.4));
+}
+.banda-cuerpo {
+  text-align: center;
+}
+.banda-texto {
+  max-width: 17ch;
+  margin: 0 auto 0.6rem;
+  font-family: var(--f-titulo);
+  font-weight: var(--peso-titulo);
+  text-transform: var(--t-mayus);
+  letter-spacing: var(--t-espaciado);
+  font-size: clamp(2.2rem, 8vw, 5rem);
+  line-height: 1.02;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  overflow-wrap: break-word;
+}
+.banda-texto--frase {
+  max-width: 24ch;
+  font-size: clamp(1.7rem, 5vw, 3.2rem);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.banda-detalle {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* CTA final */
+.cta {
+  padding: 5rem 0;
+  text-align: center;
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+body[data-tema] .cta h2 {
+  max-width: 17ch;
+  margin: 0 auto 0.75rem;
+  font-size: clamp(2.2rem, 7.5vw, 4.4rem);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.cta-lugar {
+  margin: 0 auto 1.5rem;
+  font-size: 1.15rem;
+}
+.cta-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 1.5rem;
+}
+.cta .boton {
+  margin: 0;
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+}
+.cta .boton-ghost {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+
+/* Servicios: alternado (filas foto + texto) */
+.servicios--alternado {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3rem;
+}
+.fila {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
+}
+.fila-foto {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radio);
+  background: var(--fondo-alt);
+}
+.fila-foto img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  object-fit: cover;
+}
+.fila-num {
+  display: block;
+  margin-bottom: 0.6rem;
+  color: var(--acento);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.18em;
+}
+.fila-texto h3 {
+  font-size: clamp(1.6rem, 4.2vw, 2.4rem);
+}
+.fila-texto .servicio-desc {
+  font-size: 1.1rem;
+  max-width: 32rem;
+}
+.fila--sin-foto .fila-texto {
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--borde);
+}
+
+/* Servicios: tarjetas con foto arriba */
+body[data-tema] .servicios .tarjeta--foto {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.tarjeta-img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.tarjeta-cuerpo {
+  padding: 1.4rem 1.6rem 1.7rem;
+}
+.tarjeta-cuerpo h3 {
+  margin-top: 0;
+}
+.tarjeta-cuerpo p:last-child {
+  margin-bottom: 0;
+}
+.servicios--foto .tarjeta:not(.tarjeta--foto) .tarjeta-cuerpo {
+  padding: 0;
+}
+
+/* Servicios: lista con miniatura */
+.servicio-thumb {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  margin-top: 1rem;
+  border-radius: var(--radio);
+}
+
+/* Nosotros con foto (todos los temas; antes solo calido y profesional) */
+.nosotros-foto {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radio);
+}
+.nosotros-foto img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* Pie con columnas */
+.pie-grid {
+  grid-template-columns: 1fr;
+}
+.pie-col p {
+  margin: 0 0 0.35rem;
+}
+.pie-col a {
+  text-underline-offset: 3px;
+}
+.pie-rubro {
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+body[data-tema] .pie .pie-titulo {
+  margin: 0 0 0.75rem;
+  font-family: var(--f-cuerpo);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.pie-horarios {
+  margin: 0;
+}
+.pie-horarios div {
+  margin-bottom: 0.4rem;
+}
+.pie-horarios dt {
+  font-weight: 600;
+}
+.pie-horarios dd {
+  margin: 0;
+}
+.pie-ig {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+@media (min-width: 40rem) {
+  .pie-grid {
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 2rem;
+  }
+  .servicios--alternado {
+    grid-template-columns: 1fr;
+    gap: 4rem;
+  }
+  .fila {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 3.5rem;
+  }
+  .fila:nth-child(even) .fila-foto {
+    order: 2;
+  }
+  .fila--sin-foto {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ----- por tema ----- */
+
+/* oscuro: tarjetas con la foto de fondo, banda con frase en Anton, CTA con el color de acento */
+body[data-tema="oscuro"] .banda {
+  min-height: clamp(22rem, 66vw, 38rem);
+  align-items: flex-end;
+  padding: 4rem 0 3.5rem;
+}
+body[data-tema="oscuro"] .banda::before {
+  background: linear-gradient(to top, rgba(8, 8, 9, 0.92) 0%, rgba(8, 8, 9, 0.4) 70%);
+}
+body[data-tema="oscuro"] .banda-cuerpo {
+  text-align: left;
+}
+body[data-tema="oscuro"] .banda-texto {
+  margin-left: 0;
+  max-width: 16ch;
+  font-size: clamp(2.8rem, 11vw, 7rem);
+  line-height: 0.95;
+}
+body[data-tema="oscuro"] .banda-texto--frase {
+  max-width: 20ch;
+  font-size: clamp(2.2rem, 8vw, 5rem);
+}
+body[data-tema="oscuro"] .banda-detalle {
+  color: var(--secundario);
+}
+body[data-tema="oscuro"] .tarjeta--foto {
+  position: relative;
+  min-height: 24rem;
+  justify-content: flex-end;
+  border-left: 0;
+  background: #000000;
+}
+body[data-tema="oscuro"] .tarjeta--foto .tarjeta-img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  filter: saturate(1.1) contrast(1.05);
+}
+body[data-tema="oscuro"] .tarjeta--foto .tarjeta-cuerpo {
+  position: relative;
+  padding: 5rem 1.5rem 1.6rem;
+  color: #ffffff;
+  background: linear-gradient(to top, rgba(8, 8, 9, 0.96) 35%, rgba(8, 8, 9, 0));
+}
+body[data-tema="oscuro"] .tarjeta--foto .servicio-desc {
+  color: #dcdce0;
+}
+body[data-tema="oscuro"] .tarjeta--foto .precio {
+  color: var(--secundario);
+}
+body[data-tema="oscuro"] .cta {
+  padding: 6rem 0;
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+}
+body[data-tema="oscuro"] .cta h2 {
+  max-width: 14ch;
+  font-size: clamp(3rem, 12vw, 8rem);
+  line-height: 0.92;
+}
+body[data-tema="oscuro"] .cta .boton {
+  background: #0c0c0d;
+  color: #f5f5f4;
+}
+body[data-tema="oscuro"] .cta .boton-ghost {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+
+/* editorial: aire, serif, foto grande vertical, CTA oscuro */
+body[data-tema="editorial"] .manifiesto {
+  padding: 7rem 0 6rem;
+}
+body[data-tema="editorial"] .manifiesto-frase {
+  max-width: 22ch;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2rem, 6vw, 4rem);
+  line-height: 1.14;
+}
+body[data-tema="editorial"] .manifiesto-firma {
+  color: var(--texto-suave);
+  letter-spacing: 0.34em;
+  font-weight: 500;
+}
+body[data-tema="editorial"] .servicios--alternado {
+  gap: 5rem;
+}
+body[data-tema="editorial"] .fila-foto img {
+  aspect-ratio: 4 / 5;
+}
+body[data-tema="editorial"] .fila-num {
+  font-family: var(--f-cuerpo);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+}
+body[data-tema="editorial"] .fila-texto {
+  max-width: 28rem;
+}
+body[data-tema="editorial"] .fila:nth-child(even) .fila-texto {
+  justify-self: end;
+}
+body[data-tema="editorial"] .fila-texto h3 {
+  font-size: clamp(1.9rem, 4.6vw, 3rem);
+  line-height: 1.05;
+}
+body[data-tema="editorial"] .banda {
+  min-height: clamp(24rem, 72vw, 44rem);
+}
+body[data-tema="editorial"] .banda::before {
+  background: radial-gradient(ellipse at center, rgba(12, 9, 6, 0.5) 0%, rgba(12, 9, 6, 0.72) 100%);
+}
+body[data-tema="editorial"] .banda-texto {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-size: clamp(2.2rem, 8vw, 5.5rem);
+}
+body[data-tema="editorial"] .banda-detalle {
+  letter-spacing: 0.34em;
+  font-weight: 500;
+}
+body[data-tema="editorial"] .nosotros--foto {
+  max-width: 70rem;
+  text-align: left;
+}
+body[data-tema="editorial"] .nosotros--foto .seccion-cabecera {
+  text-align: left;
+  margin: 0;
+}
+body[data-tema="editorial"] .nosotros--foto .seccion-cabecera::after {
+  margin-left: 0;
+}
+body[data-tema="editorial"] .nosotros--foto .nosotros-foto {
+  border-radius: 0;
+}
+body[data-tema="editorial"] .nosotros-foto img {
+  aspect-ratio: 4 / 5;
+}
+body[data-tema="editorial"] .cta {
+  padding: 7rem 0;
+  background: var(--texto);
+  color: var(--fondo);
+}
+body[data-tema="editorial"] .cta h2 {
+  font-weight: 500;
+  font-style: italic;
+}
+body[data-tema="editorial"] .cta .boton {
+  background: var(--fondo);
+  color: var(--texto);
+}
+body[data-tema="editorial"] .cta .boton-ghost {
+  background: transparent;
+  color: var(--fondo);
+  border-color: var(--fondo);
+}
+
+/* calido: arcos, tarjetas suaves, banda con bordes redondeados, CTA sobre el fondo alterno */
+body[data-tema="calido"] .manifiesto {
+  padding: 5.5rem 0 3rem;
+}
+body[data-tema="calido"] .manifiesto-frase {
+  max-width: 24ch;
+  font-size: clamp(1.9rem, 5.4vw, 3.4rem);
+}
+body[data-tema="calido"] .manifiesto-frase::before {
+  content: "";
+  display: block;
+  width: 3rem;
+  height: 4px;
+  margin: 0 auto 1.75rem;
+  border-radius: 4px;
+  background: var(--acento);
+}
+body[data-tema="calido"] .banda {
+  margin: 1rem 1.25rem;
+  border-radius: var(--radio);
+  min-height: clamp(20rem, 56vw, 30rem);
+  box-shadow: var(--sombra);
+}
+body[data-tema="calido"] .servicios .tarjeta--foto {
+  padding: 0.75rem;
+  text-align: center;
+}
+body[data-tema="calido"] .tarjeta--foto .tarjeta-img {
+  aspect-ratio: 4 / 5;
+  border-radius: 999px 999px calc(var(--radio) - 8px) calc(var(--radio) - 8px);
+}
+body[data-tema="calido"] .tarjeta--foto .tarjeta-cuerpo {
+  padding: 1.25rem 0.75rem 1rem;
+}
+body[data-tema="calido"] .servicios--tarjetas.servicios--foto .tarjeta--foto::before {
+  display: none;
+}
+body[data-tema="calido"] .cta {
+  background: var(--fondo-alt);
+  color: var(--texto);
+  padding: 5.5rem 0 7rem;
+}
+body[data-tema="calido"] .cta .boton {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+body[data-tema="calido"] .cta .boton-ghost {
+  background: transparent;
+  color: var(--texto);
+  border-color: var(--texto);
+}
+
+/* color: filas de color con borde y sombra dura, banda con título tipo sticker, cintas de color */
+body[data-tema="color"] .servicios--alternado {
+  gap: 2rem;
+}
+body[data-tema="color"] .fila {
+  padding: 1.25rem;
+  border: 3px solid var(--texto);
+  border-radius: var(--radio);
+  box-shadow: 6px 6px 0 var(--texto);
+  background: var(--tarjeta);
+  color: var(--texto);
+}
+body[data-tema="color"] .fila:nth-child(3n + 1) {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+body[data-tema="color"] .fila:nth-child(3n + 2) {
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+}
+body[data-tema="color"] .fila .fila-num,
+body[data-tema="color"] .fila .servicio-desc,
+body[data-tema="color"] .fila .precio {
+  color: inherit;
+}
+body[data-tema="color"] .fila-foto {
+  border: 3px solid var(--texto);
+  transform: rotate(-1.5deg);
+}
+body[data-tema="color"] .fila:nth-child(even) .fila-foto {
+  transform: rotate(1.5deg);
+}
+body[data-tema="color"] .fila--sin-foto .fila-texto {
+  border-top: 0;
+  padding: 0.5rem;
+}
+body[data-tema="color"] .manifiesto {
+  padding: 4.5rem 0;
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+  border-top: 3px solid var(--texto);
+  border-bottom: 3px solid var(--texto);
+}
+body[data-tema="color"] .manifiesto-frase {
+  max-width: 20ch;
+  font-size: clamp(2rem, 7.5vw, 4.6rem);
+  line-height: 1;
+}
+body[data-tema="color"] .manifiesto-firma {
+  color: inherit;
+}
+body[data-tema="color"] .banda {
+  border-bottom: 3px solid var(--texto);
+}
+body[data-tema="color"] .banda-texto {
+  text-shadow: 4px 4px 0 var(--texto);
+  letter-spacing: -0.02em;
+}
+body[data-tema="color"] .nosotros-foto {
+  border: 3px solid var(--texto);
+  box-shadow: 8px 8px 0 var(--secundario);
+  transform: rotate(1.5deg);
+}
+body[data-tema="color"] .cta {
+  padding: 5.5rem 0;
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+  border-top: 3px solid var(--texto);
+}
+body[data-tema="color"] .cta h2 {
+  max-width: 13ch;
+  font-size: clamp(2.6rem, 11vw, 6.5rem);
+  line-height: 0.92;
+}
+body[data-tema="color"] .cta .boton {
+  background: var(--primario);
+  color: var(--sobre-primario);
+  border: 3px solid var(--texto);
+  box-shadow: 3px 3px 0 var(--texto);
+}
+body[data-tema="color"] .cta .boton-ghost {
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* profesional: banda sobria con la frase, CTA en dos columnas sobre el fondo alterno */
+body[data-tema="profesional"] .banda {
+  min-height: clamp(18rem, 48vw, 28rem);
+}
+body[data-tema="profesional"] .banda::before {
+  background: linear-gradient(100deg, rgba(10, 20, 32, 0.84) 0%, rgba(10, 20, 32, 0.45) 100%);
+}
+body[data-tema="profesional"] .banda-cuerpo {
+  text-align: left;
+}
+body[data-tema="profesional"] .banda-texto {
+  margin-left: 0;
+  font-weight: 600;
+  font-size: clamp(1.9rem, 5vw, 3.3rem);
+  letter-spacing: -0.02em;
+}
+body[data-tema="profesional"] .cta {
+  padding: 4rem 0;
+  text-align: left;
+  background: var(--fondo-alt);
+  color: var(--texto);
+}
+body[data-tema="profesional"] .cta h2 {
+  margin: 0 0 0.5rem;
+  max-width: 20ch;
+  font-size: clamp(1.9rem, 4.6vw, 2.9rem);
+}
+body[data-tema="profesional"] .cta .cta-botones {
+  justify-content: flex-start;
+}
+body[data-tema="profesional"] .cta-lugar {
+  margin: 0;
+}
+body[data-tema="profesional"] .cta .boton {
+  background: var(--primario);
+  color: var(--sobre-primario);
+}
+body[data-tema="profesional"] .cta .boton-ghost {
+  background: transparent;
+  color: var(--texto);
+  border-color: var(--texto);
+}
+body[data-tema="profesional"] .nosotros-foto img {
+  aspect-ratio: 4 / 3;
+}
+
+/* tipográfico: manifiesto gigante, lista con miniaturas, banda con el nombre enorme, CTA de acento */
+body[data-tema="tipografico"] .manifiesto {
+  padding: 5rem 0 4rem;
+  text-align: left;
+}
+body[data-tema="tipografico"] .manifiesto-frase {
+  max-width: 16ch;
+  margin: 0;
+  font-size: clamp(2.3rem, 9vw, 6.2rem);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+}
+body[data-tema="tipografico"] .manifiesto-firma {
+  color: var(--texto);
+  margin-top: 1.75rem;
+}
+body[data-tema="tipografico"] .banda {
+  align-items: flex-end;
+  min-height: clamp(22rem, 62vw, 36rem);
+}
+body[data-tema="tipografico"] .banda-cuerpo {
+  text-align: left;
+}
+body[data-tema="tipografico"] .banda-texto {
+  max-width: none;
+  margin: 0 0 0.5rem -0.04em;
+  font-size: clamp(2.7rem, 13.5vw, 11rem);
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+  text-transform: none;
+}
+body[data-tema="tipografico"] .banda-texto--frase {
+  font-size: clamp(2rem, 8vw, 6rem);
+}
+body[data-tema="tipografico"] .nosotros-foto img {
+  aspect-ratio: 1 / 1;
+}
+body[data-tema="tipografico"] .nosotros-foto {
+  position: relative;
+}
+body[data-tema="tipografico"] .nosotros-foto::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 38%;
+  height: 0.6rem;
+  background: var(--primario);
+}
+body[data-tema="tipografico"] .servicios--lista li.con-foto {
+  padding: 2rem 0;
+}
+body[data-tema="tipografico"] .cta {
+  padding: 5.5rem 0;
+  text-align: left;
+  background: var(--secundario);
+  color: var(--sobre-secundario);
+}
+body[data-tema="tipografico"] .cta h2 {
+  max-width: 12ch;
+  margin-left: -0.04em;
+  font-size: clamp(2.7rem, 12vw, 8.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+}
+body[data-tema="tipografico"] .cta .cta-botones,
+body[data-tema="tipografico"] .cta-lugar {
+  justify-content: flex-start;
+  margin-left: 0;
+}
+body[data-tema="tipografico"] .cta .boton {
+  background: var(--texto);
+  color: var(--fondo);
+}
+body[data-tema="tipografico"] .cta .boton-ghost {
+  background: transparent;
+  color: var(--sobre-secundario);
+  border-color: var(--sobre-secundario);
+}
+
+@media (min-width: 40rem) {
+  .servicio-thumb {
+    grid-column: 4;
+    grid-row: 1;
+    width: 100%;
+    margin: 0;
+    aspect-ratio: 4 / 3;
+    align-self: center;
+  }
+  .servicios--lista li.con-foto .servicio-num {
+    grid-row: 1;
+  }
+  body[data-tema="tipografico"] .servicios--lista li.con-foto {
+    grid-template-columns: 4rem 1fr auto 13rem;
+    align-items: center;
+  }
+  body[data-tema="color"] .fila {
+    padding: 1.75rem;
+  }
+}
+@media (min-width: 60rem) {
+  body[data-tema="profesional"] .cta .wrap {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 3rem;
+  }
+  body[data-tema="profesional"] .cta .cta-botones {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+  body[data-tema="profesional"] .cta-lugar {
+    grid-column: 1;
+  }
+  body[data-tema="tipografico"] .servicios--lista li.con-foto {
+    grid-template-columns: 4.5rem 1fr auto 15rem;
+  }
+}
+@media (max-width: 39.99rem) {
+  body[data-tema="oscuro"] .banda-texto,
+  body[data-tema="tipografico"] .banda-texto {
+    overflow-wrap: anywhere;
   }
 }
 

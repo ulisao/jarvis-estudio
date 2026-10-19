@@ -87,8 +87,24 @@
         "resenas_titulo": { "$ref": "#/definitions/texto" },
         "ubicacion_titulo": { "$ref": "#/definitions/texto" },
         "galeria_titulo": { "$ref": "#/definitions/texto", "description": "Opcional. Título de la galería (default \"Un vistazo\")." },
+        "frase": {
+          "description": "Opcional. Frase corta tipo manifiesto con la voz de la marca (máx. 160 caracteres); se muestra en tipografía grande.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S"
+        },
+        "cta_titulo": {
+          "$ref": "#/definitions/texto",
+          "description": "Opcional. Título de la banda de CTA final, ej. \"¿Pasás a tomar algo?\"."
+        },
         "whatsapp_mensaje": { "$ref": "#/definitions/texto", "description": "Mensaje precargado al abrir WhatsApp." }
       }
+    },
+    "instagram": {
+      "description": "Usuario de Instagram sin @. Lo inyecta el builder desde el lead (no el modelo). Habilita el botón \"Seguinos en Instagram\" (CTA principal si no hay WhatsApp).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._]{1,30}$"
     },
     "resenas": {
       "description": "Reseñas reales que carga Ulises. Nunca inventadas. Vacía u omitida: la sección no se muestra.",
@@ -124,8 +140,8 @@
           "enum": ["foto", "dividido", "tipografico"]
         },
         "servicios": {
-          "description": "tarjetas, lista (filas numeradas) o grilla_iconos (tarjetas con ícono).",
-          "enum": ["tarjetas", "lista", "grilla_iconos"]
+          "description": "tarjetas, lista (filas numeradas, con foto si hay), grilla_iconos (tarjetas con ícono), alternado (filas foto + texto que alternan de lado) o tarjetas_foto (tarjeta con foto arriba). Con pocas fotos, alternado y tarjetas_foto degradan a sin foto.",
+          "enum": ["tarjetas", "lista", "grilla_iconos", "alternado", "tarjetas_foto"]
         },
         "tipografia": {
           "description": "Par tipográfico auto-alojado: moderna (Outfit+Inter), clasica (Playfair Display+Source Sans 3), calida (DM Serif Display+DM Sans), industrial (Barlow Condensed+Barlow).",
@@ -140,7 +156,7 @@
     "galeria": {
       "description": "Opcional. Fotos del comercio. Omitida: se usan fotos de stock del rubro. [] (vacía): sin galería. Si hay fotos, la primera también es la del hero.",
       "type": "array",
-      "maxItems": 8,
+      "maxItems": 9,
       "items": {
         "type": "object",
         "additionalProperties": false,

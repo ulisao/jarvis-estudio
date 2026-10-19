@@ -1,11 +1,11 @@
 // Helpers puros para armar la página a partir de content.json (sin dependencias).
+import { FRASE_MAX, PRIORIDAD_DEFAULT, PRIORIDAD_TEMA, SERVICIOS_CON_FOTO, ordenar, repartirFotos } from "./composicion.mjs";
 import {
   ICONOS_POR_RUBRO,
   SUPERFICIES,
   SUPERFICIES_TEMA,
   fotosDeRubro,
   resolveDiseno,
-  resolveGaleria,
   resolveRubro,
 } from "./diseno.mjs";
 
@@ -119,7 +119,6 @@ export function buildView(c) {
   const t = c.textos;
   const rubroKey = resolveRubro(c.rubro);
   const diseno = resolveDiseno(c.diseno, rubroKey);
-  const galeria = resolveGaleria(c.galeria, rubroKey, c.rubro);
   const sup = diseno.estilo
     ? SUPERFICIES[diseno.estilo]
     : diseno.tema === "color"
@@ -129,7 +128,6 @@ export function buildView(c) {
   const base = luminance(sup.fondo) < 0.2 ? secundarioBase : primario.fondo;
   const acento = [sup.fondo, sup.alt, sup.tarjeta].reduce((a, fondo) => ensureContrast(a, fondo), base);
   const stock = fotosDeRubro(rubroKey, c.rubro);
-  const heroImg = c.galeria && c.galeria.length > 0 ? { ...c.galeria[0], alt: "", width: 1600, height: 900 } : stock.hero;
 
   const textos = { ...DEFAULTS_TEXTOS };
   for (const [k, val] of Object.entries(t)) if (limpio(val)) textos[k] = val;
@@ -147,7 +145,43 @@ export function buildView(c) {
   const localidad = limpio(c.localidad);
   const ubicacionTexto = [direccion, localidad].filter(Boolean).join(", ");
   const resenas = (c.resenas || []).map((r) => ({ estrellas: 5, ...r }));
-  const galeriaFinal = galeria.map((g) => ({ width: 800, height: 600, ...g }));
+  const instagram = /^[A-Za-z0-9._]{1,30}$/.test(c.instagram || "") ? c.instagram : "";
+  const igUrl = instagram ? `https://instagram.com/${instagram}` : null;
+  const wa = whatsappUrl(c.whatsapp, t.whatsapp_mensaje);
+  const mapaLink = mapsLinkUrl(direccion, localidad);
+  const frase = limpio(t.frase).trim().slice(0, FRASE_MAX);
+
+  // Pool de fotos: las propias (galeria, la primera es el hero) o las de stock del rubro. `galeria: []` = sin fotos
+  // propias ni galería: solo el hero de stock. Se reparten sin repetir entre hero, banda, nosotros, servicios y galería.
+  const pool = Array.isArray(c.galeria)
+    ? c.galeria.length > 0
+      ? c.galeria
+      : [stock.hero]
+    : [stock.hero, ...stock.galeria];
+  const normal = pool.map((g, i) => ({ ...(i === 0 ? { width: 1600, height: 900 } : { width: 800, height: 600 }), ...g }));
+  const reparto = repartirFotos(normal, {
+    banda: true,
+    nosotros: parrafos.length > 0,
+    servicios: SERVICIOS_CON_FOTO.includes(diseno.servicios) ? servicios.length : 0,
+    parcial: diseno.servicios !== "tarjetas_foto",
+    prioridad: PRIORIDAD_TEMA[diseno.tema] || PRIORIDAD_DEFAULT,
+  });
+  const heroImg = { ...reparto.hero, alt: "", width: 1600, height: 900 };
+  const serviciosFinal = servicios.map((s, i) => (reparto.servicios[i] ? { ...s, foto: reparto.servicios[i] } : s));
+  const galeriaFinal = reparto.galeria;
+  const hayCta = Boolean(wa || igUrl || mapaLink);
+  const existe = {
+    manifiesto: Boolean(frase),
+    servicios: servicios.length > 0,
+    banda: Boolean(reparto.banda),
+    galeria: galeriaFinal.length > 0,
+    nosotros: parrafos.length > 0,
+    resenas: resenas.length > 0,
+    // Solo la ciudad no alcanza para una sección: con ella sola se integra al CTA final.
+    ubicacion: Boolean(direccion) || horarios.length > 0,
+    cta: hayCta,
+  };
+  const orden = ordenar(diseno.tema, existe);
 
   const { colores: _colores, ...resto } = c;
   return {
@@ -160,7 +194,9 @@ export function buildView(c) {
     ubicacionTexto,
     whatsapp: limpio(c.whatsapp),
     horarios,
-    servicios,
+    servicios: serviciosFinal,
+    instagram,
+    igUrl,
     rubroKey,
     diseno,
     superficie: sup,
@@ -168,14 +204,9 @@ export function buildView(c) {
     heroImg,
     iconos: ICONOS_POR_RUBRO[rubroKey],
     resenas,
-    secciones: {
-      servicios: servicios.length > 0,
-      galeria: galeriaFinal.length > 0,
-      nosotros: parrafos.length > 0,
-      resenas: resenas.length > 0,
-      horarios: horarios.length > 0,
-      ubicacion: Boolean(ubicacionTexto) || horarios.length > 0,
-    },
+    secciones: { ...existe, horarios: horarios.length > 0 },
+    orden,
+    fotos: { hero: heroImg, banda: reparto.banda, nosotros: reparto.nosotros },
     css: {
       "--primario": primario.fondo,
       "--secundario": secundario.fondo,
@@ -188,10 +219,10 @@ export function buildView(c) {
       "--texto": sup.texto,
       "--texto-suave": sup.suave,
     },
-    textos: { ...textos, parrafos },
-    wa: whatsappUrl(c.whatsapp, t.whatsapp_mensaje),
+    textos: { ...textos, parrafos, frase },
+    wa,
     mapa: mapsEmbedUrl(direccion, localidad),
-    mapaLink: mapsLinkUrl(direccion, localidad),
+    mapaLink,
   };
 }
 
@@ -203,4 +234,5 @@ const DEFAULTS_TEXTOS = {
   resenas_titulo: "Reseñas",
   ubicacion_titulo: "Dónde estamos",
   galeria_titulo: "Un vistazo",
+  cta_titulo: "Te esperamos",
 };
