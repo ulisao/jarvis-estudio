@@ -37,7 +37,7 @@ from django.utils.text import slugify
 from core.contracts import registry
 from core.contracts.ports import LeadNotFound
 from core.contracts.types import Deliverable as DeliverableData
-from core.contracts.types import Interaction, InteractionKind, Lead, ServiceKind
+from core.contracts.types import BrandProfile, Interaction, InteractionKind, Lead, ServiceKind
 
 from .compile import BuildError, default_compile
 from .models import Deliverable
@@ -132,6 +132,39 @@ def sanitize_landing(content: Any, ctx: dict[str, Any]) -> Any:
             if not (isinstance(actual, str) and HEX_COLOR.match(actual)):
                 colores[key] = color
     return content
+
+
+IG_MAX_PHOTOS = 6
+IG_PHOTO_NAME = re.compile(r"^(\d+)\.([A-Za-z0-9]+)$")
+
+
+def instagram_photo_files(lead: Lead) -> list[Path]:
+    """Fotos de IG del lead a usar en la landing (6.F3), en orden de `fotos_utiles`.
+
+    Cada índice se busca en los archivos guardados por su prefijo `NN` (índice original
+    0-based); los que no existen se saltean. Vacío si el setting `LANDING_USAR_FOTOS_IG`
+    está apagado, no hay `fotos_utiles` o el almacén falla (nunca lanza)."""
+    if not getattr(settings, "LANDING_USAR_FOTOS_IG", True) or not lead.brand_profile:
+        return []
+    try:
+        indices = BrandProfile.from_dict(dict(lead.brand_profile)).fotos_utiles
+        if not indices:
+            return []
+        stored = [Path(p) for p in registry.get_instagram_photo_store().instagram_photos(lead.id)]
+    except Exception as exc:  # perfil roto o almacén caído: se cae a stock
+        log.warning("fotos de IG no disponibles para el lead %s: %s", lead.id, exc)
+        return []
+    by_index: dict[int, Path] = {}
+    for path in stored:
+        m = IG_PHOTO_NAME.match(path.name)
+        if m and path.is_file():
+            by_index.setdefault(int(m.group(1)), path)
+    return [by_index[i] for i in indices if i in by_index][:IG_MAX_PHOTOS]
+
+
+def ig_galeria(lead: Lead, photos: list[Path]) -> list[dict[str, str]]:
+    alt = f"Foto de {lead.nombre.strip()}"[:120] if (lead.nombre or "").strip() else "Foto del negocio"
+    return [{"src": f"/fotos/ig/{p.name}", "alt": alt} for p in photos]
 
 
 def json_path(parts) -> str:
@@ -281,6 +314,11 @@ class TemplateServiceBuilder:
         schema = load_schema(kind)
 
         generated, errors = self._generate(kind, ctx, schema)  # BudgetExceeded sube
+        photos: list[Path] = []
+        if kind == ServiceKind.LANDING and not errors:
+            photos = instagram_photo_files(lead)
+            if photos:
+                generated.content["galeria"] = ig_galeria(lead, photos)
         row = Deliverable.objects.create(
             lead_id=lead.id,
             kind=kind.value,
@@ -298,7 +336,7 @@ class TemplateServiceBuilder:
         build_dir: Path | None = None
         try:
             try:
-                build_dir = self._prepare(kind, lead, generated.content)
+                build_dir = self._prepare(kind, lead, generated.content, photos)
                 row.build_path = str(build_dir)
                 output = self.compile_fn(kind, build_dir)
             except (BuildError, OSError) as exc:
@@ -342,7 +380,9 @@ class TemplateServiceBuilder:
         generated = self.llm.generate_content(kind, ctx, schema, previous_error="\n".join(errors))
         return generated, validation_errors(generated.content, schema)
 
-    def _prepare(self, kind: ServiceKind, lead: Lead, content: dict[str, Any]) -> Path:
+    def _prepare(
+        self, kind: ServiceKind, lead: Lead, content: dict[str, Any], photos: list[Path] | None = None
+    ) -> Path:
         stamp = timezone.localtime().strftime("%Y%m%d-%H%M%S")
         base = builds_dir()
         dest = base / f"{lead.id}-{stamp}"
@@ -352,6 +392,11 @@ class TemplateServiceBuilder:
             dest = base / f"{lead.id}-{stamp}-{n}"
         base.mkdir(parents=True, exist_ok=True)
         shutil.copytree(templates_dir() / kind.value, dest, ignore=COPY_IGNORE)
+        if photos:
+            fotos_ig = dest / "public" / "fotos" / "ig"
+            fotos_ig.mkdir(parents=True, exist_ok=True)
+            for photo in photos:
+                shutil.copyfile(photo, fotos_ig / photo.name)
         (dest / "content.json").write_text(
             json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
