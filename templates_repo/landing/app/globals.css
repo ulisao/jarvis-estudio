@@ -959,7 +959,7 @@ body[data-tema="oscuro"] .galeria {
 body[data-tema="oscuro"] .galeria li {
   border-radius: 10px;
 }
-body[data-tema="oscuro"] .galeria li:first-child {
+body[data-tema="oscuro"] .galeria li:first-child:nth-last-child(odd) {
   grid-column: span 2;
 }
 body[data-tema="oscuro"] .galeria img {
@@ -1449,7 +1449,7 @@ body[data-tema="color"] .servicio-icono {
   border: 3px solid currentColor;
 }
 body[data-tema="color"] .galeria {
-  gap: 1.25rem;
+  --g: 1.25rem;
 }
 body[data-tema="color"] .galeria li {
   border: 3px solid var(--texto);
@@ -1762,9 +1762,6 @@ body[data-tema="tipografico"] .pie .boton {
     align-items: center;
     gap: 3rem;
   }
-  body[data-tema="color"] .servicios--iconos {
-    grid-template-columns: repeat(2, 1fr);
-  }
   body[data-tema="tipografico"] .galeria li:nth-child(even) {
     width: 72%;
     margin-left: auto;
@@ -1791,9 +1788,6 @@ body[data-tema="tipografico"] .pie .boton {
     height: auto;
     min-height: 30rem;
     border-radius: 999px 999px var(--radio) var(--radio);
-  }
-  body[data-tema="color"] .servicios--iconos {
-    grid-template-columns: repeat(3, 1fr);
   }
   body[data-tema="profesional"] .hero--dividido {
     min-height: 34rem;
@@ -1838,6 +1832,143 @@ body[data-tema] .nosotros--foto .nosotros-texto {
 }
 body[data-tema] .nosotros--foto .nosotros-foto {
   grid-area: foto;
+}
+
+/* ---------- 6.F4 Pulido: grillas según la cantidad de ítems (data-n en la lista) ----------
+   Sin tarjetas huérfanas: 4 → 2x2 (4 en fila en pantallas anchas), 5 → 3+2 centrado, 6 → 3+3, 3 → 3.
+   En móvil (< 40rem) siguen 1 columna (servicios, reseñas) o 2 (galería). */
+.servicios--tarjetas,
+.servicios--iconos,
+.resenas {
+  --g: 1.25rem;
+}
+.galeria {
+  --g: 0.75rem;
+}
+/* Móvil: con cantidad impar la primera foto ocupa el ancho entero para no dejar un hueco */
+.galeria li:first-child:nth-last-child(odd) {
+  grid-column: span 2;
+}
+@media (min-width: 40rem) {
+  .galeria {
+    --g: 1rem;
+  }
+  body[data-tema="color"] .galeria {
+    --g: 1.25rem;
+  }
+  .servicios--tarjetas,
+  .servicios--iconos,
+  .resenas,
+  .galeria {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--g);
+  }
+  .servicios--tarjetas > li,
+  .servicios--iconos > li,
+  .resenas > li,
+  .galeria > li {
+    flex: 0 0 calc((100% - var(--g)) / 2);
+    min-width: 0;
+  }
+  .servicios[data-n="1"],
+  .resenas[data-n="1"] {
+    justify-content: flex-start;
+  }
+  .servicios[data-n="1"] > li,
+  .resenas[data-n="1"] > li {
+    flex-basis: min(100%, 36rem);
+  }
+  .galeria[data-n="1"] > li {
+    flex-basis: min(100%, 44rem);
+  }
+}
+@media (min-width: 60rem) {
+  .servicios--tarjetas > li,
+  .servicios--iconos > li,
+  .resenas > li,
+  .galeria > li {
+    flex-basis: calc((100% - 2 * var(--g)) / 3);
+  }
+  .servicios[data-n="2"] > li,
+  .servicios[data-n="4"] > li,
+  .resenas[data-n="2"] > li,
+  .resenas[data-n="4"] > li,
+  .galeria[data-n="2"] > li,
+  .galeria[data-n="4"] > li {
+    flex-basis: calc((100% - var(--g)) / 2);
+  }
+  .servicios[data-n="1"] > li,
+  .resenas[data-n="1"] > li {
+    flex-basis: min(100%, 36rem);
+  }
+  .galeria[data-n="1"] > li {
+    flex-basis: min(100%, 44rem);
+  }
+}
+@media (min-width: 64rem) {
+  .servicios[data-n="4"] > li,
+  .servicios[data-n="8"] > li,
+  .galeria[data-n="4"] > li,
+  .galeria[data-n="8"] > li {
+    flex-basis: calc((100% - 3 * var(--g)) / 4);
+  }
+}
+
+/* Temas con galería en grilla propia: 6 columnas (cada foto ocupa 2) para centrar las huérfanas */
+@media (min-width: 40rem) {
+  body[data-tema="editorial"] .galeria {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+  }
+  body[data-tema="editorial"] .galeria li {
+    grid-column: span 2;
+  }
+  body[data-tema="editorial"] .galeria li:last-child:nth-child(3n + 1) {
+    grid-column: 3 / span 2;
+    margin-top: 0;
+  }
+  body[data-tema="editorial"] .galeria li:nth-last-child(2):nth-child(3n + 1) {
+    grid-column: 2 / span 2;
+  }
+  body[data-tema="editorial"] .galeria li:last-child:nth-child(3n + 2) {
+    grid-column: 4 / span 2;
+  }
+  body[data-tema="editorial"] .galeria li:only-child {
+    grid-column: 2 / span 4;
+    margin-top: 0;
+  }
+  body[data-tema="oscuro"] .galeria,
+  body[data-tema="tipografico"] .galeria {
+    display: grid;
+  }
+  /* oscuro: cantidad par = filas de 2 iguales; impar = una grande + el resto de a 2 */
+  body[data-tema="oscuro"] .galeria li:first-child:nth-last-child(even) {
+    grid-column: span 2;
+    grid-row: auto;
+  }
+  body[data-tema="oscuro"] .galeria li:only-child {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  /* tipográfico: con cantidad par la última foto ocupa el ancho entero (sin hueco al costado) */
+  body[data-tema="tipografico"] .galeria li:last-child:nth-child(even) {
+    grid-column: span 2;
+    width: 100%;
+    margin-top: 0;
+  }
+}
+
+/* "Sobre nosotros" con foto: título y texto juntos, centrados en vertical junto a la foto (sin hueco) */
+@media (min-width: 60rem) {
+  body[data-tema] .nosotros--foto {
+    grid-template-areas: ". foto" "cab foto" "txt foto" ". foto";
+    grid-template-rows: 1fr auto auto 1fr;
+  }
+  body[data-tema] .nosotros--foto .nosotros-texto {
+    padding-top: 1.25rem;
+  }
 }
 
 /* ---------- Overrides de content.json (después de los temas para ganarles) ---------- */

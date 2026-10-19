@@ -28,7 +28,7 @@ export default function Resenas({ v }) {
           <span className="eyebrow">Opiniones</span>
           <h2>{v.textos.resenas_titulo}</h2>
         </div>
-        <ul className="resenas">
+        <ul className="resenas" data-n={v.resenas.length}>
           {v.resenas.map((r, i) => (
             <li key={i}>
               <figure className="tarjeta resena">
