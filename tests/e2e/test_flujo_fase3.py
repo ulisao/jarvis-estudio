@@ -80,7 +80,7 @@ def test_armar_landing_de_punta_a_punta(factory_ports, telegram, anthropic_messa
     confirmation = last_sent(telegram)
     assert confirmation["chat_id"] == OWNER
     assert "Panadería El Trigal" in confirmation["text"]
-    assert "USD 0.05" in confirmation["text"] or "USD 0,05" in confirmation["text"]
+    assert "USD 0.50" in confirmation["text"] or "USD 0,50" in confirmation["text"]
     assert "no se manda nada al cliente" in confirmation["text"]
     buttons = [b for row in confirmation["reply_markup"]["inline_keyboard"] for b in row]
     assert [b["callback_data"] for b in buttons] == [f"armar:ok:landing:{lead_id}", "armar:no"]

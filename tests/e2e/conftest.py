@@ -327,6 +327,7 @@ def factory_ports(real_ports, tmp_path, monkeypatch):
     real_ports.BUILDS_DIR = tmp_path / "builds"
     real_ports.CLOUDFLARE_API_TOKEN = "cf-e2e-token"
     real_ports.CLOUDFLARE_ACCOUNT_ID = CF_ACCOUNT
+    real_ports.LANDING_MODO = "plantilla"  # e2e de fases 3-6 = flujo de plantilla; Fase 8 lo pisa a "html"
     compiled: list[Path] = []
 
     def compile_fn(kind, build_dir):
