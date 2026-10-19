@@ -116,7 +116,7 @@ test("npm run validate: ok con el ejemplo, falla claro con uno inválido", () =>
 });
 
 test("resolución de content: CONTENT_PATH > content.json > ejemplo", () => {
-  assert.equal(resolveContentPath({ CONTENT_PATH: "/x/c.json" }).file, "/x/c.json");
+  assert.equal(resolveContentPath({ CONTENT_PATH: "/x/c.json" }).file, path.resolve("/x/c.json"));
   const r = resolveContentPath({});
   assert.match(r.file, /content(\.example)?\.json$/);
   assert.equal(r.isExample, r.file.endsWith("content.example.json"));

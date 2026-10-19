@@ -239,7 +239,12 @@ JARVIS_PORTS: dict[str, str] = {
     "service_builder": "apps.factory.builder.TemplateServiceBuilder",
     "calendar": "apps.personal.calendar.GoogleCalendar",
     "instagram_source": "apps.leads.instagram.ApifyInstagramSource",
+    "instagram_photo_store": "apps.leads.instagram_photos.DjangoInstagramPhotoStore",
 }
+
+# Archivos subidos o descargados (fotos de Instagram de los leads, 6.D1). En Docker,
+# BASE_DIR es el bind mount del repo, así que sobreviven a recrear los contenedores.
+MEDIA_ROOT = Path(env_or("MEDIA_ROOT", str(BASE_DIR / "media")))
 
 LOGGING = {
     "version": 1,
