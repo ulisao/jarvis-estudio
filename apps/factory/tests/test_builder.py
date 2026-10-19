@@ -53,6 +53,7 @@ def example(kind: str) -> dict:
 @pytest.fixture(autouse=True)
 def _settings(settings, tmp_path):
     settings.BUILDS_DIR = tmp_path / "builds"
+    settings.LANDING_MODO = "plantilla"  # estos tests cubren el flujo de plantilla (8.F1: el default es html)
     settings.CLOUDFLARE_API_TOKEN = "cf-test-token"
     settings.CLOUDFLARE_ACCOUNT_ID = ACCOUNT
     registry.reset()

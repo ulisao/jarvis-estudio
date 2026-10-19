@@ -3,6 +3,10 @@
 `build(kind, lead_id)`:
 
 1. Contexto del lead: ficha + `web_check` + notas (`repo.get` + `repo.interactions`).
+0. Landing con `LANDING_MODO == "html"` (8.F1): Sonnet escribe `index.html` a partir de las
+   fotos (IG o stock) y referencias de `inspo/`; se valida (`landing_html.py`) con 1 reintento
+   y se publica sin compilar. Si falla (HTML inválido x2, sin presupuesto, error del SDK) cae al
+   flujo de plantilla de abajo y deja el motivo en `Deliverable.nota`.
 2. `LLMClient.generate_content` con el `schema.json` de la plantilla.
 3. Valida con `jsonschema.Draft7Validator`; si falla, **un** reintento con
    `previous_error`. Si vuelve a fallar: `Deliverable` en `borrador` con `error` y
@@ -35,10 +39,12 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from core.contracts import registry
-from core.contracts.ports import LeadNotFound
+from core.contracts.ports import BudgetExceeded, LeadNotFound
 from core.contracts.types import Deliverable as DeliverableData
 from core.contracts.types import BrandProfile, Interaction, InteractionKind, Lead, ServiceKind
 
+from . import landing_html
+from .landing_html import sin_tildes
 from .compile import BuildError, default_compile
 from .models import Deliverable
 from .pages import PagesClient, PagesError
@@ -205,6 +211,27 @@ def find_completar(value: Any, parts: tuple = ()) -> list[str]:
     return []
 
 
+def _why(exc: BaseException) -> str:
+    if isinstance(exc, BudgetExceeded):
+        return "sin presupuesto de Sonnet este mes"
+    return f"falló la llamada al modelo ({type(exc).__name__}: {str(exc)[:200]})"
+
+
+HORARIOS_RE = re.compile(r"horari|\babre\b|\babren\b|\d\s?(?:hs|h)\b|lunes|sabado|domingo", re.IGNORECASE)
+
+
+def missing_lead_fields(lead: Lead, ctx: dict[str, Any]) -> list[str]:
+    """Datos del comercio que la landing a medida no pudo mostrar por no tenerlos (`campos_completar`)."""
+    missing = []
+    if len(re.sub(r"\D", "", lead.telefono or "")) < 8:
+        missing.append("whatsapp")
+    if not (lead.direccion or "").strip():
+        missing.append("direccion")
+    if not any(HORARIOS_RE.search(sin_tildes(n)) for n in ctx.get("notas", [])):
+        missing.append("horarios")
+    return missing
+
+
 def project_name(lead: Lead, deliverable_id: int) -> str:
     """`jv-<slug>-<lead>-<deliverable>`: minúsculas, dígitos y guiones, ≤ 58 caracteres.
     Un proyecto por `Deliverable`: el purge a los 60 días borra el proyecto entero."""
@@ -324,6 +351,12 @@ class TemplateServiceBuilder:
         if lead is None:
             raise LeadNotFound(lead_id)
         ctx = lead_context(lead, repo.interactions(lead_id))
+        nota = ""
+        if kind == ServiceKind.LANDING and getattr(settings, "LANDING_MODO", "html") == "html":
+            done, nota = self._build_html(lead, ctx)
+            if done is not None:
+                return done
+            # Respaldo: sigue el flujo de plantilla de siempre; el motivo queda en `Deliverable.nota`.
         schema = load_schema(kind)
 
         generated, errors = self._generate(kind, ctx, schema)  # BudgetExceeded sube
@@ -340,6 +373,7 @@ class TemplateServiceBuilder:
             pendientes=find_completar(generated.content),
             modelo=generated.model,
             modelo_economico=generated.economico,
+            nota=nota,
         )
         if errors:
             row.error = "El contenido no validó contra schema.json (después de un reintento):\n- " + "\n- ".join(errors)
@@ -394,9 +428,8 @@ class TemplateServiceBuilder:
         generated = self.llm.generate_content(kind, ctx, schema, previous_error="\n".join(errors))
         return generated, validation_errors(generated.content, schema)
 
-    def _prepare(
-        self, kind: ServiceKind, lead: Lead, content: dict[str, Any], photos: list[Path] | None = None
-    ) -> Path:
+    @staticmethod
+    def _new_build_dir(lead: Lead) -> Path:
         stamp = timezone.localtime().strftime("%Y%m%d-%H%M%S")
         base = builds_dir()
         dest = base / f"{lead.id}-{stamp}"
@@ -405,6 +438,12 @@ class TemplateServiceBuilder:
             n += 1
             dest = base / f"{lead.id}-{stamp}-{n}"
         base.mkdir(parents=True, exist_ok=True)
+        return dest
+
+    def _prepare(
+        self, kind: ServiceKind, lead: Lead, content: dict[str, Any], photos: list[Path] | None = None
+    ) -> Path:
+        dest = self._new_build_dir(lead)
         shutil.copytree(templates_dir() / kind.value, dest, ignore=COPY_IGNORE)
         if photos:
             fotos_ig = dest / "public" / "fotos" / "ig"
@@ -415,6 +454,80 @@ class TemplateServiceBuilder:
             json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         return dest
+
+    # --- modo HTML (8.F1) ----------------------------------------------------------
+
+    def _html_photos(self, lead: Lead, rubro_key: str) -> list[tuple[str, Path]]:
+        """`[(src, archivo)]`: fotos útiles de IG (`fotos/ig/NN.ext`) o, sin ellas, el juego de stock."""
+        ig = instagram_photo_files(lead)
+        if ig:
+            return [(f"fotos/ig/{p.name}", p) for p in ig]
+        manifest = landing_html.load_manifest()
+        return landing_html.stock_photos(landing_html.resolve_juego(rubro_key, lead.rubro, manifest))
+
+    def _build_html(self, lead: Lead, ctx: dict[str, Any]) -> tuple[DeliverableData | None, str]:
+        """Landing a medida: Sonnet escribe `index.html`. Devuelve `(Deliverable, "")` o `(None, motivo)`
+        para que `build` caiga a la plantilla. Nunca lanza por fallas del modelo o del disco."""
+        try:
+            manifest = landing_html.load_manifest()
+            rubro_key = landing_html.resolve_rubro(lead.rubro, manifest)
+            photos = self._html_photos(lead, rubro_key)
+            fotos = [(src, path.read_bytes()) for src, path in photos]
+            tema = landing_html.resolve_tema(lead.brand_profile, rubro_key, manifest)
+            referencias = landing_html.reference_images(tema, rubro_key)
+        except (OSError, ValueError, KeyError) as exc:
+            return None, f"Landing a medida: no se pudieron preparar fotos/referencias ({exc}); se armó con la plantilla."
+
+        srcs = [src for src, _ in photos]
+        has_whatsapp = len(re.sub(r"\D", "", lead.telefono or "")) >= 8
+        previous_error: str | None = None
+        html = ""
+        errors: list[str] = []
+        for attempt in (1, 2):
+            try:
+                generated = self.llm.generate_landing_html(ctx, fotos, referencias, previous_error=previous_error)
+            except Exception as exc:  # BudgetExceeded, error del SDK, red: todo cae a la plantilla
+                log.warning("landing html lead %s intento %s: %s: %s", lead.id, attempt, type(exc).__name__, exc)
+                return None, f"Landing a medida: {_why(exc)}; se armó con la plantilla."
+            html, errors = landing_html.validate_landing_html(
+                generated.html, srcs, has_direccion=bool((lead.direccion or "").strip()), has_whatsapp=has_whatsapp
+            )
+            if not errors:
+                break
+            log.info("landing html lead %s intento %s inválido: %s", lead.id, attempt, errors)
+            previous_error = "\n".join(f"- {e}" for e in errors)
+        if errors:
+            return None, (
+                "Landing a medida: el HTML no validó después de un reintento; se armó con la plantilla.\n- "
+                + "\n- ".join(errors[:10])
+            )
+
+        used = [(src, path) for src, path in photos if src in html]
+        dest = self._new_build_dir(lead)
+        site = dest / "out"
+        try:
+            site.mkdir(parents=True)
+            (site / "index.html").write_text(html, encoding="utf-8")
+            for src, path in used:
+                target = site / src
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, target)
+        except OSError as exc:
+            shutil.rmtree(dest, ignore_errors=True)
+            return None, f"Landing a medida: no se pudo escribir el build ({exc}); se armó con la plantilla."
+
+        add_noindex(site)  # _headers, robots.txt y meta (el tamaño final es el de lo publicado)
+        row = Deliverable.objects.create(
+            lead_id=lead.id,
+            kind=ServiceKind.LANDING.value,
+            content={"modo": "html", "bytes": (site / "index.html").stat().st_size, "fotos": [src for src, _ in used]},
+            pendientes=missing_lead_fields(lead, ctx),
+            modelo=generated.model,
+            modelo_economico=False,
+        )
+        row.build_path = str(site)
+        self._publish(row, lead, site)
+        return row.to_contract(), ""
 
     def _publish(self, row: Deliverable, lead: Lead, site: Path) -> None:
         pages = self.pages_factory()

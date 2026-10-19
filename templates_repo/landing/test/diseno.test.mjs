@@ -298,3 +298,35 @@ test("schema: estrellas opcional de 1 a 5 en reseñas", () => {
   c.resenas[0].estrellas = 6;
   assert.equal(validateContent(c).ok, false);
 });
+
+// 8.F1: ../fotos.json es la fuente única de rubro -> tema y rubro -> juego de fotos; apps/factory (Python) lo lee igual.
+// Los mismos casos están en apps/factory/tests/test_landing_html.py (test_resolucion_igual_que_diseno_mjs).
+test("fotos.json: rubro y juego de fotos resuelven igual que en Python", async () => {
+  const { resolveRubro, resolverJuegoDeFotos } = await import("../lib/diseno.mjs");
+  const casos = [
+    ["Panadería y confitería", "gastronomia", "panaderia"],
+    ["Cafetería", "gastronomia", "cafe"],
+    ["Hamburguesería", "gastronomia", "hamburgueseria"],
+    ["Heladería", "gastronomia", "heladeria"],
+    ["Restaurante", "gastronomia", "restaurante"],
+    ["Bar", "gastronomia", "bar"],
+    ["Cervecería", "generico", "bar"],
+    ["Veterinaria", "veterinaria", "veterinaria"],
+    ["Peluquería", "estetica", "estetica"],
+    ["Suplementos deportivos", "tiendas", "suplementos"],
+    ["Mueblería", "tiendas", "muebleria"],
+    ["Regalería", "tiendas", "regaleria"],
+    ["Bazar", "tiendas", "bazar"],
+    ["Ferretería", "ferreteria", "ferreteria"],
+    ["Taller mecánico", "taller", "taller"],
+    ["Estudio jurídico", "abogados", "abogados"],
+    ["Gimnasio", "gimnasio", "gimnasio"],
+    ["Algo raro", "generico", "generico"],
+    ["", "generico", "generico"],
+    ["[COMPLETAR]", "generico", "generico"],
+  ];
+  for (const [rubro, clave, juego] of casos) {
+    assert.equal(resolveRubro(rubro), clave, rubro);
+    assert.equal(resolverJuegoDeFotos(clave, rubro), juego, rubro);
+  }
+});

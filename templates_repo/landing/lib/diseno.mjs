@@ -1,4 +1,7 @@
 // Variantes de diseño, alias de rubro, fotos de stock y galería. Puro, sin dependencias.
+// El mapeo rubro -> tema y rubro -> juego de fotos vive en ../fotos.json (lo lee también apps/factory, en Python).
+
+import manifest from "../fotos.json" with { type: "json" };
 
 export const RUBROS = [
   "gastronomia",
@@ -30,21 +33,7 @@ export const DISENO_ENUMS = {
 };
 
 /** Tema por defecto de cada rubro cuando `diseno.tema` falta o es inválido. */
-export const TEMA_POR_RUBRO = {
-  gastronomia: "calido",
-  ropa: "editorial",
-  cosmetica: "editorial",
-  gimnasio: "oscuro",
-  abogados: "profesional",
-  inmobiliaria: "profesional",
-  arquitectura: "tipografico",
-  tiendas: "color",
-  generico: "profesional",
-  ferreteria: "profesional",
-  estetica: "editorial",
-  veterinaria: "calido",
-  taller: "oscuro",
-};
+export const TEMA_POR_RUBRO = manifest.tema_por_rubro;
 
 /** Forma del hero y de los servicios de cada tema (overrides `hero`/`servicios` las pisan). */
 export const TEMA_FORMAS = {
@@ -57,23 +46,7 @@ export const TEMA_FORMAS = {
 };
 
 // Orden importa: el primero que coincide gana. Se evalúa sobre el rubro sin tildes y en minúsculas.
-const ALIAS = [
-  ["veterinaria", /veterinari|mascota|forrajeri|pet ?shop|petshop|animales/],
-  ["cosmetica", /cosmetic|perfumer|maquillaje|skincare|skin care|dermocosmet/],
-  ["estetica", /estetic|peluquer|barberi|\bspa\b|belleza|manicur|unas|\bsalon\b|cosmetolog|depilacion/],
-  ["abogados", /abogad|estudio juridic|juridic|\blegal|escriban|notari/],
-  ["arquitectura", /arquitect|construct|interiorismo|diseno de interiores|paisajis/],
-  ["ferreteria", /ferreter|corralon|materiales|herramienta|pintureri|sanitari|bulonera|electricidad|construccion/],
-  ["gimnasio", /gimnasi|\bgym\b|fitness|crossfit|pilates|\byoga\b|entrenamiento|musculacion/],
-  ["inmobiliaria", /inmobiliari|bienes raices|propiedades|alquileres|consorcio|corredor inmobiliario/],
-  ["taller", /taller|mecani|automotor|gomeri|lubricentro|chapa y pintura|repuestos|\bauto(s|movil)?\b|\bmotos?\b/],
-  ["ropa", /\bropa\b|indumentaria|boutique|calzado|zapateri|\bmoda\b|lenceri|vestimenta|tienda de ropa/],
-  ["tiendas", /bazar|suplement|regaler|muebler|\bdeco|librer|juguet/],
-  [
-    "gastronomia",
-    /panaderi|confiteri|pasteleri|restaurant|\bresto\b|cafe|cafeteri|\bbar\b|rotiseri|heladeri|pizzeri|parrilla|comida|gastronomi|carniceri|fiambreri|catering|sandwicheri|hamburgueseri|dulces/,
-  ],
-];
+export const ALIAS = manifest.rubros.map(([clave, re]) => [clave, new RegExp(re)]);
 
 const sinTildes = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -287,41 +260,13 @@ const ALTS = {
 };
 
 /** Juego de fotos por defecto de cada clave de rubro (public/fotos/<juego>/). */
-export const JUEGO_DE_FOTOS = {
-  gastronomia: "restaurante",
-  ropa: "ropa",
-  cosmetica: "cosmetica",
-  gimnasio: "gimnasio",
-  abogados: "abogados",
-  inmobiliaria: "inmobiliaria",
-  arquitectura: "arquitectura",
-  tiendas: "generico",
-  generico: "generico",
-  ferreteria: "ferreteria",
-  estetica: "estetica",
-  veterinaria: "veterinaria",
-  taller: "taller",
-};
+export const JUEGO_DE_FOTOS = manifest.juego_de_fotos;
 
 // Sub-juegos: el primero que coincide gana sobre el texto del rubro (sin tildes, minúsculas). Solo aplican
 // dentro de su familia (o con rubro genérico, p. ej. "cervecería"); la clave del rubro no cambia.
-const SUBJUEGOS_POR_FAMILIA = {
-  gastronomia: [
-    ["hamburgueseria", /hamburgues|burger/],
-    ["pizzeria", /pizz/],
-    ["heladeria", /helad|gelat/],
-    ["cafe", /cafe|cafeter|coffee/],
-    ["panaderia", /panader|pasteler|confiter/],
-    ["restaurante", /restaurant|\bresto\b|parrill|bodegon|comedor/],
-    ["bar", /\bbar\b|cerveceri|vinoteca/],
-  ],
-  tiendas: [
-    ["suplementos", /suplement/],
-    ["muebleria", /muebl|\bdeco/],
-    ["regaleria", /regal/],
-    ["bazar", /bazar/],
-  ],
-};
+export const SUBJUEGOS_POR_FAMILIA = Object.fromEntries(
+  Object.entries(manifest.subjuegos_por_familia).map(([f, l]) => [f, l.map(([juego, re]) => [juego, new RegExp(re)])]),
+);
 
 /** Todos los sub-juegos de fotos (carpetas extra de public/fotos/ elegidas por texto). */
 export const SUBJUEGOS = Object.values(SUBJUEGOS_POR_FAMILIA).flatMap((l) => l.map(([juego]) => juego));

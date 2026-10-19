@@ -21,7 +21,7 @@ class DeliverableAdmin(admin.ModelAdmin):
     search_fields = ("lead_id", "pages_project", "preview_url")
     readonly_fields = (
         "lead_id", "kind", "preview", "preview_url", "build_path", "pages_project", "content", "pendientes",
-        "modelo", "modelo_economico", "error", "preview_borrado_at", "created_at", "updated_at",
+        "modelo", "modelo_economico", "error", "nota", "preview_borrado_at", "created_at", "updated_at",
     )
     fields = ("estado", *readonly_fields)
     actions = [
