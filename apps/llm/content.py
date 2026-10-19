@@ -39,6 +39,7 @@ COMPLETAR = "[COMPLETAR]"
 # 6.I1: temas visuales de la landing (`diseno.tema`). Única fuente en apps/llm; tiene que
 # coincidir con el enum de `templates_repo/landing/schema.json` (6.F1).
 TEMAS = ("oscuro", "editorial", "calido", "color", "profesional", "tipografico")
+FRASE_MAX = 160  # 7.I1: largo máximo de `textos.frase`
 CONTENT_MAX_TOKENS = 4000  # un content.json de landing ronda 1000–1500 tokens
 CONTENT_KINDS = (ServiceKind.LANDING, ServiceKind.BOT_WHATSAPP, ServiceKind.RECEPCIONISTA)
 
@@ -208,6 +209,16 @@ def drop_unusable_landing_fields(content: dict[str, Any], schema: dict[str, Any]
       vacío, se saca entero."""
     props = schema.get("properties") or {}
     dropped: list[str] = []
+    # 7.I1: `instagram` lo inyecta el builder desde el lead, nunca el modelo.
+    if "instagram" in content:
+        del content["instagram"]
+        dropped.append("instagram")
+    textos = content.get("textos")
+    if isinstance(textos, dict) and isinstance(textos.get("frase"), str):
+        frase = textos["frase"]
+        if len(frase) > FRASE_MAX:
+            textos["frase"] = frase[:FRASE_MAX].rstrip()
+            dropped.append("textos.frase(recortada)")
     if "galeria" in props and "galeria" in content:
         del content["galeria"]
         dropped.append("galeria")

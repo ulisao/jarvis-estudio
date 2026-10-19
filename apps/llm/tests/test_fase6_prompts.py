@@ -58,9 +58,9 @@ def test_analyze_brand_sin_fotos_utiles_en_la_respuesta(llm, sdk):
 # --- content_landing v3: tema --------------------------------------------------
 
 
-def test_prompt_landing_v3_tema_rubros_y_senales():
+def test_prompt_landing_v4_tema_rubros_y_senales():
     p = content.load_content_prompt("landing")
-    assert p.version == 3
+    assert p.version == 4
     for tema in TEMAS:
         assert f"`{tema}`" in p.text
     for par in (

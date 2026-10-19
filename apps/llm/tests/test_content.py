@@ -107,12 +107,12 @@ def test_registra_costo_real_con_concepto_por_plantilla(db, lead):
     assert cost.usd == Decimal("0.020139")
     assert cost.metadata["modelo"] == "sonnet"
     assert cost.metadata["kind"] == "landing"
-    assert cost.metadata["prompt_version"] == 3
+    assert cost.metadata["prompt_version"] == 4
     assert "solicitado" not in cost.metadata
 
 
 def test_prompts_versionados_con_reglas():
-    for kind, version in (("landing", 3), ("bot_whatsapp", 1), ("recepcionista", 1)):
+    for kind, version in (("landing", 4), ("bot_whatsapp", 1), ("recepcionista", 1)):
         prompt = content.load_content_prompt(kind)
         assert prompt.version == version
         text = prompt.text.lower()
@@ -428,3 +428,41 @@ def test_sin_perfil_ni_diseno_el_resultado_no_cambia(db, lead):
     out = generate(FakeSDK(recorded("landing_sonnet.json")), "landing", lead)
     assert "diseno" not in out.content and "galeria" not in out.content
     validate(out.content, "landing")
+
+
+# --- 7.I1: prompt v4 (frase, CTA, servicios concretos) --------------------------
+
+
+def test_prompt_landing_v4_cita_campos_nuevos_y_reglas():
+    p = content.load_content_prompt("landing")
+    assert p.version == 4
+    for campo in ("textos.frase", "textos.cta_titulo", "servicios_titulo", "galeria_titulo", "sobre_nosotros_titulo"):
+        assert campo in p.text, campo
+    assert "160" in p.text
+    assert "dos párrafos" in p.text
+    assert "No generes `instagram`" in p.text
+    assert "Nunca inventes precios, dirección ni horarios" in p.text
+
+
+def test_postprocess_recorta_frase_larga_a_160():
+    data = base_content()
+    data["textos"]["frase"] = "Acá el café se toma sin apuro. " * 12
+    out = content.postprocess(data, {}, schema_of("landing"))
+    assert len(out["textos"]["frase"]) <= content.FRASE_MAX == 160
+    assert out["textos"]["frase"].startswith("Acá el café")
+
+
+def test_postprocess_deja_frase_corta_y_cta_titulo():
+    data = base_content()
+    data["textos"]["frase"] = "Café sin apuro."
+    data["textos"]["cta_titulo"] = "¿Pasás a tomar algo?"
+    out = content.postprocess(data, {}, schema_of("landing"))
+    assert out["textos"]["frase"] == "Café sin apuro."
+    assert out["textos"]["cta_titulo"] == "¿Pasás a tomar algo?"
+
+
+def test_postprocess_descarta_instagram_generado_por_el_modelo():
+    data = base_content()
+    data["instagram"] = "inventado_por_ia"
+    out = content.postprocess(data, {}, schema_of("landing"))
+    assert "instagram" not in out
