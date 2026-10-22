@@ -1,0 +1,159 @@
+from decimal import Decimal
+
+import pytest
+from freezegun import freeze_time
+
+from apps.consultas.models import Consulta
+from apps.consultas.tasks import procesar_consulta
+from core.contracts.types import WorkPlan
+
+pytestmark = pytest.mark.django_db
+
+
+def crear(**kw):
+    datos = dict(nombre="Ana", negocio="Sol", necesidad="web", detalle="Quiero web", contacto="123")
+    datos.update(kw)
+    return Consulta.objects.create(**datos)
+
+
+def test_flujo_feliz(notifier, llm, writer):
+    llm.work_plans = [WorkPlan(markdown="# Plan\nhola", titulo="Plan — Sol — web", usd=0.0421)]
+    c = crear()
+    procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_listo"
+    assert c.plan_url == "https://notion.so/fake-1"
+    assert c.plan_usd == Decimal("0.0421")
+    assert writer.published[0]["titulo"] == "Plan — Sol — web"
+    assert writer.published[0]["markdown"] == "# Plan\nhola"
+    props = writer.published[0]["propiedades"]
+    assert props["Nombre"] == "Ana" and props["Necesidad"] == "web"
+    primero, segundo = notifier.sent
+    assert "📩 Consulta nueva de la web" in primero.text
+    assert "Ana" in primero.text and "Sol" in primero.text and "123" in primero.text
+    assert "https://notion.so/fake-1" in segundo.text
+    assert "0.04" in segundo.text
+
+
+def test_idempotente(notifier, llm, writer):
+    c = crear()
+    procesar_consulta(c.id)
+    procesar_consulta(c.id)
+    assert len(writer.published) == 1
+    assert len(notifier.sent) == 2
+    assert [m for m, _ in llm.calls].count("generate_work_plan") == 1
+
+
+def test_regenerar_no_reavisa_la_consulta_y_publica_de_nuevo(notifier, llm, writer):
+    c = crear()
+    procesar_consulta(c.id)
+    procesar_consulta(c.id, regenerar=True)
+    c.refresh_from_db()
+    assert len(writer.published) == 2
+    assert c.plan_url == "https://notion.so/fake-2"
+    assert sum("Consulta nueva" in m.text for m in notifier.sent) == 1
+
+
+def test_regenerar_conserva_contactada(notifier, llm, writer):
+    c = crear(estado="contactada")
+    procesar_consulta(c.id, regenerar=True)
+    c.refresh_from_db()
+    assert c.estado == "contactada"
+    assert c.plan_url
+
+
+def test_sin_presupuesto(notifier, llm, writer):
+    llm.work_plan_budget_exceeded = True
+    c = crear()
+    procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_fallido"
+    assert "presupuesto" in c.plan_error.lower()
+    assert writer.published == []
+    assert "presupuesto" in notifier.sent[-1].text.lower()
+
+
+def test_error_del_writer(notifier, llm, writer):
+    def boom(*a, **k):
+        raise RuntimeError("notion caído")
+
+    writer.publish = boom
+    c = crear()
+    procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_fallido"
+    assert "notion caído" in c.plan_error
+    assert len(notifier.sent) == 2
+
+
+def test_error_del_notifier_no_frena_el_plan(llm, writer):
+    from core.contracts import registry
+    from core.contracts.fakes import FakeNotifier
+
+    class Roto(FakeNotifier):
+        def send(self, text, buttons=None):
+            raise RuntimeError("telegram caído")
+
+    with registry.override("notifier", Roto()):
+        c = crear()
+        procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_listo"
+
+
+def test_tope_diario(notifier, llm, writer, settings):
+    settings.PLANES_MAX_POR_DIA = 2
+    with freeze_time("2026-10-21 15:00:00"):
+        for _ in range(2):
+            procesar_consulta(crear().id)
+        c = crear()
+        procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_fallido"
+    assert "tope" in c.plan_error.lower()
+    assert len(writer.published) == 2
+    assert "tope diario" in notifier.sent[-1].text.lower()
+    assert [m for m, _ in llm.calls].count("generate_work_plan") == 2
+
+
+def test_tope_diario_usa_dia_local_y_se_reinicia(notifier, llm, writer, settings):
+    settings.PLANES_MAX_POR_DIA = 1
+    # 23:30 en Córdoba (UTC-3) = 02:30 UTC del día siguiente
+    with freeze_time("2026-10-22 02:30:00"):
+        procesar_consulta(crear().id)
+        bloqueada = crear()
+        procesar_consulta(bloqueada.id)
+    bloqueada.refresh_from_db()
+    assert bloqueada.estado == "plan_fallido"
+    # 01:00 local del 22 (04:00 UTC): día nuevo
+    with freeze_time("2026-10-22 04:00:00"):
+        c = crear()
+        procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_listo"
+
+
+def test_texto_del_cliente_se_escapa_en_telegram(notifier, llm, writer):
+    c = crear(nombre="*Ana*", negocio="[click](http://evil)", detalle="_x_ `code`\nlinea 2")
+    procesar_consulta(c.id)
+    texto = notifier.sent[0].text
+    assert "\\*Ana\\*" in texto
+    assert "\\[click]" in texto
+    assert "\\_x\\_ \\`code\\`" in texto
+    assert "*Ana*" not in texto.replace("\\*", "")
+
+
+def test_titulo_del_plan_se_escapa(notifier, llm, writer):
+    llm.work_plans = [WorkPlan(markdown="m", titulo="Plan *x*", usd=0.0)]
+    procesar_consulta(crear().id)
+    assert "Plan \\*x\\*" in notifier.sent[-1].text
+
+
+def test_detalle_largo_se_recorta_en_el_aviso(notifier, llm, writer):
+    procesar_consulta(crear(detalle="d" * 2000).id)
+    assert len(notifier.sent[0].text) < 1500
+
+
+def test_consulta_inexistente(notifier, llm, writer):
+    assert procesar_consulta(999) is None
+    assert notifier.sent == []

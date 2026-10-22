@@ -383,3 +383,10 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [9.0] `FakeLLMClient.work_plans` guarda `WorkPlan` (no strings) y, vacío, devuelve un plan mínimo con título `Plan — <negocio o nombre> — <necesidad>`; `work_plan_budget_exceeded` solo afecta a esa llamada.
 - [9.0] `apps/consultas/urls.py` define `app_name = "consultas"` y `urlpatterns = []`; `BlockAdminViaTunnelMiddleware` solo mira `/admin`, así que `/api/` no se ve afectado (test).
 - [9.0] `.env.example` NO se actualizó: el permiso del entorno denegó leerlo/editarlo al agente; el Despachante debe agregar `FABRICA_ACTIVA=false`, `CONSULTAS_ORIGINS=`, `CONSULTAS_MAX_POR_IP_HORA=5`, `PLANES_MAX_POR_DIA=10` con comentarios.
+- [9.C1] `Consulta.plan_generado` (DateTimeField null) agregado a los campos de la spec — el tope diario `PLANES_MAX_POR_DIA` cuenta planes por este timestamp en día local (America/Argentina/Cordoba), no por `recibida`.
+- [9.C1] Telegram usa parse_mode Markdown (legacy): todo texto del cliente y el título del plan se escapan con `\` (`\ _ * ` [`), se colapsan saltos de línea en campos de una línea y el detalle se recorta a 500 caracteres en el aviso.
+- [9.C1] El límite por IP cuenta todo POST (también los inválidos) por hora de reloj, vía cache; la IP sale de `Cf-Connecting-Ip` si está, si no de `REMOTE_ADDR`; se guarda solo sha256(`SECRET_KEY` + IP).
+- [9.C1] Cuerpo > 8 KB, JSON inválido o valores no-string responden 400 (no 413); campos no obligatorios ausentes quedan vacíos. Un origen CORS no permitido igual se procesa (solo faltan los headers CORS).
+- [9.C1] `procesar_consulta(id, regenerar=False)`: sin `regenerar` solo procesa consultas en `nueva` (idempotente); con `regenerar` (acción del admin) no reavisa la consulta, respeta el tope diario y no pisa el estado `contactada`/`descartada`.
+- [9.C1] `propiedades` enviadas a `WorkPlanWriter.publish`: `Nombre, Negocio, Necesidad, Contacto, Canal, Estado="nuevo"`; el writer (9.P1) descarta las que no existan en la base "Planes".
+- [9.C1] Un fallo del Notifier se loguea y no frena la generación del plan.
