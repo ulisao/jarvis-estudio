@@ -69,7 +69,11 @@ texto).
   para Claude Code, recomendaciones) en una página de Notion que Ulises ajusta. El asistente
   pasa a llamarse **Ulisao** (solo en lo visible; nombres internos `jarvis` quedan). Plan y tareas
   en `docs/COLA.md` → Fase 9.
-- **Próxima sesión:** seguir la Fase 9. Pendiente aparte: destrabar Google o contratar el VPS.
+  **Fase 9 completa el mismo día:** suite 1443 passed, 4 skipped (venv local; falta correrla en Docker).
+- **Próxima sesión:** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
+  ruta del túnel, Pages con dominio propio, `CONSULTAS_ORIGINS`), primer plan real y ajuste del
+  prompt `apps/llm/prompts/work_plan.md`. Cuando Ulises compre el dominio: cambiar el endpoint en
+  `sitio/js/config.js` y `sitio/_headers`. Pendiente aparte: destrabar Google o contratar el VPS.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 
