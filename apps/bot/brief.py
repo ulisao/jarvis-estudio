@@ -166,7 +166,7 @@ def lead_section(
         is_done = lead is None or lead_id in done
         blocks.append(lead_block(n, lead, lead_id, done=is_done))
         rows.append(lead_buttons(n, lead_id, lead, done=is_done))
-    if any(lead is not None and not lead.instagram for _, lead in entries):
+    if settings.FABRICA_ACTIVA and any(lead is not None and not lead.instagram for _, lead in entries):
         blocks.append(IG_HINT)
     return "\n\n".join(blocks), rows
 

@@ -53,7 +53,7 @@ def test_owner_start_responde(client, tg_api):
     (call,) = tg_api.calls
     payload = json.loads(call.request.content)
     assert call.request.url.path.endswith("/sendMessage")
-    assert payload["chat_id"] == OWNER and "Jarvis" in payload["text"]
+    assert payload["chat_id"] == OWNER and "Ulisao" in payload["text"]
 
 
 def test_help_lista_comandos(client, tg_api):

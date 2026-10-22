@@ -15,7 +15,7 @@ from core.contracts.types import BrandProfile, InstagramPost, InstagramProfile, 
 
 NOW = datetime(2026, 10, 15, 15, 0, tzinfo=timezone.utc)
 
-pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("tg_settings")]
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("tg_settings", "fabrica_on")]
 
 
 def add_lead(repo, nombre, localidad="Rafaela"):

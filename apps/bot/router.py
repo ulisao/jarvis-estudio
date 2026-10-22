@@ -132,36 +132,56 @@ class Context:
         return self.bot.answer_callback_query(self.incoming.callback_query_id, text)
 
 
+def fabrica_activa() -> bool:
+    """9.T1: la Fábrica (/armar, /ig) está encendida. Se lee al despachar, no al importar."""
+    return bool(getattr(settings, "FABRICA_ACTIVA", False))
+
+
+FABRICA_APAGADA_TEXT = "La Fábrica está apagada"
+
+Gate = Callable[[], bool]
+
+
 @dataclass
 class _Command:
     handler: Handler
     description: str
+    enabled: Gate | None = None
+
+    def is_enabled(self) -> bool:
+        return self.enabled is None or self.enabled()
 
 
 class Router:
     def __init__(self) -> None:
         self.commands: dict[str, _Command] = {}
         self.callbacks: list[tuple[str, Handler]] = []
+        self.callback_gates: dict[str, Gate] = {}
         self.messages: dict[str, Handler] = {}
 
     # --- registro -------------------------------------------------------------
-    def command(self, name: str, description: str = "") -> Callable[[Handler], Handler]:
+    def command(self, name: str, description: str = "", enabled: Gate | None = None) -> Callable[[Handler], Handler]:
+        """`enabled`: predicado evaluado en cada despacho; si da False el comando se
+        comporta como desconocido y no sale en `/help` (ver `active_commands`)."""
         name = name.lstrip("/").lower()
 
         def deco(fn: Handler) -> Handler:
             if name in self.commands:
                 raise ValueError(f"comando /{name} ya registrado")
-            self.commands[name] = _Command(fn, description)
+            self.commands[name] = _Command(fn, description, enabled)
             return fn
 
         return deco
 
-    def callback(self, prefix: str) -> Callable[[Handler], Handler]:
-        """Gana el prefijo más largo que matchee `callback_data`."""
+    def callback(self, prefix: str, enabled: Gate | None = None) -> Callable[[Handler], Handler]:
+        """Gana el prefijo más largo que matchee `callback_data`. Con `enabled` que da
+        False, el botón (de un mensaje viejo) solo responde "La Fábrica está apagada"."""
 
         def deco(fn: Handler) -> Handler:
             if any(p == prefix for p, _ in self.callbacks):
                 raise ValueError(f"callback {prefix!r} ya registrado")
+            if enabled is not None:
+                self.callback_gates[prefix] = enabled
             self.callbacks.append((prefix, fn))
             self.callbacks.sort(key=lambda item: len(item[0]), reverse=True)
             return fn
@@ -180,6 +200,9 @@ class Router:
 
         return deco
 
+    def active_commands(self) -> dict[str, _Command]:
+        return {name: cmd for name, cmd in self.commands.items() if cmd.is_enabled()}
+
     # --- despacho -------------------------------------------------------------
     def dispatch(self, update: dict[str, Any], bot: OwnerBot | None = None) -> bool:
         """Despacha un Update. Devuelve False si se ignoró (otro chat / no reconocido)."""
@@ -190,15 +213,19 @@ class Router:
         ctx = Context(incoming, bot or OwnerBot())
         if incoming.kind == "command":
             cmd = self.commands.get(incoming.command)
-            if cmd is None:
+            if cmd is None or not cmd.is_enabled():
                 ctx.reply(f"No conozco /{incoming.command}. Probá /help.")
                 return True
             cmd.handler(ctx)
             return True
         if incoming.kind == "callback":
-            handler = next((h for p, h in self.callbacks if incoming.callback_data.startswith(p)), None)
+            match = next(((p, h) for p, h in self.callbacks if incoming.callback_data.startswith(p)), None)
+            handler = match[1] if match else None
+            gate = self.callback_gates.get(match[0]) if match else None
             try:
-                if handler is None:
+                if gate is not None and not gate():
+                    ctx.answer(FABRICA_APAGADA_TEXT)
+                elif handler is None:
                     log.info("callback sin handler: %r", incoming.callback_data)
                     ctx.answer("Acción no disponible")
                 else:
