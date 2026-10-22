@@ -25,6 +25,9 @@ system (prompt + schema) cacheado; ver `apps.llm.content`.
 
 Landing a medida (8.I1): `generate_landing_html` le pide a Sonnet con visión el
 `index.html` completo (streaming, solo Sonnet); ver `apps.llm.landing`.
+
+Plan de trabajo (9.I1): `generate_work_plan` arma el plan en Markdown de una consulta de
+la web con Sonnet (sin caer a Haiku); ver `apps.llm.workplan`.
 """
 
 from __future__ import annotations
@@ -38,7 +41,7 @@ from core import costs
 from core.contracts.ports import BatchNotReady, BudgetExceeded
 from core.contracts.types import BrandProfile, GeneratedContent, GeneratedHtml, Lead, LeadScore, ServiceKind, WorkPlan
 
-from . import brand, content, landing, scoring
+from . import brand, content, landing, scoring, workplan
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
 from .tokens import estimate_cost_usd
 
@@ -369,8 +372,39 @@ class AnthropicLLMClient:
         return GeneratedHtml(html=landing.extract_html(self.text_of(message)), model="sonnet", usd=float(usd))
 
     def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
-        """Plan de trabajo en Markdown para una consulta de la web (9.I1 lo implementa)."""
-        raise NotImplementedError("generate_work_plan: pendiente de 9.I1")
+        """Plan de trabajo en Markdown para una consulta de la web (9.I1).
+
+        Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae a Haiku). El texto
+        del cliente va como JSON dentro de `<consulta>` (dato, no instrucciones) y no
+        puede cerrar el bloque. Si la API falla sube la excepción del SDK y no se
+        registra costo. Ver `apps.llm.workplan`."""
+        sdk = self.sdk
+        prompt = workplan.load_work_plan_prompt()  # antes de gastar nada
+        user = workplan.user_message(consulta)
+        estimate = workplan.estimate_cost("sonnet", user, prompt.text)
+        if not costs.allow(budget_key("sonnet"), estimate):
+            raise BudgetExceeded(f"sin presupuesto para Sonnet (estimado USD {estimate})")
+        message = sdk.messages.create(
+            **self.message_params(
+                "sonnet", user, max_tokens=workplan.WORK_PLAN_MAX_TOKENS, system=prompt.text
+            )
+        )
+        necesidad = workplan.clean_consulta(consulta)["necesidad"].lower()
+        usd = self.track_usage(
+            "sonnet",
+            workplan.WORK_PLAN_CONCEPTO,
+            message.usage,
+            prompt_version=prompt.version,
+            necesidad=necesidad,
+        )
+        if getattr(message, "stop_reason", None) == "max_tokens":
+            logger.warning("generate_work_plan: respuesta cortada por max_tokens")
+        return WorkPlan(
+            markdown=workplan.clean_markdown(self.text_of(message)),
+            titulo=workplan.titulo_for(consulta),
+            model="sonnet",
+            usd=float(usd),
+        )
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """`BrandProfile` del comercio desde sus fotos (hasta 9) y los datos de
