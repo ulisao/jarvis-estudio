@@ -273,6 +273,26 @@ em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;letter-spacing
 .sim-tab .dn{color:var(--rose)}
 .sim-note{font-size:10px;color:var(--smoke)}
 
+.mock-uni{display:grid;align-content:center;background:radial-gradient(80% 60% at 50% 0%,rgba(157,130,255,.10),transparent 70%),var(--ink)}
+.uni{background:var(--ink-3);border:1px solid var(--line-2);border-radius:12px;overflow:hidden;display:grid;gap:8px;padding-bottom:10px}
+.uni-bar{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--ink-4);border-bottom:1px solid var(--line-2);color:var(--bone);font:500 11px/1 var(--f-sans)}
+.uni-shield{width:11px;height:13px;flex:none;background:var(--violet);clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+.uni-h{padding-inline:10px;font:400 21px/1.05 var(--f-serif);letter-spacing:-.01em;color:var(--bone)}
+.uni-chips,.uni-rows{list-style:none;margin:0;padding:0}
+.uni-chips{display:flex;gap:4px;padding-inline:10px}
+.uni-chips li{font:400 10px/1 var(--f-sans);color:var(--ash);border:1px solid var(--line-2);border-radius:999px;padding:5px 7px;white-space:nowrap}
+.uni-chips .on{background:var(--bone);border-color:var(--bone);color:var(--ink);font-weight:500}
+.uni-rows{display:grid;padding-inline:10px}
+.uni-rows li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font:400 11.5px/1.2 var(--f-sans);color:var(--bone)}
+.uni-rows span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uni-rows em{flex:none;font:400 10px/1 var(--f-mono);font-style:normal;color:var(--smoke)}
+
+@media (min-width:641px){
+  .card-wide{grid-column:1 / -1;flex-direction:row;align-items:center;gap:clamp(20px,3vw,40px)}
+  .card-wide .mock{flex:0 0 min(46%,420px);width:auto}
+  .card-wide .work{align-self:center}
+}
+
 /* Ulisao */
 .sec-ulisao{background:radial-gradient(48% 42% at 78% 38%,rgba(157,130,255,.10),transparent 70%),radial-gradient(38% 40% at 70% 76%,rgba(127,230,255,.06),transparent 70%),var(--ink-2)}
 .j-grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:start}
