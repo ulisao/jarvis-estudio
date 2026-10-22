@@ -428,3 +428,5 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [despachante] `cloudflared` pasa de 2025.8.1 a 2026.10.3 (la vieja figuraba "Unsupported" en Cloudflare); tiene imagen arm64 para Oracle.
 - [9.W2] Tablet (641-920px) pasa a grilla de 2 columnas y teléfono a 1; el mock del pedido muestra el código A-47 y el estado, sin franja de cocina aparte — se priorizó que entre en los 224px del mock. Hamburguesería anónima a propósito (sin nombre ni marca). Mocks de Reclamos y Simulador con datos ficticios; el Simulador rotula "Datos de ejemplo".
 - [9.W2] La tarjeta de la hamburguesería pasa a "Humo Burger" (marca ficticia, producto propio): el local real no se quedó con el producto; sin nombre ni ciudad del negocio real — pedido de Ulises.
+
+- [9.W3] Tarjeta del Centro Universitario Marcos Juárez (nombre aprobado por el dueño), sin nombrar universidades asociadas; la de Ulisao ocupa la fila completa desde 641px (mock y texto lado a lado) para que 7 tarjetas no dejen una huérfana en 2 ni en 3 columnas — pedido de Ulises.
