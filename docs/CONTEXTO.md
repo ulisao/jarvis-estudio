@@ -61,9 +61,15 @@ texto).
   entero** a partir de las fotos útiles, el perfil de marca y 2–3 referencias de `inspo/`, con
   validador, un reintento y la plantilla como respaldo. Suite: 1297 passed, 5 skipped. Falta la
   prueba real (`PENDIENTES_ULISES.md` [8.Q]).
-- **Próxima sesión:** prueba real de la Fase 8 con Cafe Racer (`/ig 2 @cafe.racerok` y
-  `/armar landing 2`) y ajustar el prompt `apps/llm/prompts/landing_html.md` según el
-  resultado. Pendiente aparte: destrabar Google o contratar el VPS.
+- **2026-10-21: cambio de rumbo (Fase 9).** La Fábrica se **apaga**: Ulises hace las páginas a
+  mano porque nada de lo generado lo convenció. Jarvis queda en tres cosas: **prospección de
+  leads**, **asistente personal** (Notion/Calendar) y **consultas desde la web del estudio**
+  (`sitio/`, publicada en Cloudflare Pages con dominio propio): el chat guiado de la web manda la
+  consulta a Django, llega aviso por Telegram y **Sonnet arma un plan de trabajo** (etapas, prompts
+  para Claude Code, recomendaciones) en una página de Notion que Ulises ajusta. El asistente
+  pasa a llamarse **Ulisao** (solo en lo visible; nombres internos `jarvis` quedan). Plan y tareas
+  en `docs/COLA.md` → Fase 9.
+- **Próxima sesión:** seguir la Fase 9. Pendiente aparte: destrabar Google o contratar el VPS.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 
@@ -84,6 +90,10 @@ texto).
 | 2026-10-18 | Rubros de prospección: se suman cosméticos, abogados, arquitectura, bazar, suplementos deportivos, regalería y mueblería; ferretería, estética, veterinaria y taller quedan desactivados | Migración `leads/0005`; se prenden o apagan desde el admin (`SearchTarget`). Las carpetas de `inspo/` siguen estos rubros |
 | 2026-10-18 | Fase 6: 6 estilos transversales (oscuro, editorial, cálido, color, profesional, tipográfico) | `inspo/ESTILOS.md`; el rubro queda como estilo por defecto si el Instagram no da señales |
 | 2026-10-19 | **Fase 8: la landing la escribe Sonnet (HTML completo a medida)**, reemplaza lo descartado el 2026-10-17. Costo aceptado ~USD 0,30–0,50 por landing (estimado del bot: 0,50); con el techo de Sonnet en USD 9 son ~20 por mes | `LANDING_MODO=html` (default) o `plantilla`; la plantilla Next queda de respaldo. El preview que manda el bot es la URL del proyecto de Pages (`<proyecto>.pages.dev`), no la del deploy |
+| 2026-10-21 | **Fábrica apagada** (no borrada): `FABRICA_ACTIVA=false` saca `/armar` y `/ig` del bot. Reemplaza las decisiones de landings del 2026-10-17 y 2026-10-19 | El código de `apps/factory/` y `templates_repo/` queda; se puede volver a prender |
+| 2026-10-21 | El asistente se llama **Ulisao** en todo lo visible (bot, web, Notion, docs) | Paquetes, contenedores, `JARVIS_PORTS` y el repo siguen como `jarvis` |
+| 2026-10-21 | Web del estudio en el repo (`sitio/`), publicada en **Cloudflare Pages con dominio propio**. Su chat guiado (sin LLM, USD 0) hace `POST` a `${PUBLIC_BASE_URL}/api/ulisao/consultas/` (CORS solo para el dominio de la web) | La web sigue en línea aunque se caiga el servidor; si el POST falla, el chat ofrece WhatsApp |
+| 2026-10-21 | Cada consulta de la web genera un **plan de trabajo con Sonnet** en una página de Notion (base "Planes"); por Telegram llega el aviso y el link. Sonnet (no Haiku) por pedido de Ulises: más completo | Usa el techo de Sonnet que liberó la Fábrica. El endpoint es público: límite por IP y tope diario de planes para que el spam no queme presupuesto |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)

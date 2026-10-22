@@ -123,17 +123,17 @@ _(nada por ahora)_
 - Cómo saber que anduvo: `/start` desde tu cuenta responde; desde otra cuenta, silencio.
 - Desbloquea: nada (todo avanza con fakes).
 
-### [8.Q] Probar la landing a medida con un lead real (gasta ~USD 0,30–0,50)
-- Por qué: la Fase 8 (Sonnet escribe el HTML) solo se probó con fakes; el prompt nunca vio fotos reales.
+### [9] Poner en marcha las consultas de la web (cuando la Fase 9 esté mergeada)
+- Por qué: la web del estudio (`sitio/`) manda las consultas a Jarvis, y Sonnet arma un plan en Notion.
 - Pasos:
-  1. `docker compose up -d` (aplica la migración `factory/0002` y levanta todo).
-  2. En Telegram: `/ig 2 @cafe.racerok` (el `/ig` viejo de Cafe Racer es de antes de la Fase 6 y no guardó fotos).
-  3. `/armar landing 2` → la respuesta dice "🎨 Landing a medida" (o que usó la plantilla y por qué) y trae el link `https://<proyecto>.pages.dev`.
-- Cómo saber que anduvo: la página usa las fotos del Instagram, tiene un diseño propio acorde al local (comparar con tu demo de VG Accesorios), no inventa precios ni horarios y se ve bien en el celular.
-- Si no convence: pasame el link y lo que no te gusta; se ajusta `apps/llm/prompts/landing_html.md`. Para volver a la plantilla: `LANDING_MODO=plantilla` en `.env`.
+  1. **Notion:** crear una base "Planes" dentro de "🧠 Jarvis" (título `Nombre`; opcionales: `Necesidad` select, `Contacto` texto, `Estado` select), compartirla con la integración y cargarla en el admin como fuente `planes`.
+  2. **Túnel:** en Cloudflare Zero Trust → Tunnels → `jarvis` → Public Hostnames, agregar `jarvis.friese.com.ar` path `^/api/ulisao/.*` → `HTTP web:8000`.
+  3. **Pages:** `npx wrangler pages deploy sitio --project-name ulisao-estudio` (ver `sitio/README.md`). En el proyecto → Custom domains → agregar tu dominio **primero**; después el CNAME (subdominio) o los nameservers en Cloudflare (dominio raíz).
+  4. **`.env`:** `CONSULTAS_ORIGINS=https://<tu-dominio>` y `docker compose up -d` (aplica la migración `consultas/0001`).
+- Cómo saber que anduvo: una consulta de prueba desde la web llega por Telegram, y unos minutos después llega el link al plan en Notion con su costo (`/gasto`).
 
-### [7.F2] Revisar las fotos de stock (respaldo)
-- Juegos de hero + 6 en `templates_repo/landing/public/fotos/` (créditos en `CREDITOS.md`). Ya se cambiaron suplementos, regalería, el hero de bazar y "THE LAW". Los más flojos que quedan: inmobiliaria y heladería.
+### [9] Fábrica apagada: estos pendientes ya no hacen falta
+- [8.Q] landing a medida, [7.F2] fotos de stock, [3.T1] `/armar` real, [3.F1] Lighthouse y [3.F2] bot de n8n quedan sin efecto mientras `FABRICA_ACTIVA=false`.
 
 ## Revisiones y checkpoints
 

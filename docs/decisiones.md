@@ -374,3 +374,7 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [8.Q] e2e de fases 3-6 fijan `LANDING_MODO="plantilla"` en la fixture `factory_ports` (el default del setting sigue siendo `html`); los e2e de Fase 8 lo pisan a `html` — así cada fase prueba su flujo sin tocar el default.
 - [8.Q] `ESTIMATES_USD[LANDING]` pasa de 0,05 a 0,50 (modo HTML ~0,25–0,50 con Sonnet + visión); lo usa `/armar` en el mensaje de confirmación y `bt.budget_mode`. El costo real de la plantilla (~0,05) queda muy por debajo del estimado.
 - [8.Q] e2e de Fase 8: LLM = `FakeLLMClient` (HTML a medida por test) salvo un test con `AnthropicLLMClient` real y streaming SSE mockeado para verificar el costo registrado; `inspo/` no está en el repo, así que los e2e arman uno mínimo en tmp vía `settings.INSPO_DIR`.
+- [9] Fábrica apagada con `FABRICA_ACTIVA` (default `false`): sin `/armar`, `/ig` ni botón "Armar" en `/lead`; el código queda — Ulises hace las páginas a mano (2026-10-21).
+- [9] Nombre visible del asistente: Ulisao; identificadores internos `jarvis` sin cambios — renombrar paquetes/contenedores rompe cosas sin beneficio.
+- [9] Web del estudio en `sitio/`, en Cloudflare Pages con dominio propio; endpoint `POST /api/ulisao/consultas/` en Django con CORS manual (`CONSULTAS_ORIGINS`) — la web no depende de que el servidor esté arriba.
+- [9] Plan de trabajo por consulta con Sonnet (no Haiku, pedido de Ulises) publicado en Notion (base "Planes"); el texto del cliente es dato no confiable dentro del prompt.

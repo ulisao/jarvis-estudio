@@ -1,7 +1,9 @@
 # Jarvis del Estudio
 
-Herramienta interna de un solo usuario (Ulises). Prospector de leads, voz para
-clientes (Vapi web), fábrica de servicios y asistente personal. Spec y tareas en
+Herramienta interna de un solo usuario (Ulises). Prospector de leads, asistente
+personal y consultas de clientes desde la web del estudio (`sitio/`), con plan de
+trabajo por consulta. De cara al usuario el asistente se llama **Ulisao**. La voz
+(Vapi) está en pausa y la fábrica de servicios está apagada (`FABRICA_ACTIVA`). Spec y tareas en
 `docs/fases/` (solo lectura). Presupuesto de producción: **USD 10/mes**; todo gasto
 de API pasa por `core.costs`.
 
@@ -13,7 +15,7 @@ anotalo ahí y en `docs/decisiones.md`.
 ## Stack
 
 Django 5 + DRF (el Django Admin es el CRM) · Celery + Redis + beat · Postgres 16 ·
-Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en Fábrica) ·
+Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en los planes de trabajo de Consultas y en la Fábrica, que está apagada) ·
 python-telegram-bot (webhook) · Notion API · Vapi Web SDK · pytest + pytest-django,
 respx/responses para mockear HTTP, freezegun. Corre en un VPS con Docker Compose.
 
