@@ -35,6 +35,25 @@ def test_flujo_feliz(notifier, llm, writer):
     assert "0.04" in segundo.text
 
 
+def test_plan_truncado_avisa_plan_incompleto_y_estado_incompleto(notifier, llm, writer):
+    llm.work_plans = [WorkPlan(markdown="# Plan\ncortado", titulo="Plan — Sol — web", usd=0.17, truncado=True)]
+    c = crear()
+    procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_listo" and c.plan_url == "https://notion.so/fake-1"
+    assert writer.published[0]["propiedades"]["Estado"] == "incompleto"
+    ultimo = notifier.sent[-1].text
+    assert "⚠️ plan incompleto" in ultimo and "✅ Plan listo" not in ultimo
+    assert "https://notion.so/fake-1" in ultimo and "Plan — Sol — web" in ultimo
+
+
+def test_plan_completo_sigue_con_estado_nuevo_y_sin_aviso_de_incompleto(notifier, llm, writer):
+    c = crear()
+    procesar_consulta(c.id)
+    assert writer.published[0]["propiedades"]["Estado"] == "nuevo"
+    assert "incompleto" not in notifier.sent[-1].text
+
+
 def test_idempotente(notifier, llm, writer):
     c = crear()
     procesar_consulta(c.id)

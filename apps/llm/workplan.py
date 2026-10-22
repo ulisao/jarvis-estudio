@@ -17,12 +17,17 @@ import re
 from decimal import Decimal
 from typing import Any
 
+from core.contracts.types import AVISO_PLAN_TRUNCADO
+
 from .scoring import Prompt, load_prompt
 from .tokens import estimate_cost_usd
 
 WORK_PLAN_PROMPT = "work_plan"
 WORK_PLAN_CONCEPTO = "work_plan"
-WORK_PLAN_MAX_TOKENS = 8000
+AVISO_TRUNCADO = AVISO_PLAN_TRUNCADO
+# 16000: el plan real de una fotógrafa se cortó con 8000 (9.I2). Sin streaming: el SDK solo lo
+# exige si el tiempo esperado (3600 s * max_tokens / 128000 = 450 s) pasa los 600 s.
+WORK_PLAN_MAX_TOKENS = 16000
 
 DETALLE_MAX = 4000
 CAMPO_MAX = 300
@@ -36,11 +41,11 @@ SECCIONES = (
     "Preguntas para la primera charla",
     "Propuesta y plan sugerido",
     "Etapas",
-    "Prompts para Claude Code",
     "Stack recomendado",
     "Riesgos y supuestos",
     "Recomendaciones",
     "Próximos pasos",
+    "Prompts para Claude Code",  # última: si el plan se corta, se pierde lo menos crítico
 )
 
 NECESIDADES = {
@@ -100,6 +105,11 @@ def clean_markdown(text: str) -> str:
         if body.count("```") % 2 == 0:
             return body.strip()
     return text
+
+
+def with_truncation_notice(markdown: str) -> str:
+    """Agrega el aviso de corte al final del plan."""
+    return markdown.rstrip() + "\n\n" + AVISO_TRUNCADO
 
 
 def estimate_cost(alias: str, user: str, system: str) -> Decimal:

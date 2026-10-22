@@ -46,6 +46,7 @@ from .ports import (
     WorkPlanWriter,
 )
 from .types import (
+    AVISO_PLAN_TRUNCADO,
     BrandProfile,
     Button,
     Call,
@@ -402,6 +403,8 @@ def check_llm_generate_work_plan(llm: LLMClient) -> None:
     assert isinstance(out, WorkPlan)
     assert out.model == "sonnet" and out.usd >= 0
     assert out.titulo.strip() and out.markdown.strip()
+    assert isinstance(out.truncado, bool)
+    assert not out.truncado or out.markdown.rstrip().endswith(AVISO_PLAN_TRUNCADO)
 
 
 LLM_CLIENT_CHECKS.append(check_llm_generate_work_plan)

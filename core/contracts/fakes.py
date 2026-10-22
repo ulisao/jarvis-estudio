@@ -25,6 +25,7 @@ from .ports import (
     normalize_instagram_username,
 )
 from .types import (
+    AVISO_PLAN_TRUNCADO,
     BrandProfile,
     ButtonRows,
     Call,
@@ -307,6 +308,8 @@ class FakeLLMClient:
     - `work_plans`: `WorkPlan` para `generate_work_plan`, en orden (el último se repite); si
       está vacía, un plan mínimo con título `Plan — <negocio o nombre> — <necesidad>`.
       `work_plan_budget_exceeded=True` lanza `BudgetExceeded` solo en esa llamada.
+      `work_plan_truncado=True` hace que el plan por defecto salga `truncado=True` y con el
+      aviso de corte al final (9.I2); los `work_plans` explícitos se devuelven tal cual.
     - `calls` registra cada llamada: `(metodo, kwargs)`.
     """
 
@@ -324,7 +327,9 @@ class FakeLLMClient:
         landing_budget_exceeded: bool = False,
         work_plans: list[WorkPlan] | None = None,
         work_plan_budget_exceeded: bool = False,
+        work_plan_truncado: bool = False,
     ) -> None:
+        self.work_plan_truncado = work_plan_truncado
         self.work_plans = list(work_plans or [])
         self.work_plan_budget_exceeded = work_plan_budget_exceeded
         self.brand = brand
@@ -441,11 +446,15 @@ class FakeLLMClient:
             return self.work_plans.pop(0) if len(self.work_plans) > 1 else self.work_plans[0]
         quien = str(consulta.get("negocio") or consulta.get("nombre") or "consulta")
         necesidad = str(consulta.get("necesidad") or "otra")
+        markdown = f"# Plan\n\n## Resumen de la consulta\n\n{quien} ({necesidad}).\n"
+        if self.work_plan_truncado:
+            markdown += f"\n{AVISO_PLAN_TRUNCADO}"
         return WorkPlan(
-            markdown=f"# Plan\n\n## Resumen de la consulta\n\n{quien} ({necesidad}).\n",
+            markdown=markdown,
             titulo=f"Plan — {quien} — {necesidad}",
             model="sonnet",
             usd=0.0,
+            truncado=self.work_plan_truncado,
         )
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:

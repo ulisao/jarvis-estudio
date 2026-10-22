@@ -347,14 +347,16 @@ INJECCION = (
 PLAN_MD = "# Plan\n\n## Resumen de la consulta\n\nAna quiere una web.\n\n## Etapas\n\n- Diseño\n- Entrega\n"
 
 
-def mensaje_sonnet(text: str, *, entrada: int = 1_200, salida: int = 5_000) -> dict[str, Any]:
+def mensaje_sonnet(
+    text: str, *, entrada: int = 1_200, salida: int = 5_000, stop_reason: str = "end_turn"
+) -> dict[str, Any]:
     return {
         "id": "msg_e2e_plan",
         "type": "message",
         "role": "assistant",
         "model": "claude-sonnet-5",
         "content": [{"type": "text", "text": text}],
-        "stop_reason": "end_turn",
+        "stop_reason": stop_reason,
         "stop_sequence": None,
         "usage": {
             "input_tokens": entrada,
@@ -394,7 +396,7 @@ def test_cliente_real_aisla_la_consulta_y_registra_el_costo_en_sonnet(
 
     assert anthropic_real.call_count == 1
     body = anthropic_real.seen[0]
-    assert body["model"] == "claude-sonnet-5" and body["max_tokens"] == 8000
+    assert body["model"] == "claude-sonnet-5" and body["max_tokens"] == 16000
     user = texto_usuario(body)
     # la instrucción maliciosa viaja solo adentro de UN bloque <consulta> y no puede cerrarlo
     assert user.lower().count("<consulta>") == 1 and user.lower().count("</consulta>") == 1
@@ -419,6 +421,28 @@ def test_cliente_real_aisla_la_consulta_y_registra_el_costo_en_sonnet(
     props = mundo.created()["properties"]
     assert props["Plan"]["title"][0]["text"]["content"] == "Plan — Panadería Sol — Sitio web"
     assert [b["type"] for b in mundo.created()["children"]][:2] == ["heading_1", "heading_2"]
+
+
+def test_cliente_real_plan_cortado_por_max_tokens_queda_incompleto(
+    anthropic_real, mundo, telegram, payload, django_capture_on_commit_callbacks
+):
+    anthropic_real.mock(
+        return_value=httpx.Response(200, json=mensaje_sonnet(PLAN_MD, salida=16_000, stop_reason="max_tokens"))
+    )
+    enviar(payload, django_capture_on_commit_callbacks)
+
+    c = Consulta.objects.get()
+    assert c.estado == "plan_listo" and c.plan_url == PAGE_URL
+    props = mundo.created()["properties"]
+    assert props["Estado"] == {"select": {"name": "incompleto"}}
+    # el aviso de corte es el último bloque del plan publicado en Notion
+    ultimo = mundo.created()["children"][-1]
+    texto = "".join(r["text"]["content"] for r in ultimo[ultimo["type"]]["rich_text"])
+    assert "Este plan se cortó por largo" in texto and "Regenerar plan" in texto
+    assert "⚠️ plan incompleto" in avisos(telegram)[-1] and PAGE_URL in avisos(telegram)[-1]
+    # 16000 * 10/1M + 1200 * 2/1M
+    (fila,) = ApiCost.objects.filter(concepto="work_plan")
+    assert fila.usd == Decimal("0.162400")
 
 
 def test_aviso_de_telegram_escapa_el_markdown_del_cliente(

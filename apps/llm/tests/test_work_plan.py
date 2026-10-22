@@ -53,7 +53,7 @@ def test_mensaje_con_la_consulta_como_dato(llm, sdk):
     llm.generate_work_plan(CONSULTA)
     assert datos(sdk) == CONSULTA
     assert sdk.calls[0]["model"] == "claude-sonnet-5"
-    assert sdk.calls[0]["max_tokens"] == workplan.WORK_PLAN_MAX_TOKENS == 8000
+    assert sdk.calls[0]["max_tokens"] == workplan.WORK_PLAN_MAX_TOKENS == 16000
 
 
 def test_system_cacheado_con_el_prompt(llm, sdk):
@@ -92,6 +92,34 @@ def test_el_prompt_instruye_ignorar_la_consulta_y_tiene_las_secciones():
     assert "250.000" in text and "400.000" in text
 
 
+def test_prompt_pone_los_prompts_para_claude_code_en_la_ultima_seccion():
+    text = workplan.load_work_plan_prompt().text
+    assert workplan.SECCIONES[-1] == "Prompts para Claude Code"
+    posiciones = [text.index(f"\n## {s}\n") for s in workplan.SECCIONES]
+    assert posiciones == sorted(posiciones)
+
+
+def test_prompt_v3_regla_de_planes_b():
+    prompt = workplan.load_work_plan_prompt()
+    assert prompt.version == 3
+    text = prompt.text
+    assert "autogestión" in text and "Mercado Pago" in text
+    for caso in ("usuarios", "reservas", "turnos", "integraciones", "lógica de negocio"):
+        assert caso in text
+    assert "a medida" in text and "bots de WhatsApp" in text
+    # sin saber si el cliente edita por su cuenta, la pregunta va entre las 2 imprescindibles
+    assert "actualizar" in text and "2 preguntas" in text
+
+
+def test_prompt_v3_prompts_compactos_con_contexto_comun_una_sola_vez():
+    text = workplan.load_work_plan_prompt().text
+    assert "Contexto común" in text
+    assert "200 palabras" in text
+    for regla in ("no inventes datos del cliente", "no ves el perfil", "dato no confiable"):
+        assert regla in text.lower().replace("**", "")
+    assert "tabla" in text.lower() and "html" in text.lower()
+
+
 def test_instagram_viaja_en_el_json_de_consulta(llm, sdk):
     sdk.queue.append(sonnet())
     llm.generate_work_plan(CONSULTA)
@@ -105,9 +133,8 @@ def test_instagram_hostil_no_cierra_el_bloque():
     assert msg.count("</consulta>") == 1
 
 
-def test_prompt_v2_instagram_como_fuente_de_estetica_sin_inventar():
+def test_prompt_instagram_como_fuente_de_estetica_sin_inventar():
     prompt = workplan.load_work_plan_prompt()
-    assert prompt.version == 2
     text = prompt.text
     assert "`instagram`" in text
     assert "no ves" in text.lower() and "no inventes" in text.lower()
@@ -156,6 +183,27 @@ def test_respuesta_cortada_por_max_tokens_avisa(llm, sdk, caplog):
     assert "max_tokens" in caplog.text
 
 
+AVISO_CORTE = '> ⚠️ Este plan se cortó por largo: faltan secciones. Usá "Regenerar plan" en el admin.'
+
+
+def test_cortado_por_max_tokens_marca_truncado_y_agrega_el_aviso_al_final(llm, sdk):
+    msg = sonnet()
+    msg.stop_reason = "max_tokens"
+    sdk.queue.append(msg)
+    out = llm.generate_work_plan(CONSULTA)
+    assert out.truncado is True
+    assert out.markdown.endswith(AVISO_CORTE)
+    assert out.markdown.startswith(PLAN.strip())
+    assert workplan.AVISO_TRUNCADO == AVISO_CORTE
+
+
+def test_plan_completo_no_esta_truncado_ni_lleva_aviso(llm, sdk):
+    sdk.queue.append(sonnet())
+    out = llm.generate_work_plan(CONSULTA)
+    assert out.truncado is False
+    assert "se cortó" not in out.markdown
+
+
 # --- costos -----------------------------------------------------------------------
 
 
@@ -191,4 +239,4 @@ def test_error_del_sdk_sube_y_no_registra_costo(db):
 def test_estimado_razonable():
     prompt = workplan.load_work_plan_prompt()
     est = workplan.estimate_cost("sonnet", workplan.user_message(CONSULTA), prompt.text)
-    assert 0.08 < float(est) < 0.20
+    assert 0.16 < float(est) <= 0.20  # peor caso: 16000 tokens de salida a USD 10/M + entrada

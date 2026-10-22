@@ -26,7 +26,8 @@ system (prompt + schema) cacheado; ver `apps.llm.content`.
 Landing a medida (8.I1): `generate_landing_html` le pide a Sonnet con visión el
 `index.html` completo (streaming, solo Sonnet); ver `apps.llm.landing`.
 
-Plan de trabajo (9.I1): `generate_work_plan` arma el plan en Markdown de una consulta de
+Plan de trabajo (9.I1, 9.I2): `generate_work_plan` (16000 tokens, sin streaming; si se corta por
+`max_tokens` marca `truncado` y agrega un aviso al final) arma el plan en Markdown de una consulta de
 la web con Sonnet (sin caer a Haiku); ver `apps.llm.workplan`.
 """
 
@@ -397,13 +398,17 @@ class AnthropicLLMClient:
             prompt_version=prompt.version,
             necesidad=necesidad,
         )
-        if getattr(message, "stop_reason", None) == "max_tokens":
+        markdown = workplan.clean_markdown(self.text_of(message))
+        truncado = getattr(message, "stop_reason", None) == "max_tokens"
+        if truncado:
             logger.warning("generate_work_plan: respuesta cortada por max_tokens")
+            markdown = workplan.with_truncation_notice(markdown)
         return WorkPlan(
-            markdown=workplan.clean_markdown(self.text_of(message)),
+            markdown=markdown,
             titulo=workplan.titulo_for(consulta),
             model="sonnet",
             usd=float(usd),
+            truncado=truncado,
         )
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
