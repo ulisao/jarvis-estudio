@@ -379,11 +379,24 @@ def test_jarvis_ports_apunta_al_writer_de_notion():
     assert isinstance(NotionWorkPlanWriter(), WorkPlanWriter)
 
 
-def test_settings_fase9_defaults(settings):
-    assert settings.FABRICA_ACTIVA is False
-    assert settings.CONSULTAS_ORIGINS == []
-    assert settings.CONSULTAS_MAX_POR_IP_HORA == 5
-    assert settings.PLANES_MAX_POR_DIA == 10
+def test_settings_fase9_defaults(monkeypatch):
+    # Defaults sin depender del `.env` real: variable vacía = default (`env_or`), y
+    # `read_env` no pisa variables que ya existen en el entorno.
+    import importlib
+
+    from core.settings import base
+
+    for name in ("FABRICA_ACTIVA", "CONSULTAS_ORIGINS", "CONSULTAS_MAX_POR_IP_HORA", "PLANES_MAX_POR_DIA"):
+        monkeypatch.setenv(name, "")
+    try:
+        fresh = importlib.reload(base)
+        assert fresh.FABRICA_ACTIVA is False
+        assert fresh.CONSULTAS_ORIGINS == []
+        assert fresh.CONSULTAS_MAX_POR_IP_HORA == 5
+        assert fresh.PLANES_MAX_POR_DIA == 10
+    finally:
+        monkeypatch.undo()
+        importlib.reload(base)
 
 
 def test_app_consultas_registrada():
