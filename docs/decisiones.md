@@ -433,3 +433,4 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 
 - [9.W4] Los mocks CSS de #trabajos pasan a capturas reales recortadas de los stills de cada video brag (webp en sitio/img/trabajos/, decorativas con alt vacío); Humo Burger solo desde la corrida sin marca real, Monitor de precios conserva su mock por no tener brag — pedido de Ulises.
 - [9.W4] Tarjetas de `#trabajos` sin la línea de estado (producto propio, prototipo, etc.) — pedido de Ulises: que queden limpias; intro cambiada a "Algunos de los proyectos en los que trabajé."
+- [9.W4] CSS y JS con `?v=<versión>` en `index.html`: con `max-age=3600` los navegadores que ya habían entrado mezclaban HTML nuevo con CSS viejo y las capturas se veían estiradas (`object-fit` ausente).

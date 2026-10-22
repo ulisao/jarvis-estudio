@@ -17,6 +17,8 @@ _headers              cabeceras de seguridad y caché para Cloudflare Pages
 
 Los scripts son clásicos (`<script src>`), cargados en orden: `config.js`, `logica.js`, `ulisao.js`.
 
+`css/*` y `js/*` se cachean una hora (`_headers`). En `index.html` llevan `?v=<versión>`: **cambiá esa versión en las cuatro referencias cada vez que publiques cambios de CSS o JS**, o los navegadores que ya visitaron la web mezclan el HTML nuevo con el CSS viejo.
+
 ## Probar en local
 
 ```bash
