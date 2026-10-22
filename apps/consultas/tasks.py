@@ -127,7 +127,7 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
                 "Contacto": c.contacto,
                 "Canal": c.canal,
                 "Instagram": instagram_url(c.instagram),
-                "Estado": "nuevo",
+                "Estado": "incompleto" if plan.truncado else "nuevo",
             },
         )
     except BudgetExceeded:
@@ -155,4 +155,5 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
     if c.estado in (Estado.NUEVA, Estado.PLAN_LISTO, Estado.PLAN_FALLIDO):
         c.estado = Estado.PLAN_LISTO
     c.save(update_fields=["plan_url", "plan_usd", "plan_generado", "plan_error", "estado"])
-    _enviar(f"✅ Plan listo: {esc(plan.titulo)}\n{url}\n💵 US$ {c.plan_usd}")
+    cabecera = "⚠️ plan incompleto (se cortó por largo; regeneralo desde el admin)" if plan.truncado else "✅ Plan listo"
+    _enviar(f"{cabecera}: {esc(plan.titulo)}\n{url}\n💵 US$ {c.plan_usd}")

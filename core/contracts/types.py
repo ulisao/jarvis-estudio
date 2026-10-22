@@ -266,14 +266,22 @@ class GeneratedHtml:
     usd: float = 0.0  # costo real trackeado
 
 
+# Aviso que va al final del Markdown cuando el plan se cortó por `max_tokens` (9.I2).
+AVISO_PLAN_TRUNCADO = '> ⚠️ Este plan se cortó por largo: faltan secciones. Usá "Regenerar plan" en el admin.'
+
+
 @dataclass
 class WorkPlan:
-    """Salida de `LLMClient.generate_work_plan` (9.0): plan de trabajo en Markdown para una consulta."""
+    """Salida de `LLMClient.generate_work_plan` (9.0): plan de trabajo en Markdown para una consulta.
+
+    `truncado` (9.I2): `True` si el modelo se cortó por `max_tokens`; el `markdown` termina
+    entonces con `AVISO_PLAN_TRUNCADO`."""
 
     markdown: str
     titulo: str
     model: str = "sonnet"
     usd: float = 0.0  # costo real trackeado
+    truncado: bool = False
 
 
 @dataclass

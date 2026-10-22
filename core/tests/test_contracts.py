@@ -316,6 +316,21 @@ def test_fake_work_plan_en_orden_y_repite_el_ultimo():
     assert [llm.generate_work_plan(CONSULTA).titulo for _ in range(3)] == ["A", "B", "B"]
 
 
+def test_work_plan_truncado_por_defecto_false():
+    from core.contracts import WorkPlan
+
+    assert WorkPlan(markdown="# a", titulo="A").truncado is False
+    assert FakeLLMClient().generate_work_plan(CONSULTA).truncado is False
+
+
+def test_fake_work_plan_truncado_marca_y_agrega_el_aviso():
+    from core.contracts.types import AVISO_PLAN_TRUNCADO
+
+    out = FakeLLMClient(work_plan_truncado=True).generate_work_plan(CONSULTA)
+    assert out.truncado is True and out.markdown.endswith(AVISO_PLAN_TRUNCADO)
+    assert AVISO_PLAN_TRUNCADO == '> ⚠️ Este plan se cortó por largo: faltan secciones. Usá "Regenerar plan" en el admin.'
+
+
 def test_fake_work_plan_presupuesto():
     with pytest.raises(BudgetExceeded):
         FakeLLMClient(work_plan_budget_exceeded=True).generate_work_plan(CONSULTA)
