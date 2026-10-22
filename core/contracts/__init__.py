@@ -28,6 +28,7 @@ from .ports import (
     PersonalContext,
     PersonalWriter,
     ServiceBuilder,
+    WorkPlanWriter,
     normalize_instagram_username,
 )
 from .types import (
@@ -51,6 +52,7 @@ from .types import (
     PlaceData,
     SentMessage,
     ServiceKind,
+    WorkPlan,
     ensure_aware,
     normalize_phone,
 )
@@ -97,6 +99,8 @@ __all__ = [
     "SentMessage",
     "ServiceBuilder",
     "ServiceKind",
+    "WorkPlan",
+    "WorkPlanWriter",
     "ensure_aware",
     "normalize_instagram_username",
     "normalize_phone",

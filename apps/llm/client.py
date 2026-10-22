@@ -36,7 +36,7 @@ from typing import Any
 
 from core import costs
 from core.contracts.ports import BatchNotReady, BudgetExceeded
-from core.contracts.types import BrandProfile, GeneratedContent, GeneratedHtml, Lead, LeadScore, ServiceKind
+from core.contracts.types import BrandProfile, GeneratedContent, GeneratedHtml, Lead, LeadScore, ServiceKind, WorkPlan
 
 from . import brand, content, landing, scoring
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
@@ -367,6 +367,10 @@ class AnthropicLLMClient:
         if getattr(message, "stop_reason", None) == "max_tokens":
             logger.warning("generate_landing_html: respuesta cortada por max_tokens")
         return GeneratedHtml(html=landing.extract_html(self.text_of(message)), model="sonnet", usd=float(usd))
+
+    def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
+        """Plan de trabajo en Markdown para una consulta de la web (9.I1 lo implementa)."""
+        raise NotImplementedError("generate_work_plan: pendiente de 9.I1")
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """`BrandProfile` del comercio desde sus fotos (hasta 9) y los datos de

@@ -28,6 +28,7 @@ from .ports import (
     PersonalContext,
     PersonalWriter,
     ServiceBuilder,
+    WorkPlanWriter,
 )
 
 PORTS: dict[str, type] = {
@@ -41,6 +42,7 @@ PORTS: dict[str, type] = {
     "service_builder": ServiceBuilder,
     "instagram_source": InstagramSource,
     "instagram_photo_store": InstagramPhotoStore,
+    "work_plan_writer": WorkPlanWriter,
 }
 
 
@@ -64,6 +66,7 @@ FALLBACKS: dict[str, Callable[[], Any]] = {
     ),
     "instagram_source": fakes.FakeInstagramSource,
     "instagram_photo_store": fakes.FakeInstagramPhotoStore,
+    "work_plan_writer": fakes.FakeWorkPlanWriter,
 }
 
 _instances: dict[str, Any] = {}
@@ -169,3 +172,7 @@ def get_instagram_source() -> InstagramSource:
 
 def get_instagram_photo_store() -> InstagramPhotoStore:
     return get("instagram_photo_store")
+
+
+def get_work_plan_writer() -> WorkPlanWriter:
+    return get("work_plan_writer")

@@ -29,6 +29,7 @@ from .types import (
     PlaceData,
     SentMessage,
     ServiceKind,
+    WorkPlan,
 )
 
 ModelAlias = Literal["haiku", "sonnet"]
@@ -239,6 +240,12 @@ class LLMClient(Protocol):
         (8.F1), que reintenta una vez con `previous_error`."""
         ...
 
+    def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
+        """Plan de trabajo en Markdown para una consulta de la web (Fase 9). `consulta` trae
+        `nombre, negocio, necesidad, detalle, contacto, horario, canal, pagina, creado`; su texto
+        es dato no confiable. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae a Haiku)."""
+        ...
+
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """Deduce la identidad de marca a partir de fotos (bytes de imagen, ya
         descargadas) y datos del lead (`lead_context`: nombre, rubro, bio, captions...).
@@ -351,6 +358,17 @@ class PersonalWriter(Protocol):
         self, base: str, titulo: str, fecha: datetime | None = None, notas: str | None = None
     ) -> Item:
         """Crea una página en `base` (Ideas, Compromisos, Académico). Nunca edita ni borra."""
+        ...
+
+
+@runtime_checkable
+class WorkPlanWriter(Protocol):
+    """Publica un plan de trabajo como página nueva (Notion, base "Planes"). Implementa: Agente
+    Personal (9.P1)."""
+
+    def publish(self, titulo: str, markdown: str, *, propiedades: dict[str, Any] | None = None) -> str:
+        """Crea la página y devuelve su URL. Solo creación. Si falla lanza el error de escritura
+        de Notion de `apps.personal` (`NotionWriteError`)."""
         ...
 
 

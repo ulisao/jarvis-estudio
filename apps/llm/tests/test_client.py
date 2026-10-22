@@ -211,7 +211,9 @@ def test_error_http_no_registra_costo(db, api):
 
 # --- conformidad -------------------------------------------------------------
 
-_PENDIENTES: dict[str, str] = {}
+_PENDIENTES: dict[str, str] = {
+    "check_llm_generate_work_plan": "generate_work_plan es un stub hasta 9.I1 (quitar esta entrada ahí)",
+}
 
 
 @pytest.mark.parametrize(

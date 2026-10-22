@@ -267,6 +267,16 @@ class GeneratedHtml:
 
 
 @dataclass
+class WorkPlan:
+    """Salida de `LLMClient.generate_work_plan` (9.0): plan de trabajo en Markdown para una consulta."""
+
+    markdown: str
+    titulo: str
+    model: str = "sonnet"
+    usd: float = 0.0  # costo real trackeado
+
+
+@dataclass
 class Deliverable:
     """Un borrador armado por la Fábrica (3.F4)."""
 

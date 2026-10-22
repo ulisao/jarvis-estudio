@@ -42,6 +42,7 @@ from .types import (
     PlaceData,
     SentMessage,
     ServiceKind,
+    WorkPlan,
     ensure_aware,
     normalize_phone,
     utcnow,
@@ -303,6 +304,9 @@ class FakeLLMClient:
     - `landing_htmls`: HTML para `generate_landing_html`, consumidos en orden (el último se
       repite); si está vacía, `minimal_landing_html(fotos)`. `landing_usd`: costo devuelto.
       `landing_budget_exceeded=True` lanza `BudgetExceeded` solo en esa llamada.
+    - `work_plans`: `WorkPlan` para `generate_work_plan`, en orden (el último se repite); si
+      está vacía, un plan mínimo con título `Plan — <negocio o nombre> — <necesidad>`.
+      `work_plan_budget_exceeded=True` lanza `BudgetExceeded` solo en esa llamada.
     - `calls` registra cada llamada: `(metodo, kwargs)`.
     """
 
@@ -318,7 +322,11 @@ class FakeLLMClient:
         landing_htmls: list[str] | None = None,
         landing_usd: float = 0.0,
         landing_budget_exceeded: bool = False,
+        work_plans: list[WorkPlan] | None = None,
+        work_plan_budget_exceeded: bool = False,
     ) -> None:
+        self.work_plans = list(work_plans or [])
+        self.work_plan_budget_exceeded = work_plan_budget_exceeded
         self.brand = brand
         self.landing_htmls = list(landing_htmls or [])
         self.landing_usd = landing_usd
@@ -423,6 +431,22 @@ class FakeLLMClient:
         else:
             html = minimal_landing_html([src for src, _ in fotos], str(lead_context.get("nombre", "")))
         return GeneratedHtml(html=html, model="sonnet", usd=self.landing_usd)
+
+    def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
+        self._check_budget()
+        if self.work_plan_budget_exceeded:
+            raise BudgetExceeded("fake: presupuesto de Sonnet agotado")
+        self.calls.append(("generate_work_plan", {"consulta": copy.deepcopy(consulta), "model": "sonnet"}))
+        if self.work_plans:
+            return self.work_plans.pop(0) if len(self.work_plans) > 1 else self.work_plans[0]
+        quien = str(consulta.get("negocio") or consulta.get("nombre") or "consulta")
+        necesidad = str(consulta.get("necesidad") or "otra")
+        return WorkPlan(
+            markdown=f"# Plan\n\n## Resumen de la consulta\n\n{quien} ({necesidad}).\n",
+            titulo=f"Plan — {quien} — {necesidad}",
+            model="sonnet",
+            usd=0.0,
+        )
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         self._check_budget()
@@ -701,3 +725,18 @@ class FakeInstagramPhotoStore:
     def instagram_photos(self, lead_id: int) -> list[str]:
         n = len(self.photos.get(lead_id, []))
         return [f"{self.root}/instagram/{lead_id}/{i}.jpg" for i in range(n)]
+
+
+# --- WorkPlanWriter ---------------------------------------------------------------
+
+
+class FakeWorkPlanWriter:
+    """`WorkPlanWriter` en memoria: guarda lo publicado en `published`
+    (`{"titulo", "markdown", "propiedades"}`) y devuelve `https://notion.so/fake-<n>`."""
+
+    def __init__(self) -> None:
+        self.published: list[dict[str, Any]] = []
+
+    def publish(self, titulo: str, markdown: str, *, propiedades: dict[str, Any] | None = None) -> str:
+        self.published.append({"titulo": titulo, "markdown": markdown, "propiedades": propiedades})
+        return f"https://notion.so/fake-{len(self.published)}"

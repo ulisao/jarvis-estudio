@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     "apps.voice",
     "apps.factory",
     "apps.personal",
+    "apps.consultas",
 ]
 
 MIDDLEWARE = [
@@ -203,6 +204,14 @@ LANDING_MODO = env_or("LANDING_MODO", "html").strip().lower()
 if LANDING_MODO not in ("html", "plantilla"):
     LANDING_MODO = "html"
 
+# --- Ulisao: consultas desde la web y Fábrica (Fase 9) --------------------------
+# Fábrica apagada por defecto (/armar, /ig); la lee 9.T1.
+FABRICA_ACTIVA = env_bool("FABRICA_ACTIVA", False)
+# Orígenes CORS permitidos para POST /api/ulisao/consultas/ (vacío = sin CORS).
+CONSULTAS_ORIGINS = [o.strip() for o in env_or("CONSULTAS_ORIGINS", "").split(",") if o.strip()]
+CONSULTAS_MAX_POR_IP_HORA = int(env_or("CONSULTAS_MAX_POR_IP_HORA", "5"))
+PLANES_MAX_POR_DIA = int(env_or("PLANES_MAX_POR_DIA", "10"))
+
 # --- Presupuesto --------------------------------------------------------------
 MONTHLY_BUDGET_USD = float(env_or("MONTHLY_BUDGET_USD", "10"))
 BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
@@ -246,6 +255,7 @@ JARVIS_PORTS: dict[str, str] = {
     "calendar": "apps.personal.calendar.GoogleCalendar",
     "instagram_source": "apps.leads.instagram.ApifyInstagramSource",
     "instagram_photo_store": "apps.leads.instagram_photos.DjangoInstagramPhotoStore",
+    "work_plan_writer": "apps.personal.notion_plan.NotionWorkPlanWriter",
 }
 
 # Archivos subidos o descargados (fotos de Instagram de los leads, 6.D1). En Docker,

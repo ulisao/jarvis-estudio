@@ -378,3 +378,8 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [9] Nombre visible del asistente: Ulisao; identificadores internos `jarvis` sin cambios — renombrar paquetes/contenedores rompe cosas sin beneficio.
 - [9] Web del estudio en `sitio/`, en Cloudflare Pages con dominio propio; endpoint `POST /api/ulisao/consultas/` en Django con CORS manual (`CONSULTAS_ORIGINS`) — la web no depende de que el servidor esté arriba.
 - [9] Plan de trabajo por consulta con Sonnet (no Haiku, pedido de Ulises) publicado en Notion (base "Planes"); el texto del cliente es dato no confiable dentro del prompt.
+- [9.0] `JARVIS_PORTS["work_plan_writer"]` apunta ya a `apps.personal.notion_plan.NotionWorkPlanWriter` (stub que lanza `NotImplementedError`, un archivo en `apps/personal` que 9.P1 reemplaza) — así el puerto queda cableado y 9.P1 no toca settings.
+- [9.0] `AnthropicLLMClient.generate_work_plan` es un stub con `NotImplementedError` y xfail strict en `_PENDIENTES` de `apps/llm/tests/test_client.py` (como 8.0); 9.I1 saca ambos.
+- [9.0] `FakeLLMClient.work_plans` guarda `WorkPlan` (no strings) y, vacío, devuelve un plan mínimo con título `Plan — <negocio o nombre> — <necesidad>`; `work_plan_budget_exceeded` solo afecta a esa llamada.
+- [9.0] `apps/consultas/urls.py` define `app_name = "consultas"` y `urlpatterns = []`; `BlockAdminViaTunnelMiddleware` solo mira `/admin`, así que `/api/` no se ve afectado (test).
+- [9.0] `.env.example` NO se actualizó: el permiso del entorno denegó leerlo/editarlo al agente; el Despachante debe agregar `FABRICA_ACTIVA=false`, `CONSULTAS_ORIGINS=`, `CONSULTAS_MAX_POR_IP_HORA=5`, `PLANES_MAX_POR_DIA=10` con comentarios.

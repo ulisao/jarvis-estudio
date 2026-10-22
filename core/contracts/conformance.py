@@ -43,6 +43,7 @@ from .ports import (
     PersonalContext,
     PersonalWriter,
     ServiceBuilder,
+    WorkPlanWriter,
 )
 from .types import (
     BrandProfile,
@@ -59,6 +60,7 @@ from .types import (
     LeadStatus,
     PlaceData,
     ServiceKind,
+    WorkPlan,
 )
 
 CORDOBA = ZoneInfo("America/Argentina/Cordoba")
@@ -391,6 +393,20 @@ def check_llm_generate_landing_html(llm: LLMClient) -> None:
 LLM_CLIENT_CHECKS.append(check_llm_generate_landing_html)
 
 
+def check_llm_generate_work_plan(llm: LLMClient) -> None:
+    consulta = {
+        "nombre": "Ana", "negocio": "Panadería Sol", "necesidad": "web", "detalle": "quiero vender online",
+        "contacto": "ana@example.com", "horario": "tardes", "canal": "web", "pagina": "/", "creado": "",
+    }
+    out = llm.generate_work_plan(consulta)
+    assert isinstance(out, WorkPlan)
+    assert out.model == "sonnet" and out.usd >= 0
+    assert out.titulo.strip() and out.markdown.strip()
+
+
+LLM_CLIENT_CHECKS.append(check_llm_generate_work_plan)
+
+
 # --- InstagramSource ------------------------------------------------------------
 
 
@@ -544,6 +560,19 @@ def check_personal_writer_then_context(ctx: Any) -> None:
 
 
 PERSONAL_CHECKS: list[Check] = [check_personal_writer_then_context]
+
+
+# --- WorkPlanWriter -------------------------------------------------------------
+
+
+def check_work_plan_writer_publish(writer: WorkPlanWriter) -> None:
+    assert isinstance(writer, WorkPlanWriter)
+    url = writer.publish("Plan — Panadería — web", "# Plan\n\n- paso", propiedades={"Estado": "nuevo"})
+    assert isinstance(url, str) and url.startswith("https://")
+    assert writer.publish("Otro plan", "# Otro") != url  # cada publicación es una página nueva
+
+
+WORK_PLAN_WRITER_CHECKS: list[Check] = [check_work_plan_writer_publish]
 
 
 # --- CallLog --------------------------------------------------------------------

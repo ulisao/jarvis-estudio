@@ -8,4 +8,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("tg/", include("apps.bot.urls")),
     path("voice/", include("apps.voice.urls")),
+    path("api/ulisao/", include("apps.consultas.urls")),
 ]
