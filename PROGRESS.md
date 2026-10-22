@@ -286,3 +286,4 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - 9.Q: 21 e2e. Suite: 1443 passed, 4 skipped (venv local con Python 3.14; los 5 fallos de Windows de siempre). Falta correrla en Docker y la puesta en marcha real (`PENDIENTES_ULISES.md` [9]).
 - 9.W2 (2026-10-22): `#trabajos` con 6 tarjetas: hamburguesería real (anónima, pedidos con seguimiento y cocina con PIN), Reclamos urbanos (`munimj`), Monitor de precios (`scrappy`, sin link) y Simulador de inversiones; `canchaclicklanding` no va (es la landing de CanchaClick). 17 tests node.
 - 9.W3 (2026-10-22): tarjeta Centro Universitario (propuesta), hamburguesería como Humo Burger (marca ficticia), sin links a proyectos en `#trabajos`; Ulisao a lo ancho. Placas de Siembra espera permiso de la empresa.
+- 9.W4 (2026-10-22): tarjetas de `#trabajos` con capturas reales de los brags (webp en `sitio/img/trabajos/`); se borraron ~90 reglas CSS de mocks. Monitor de precios sigue con mock.
