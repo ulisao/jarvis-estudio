@@ -126,7 +126,7 @@ _(nada por ahora)_
 ### [9] Poner en marcha las consultas de la web (cuando la Fase 9 esté mergeada)
 - Por qué: la web del estudio (`sitio/`) manda las consultas a Jarvis, y Sonnet arma un plan en Notion.
 - Pasos:
-  1. **Notion:** crear una base "Planes" dentro de "🧠 Jarvis" (título `Nombre`; opcionales: `Necesidad` select, `Contacto` texto, `Estado` select), compartirla con la integración y cargarla en el admin como fuente `planes`.
+  1. **Notion:** crear una base "Planes" dentro de "🧠 Jarvis" y compartirla con la integración. Propiedades: `Plan` (título; **no** la llames `Nombre`, porque ese nombre lo usa el nombre del cliente), y opcionales `Nombre`, `Negocio` y `Contacto` (texto), `Necesidad`, `Canal` y `Estado` (select; las opciones se crean solas). Las que no existan se omiten. En el admin → Fuentes de Notion: nueva fuente llamada `Planes` con el id de la base (no hace falta marcarla activa ni escribible).
   2. **Túnel:** en Cloudflare Zero Trust → Tunnels → `jarvis` → Public Hostnames, agregar `jarvis.friese.com.ar` path `^/api/ulisao/.*` → `HTTP web:8000`.
   3. **Pages:** `npx wrangler pages deploy sitio --project-name ulisao-estudio` (ver `sitio/README.md`). En el proyecto → Custom domains → agregar tu dominio **primero**; después el CNAME (subdominio) o los nameservers en Cloudflare (dominio raíz).
   4. **`.env`:** `CONSULTAS_ORIGINS=https://<tu-dominio>` y `docker compose up -d` (aplica la migración `consultas/0001`).

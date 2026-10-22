@@ -354,14 +354,14 @@ def test_registry_work_plan_writer_cae_al_fake(settings):
     assert registry.is_fake("work_plan_writer")
 
 
-def test_jarvis_ports_apunta_al_stub_de_notion():
+def test_jarvis_ports_apunta_al_writer_de_notion():
     from core.settings import base  # test.py vacía JARVIS_PORTS: se mira el de producción
 
     assert base.JARVIS_PORTS["work_plan_writer"] == "apps.personal.notion_plan.NotionWorkPlanWriter"
     from apps.personal.notion_plan import NotionWorkPlanWriter
+    from core.contracts.ports import WorkPlanWriter
 
-    with pytest.raises(NotImplementedError):
-        NotionWorkPlanWriter().publish("t", "m")
+    assert isinstance(NotionWorkPlanWriter(), WorkPlanWriter)
 
 
 def test_settings_fase9_defaults(settings):
