@@ -274,3 +274,13 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - 8.T1: `/armar` dice "Landing a medida" o que usó la plantilla y por qué, y lista los datos que faltan.
 - 8.Q: 9 e2e del modo HTML; e2e viejos fijan modo plantilla; estimado de la landing a USD 0,50. Suite: 1297 passed, 5 skipped. Pendiente: Pillow (con Pillow fallan e2e de fase 6 del guardado de fotos) y prueba real.
 
+
+## Fase 9 — Ulisao: consultas desde la web y plan de trabajo (2026-10-21)
+
+- 9.0: contrato `WorkPlan`, `LLMClient.generate_work_plan`, puerto `work_plan_writer`; settings `FABRICA_ACTIVA` (false), `CONSULTAS_ORIGINS`, `CONSULTAS_MAX_POR_IP_HORA`, `PLANES_MAX_POR_DIA`; app `apps/consultas` en `/api/ulisao/`. Falta `.env.example`.
+- 9.C1: modelo `Consulta` (migración `consultas/0001`, admin con "Regenerar plan"), `POST /api/ulisao/consultas/` con CORS manual, límite por IP (IP solo hasheada) y tope diario; tarea `procesar_consulta`: aviso → plan → Notion → aviso con link y costo.
+- 9.I1: prompt `work_plan` v1 con Sonnet (10 secciones, prompts para Claude Code por etapa); consulta como JSON escapado dentro de `<consulta>`; ~USD 0,07–0,09 por plan según `pricing.py`.
+- 9.P1: `NotionWorkPlanWriter`: Markdown → bloques Notion, tandas de 100 con PATCH solo a páginas propias, propiedades filtradas por schema; fuente "Planes".
+- 9.T1: `/armar`, `/ig` y botón "Armar" apagados con el flag (se evalúa al despachar); `/start` dice Ulisao.
+- 9.W1: `sitio/` separado en HTML/CSS/JS sin build, chat en modo vivo, voz oculta, `_headers` con CSP, README de deploy en Pages; 14 tests node.
+- 9.Q: 21 e2e. Suite: 1443 passed, 4 skipped (venv local con Python 3.14; los 5 fallos de Windows de siempre). Falta correrla en Docker y la puesta en marcha real (`PENDIENTES_ULISES.md` [9]).
