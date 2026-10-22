@@ -1,0 +1,19 @@
+# Cloudflare Pages: cabeceras del sitio (https://developers.cloudflare.com/pages/configuration/headers/)
+# Si cambia el dominio del endpoint (js/config.js), actualizar connect-src acá.
+# Voz (Vapi) está en pausa: al activarla hay que sumar los orígenes de Vapi
+# (https://api.vapi.ai, wss://api.vapi.ai, https://*.daily.co, wss://*.daily.co) a connect-src
+# y permitir el micrófono en Permissions-Policy (microphone=(self)).
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://jarvis.friese.com.ar; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000
+
+/css/*
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/js/*
+  Cache-Control: public, max-age=3600, must-revalidate
