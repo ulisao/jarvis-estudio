@@ -284,3 +284,4 @@ Lo mantiene el Despachante. Una entrada de 3–5 líneas por tarea.
 - 9.T1: `/armar`, `/ig` y botón "Armar" apagados con el flag (se evalúa al despachar); `/start` dice Ulisao.
 - 9.W1: `sitio/` separado en HTML/CSS/JS sin build, chat en modo vivo, voz oculta, `_headers` con CSP, README de deploy en Pages; 14 tests node.
 - 9.Q: 21 e2e. Suite: 1443 passed, 4 skipped (venv local con Python 3.14; los 5 fallos de Windows de siempre). Falta correrla en Docker y la puesta en marcha real (`PENDIENTES_ULISES.md` [9]).
+- 9.W2 (2026-10-22): `#trabajos` con 6 tarjetas: hamburguesería real (anónima, pedidos con seguimiento y cocina con PIN), Reclamos urbanos (`munimj`), Monitor de precios (`scrappy`, sin link) y Simulador de inversiones; `canchaclicklanding` no va (es la landing de CanchaClick). 17 tests node.
