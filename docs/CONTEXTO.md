@@ -98,6 +98,7 @@ texto).
 | 2026-10-21 | El asistente se llama **Ulisao** en todo lo visible (bot, web, Notion, docs) | Paquetes, contenedores, `JARVIS_PORTS` y el repo siguen como `jarvis` |
 | 2026-10-21 | Web del estudio en el repo (`sitio/`), publicada en **Cloudflare Pages con dominio propio**. Su chat guiado (sin LLM, USD 0) hace `POST` a `${PUBLIC_BASE_URL}/api/ulisao/consultas/` (CORS solo para el dominio de la web) | La web sigue en línea aunque se caiga el servidor; si el POST falla, el chat ofrece WhatsApp |
 | 2026-10-21 | Cada consulta de la web genera un **plan de trabajo con Sonnet** en una página de Notion (base "Planes"); por Telegram llega el aviso y el link. Sonnet (no Haiku) por pedido de Ulises: más completo | Usa el techo de Sonnet que liberó la Fábrica. El endpoint es público: límite por IP y tope diario de planes para que el spam no queme presupuesto |
+| 2026-10-21 | Dominio de la web: **estudiobaretta.com.ar** (NIC Argentina), zona en Cloudflare (Free) y asociado al proyecto de Pages `ulisao-estudio` junto con `www`. El endpoint de consultas sigue en `jarvis.friese.com.ar` | Mover el endpoint a `api.estudiobaretta.com.ar` es opcional: exige ruta nueva en el túnel, `DJANGO_ALLOWED_HOSTS` y cambiar `sitio/js/config.js` y `sitio/_headers` |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)

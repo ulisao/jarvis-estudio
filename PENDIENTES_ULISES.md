@@ -15,7 +15,7 @@ cargadas en el admin), token de Cloudflare Pages y Apify.
 ### [9] Terminar la puesta en marcha de las consultas de la web
 - **Hecho el 2026-10-21:** suite en Docker en verde, base "Planes" en Notion (cargada en el admin), ruta `^/api/ulisao/.*` en el túnel, web publicada en https://ulisao-estudio.pages.dev, precios de Anthropic verificados y prueba de punta a punta OK (2 consultas de prueba → 2 planes en Notion, USD 0,05 y 0,03).
 - Lo que falta (a los agentes no se les permite editar `.env*`):
-  1. **`.env`:** agregar `CONSULTAS_ORIGINS=https://ulisao-estudio.pages.dev` y correr `docker compose up -d`. Sin esto, el navegador bloquea el envío desde la web (CORS) y el chat ofrece WhatsApp.
+  1. **`.env`:** agregar `CONSULTAS_ORIGINS=https://estudiobaretta.com.ar,https://www.estudiobaretta.com.ar,https://ulisao-estudio.pages.dev` y correr `docker compose up -d`. Sin esto, el navegador bloquea el envío desde la web (CORS) y el chat ofrece WhatsApp.
   2. **`.env.example`:** agregar al final:
      ```
      # Fase 9: Ulisao
@@ -25,8 +25,8 @@ cargadas en el admin), token de Cloudflare Pages y Apify.
      PLANES_MAX_POR_DIA=10
      ```
   3. **Borrar las pruebas:** en Notion, las páginas "Prueba de Ulisao (borrar)", "Plan — Prueba — Bot de WhatsApp" y "Plan — Rotisería Ñandú (borrar) — Otra necesidad"; en el admin → Consultas, la #1 y la #2.
-  4. **Dominio:** `baretta.com` está tomado; `baretta.com.ar` figura libre en NIC Argentina (confirmalo al comprar). Comprarlo, pasar los nameservers a Cloudflare y avisar: se cambia el endpoint en `sitio/js/config.js` y `sitio/_headers`, se republica la web, se asocia el dominio en Pages → Custom domains y se suma a `CONSULTAS_ORIGINS`.
-- Cómo saber que anduvo: una consulta desde https://ulisao-estudio.pages.dev llega por Telegram y después el link al plan.
+  4. **Dominio `estudiobaretta.com.ar`:** en NIC Argentina → Mis dominios → Delegar, cargar los nameservers `brit.ns.cloudflare.com` y `mack.ns.cloudflare.com` (y sacar cualquier otro). La zona ya está creada en Cloudflare (plan Free) y el dominio y el `www` ya están asociados al proyecto de Pages: se activan solos cuando Cloudflare vea los nameservers (minutos u horas).
+- Cómo saber que anduvo: una consulta desde https://estudiobaretta.com.ar llega por Telegram y después el link al plan.
 - Después: leé un plan real y decime qué ajustar del prompt (`apps/llm/prompts/work_plan.md`).
 - Aparte: el conector del túnel (`cloudflared` 2025.8.1) figura como "Unsupported" en Cloudflare; conviene actualizar la versión fijada en `docker-compose.yml`.
 
