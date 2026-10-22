@@ -6,7 +6,25 @@ const path = require('node:path');
 const L = require('../js/logica.js');
 
 const FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, 'payload_ejemplo.json'), 'utf8'));
-const CLAVES = ['nombre', 'negocio', 'necesidad', 'detalle', 'contacto', 'horario', 'canal', 'pagina', 'creado'];
+const CLAVES = ['nombre', 'negocio', 'necesidad', 'detalle', 'contacto', 'horario', 'instagram', 'canal', 'pagina', 'creado'];
+
+/* Tabla compartida con apps/consultas/tests/test_instagram.py: mismas reglas en JS y Python.
+   null = inválido (la vista de Django lo guarda como ""). */
+const CASOS_INSTAGRAM = [
+  ['@foo.bar', 'foo.bar'],
+  ['foo_bar', 'foo_bar'],
+  ['https://www.instagram.com/foo.bar/?hl=es', 'foo.bar'],
+  ['instagram.com/foo', 'foo'],
+  ['', ''],
+  ['no tiene', ''],
+  ['foo bar', null],
+  ['x'.repeat(31), null],
+  ['x'.repeat(30), 'x'.repeat(30)],
+  ['  @Foo  ', 'Foo'],
+  ['HTTP://INSTAGRAM.COM/foo#x', 'foo'],
+  ['No tengo', ''],
+  ['https://example.com/foo', null],
+];
 
 test('clasificar: bot de WhatsApp', () => {
   assert.equal(L.clasificar('quiero un bot para WhatsApp'), 'bot');
@@ -67,6 +85,25 @@ test('armarPayload: exactamente las claves del contrato, canal web-chat', () => 
   assert.equal(p.creado, '2026-10-21T15:30:00.000Z');
 });
 
+test('normalizarInstagram: tabla compartida con Python', () => {
+  for (const [entrada, esperado] of CASOS_INSTAGRAM) {
+    assert.equal(L.normalizarInstagram(entrada), esperado, JSON.stringify(entrada));
+  }
+  assert.equal(L.normalizarInstagram(undefined), '');
+});
+
+test('armarPayload: instagram normalizado, vacío si no hay', () => {
+  const base = { nombre: 'Ana', nec: 'otra', contacto: 'a@b.com', horario: 'x' };
+  assert.equal(L.armarPayload({ ...base, instagram: 'foo.bar' }, 'https://x.y/').instagram, 'foo.bar');
+  assert.equal(L.armarPayload(base, 'https://x.y/').instagram, '');
+});
+
+test('resumenTexto: línea Instagram solo si hay', () => {
+  const d = { nombre: 'Ana', nec: 'web', contacto: 'a@b.com', horario: 'Cuando sea' };
+  assert.ok(!L.resumenTexto(d).includes('Instagram'));
+  assert.ok(L.resumenTexto({ ...d, instagram: 'foo.bar' }).split('\n').includes('Instagram: @foo.bar'));
+});
+
 test('armarPayload: negocio y detalle faltantes van como cadena vacía', () => {
   const p = L.armarPayload({ nombre: 'Ana', nec: 'otra', contacto: 'a@b.com', horario: 'Cuando sea' }, 'https://x.y/', '2026-01-01T00:00:00.000Z');
   assert.equal(p.negocio, '');
@@ -83,11 +120,13 @@ test('fixture payload_ejemplo.json tiene exactamente las claves de armarPayload'
   assert.equal(FIXTURE.canal, 'web-chat');
   assert.ok(Object.keys(L.NEC).includes(FIXTURE.necesidad));
   const regenerado = L.armarPayload(
-    { nombre: FIXTURE.nombre, negocio: FIXTURE.negocio, nec: FIXTURE.necesidad, detalle: FIXTURE.detalle, contacto: FIXTURE.contacto, horario: FIXTURE.horario },
+    { nombre: FIXTURE.nombre, negocio: FIXTURE.negocio, nec: FIXTURE.necesidad, detalle: FIXTURE.detalle, contacto: FIXTURE.contacto, horario: FIXTURE.horario, instagram: FIXTURE.instagram },
     FIXTURE.pagina, FIXTURE.creado
   );
   assert.deepEqual(regenerado, FIXTURE);
   assert.ok(L.contactoValido(FIXTURE.contacto));
+  assert.equal(L.normalizarInstagram(FIXTURE.instagram), FIXTURE.instagram);
+  assert.notEqual(FIXTURE.instagram, '');
 });
 
 test('contactoValido: emails y teléfonos', () => {

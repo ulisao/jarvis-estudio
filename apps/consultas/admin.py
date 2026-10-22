@@ -7,9 +7,9 @@ from .tasks import procesar_consulta
 
 @admin.register(Consulta)
 class ConsultaAdmin(admin.ModelAdmin):
-    list_display = ("recibida", "nombre", "negocio", "necesidad", "contacto", "estado", "plan_url")
+    list_display = ("recibida", "nombre", "negocio", "necesidad", "contacto", "instagram", "estado", "plan_url")
     list_filter = ("estado", "necesidad")
-    search_fields = ("nombre", "negocio", "contacto", "detalle")
+    search_fields = ("nombre", "negocio", "contacto", "instagram", "detalle")
     readonly_fields = ("ip_hash", "recibida", "creado_cliente", "plan_generado")
     actions = ["regenerar_plan"]
 

@@ -4,7 +4,7 @@ document.documentElement.lang = 'es-AR';
 
 /* Configuración en js/config.js; lógica pura (clasificar, payload, validación) en js/logica.js. */
 const CONFIG = window.ULISAO_CONFIG;
-const { NEC, primero, clasificar, cuando, resumenTexto, armarPayload, contactoValido, limpiarNombre, mensajeError } = window.UlisaoLogica;
+const { NEC, primero, clasificar, cuando, resumenTexto, armarPayload, contactoValido, limpiarNombre, mensajeError, normalizarInstagram } = window.UlisaoLogica;
 
 const $ =(s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -222,6 +222,7 @@ const STEPS = {
   necesidad: { ph: () => 'O escribilo con tus palabras', chips: () => Object.values(NEC).map(n => n.label) },
   detalle:   { ph: d => NEC[d.nec].ph || 'Escribí tu respuesta', chips: d => NEC[d.nec].chips || [] },
   negocio:   { ph: () => 'Ej.: Panadería La Espiga' },
+  instagram: { ph: () => 'Ej.: @panaderialaespiga', chips: () => ['No tiene'] },
   contacto:  { ph: () => 'WhatsApp o email' },
   horario:   { ph: () => 'O escribí un horario', chips: () => ['A la mañana', 'A la tarde', 'Cuando sea'] },
 };
@@ -310,7 +311,13 @@ const chat = {
         return this.go('detalle', NEC[d.nec].q);
       }
       case 'detalle': d.detalle = text; return this.go('negocio', '¿Cómo se llama tu negocio y de qué rubro es?');
-      case 'negocio': d.negocio = text; return this.go('contacto', 'Perfecto. ¿A qué WhatsApp o email te escribe Ulises?');
+      case 'negocio': d.negocio = text; return this.go('instagram', '¿Tu negocio tiene Instagram? Pasame el usuario y miro su estética.');
+      case 'instagram': {
+        const ig = normalizarInstagram(text);
+        if (ig === null && !d.igReintento) { d.igReintento = true; return this.go('instagram', 'No pude leer ese usuario. Pasame solo el @usuario o el link del perfil, o tocá "No tiene".'); }
+        d.instagram = ig || '';
+        return this.go('contacto', 'Perfecto. ¿A qué WhatsApp o email te escribe Ulises?');
+      }
       case 'contacto': {
         if (!contactoValido(text)) return this.go('contacto', 'Me parece que falta algo. Pasame un WhatsApp con código de área o un email.');
         d.contacto = text; return this.go('horario', '¿En qué horario te queda mejor que te escriba?');
@@ -339,7 +346,7 @@ const chat = {
     const h2 = document.createElement('span'); h2.textContent = d.id;
     h.append(h1, h2);
     const dl = document.createElement('dl');
-    [['Nombre', d.nombre], ['Negocio', d.negocio], ['Necesita', NEC[d.nec].corto], ['Detalle', d.detalle], ['Contacto', d.contacto], ['Horario', d.horario]]
+    [['Nombre', d.nombre], ['Negocio', d.negocio], ['Necesita', NEC[d.nec].corto], ['Detalle', d.detalle], ['Instagram', d.instagram && '@' + d.instagram], ['Contacto', d.contacto], ['Horario', d.horario]]
       .filter(r => r[1]).forEach(([k, v]) => {
         const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
         dt.textContent = k; dd.textContent = v; row.append(dt, dd); dl.append(row);

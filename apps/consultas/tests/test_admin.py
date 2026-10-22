@@ -30,3 +30,9 @@ def test_accion_regenerar(rf, notifier, llm, writer, django_capture_on_commit_ca
 
 def test_ip_hash_solo_lectura():
     assert "ip_hash" in admin.site._registry[Consulta].readonly_fields
+
+
+def test_admin_muestra_instagram():
+    ma = admin.site._registry[Consulta]
+    assert "instagram" in ma.list_display
+    assert "instagram" in ma.search_fields

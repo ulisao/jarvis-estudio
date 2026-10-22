@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from core.contracts import BudgetExceeded, registry
 
+from .instagram import instagram_url
 from .models import Consulta, Estado
 
 log = logging.getLogger(__name__)
@@ -54,6 +55,8 @@ def resumen_nueva(c: Consulta) -> str:
         lineas.append(f"🕒 {esc(c.horario)}")
     if c.detalle:
         lineas.append(f"📝 {esc(c.detalle, una_linea=False, max_len=DETALLE_AVISO_MAX)}")
+    if c.instagram:
+        lineas.append(f"📸 Instagram: {esc(instagram_url(c.instagram))}")
     origen = " · ".join(x for x in (esc(c.canal), esc(c.pagina)) if x)
     if origen:
         lineas.append(f"🔗 {origen}")
@@ -107,6 +110,7 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
         "detalle": c.detalle,
         "contacto": c.contacto,
         "horario": c.horario,
+        "instagram": c.instagram,
         "canal": c.canal,
         "pagina": c.pagina,
         "creado": c.creado_cliente.isoformat() if c.creado_cliente else "",
@@ -122,6 +126,7 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
                 "Necesidad": c.necesidad,
                 "Contacto": c.contacto,
                 "Canal": c.canal,
+                "Instagram": instagram_url(c.instagram),
                 "Estado": "nuevo",
             },
         )

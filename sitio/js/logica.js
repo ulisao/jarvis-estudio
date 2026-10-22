@@ -39,8 +39,22 @@
     return 'en el horario que pediste';
   }
 
+  /* Instagram opcional. Devuelve el usuario sin @ ('' si no tiene) o null si el texto no es
+     un usuario válido. Mismas reglas que normalizar_instagram en apps/consultas/instagram.py. */
+  const IG_NINGUNO = /^(no|no tiene|no tengo|ninguno|ninguna|nada)$/;
+  const IG_USUARIO = /^[A-Za-z0-9._]{1,30}$/;
+  const IG_URL = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([^/?#]*)/i;
+  function normalizarInstagram(text) {
+    let t = String(text == null ? '' : text).trim();
+    if (!t || IG_NINGUNO.test(norm(t))) return '';
+    const url = IG_URL.exec(t);
+    if (url) t = url[1];
+    else if (t.startsWith('@')) t = t.slice(1);
+    return IG_USUARIO.test(t) ? t : null;
+  }
+
   function resumenTexto(d) {
-    return ['Hola Ulises, te escribo desde tu web.', `Nombre: ${d.nombre}`, d.negocio && `Negocio: ${d.negocio}`, `Necesito: ${NEC[d.nec].corto}`, d.detalle && `Detalle: ${d.detalle}`, `Contacto: ${d.contacto}`, `Horario: ${d.horario}`].filter(Boolean).join('\n');
+    return ['Hola Ulises, te escribo desde tu web.', `Nombre: ${d.nombre}`, d.negocio && `Negocio: ${d.negocio}`, `Necesito: ${NEC[d.nec].corto}`, d.detalle && `Detalle: ${d.detalle}`, d.instagram && `Instagram: @${d.instagram}`, `Contacto: ${d.contacto}`, `Horario: ${d.horario}`].filter(Boolean).join('\n');
   }
 
   /* Cuerpo exacto del POST a /api/ulisao/consultas/. `pagina` y `creado` se inyectan
@@ -53,6 +67,7 @@
       detalle: d.detalle || '',
       contacto: d.contacto,
       horario: d.horario,
+      instagram: d.instagram || '',
       canal: 'web-chat',
       pagina,
       creado: creado || new Date().toISOString(),
@@ -78,5 +93,5 @@
     return `No pude enviarla. Escribile a Ulises por WhatsApp al ${waVisible} y pasale este resumen.`;
   }
 
-  return { norm, NEC, cap, primero, clasificar, cuando, resumenTexto, armarPayload, contactoValido, limpiarNombre, mensajeError };
+  return { norm, NEC, cap, primero, clasificar, cuando, resumenTexto, armarPayload, contactoValido, limpiarNombre, mensajeError, normalizarInstagram };
 });
