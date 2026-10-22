@@ -32,6 +32,8 @@ core/                 paquete del proyecto (Arquitecto en Fase 0; después solo 
 apps/<app>/           apps Django: name="apps.<app>", label="<app>"; tests en apps/<app>/tests/
 templates_repo/       plantillas de la Fábrica
 web_widget/           widget de voz para la web del estudio
+apps/consultas/       consultas de la web del estudio (Ulisao): endpoint, modelo y plan de trabajo
+sitio/                web del estudio (estática, Cloudflare Pages)
 tests/e2e/            tests de integración (QA)
 docs/                 fases/, CONTRATOS.md, COLA.md, decisiones.md
 ```
@@ -50,6 +52,8 @@ Cada agente edita **solo** su carpeta. Cambios fuera de ella se piden al Despach
 | Voz | `apps/voice/`, `web_widget/` | 2.V* |
 | Fábrica | `apps/factory/`, `templates_repo/` | 3.F* |
 | Personal | `apps/personal/` | 4.P* |
+| Consultas | `apps/consultas/` | 9.C* |
+| Sitio | `sitio/` | 9.W* |
 | QA | `tests/e2e/` | N.Q |
 
 ## Reglas para subagentes

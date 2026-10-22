@@ -286,3 +286,101 @@ def test_fake_landing_html_presupuesto():
 
 def test_landing_modo_default_html(settings):
     assert settings.LANDING_MODO == "html"
+
+
+# --- Fase 9 (9.0): generate_work_plan, WorkPlanWriter y settings -------------------------------
+
+CONSULTA = {
+    "nombre": "Ana", "negocio": "Panadería Sol", "necesidad": "web", "detalle": "quiero vender online",
+    "contacto": "ana@example.com", "horario": "tardes", "canal": "web", "pagina": "/", "creado": "2026-10-21",
+}
+
+
+def test_fake_work_plan_default_minimo_y_registra():
+    from core.contracts import WorkPlan
+
+    llm = FakeLLMClient()
+    out = llm.generate_work_plan(CONSULTA)
+    assert isinstance(out, WorkPlan)
+    assert out.model == "sonnet" and out.usd == 0.0
+    assert out.titulo.startswith("Plan — Panadería Sol — web") and out.markdown.strip()
+    name, kw = llm.calls[-1]
+    assert name == "generate_work_plan" and kw["consulta"] == CONSULTA and kw["model"] == "sonnet"
+
+
+def test_fake_work_plan_en_orden_y_repite_el_ultimo():
+    from core.contracts import WorkPlan
+
+    a, b = WorkPlan(markdown="# a", titulo="A", model="sonnet"), WorkPlan(markdown="# b", titulo="B", model="sonnet")
+    llm = FakeLLMClient(work_plans=[a, b])
+    assert [llm.generate_work_plan(CONSULTA).titulo for _ in range(3)] == ["A", "B", "B"]
+
+
+def test_fake_work_plan_presupuesto():
+    with pytest.raises(BudgetExceeded):
+        FakeLLMClient(work_plan_budget_exceeded=True).generate_work_plan(CONSULTA)
+    with pytest.raises(BudgetExceeded):
+        FakeLLMClient(budget_exceeded=True).generate_work_plan(CONSULTA)
+    assert FakeLLMClient(work_plan_budget_exceeded=True).complete("hola").startswith("fake:")
+
+
+def test_fake_work_plan_writer():
+    from core.contracts.fakes import FakeWorkPlanWriter
+
+    w = FakeWorkPlanWriter()
+    assert w.publish("T1", "# md", propiedades={"Estado": "nuevo"}) == "https://notion.so/fake-1"
+    assert w.publish("T2", "# md2") == "https://notion.so/fake-2"
+    assert w.published == [
+        {"titulo": "T1", "markdown": "# md", "propiedades": {"Estado": "nuevo"}},
+        {"titulo": "T2", "markdown": "# md2", "propiedades": None},
+    ]
+
+
+@pytest.mark.parametrize("check", conf.WORK_PLAN_WRITER_CHECKS, ids=_ids)
+def test_fake_work_plan_writer_conformance(check):
+    from core.contracts.fakes import FakeWorkPlanWriter
+
+    check(FakeWorkPlanWriter())
+
+
+def test_registry_work_plan_writer_cae_al_fake(settings):
+    from core.contracts import WorkPlanWriter
+    from core.contracts.fakes import FakeWorkPlanWriter
+
+    assert registry.PORTS["work_plan_writer"] is WorkPlanWriter
+    settings.JARVIS_PORTS = {}
+    registry.reset()
+    assert isinstance(registry.get_work_plan_writer(), FakeWorkPlanWriter)
+    assert registry.is_fake("work_plan_writer")
+
+
+def test_jarvis_ports_apunta_al_stub_de_notion():
+    from core.settings import base  # test.py vacía JARVIS_PORTS: se mira el de producción
+
+    assert base.JARVIS_PORTS["work_plan_writer"] == "apps.personal.notion_plan.NotionWorkPlanWriter"
+    from apps.personal.notion_plan import NotionWorkPlanWriter
+
+    with pytest.raises(NotImplementedError):
+        NotionWorkPlanWriter().publish("t", "m")
+
+
+def test_settings_fase9_defaults(settings):
+    assert settings.FABRICA_ACTIVA is False
+    assert settings.CONSULTAS_ORIGINS == []
+    assert settings.CONSULTAS_MAX_POR_IP_HORA == 5
+    assert settings.PLANES_MAX_POR_DIA == 10
+
+
+def test_app_consultas_registrada():
+    from django.apps import apps
+    from django.urls import Resolver404, resolve
+
+    assert apps.get_app_config("consultas").name == "apps.consultas"
+    with pytest.raises(Resolver404):
+        resolve("/api/ulisao/nada/")
+
+
+def test_api_no_pasa_por_el_bloqueo_del_admin(client):
+    # 404 normal de ruta inexistente (no el 404 del middleware, que es solo para /admin)
+    resp = client.get("/api/ulisao/nada/", HTTP_CF_RAY="x")
+    assert resp.status_code == 404

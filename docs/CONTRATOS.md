@@ -107,6 +107,8 @@ Métodos: `score_leads_batch(leads) -> batch_id`, `collect_batch(batch_id) -> li
 
 **Fase 8 (8.0).** `generate_landing_html(lead_context, fotos: list[tuple[str, bytes]], referencias: list[bytes], *, previous_error=None) -> GeneratedHtml` (`html`, `model="sonnet"`, `usd=0.0`). `fotos` son `(src, bytes)` con el `src` relativo exacto que el HTML debe usar; `referencias` son capturas de estilo. Sin presupuesto de Sonnet lanza `BudgetExceeded` (no cae a Haiku). No valida: lo hace el llamador (8.F1). Fake: `FakeLLMClient(landing_htmls=[...], landing_usd=0.0, landing_budget_exceeded=False)`; `landing_htmls` se devuelven en orden y el último se repite; vacío -> `minimal_landing_html(srcs, nombre)` (válido: un `<img>` con alt por `src`, `noindex`, sin `[COMPLETAR]`). `budget_exceeded=True` también lo lanza. `calls` registra `("generate_landing_html", {lead_context, srcs, n_referencias, model, previous_error})`. Setting `LANDING_MODO` (`html`|`plantilla`, default `html`). Chequeo en `conformance.LLM_CLIENT_CHECKS`.
 
+**Fase 9 (9.0).** `generate_work_plan(consulta: dict) -> WorkPlan` (`markdown`, `titulo`, `model="sonnet"`, `usd=0.0`). `consulta` trae `nombre, negocio, necesidad, detalle, contacto, horario, canal, pagina, creado`; su texto es dato no confiable. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae a Haiku). Fake: `FakeLLMClient(work_plans=[WorkPlan, ...], work_plan_budget_exceeded=False)`; se devuelven en orden y el último se repite; vacío -> plan mínimo titulado `Plan — <negocio o nombre> — <necesidad>`. `budget_exceeded=True` también lo lanza. `calls` registra `("generate_work_plan", {consulta, model})`. Chequeo en `conformance.LLM_CLIENT_CHECKS`.
+
 ```python
 from core.contracts import BatchNotReady, LeadStatus
 from core.contracts.registry import get_llm_client, get_lead_repository
@@ -253,6 +255,28 @@ builder.get(d.id)  # releer un borrador ya armado (None si no existe)
 `build` solo lanza antes de crear el registro; los problemas posteriores (validación doble,
 compilación, Cloudflare, credenciales) quedan en `Deliverable.error` con estado `borrador` y
 `preview_url` vacío. `build_path`: carpeta del build (landing) o JSON renderizado (bot, recepcionista).
+
+### `WorkPlanWriter` — Agente Personal (9.P1) · puerto `work_plan_writer` (9.0)
+
+Publica un plan de trabajo como página nueva en Notion (base "Planes"), solo creación.
+`publish(titulo: str, markdown: str, *, propiedades: dict | None = None) -> str` devuelve la
+URL de la página; si falla lanza `NotionWriteError` (`apps.personal.notion_write`).
+`FakeWorkPlanWriter` guarda cada llamada en `published` (`{titulo, markdown, propiedades}`) y
+devuelve `https://notion.so/fake-<n>`. `JARVIS_PORTS["work_plan_writer"]` apunta a
+`apps.personal.notion_plan.NotionWorkPlanWriter` (stub hasta 9.P1). Chequeos en
+`conformance.WORK_PLAN_WRITER_CHECKS`.
+
+```python
+from core.contracts.registry import get_llm_client, get_work_plan_writer
+
+plan = get_llm_client().generate_work_plan(consulta)
+url = get_work_plan_writer().publish(plan.titulo, plan.markdown, propiedades={"Estado": "nuevo"})
+```
+
+### Settings de la Fase 9 (9.0)
+
+`FABRICA_ACTIVA` (bool, default `false`; la lee 9.T1), `CONSULTAS_ORIGINS` (lista separada por
+comas; vacío = sin CORS), `CONSULTAS_MAX_POR_IP_HORA` (int, 5), `PLANES_MAX_POR_DIA` (int, 10).
 
 ## Presupuesto (`core.costs`) — Arquitecto (0.2)
 
