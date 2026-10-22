@@ -226,7 +226,7 @@
       <div class="head">
         <p class="label">Trabajos</p>
         <h2 id="trabajos-t">Cosas que ya construí</h2>
-        <p class="intro">Productos propios y prototipos, cada uno con su estado real.</p>
+        <p class="intro">Productos propios, trabajos para clientes y prototipos, cada uno con su estado real.</p>
       </div>
 
       <article class="feat">
@@ -277,17 +277,77 @@
           <div class="mock mock-pedido" aria-hidden="true">
             <div class="phone">
               <span class="notch"></span>
-              <p class="mp-title"><span>Tu pedido</span><span>4 ítems</span></p>
-              <ul class="mp-items"><li><span>Doble cheddar</span><span>×2</span></li><li><span>Papas grandes</span><span>×1</span></li><li><span>Limonada</span><span>×1</span></li></ul>
-              <p class="mp-opts"><span class="on">Retiro en el local</span><span>Delivery</span></p>
-              <p class="mp-btn">Enviar pedido</p>
+              <p class="mp-title"><span>Pedido A-47</span><span class="mp-state">En cocina</span></p>
+              <ol class="mp-steps"><li class="done"><i></i>Recibido</li><li class="now"><i></i>En cocina</li><li><i></i>Listo</li><li><i></i>En camino</li></ol>
+              <p class="mp-wait"><span>Espera estimada</span><b>~18 min</b></p>
+              <ul class="mp-items"><li><span>Doble cheddar</span><span>×2</span></li><li><span>Papas grandes</span><span>×1</span></li></ul>
             </div>
           </div>
           <div class="work">
-            <p class="meta"><i class="dot violet" aria-hidden="true"></i>Prototipo</p>
-            <h3>Pedidos para una hamburguesería</h3>
-            <p class="body">El cliente arma el pedido desde el celular, sin registrarse, y paga al retirar o al recibir.</p>
-            <ul class="tags"><li>Pensada para celular</li><li>Sin registro</li><li>Pago presencial</li></ul>
+            <p class="meta"><i class="dot amber" aria-hidden="true"></i>Para un cliente · Hamburguesería en Marcos Juárez</p>
+            <h3>Pedidos y cocina para una hamburguesería</h3>
+            <p class="body">El cliente pide desde el celular sin registrarse, recibe un código corto (A-47) y sigue el pedido en vivo: recibido, en cocina, listo, en camino. La cocina ve los pedidos en una pantalla con PIN, edita el menú y las promos, y la espera se estima con la cola real. Se paga al retirar o al recibir.</p>
+            <ul class="tags"><li>Next.js</li><li>Convex</li><li>PWA</li><li>Pago presencial</li></ul>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="mock mock-reclamo" aria-hidden="true">
+            <div class="rc">
+              <p class="rc-head"><span>Bache en calle San Martín</span><span>#128</span></p>
+              <ol class="rc-steps"><li class="done">Recibido</li><li class="now">En proceso</li><li>Resuelto</li></ol>
+              <div class="rc-ba"><span class="before">Antes</span><span class="after">Después</span></div>
+              <p class="rc-foot">Reportado por un vecino · con foto</p>
+            </div>
+          </div>
+          <div class="work">
+            <p class="meta"><i class="dot violet" aria-hidden="true"></i>Producto propio · Prototipo</p>
+            <h3>Reclamos urbanos</h3>
+            <p class="body">Los vecinos reportan un bache o una luminaria rota con una foto, sin crear cuenta, y cualquiera puede ver cómo va. Quien lo gestiona lo maneja desde un panel con roles y áreas, y lo cierra con la foto del después.</p>
+            <ul class="tags"><li>Django</li><li>DRF</li><li>PostgreSQL</li><li>Next.js</li><li>Cloudflare R2</li></ul>
+            <div class="wlinks"><a class="link-arrow" href="https://github.com/ulisao/munimj" target="_blank" rel="noopener">Ver código ↗</a></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="mock mock-precio" aria-hidden="true">
+            <div class="alert">
+              <p class="alert-top"><span>Alerta de precio</span><span>08:02</span></p>
+              <p><b>Descuento real −32%.</b> Habitual en 90 días: $84.900 (ajustado por inflación).</p>
+            </div>
+            <div class="alert muted">
+              <p class="alert-top"><span>Sin alerta</span><span>08:02</span></p>
+              <p><b>Precio inflado.</b> Subió 40% días antes de la oferta.</p>
+            </div>
+          </div>
+          <div class="work">
+            <p class="meta"><i class="dot cyan" aria-hidden="true"></i>Herramienta propia · En desarrollo</p>
+            <h3>Monitor de precios</h3>
+            <p class="body">Guarda el historial diario de precios y distingue los descuentos reales de los precios inflados días antes de la oferta. Ajusta por inflación y avisa por Telegram con el precio que te corresponde a vos: medio de pago, promos de bancos, cuotas y envío.</p>
+            <ul class="tags"><li>Python</li><li>PostgreSQL</li><li>SQLAlchemy</li><li>Telegram</li></ul>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="mock mock-sim" aria-hidden="true">
+            <div class="sim-kpis">
+              <p><span>Rend. neto</span><b>+6,4%</b></p>
+              <p><span>Aciertos</span><b>58%</b></p>
+              <p><span>Comisiones</span><b>−1,1%</b></p>
+            </div>
+            <table class="sim-tab">
+              <tr><td>AAA</td><td>Compra</td><td class="up">+2,3%</td></tr>
+              <tr><td>BBB</td><td>Compra</td><td class="dn">−1,2%</td></tr>
+              <tr><td>CCC</td><td>Compra</td><td class="up">+4,1%</td></tr>
+            </table>
+            <p class="sim-note">Datos de ejemplo</p>
+          </div>
+          <div class="work">
+            <p class="meta"><i class="dot amber" aria-hidden="true"></i>Producto propio · MVP</p>
+            <h3>Simulador de inversiones</h3>
+            <p class="body">Probás una estrategia en papel antes de arriesgar plata: cargás cada señal y calcula comisiones, resultado neto y rendimiento, con un tablero que muestra si la estrategia funciona. También rastrea señales y manda alertas por Telegram.</p>
+            <ul class="tags"><li>FastAPI</li><li>Next.js</li><li>SQLite</li><li>Telegram</li></ul>
+            <div class="wlinks"><a class="link-arrow" href="https://github.com/ulisao/simuladorinversiones" target="_blank" rel="noopener">Ver código ↗</a></div>
           </div>
         </article>
 

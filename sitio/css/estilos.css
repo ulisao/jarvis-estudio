@@ -230,6 +230,49 @@ em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;letter-spacing
 .noti-actions span:first-child{background:var(--bone);color:var(--ink)}
 .noti.ghost{opacity:.35;transform:scale(.94);transform-origin:top center;margin-top:-4px;padding-block:9px}
 
+.mp-state{color:var(--amber);font:500 11px/1.2 var(--f-mono)}
+.mp-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:9.5px;text-align:center;color:var(--smoke)}
+.mp-steps li{display:grid;gap:5px}
+.mp-steps i{height:4px;border-radius:9px;background:var(--line-2)}
+.mp-steps .done,.mp-steps .now{color:var(--ash)}
+.mp-steps .done i{background:var(--bone)}
+.mp-steps .now{color:var(--amber)}
+.mp-steps .now i{background:var(--amber)}
+.mp-wait{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-radius:8px;background:var(--ink-4)}
+.mp-wait b{color:var(--bone);font-weight:500}
+
+.mock-reclamo{display:grid;align-content:center;background:radial-gradient(80% 60% at 50% 0%,rgba(157,130,255,.10),transparent 70%),var(--ink)}
+.rc{background:var(--ink-3);border:1px solid var(--line-2);border-radius:12px;padding:12px;display:grid;gap:10px}
+.rc-head{display:flex;justify-content:space-between;gap:8px;color:var(--bone);font:500 13px/1.3 var(--f-sans)}
+.rc-head span:last-child{font:400 11px/1.3 var(--f-mono);color:var(--smoke)}
+.rc-steps{list-style:none;margin:0;padding:0;display:flex;gap:4px;font-size:10px;color:var(--smoke)}
+.rc-steps li{flex:1;text-align:center;padding:5px 2px;border-radius:999px;border:1px solid var(--line-2);white-space:nowrap}
+.rc-steps .done{color:var(--live);border-color:rgba(134,227,169,.35)}
+.rc-steps .now{background:var(--bone);border-color:var(--bone);color:var(--ink);font-weight:500}
+.rc-ba{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rc-ba span{height:44px;border-radius:7px;padding:6px 7px;font-size:10px;color:var(--bone);background:repeating-linear-gradient(135deg,#2a2a33 0 8px,#1f1f28 8px 16px)}
+.rc-ba .after{background:linear-gradient(170deg,#2c2c36,#1b1b22)}
+.rc-foot{font-size:10.5px;color:var(--smoke)}
+
+.mock-precio{display:grid;align-content:center;gap:10px;background:radial-gradient(80% 60% at 50% 0%,rgba(127,230,255,.08),transparent 70%),var(--ink)}
+.alert{background:var(--ink-3);border:1px solid var(--line-2);border-radius:14px;padding:11px 12px;display:grid;gap:7px;font:400 12.5px/1.4 var(--f-sans);color:var(--bone)}
+.alert b{font-weight:600}
+.alert-top{display:flex;justify-content:space-between;font:400 10.5px/1 var(--f-mono);color:var(--live)}
+.alert.muted{opacity:.5;border-style:dashed}
+.alert.muted .alert-top{color:var(--smoke)}
+
+.mock-sim{display:grid;align-content:start;gap:12px;background:radial-gradient(80% 60% at 50% 100%,rgba(255,189,127,.08),transparent 70%),var(--ink)}
+.sim-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sim-kpis p{background:var(--ink-3);border:1px solid var(--line);border-radius:8px;padding:8px;display:grid;gap:4px}
+.sim-kpis span{font-size:9.5px;color:var(--smoke);white-space:nowrap}
+.sim-kpis b{font:500 15px/1 var(--f-sans);color:var(--bone);font-variant-numeric:tabular-nums}
+.sim-tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.sim-tab td{padding:6px 2px;border-top:1px solid var(--line)}
+.sim-tab td:last-child{text-align:right}
+.sim-tab .up{color:var(--live)}
+.sim-tab .dn{color:var(--rose)}
+.sim-note{font-size:10px;color:var(--smoke)}
+
 /* Ulisao */
 .sec-ulisao{background:radial-gradient(48% 42% at 78% 38%,rgba(157,130,255,.10),transparent 70%),radial-gradient(38% 40% at 70% 76%,rgba(127,230,255,.06),transparent 70%),var(--ink-2)}
 .j-grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(32px,6vw,96px);align-items:start}
@@ -364,11 +407,13 @@ em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;letter-spacing
   .svc-btn[aria-expanded="true"] .pm{transform:rotate(45deg)}
   .svc-panel{grid-column:1;grid-row:auto;padding:16px 0 30px}
   .feat,.j-grid,.c-grid{grid-template-columns:1fr}
-  .cards,.plans{grid-template-columns:1fr}
+  .plans{grid-template-columns:1fr}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .proc{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:44px}
   .console{height:min(640px,84vh)}
 }
 @media (max-width:640px){
+  .cards{grid-template-columns:1fr}
   .brand small,.hide-sm{display:none}
   .eyebrow{flex-direction:column}
   .eyebrow span+span::before{display:none}
