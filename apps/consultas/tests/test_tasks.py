@@ -157,3 +157,18 @@ def test_detalle_largo_se_recorta_en_el_aviso(notifier, llm, writer):
 def test_consulta_inexistente(notifier, llm, writer):
     assert procesar_consulta(999) is None
     assert notifier.sent == []
+
+
+def test_instagram_en_aviso_propiedades_y_consulta_al_llm(notifier, llm, writer):
+    c = crear(instagram="foo_bar.x")
+    procesar_consulta(c.id)
+    assert "Instagram: https://instagram.com/foo\\_bar.x" in notifier.sent[0].text
+    assert writer.published[0]["propiedades"]["Instagram"] == "https://instagram.com/foo_bar.x"
+    assert llm.calls[0][1]["consulta"]["instagram"] == "foo_bar.x"
+
+
+def test_sin_instagram_no_hay_linea_ni_propiedad_con_valor(notifier, llm, writer):
+    procesar_consulta(crear().id)
+    assert "Instagram" not in notifier.sent[0].text
+    assert writer.published[0]["propiedades"]["Instagram"] == ""
+    assert llm.calls[0][1]["consulta"]["instagram"] == ""

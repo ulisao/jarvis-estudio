@@ -16,12 +16,13 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 
+from .instagram import normalizar_instagram
 from .models import MAX_LEN, Consulta, Necesidad
 
 log = logging.getLogger(__name__)
 
 MAX_BODY = 8 * 1024
-CAMPOS = ("nombre", "negocio", "necesidad", "detalle", "contacto", "horario", "canal", "pagina", "creado")
+CAMPOS = ("nombre", "negocio", "necesidad", "detalle", "contacto", "horario", "instagram", "canal", "pagina", "creado")
 OBLIGATORIOS = ("nombre", "necesidad", "contacto")
 
 
@@ -121,6 +122,7 @@ def consultas(request):
         necesidad=necesidad,
         creado_cliente=creado,
         ip_hash=ip_hash,
+        instagram=normalizar_instagram(data["instagram"]) or "",
         **{campo: data[campo][:largo] for campo, largo in MAX_LEN.items()},
     )
     transaction.on_commit(lambda: _lanzar(consulta.id))

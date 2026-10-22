@@ -27,7 +27,7 @@ WORK_PLAN_MAX_TOKENS = 8000
 DETALLE_MAX = 4000
 CAMPO_MAX = 300
 
-CAMPOS = ("nombre", "negocio", "necesidad", "detalle", "contacto", "horario", "canal", "pagina", "creado")
+CAMPOS = ("nombre", "negocio", "necesidad", "detalle", "contacto", "horario", "instagram", "canal", "pagina", "creado")
 
 # Secciones que exige el prompt (títulos `##`), en orden.
 SECCIONES = (

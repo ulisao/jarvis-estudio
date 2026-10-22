@@ -54,6 +54,7 @@ SCHEMA_TITULO_PLAN = {
         "Negocio": {"id": "b", "type": "rich_text", "rich_text": {}},
         "Contacto": {"id": "c", "type": "rich_text", "rich_text": {}},
         "Estado": {"id": "d", "type": "select", "select": {"options": []}},
+        "Instagram": {"id": "f", "type": "url", "url": {}},
         "Presupuesto": {"id": "e", "type": "number", "number": {}},
     },
 }
@@ -284,6 +285,29 @@ def test_payload_ejemplo_de_la_web_es_aceptado(mundo, fake_llm, telegram, django
     assert (c.nombre, c.necesidad, c.contacto, c.canal) == ("Marta López", "bot", "3472 55-5555", "web-chat")
     assert c.creado_cliente is not None and c.estado == "plan_listo"
     assert "Peluquería Marta" in avisos(telegram)[0]
+
+
+def test_payload_ejemplo_con_instagram_llega_a_consulta_aviso_llm_y_notion(
+    mundo, fake_llm, telegram, django_capture_on_commit_callbacks
+):
+    ejemplo = json.loads(EJEMPLO.read_text(encoding="utf-8"))
+    assert ejemplo["instagram"] == "peluqueria.marta"
+    r = enviar(ejemplo, django_capture_on_commit_callbacks, HTTP_ORIGIN=ORIGIN)
+    assert r.status_code == 201
+    c = Consulta.objects.get(pk=r.json()["id"])
+    assert c.instagram == "peluqueria.marta"
+    assert "Instagram: https://instagram.com/peluqueria.marta" in avisos(telegram)[0]
+    assert fake_llm.calls[-1][1]["consulta"]["instagram"] == "peluqueria.marta"
+    props = mundo.created()["properties"]
+    assert props["Instagram"] == {"url": "https://instagram.com/peluqueria.marta"}
+
+
+def test_instagram_invalido_no_rechaza_la_consulta(mundo, fake_llm, telegram, payload, django_capture_on_commit_callbacks):
+    r = enviar({**payload, "instagram": "foo bar"}, django_capture_on_commit_callbacks)
+    assert r.status_code == 201
+    assert Consulta.objects.get().instagram == ""
+    assert "Instagram" not in avisos(telegram)[0]
+    assert "Instagram" not in mundo.created()["properties"]
 
 
 # --- Fábrica apagada ---------------------------------------------------------------------------

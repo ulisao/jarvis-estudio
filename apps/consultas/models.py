@@ -36,6 +36,7 @@ class Consulta(models.Model):
     detalle = models.TextField(max_length=MAX_LEN["detalle"], blank=True)
     contacto = models.CharField(max_length=MAX_LEN["contacto"])
     horario = models.CharField(max_length=MAX_LEN["horario"], blank=True)
+    instagram = models.CharField(max_length=30, blank=True)
     canal = models.CharField(max_length=MAX_LEN["canal"], blank=True)
     pagina = models.CharField(max_length=MAX_LEN["pagina"], blank=True)
     creado_cliente = models.DateTimeField(null=True, blank=True)
