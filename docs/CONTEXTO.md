@@ -99,6 +99,7 @@ texto).
 | 2026-10-21 | Web del estudio en el repo (`sitio/`), publicada en **Cloudflare Pages con dominio propio**. Su chat guiado (sin LLM, USD 0) hace `POST` a `${PUBLIC_BASE_URL}/api/ulisao/consultas/` (CORS solo para el dominio de la web) | La web sigue en línea aunque se caiga el servidor; si el POST falla, el chat ofrece WhatsApp |
 | 2026-10-21 | Cada consulta de la web genera un **plan de trabajo con Sonnet** en una página de Notion (base "Planes"); por Telegram llega el aviso y el link. Sonnet (no Haiku) por pedido de Ulises: más completo | Usa el techo de Sonnet que liberó la Fábrica. El endpoint es público: límite por IP y tope diario de planes para que el spam no queme presupuesto |
 | 2026-10-21 | Dominio de la web: **estudiobaretta.com.ar** (NIC Argentina), zona en Cloudflare (Free) y asociado al proyecto de Pages `ulisao-estudio` junto con `www`. El endpoint de consultas sigue en `jarvis.friese.com.ar` | Mover el endpoint a `api.estudiobaretta.com.ar` es opcional: exige ruta nueva en el túnel, `DJANGO_ALLOWED_HOSTS` y cambiar `sitio/js/config.js` y `sitio/_headers` |
+| 2026-10-21 | **Servidor: Oracle Cloud Always Free** (Ampere A1 ARM, 2 OCPU / 12 GB, Ubuntu 24.04, región São Paulo), en vez de un VPS pago. Reemplaza la fila del 2026-10-14 | Costo del servidor USD 0; el presupuesto queda solo en las APIs. Cuenta en Pay As You Go para que Oracle no recupere la máquina por inactividad, con budget de USD 1 como alarma. Todas las imágenes de Docker del repo tienen versión arm64. Paso a paso: `docs/guia/05-oracle-cloud.md` |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
@@ -137,7 +138,7 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
 
 ## Qué sigue
 
-1. Contratar un VPS (4 GB de RAM, Linux, p. ej. Ubuntu 24.04 LTS) e instalar Jarvis
+1. Crear la máquina gratis de Oracle Cloud y mudar Jarvis siguiendo `docs/guia/05-oracle-cloud.md` (antes: contratar un VPS) e instalar Jarvis
    siguiendo `docs/guia/01-puesta-en-marcha.md`.
 2. Cargar claves en este orden: `.env` de prod → Anthropic → Telegram + túnel →
    Google Places → Notion → Google Calendar → Cloudflare Pages. (Anthropic, Telegram y

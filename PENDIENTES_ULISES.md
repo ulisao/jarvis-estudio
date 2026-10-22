@@ -56,17 +56,12 @@ cargadas en el admin), token de Cloudflare Pages y Apify.
 
 ## Servidor
 
-### [0.0] Contratar el VPS y mudarse
-- Por qué: hoy Jarvis anda solo con la PC prendida; la web del estudio va a mandar consultas a cualquier hora.
-- Pasos:
-  1. Plan con 4 GB de RAM, 20 GB de disco o más, Ubuntu 24.04 LTS, con tu clave SSH. Referencia (verificá el precio): Hetzner Cloud CX23 ~EUR 5,49/mes; alternativa Contabo Cloud VPS S ~USD 7/mes. Costo fijo **fuera de `core.costs`**.
-  2. Seguir `docs/guia/01-puesta-en-marcha.md` desde la sección 1.3.
-  3. Copiar el `.env` de la PC al VPS (por `scp`, nunca por git) y pasarlo a prod: `DJANGO_SETTINGS_MODULE=core.settings.prod`, `DJANGO_SECRET_KEY` y `POSTGRES_PASSWORD` nuevos.
-  4. **Apagar el túnel de la PC antes de prender el del VPS** (`docker compose stop cloudflared`): con el mismo token, Cloudflare reparte el tráfico entre los dos.
-  5. En el VPS: `docker compose up -d`, `createsuperuser` y `set_telegram_webhook --drop-pending`.
-  6. Volver a cargar las fuentes de Notion en el admin, incluida "Planes" (viven en la base de datos, no en git).
-  7. Restringir el token de Cloudflare Pages y la clave de Places a la IP fija del VPS.
-- Cómo saber que anduvo: con la PC apagada, `/start` responde y una consulta desde la web llega.
+### [0.0] Mudar Jarvis a Oracle Cloud (gratis)
+- Por qué: hoy Jarvis anda solo con la PC prendida; la web del estudio manda consultas a cualquier hora. Decisión del 2026-10-21: máquina **Always Free** de Oracle (Ampere A1, ARM), USD 0.
+- Pasos: seguir **[`docs/guia/05-oracle-cloud.md`](docs/guia/05-oracle-cloud.md)** de arriba abajo: cuenta (home region São Paulo) → Pay As You Go + budget de USD 1 → clave SSH → máquina Ampere 2 OCPU / 12 GB → Docker → deploy key de GitHub → `.env` y backup de la base desde la PC → apagar la PC → levantar en el servidor.
+- Lo más probable que falle: "Out of capacity" al crear la máquina (guía, sección 4: otro dominio de disponibilidad, 1 OCPU / 6 GB o reintentar de madrugada).
+- Cómo saber que anduvo: con la PC apagada, `/start` responde y una consulta desde la web llega con su plan.
+- Después: restringir el token de Cloudflare Pages (y la clave de Places, cuando exista) a la IP pública de la máquina.
 
 ## Pruebas reales
 

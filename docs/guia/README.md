@@ -16,6 +16,7 @@ a un comercio ni a un cliente**: todo aviso llega solo a tu chat.
 | Elegir servidor, instalar, cargar las claves una por una y hacer las primeras pruebas reales; backups y mudanza | [01 — Puesta en marcha](01-puesta-en-marcha.md) |
 | Entender cómo está armado, qué hace cada contenedor y cada archivo, y por qué | [02 — Arquitectura](02-arquitectura.md) |
 | Saber qué te llega solo y cuándo, qué comandos de Telegram hay, cómo usar `/armar`, el admin y el widget | [03 — Uso diario](03-uso.md) |
+| Instalar Jarvis gratis en Oracle Cloud (máquina ARM Always Free) y mudarlo desde la PC | [05 — Oracle Cloud](05-oracle-cloud.md) |
 | Algo no anda: no llega el brief, el bot no contesta, `/armar` falla, error de Google... | [04 — Troubleshooting](04-troubleshooting.md) |
 
 ## Orden recomendado

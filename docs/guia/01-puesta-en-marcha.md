@@ -45,6 +45,10 @@ La voz local está **apagada por defecto** y hoy no le sirve a nada del bot (ver
 
 ### 1.2 El VPS elegido
 
+> **Actualización 2026-10-21:** el servidor elegido es una máquina **gratis de Oracle Cloud**
+> (Ampere A1, ARM, Always Free). El paso a paso completo está en [05 — Oracle Cloud](05-oracle-cloud.md);
+> lo que sigue en esta sección queda como referencia si algún día se cambia a un VPS pago.
+
 Se descartó la PC vieja de la abuela: depende de la luz y del internet de una casa, y el
 disco viejo es el punto débil (`postgres` y las compilaciones escriben mucho). Un VPS está en
 un datacenter (casi siempre arriba, para que el brief de las 07:30 llegue), no te obliga a
