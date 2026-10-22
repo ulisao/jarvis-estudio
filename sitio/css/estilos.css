@@ -162,13 +162,7 @@ em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;letter-spacing
 
 /* Trabajos */
 .feat{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;padding:clamp(18px,3vw,32px);background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r-lg)}
-.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:500 11px/1.3 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ash)}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--bone)}
-.dot.amber{background:var(--amber);box-shadow:0 0 10px rgba(255,189,127,.5)}
-.dot.violet{background:var(--violet)}
-.dot.cyan{background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:pulse 2.2s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35}}
-.work h3{font-size:clamp(30px,3.2vw,42px);letter-spacing:-.035em;line-height:1.02;margin:16px 0 8px}
+.work h3{font-size:clamp(30px,3.2vw,42px);letter-spacing:-.035em;line-height:1.02;margin:0 0 8px}
 .work .sub{font-size:var(--t-lead);line-height:1.4}
 .work .body{color:var(--ash);margin-top:14px;max-width:50ch}
 .tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:20px 0 0;padding:0}
@@ -177,7 +171,7 @@ em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;letter-spacing
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
 .card{display:flex;flex-direction:column;gap:20px;padding:14px 14px 24px;background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r-lg)}
 .card .work{padding-inline:6px;display:flex;flex-direction:column;flex:1}
-.card .work h3{font-size:25px;margin-top:12px}
+.card .work h3{font-size:25px;margin-top:0}
 .card .work .body{font-size:15.5px;margin-top:6px}
 .card .wlinks{margin-top:auto;padding-top:22px}
 

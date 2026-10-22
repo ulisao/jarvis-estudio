@@ -432,3 +432,4 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [9.W3] Tarjeta del Centro Universitario Marcos Juárez (nombre aprobado por el dueño), sin nombrar universidades asociadas; la de Ulisao ocupa la fila completa desde 641px (mock y texto lado a lado) para que 7 tarjetas no dejen una huérfana en 2 ni en 3 columnas — pedido de Ulises.
 
 - [9.W4] Los mocks CSS de #trabajos pasan a capturas reales recortadas de los stills de cada video brag (webp en sitio/img/trabajos/, decorativas con alt vacío); Humo Burger solo desde la corrida sin marca real, Monitor de precios conserva su mock por no tener brag — pedido de Ulises.
+- [9.W4] Tarjetas de `#trabajos` sin la línea de estado (producto propio, prototipo, etc.) — pedido de Ulises: que queden limpias; intro cambiada a "Algunos de los proyectos en los que trabajé."
