@@ -1,3 +1,9 @@
+from django.urls import path
+
+from . import views
+
 app_name = "consultas"
 
-urlpatterns: list = []  # 9.C1 agrega `consultas/`
+urlpatterns = [
+    path("consultas/", views.consultas, name="consultas"),
+]

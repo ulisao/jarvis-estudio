@@ -392,3 +392,10 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [9.W1] 429 del endpoint muestra mensaje propio ("muchas consultas juntas... probá en unos minutos") más el WhatsApp; el resto de errores HTTP y de red usan el mensaje de siempre.
 - [9.W1] `_headers`: CSP sin Vapi (voz en pausa, documentado en el archivo); `style-src 'unsafe-inline'` porque el marcado trae atributos `style`; caché de css/js 1 hora con revalidación (no están fingerprinteados y un cambio de endpoint debe propagarse rápido); sin Cache-Control en `/*` porque Pages concatena valores de reglas que coinciden.
 - [9.W1] `armarPayload(d, pagina, creado)` recibe `pagina` y `creado` por parámetro para ser pura; los tests verifican que el fixture `sitio/tests/payload_ejemplo.json` sea exactamente su salida.
+- [9.C1] `Consulta.plan_generado` (DateTimeField null) agregado a los campos de la spec — el tope diario `PLANES_MAX_POR_DIA` cuenta planes por este timestamp en día local (America/Argentina/Cordoba), no por `recibida`.
+- [9.C1] Telegram usa parse_mode Markdown (legacy): todo texto del cliente y el título del plan se escapan con `\` (`\ _ * ` [`), se colapsan saltos de línea en campos de una línea y el detalle se recorta a 500 caracteres en el aviso.
+- [9.C1] El límite por IP cuenta todo POST (también los inválidos) por hora de reloj, vía cache; la IP sale de `Cf-Connecting-Ip` si está, si no de `REMOTE_ADDR`; se guarda solo sha256(`SECRET_KEY` + IP).
+- [9.C1] Cuerpo > 8 KB, JSON inválido o valores no-string responden 400 (no 413); campos no obligatorios ausentes quedan vacíos. Un origen CORS no permitido igual se procesa (solo faltan los headers CORS).
+- [9.C1] `procesar_consulta(id, regenerar=False)`: sin `regenerar` solo procesa consultas en `nueva` (idempotente); con `regenerar` (acción del admin) no reavisa la consulta, respeta el tope diario y no pisa el estado `contactada`/`descartada`.
+- [9.C1] `propiedades` enviadas a `WorkPlanWriter.publish`: `Nombre, Negocio, Necesidad, Contacto, Canal, Estado="nuevo"`; el writer (9.P1) descarta las que no existan en la base "Planes".
+- [9.C1] Un fallo del Notifier se loguea y no frena la generación del plan.
