@@ -81,8 +81,12 @@ class CreateOnlyNotionClient:
     def is_allowed(cls, method: str, path: str) -> bool:
         return any(method == m and rx.match(path) for m, rx in cls.ALLOWED)
 
+    def _permitted(self, method: str, path: str) -> bool:
+        """Gancho para subclases con una lista blanca ampliada (9.P1); acá, la lista fija."""
+        return self.is_allowed(method, path)
+
     def _send(self, method: str, path: str, body: dict | None = None) -> dict:
-        if not self.is_allowed(method, path):
+        if not self._permitted(method, path):
             raise ForbiddenNotionCall(f"El cliente de escritura de Notion no permite {method} {path}")
         try:
             resp = self._http.request(method, API_BASE + path, headers=self._headers, json=body)
