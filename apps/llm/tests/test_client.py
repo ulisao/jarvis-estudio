@@ -211,9 +211,7 @@ def test_error_http_no_registra_costo(db, api):
 
 # --- conformidad -------------------------------------------------------------
 
-_PENDIENTES: dict[str, str] = {
-    "check_llm_generate_work_plan": "generate_work_plan es un stub hasta 9.I1 (quitar esta entrada ahí)",
-}
+_PENDIENTES: dict[str, str] = {}
 
 
 @pytest.mark.parametrize(
@@ -237,6 +235,8 @@ def test_conformidad(llm, sdk, check):
         sdk.queue.append(make_message(json.dumps({"paleta": ["#1A2B3C"], "estilo_fotos": "cálido", "tono": "cercano"})))
     if check is conformance.check_llm_generate_landing_html:
         sdk.queue.append(make_message(LANDING_OK, model="claude-sonnet-5"))
+    if check is conformance.check_llm_generate_work_plan:
+        sdk.queue.append(make_message("# Plan\n\n## Resumen de la consulta\n\nok", model="claude-sonnet-5"))
     check(llm)
 
 

@@ -399,3 +399,7 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [9.C1] `procesar_consulta(id, regenerar=False)`: sin `regenerar` solo procesa consultas en `nueva` (idempotente); con `regenerar` (acción del admin) no reavisa la consulta, respeta el tope diario y no pisa el estado `contactada`/`descartada`.
 - [9.C1] `propiedades` enviadas a `WorkPlanWriter.publish`: `Nombre, Negocio, Necesidad, Contacto, Canal, Estado="nuevo"`; el writer (9.P1) descarta las que no existan en la base "Planes".
 - [9.C1] Un fallo del Notifier se loguea y no frena la generación del plan.
+- [9.I1] `generate_work_plan` usa `claude-sonnet-5` (alias `sonnet` de `apps/llm/pricing.py`, precio 2/10 USD por M tokens) con `max_tokens=8000`; sin presupuesto lanza `BudgetExceeded` sin caer a Haiku — pedido de la spec.
+- [9.I1] La consulta viaja como JSON dentro de `<consulta>` con `<`/`>` escapados (\u003c/\u003e), solo las claves conocidas y texto recortado (detalle 4000, resto 300) — así un `</consulta>` del cliente no puede cerrar el bloque.
+- [9.I1] Etiquetas de necesidad para el título: web=Sitio web, bot=Bot de WhatsApp, sistema=Sistema a medida, asistente=Asistente, otra o desconocida=Otra necesidad; sin negocio ni nombre el título usa "Consulta web" — la spec solo dice `<necesidad>`.
+- [9.I1] Costo registrado con concepto `work_plan` y metadata `prompt_version` y `necesidad`; estimado previo ~USD 0,089 (peor caso) y real esperado ~USD 0,06–0,10 por plan — entra en el USD 10/mes con ~100 planes.
