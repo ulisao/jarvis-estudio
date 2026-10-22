@@ -21,7 +21,7 @@ import logging
 from django.core.cache import cache
 
 from apps.bot import build_text as bt
-from apps.bot.router import Context, router
+from apps.bot.router import Context, fabrica_activa, router
 from apps.bot.text import clip
 from core.contracts import registry
 from core.contracts.types import Button, ButtonRows, Lead, ServiceKind
@@ -54,7 +54,7 @@ def _lookup_id(raw: str) -> int | None:
     return int(raw) if raw.isdigit() and int(raw) > 0 else None
 
 
-@router.command("armar", "Armar un borrador: /armar landing|bot|recepcionista <lead>")
+@router.command("armar", "Armar un borrador: /armar landing|bot|recepcionista <lead>", enabled=fabrica_activa)
 def armar(ctx: Context) -> None:
     word, _, query = ctx.args.strip().partition(" ")
     query = query.strip()
@@ -101,7 +101,7 @@ def _lock_key(ctx: Context, kind: ServiceKind, lead_id: int) -> str:
     return f"bot:armar:lock:{msg}" if msg is not None else f"bot:armar:lock:{kind.value}:{lead_id}"
 
 
-@router.callback(bt.PREFIX)
+@router.callback(bt.PREFIX, enabled=fabrica_activa)
 def armar_button(ctx: Context) -> None:
     if ctx.callback_data == bt.CANCEL:
         ctx.answer("Cancelado")

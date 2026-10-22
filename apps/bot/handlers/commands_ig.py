@@ -15,7 +15,7 @@ import logging
 from django.core.cache import cache
 
 from apps.bot import ig_text as it
-from apps.bot.router import Context, router
+from apps.bot.router import Context, fabrica_activa, router
 from apps.bot.text import clip
 from core.contracts import registry
 from core.contracts.ports import InvalidInstagramUsername
@@ -75,7 +75,7 @@ def _start(ctx: Context, lead: Lead, user: str, edit: bool) -> None:
         ctx.reply("⚠️ No pude encolar el análisis (¿está Redis/worker?). El usuario quedó guardado; probá de nuevo.")
 
 
-@router.command("ig", "Analizar el Instagram de un lead: /ig <lead> @usuario")
+@router.command("ig", "Analizar el Instagram de un lead: /ig <lead> @usuario", enabled=fabrica_activa)
 def ig(ctx: Context) -> None:
     parsed = it.parse_args(ctx.args)
     if parsed is None:
@@ -115,7 +115,7 @@ def ig(ctx: Context) -> None:
     ctx.reply("\n".join(lines), buttons)
 
 
-@router.callback(it.PREFIX)
+@router.callback(it.PREFIX, enabled=fabrica_activa)
 def ig_button(ctx: Context) -> None:
     if ctx.callback_data == it.CANCEL:
         ctx.answer("Cancelado")

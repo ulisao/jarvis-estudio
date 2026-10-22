@@ -19,7 +19,7 @@ from core.contracts.types import LeadScore, PlaceData, ServiceKind
 
 NOW = datetime(2026, 9, 28, 15, 0, tzinfo=timezone.utc)
 
-pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("tg_settings")]
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("tg_settings", "fabrica_on")]
 
 
 def add_lead(repo, nombre, localidad="Rafaela", servicio=ServiceKind.LANDING):

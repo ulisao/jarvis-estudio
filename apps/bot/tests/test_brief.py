@@ -296,7 +296,7 @@ def test_otro_chat_no_cambia_nada(repo, tg_settings):
 # --- pista de /ig (5.T1) ---------------------------------------------------------
 
 
-def test_hint_ig_una_sola_vez_si_hay_leads_sin_instagram(repo):
+def test_hint_ig_una_sola_vez_si_hay_leads_sin_instagram(repo, fabrica_on):
     for i in range(3):
         add_lead(repo, f"Comercio{i}", 50 + i)
     text, _ = brief.build_lead_brief(repo, NOW)
