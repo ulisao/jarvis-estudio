@@ -52,7 +52,7 @@ services:
   # Túnel administrado desde el dashboard de Cloudflare (ingress -> http://web:8000).
   # Opcional: solo arranca con `docker compose --profile tunnel up -d` (necesita token).
   cloudflared:
-    image: cloudflare/cloudflared:2025.8.1
+    image: cloudflare/cloudflared:2026.10.3
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}

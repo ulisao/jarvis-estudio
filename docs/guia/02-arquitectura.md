@@ -98,7 +98,7 @@ Qué hace cada contenedor (nombres de servicio de `docker-compose.yml`):
 | `postgres` | `postgres:16` | Base de datos (volumen `pgdata`). Healthcheck `pg_isready`. Sin puertos publicados. | Sí |
 | `redis` | `redis:7` | Broker y backend de Celery, y también la **caché de Django** (locks, notas pendientes, cachés de Notion/Calendar). Volumen `redisdata`. | Sí |
 | `builder` | `node:22-slim` | Servidor Node mínimo (`apps/factory/node_builder/server.mjs`, `:8787`) que compila las plantillas a pedido del `worker`. La imagen Python no tiene Node. | Sí (no tiene profile) |
-| `cloudflared` | `cloudflare/cloudflared:2025.8.1` | Túnel de Cloudflare hacia `web:8000`. Necesita `CLOUDFLARE_TUNNEL_TOKEN`. | **No**: profile `tunnel` |
+| `cloudflared` | `cloudflare/cloudflared:2026.10.3` | Túnel de Cloudflare hacia `web:8000`. Necesita `CLOUDFLARE_TUNNEL_TOKEN`. | **No**: profile `tunnel` |
 | `stt` | build de `apps/personal/voice_local/stt/` | Whisper local (transcribe audio). | **No**: profile `voice` |
 | `tts` | build de `apps/personal/voice_local/tts/` | Piper local (texto a voz). | **No**: profile `voice` |
 

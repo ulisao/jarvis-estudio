@@ -28,7 +28,6 @@ cargadas en el admin), token de Cloudflare Pages y Apify.
   4. **Dominio `estudiobaretta.com.ar`:** en NIC Argentina → Mis dominios → Delegar, cargar los nameservers `brit.ns.cloudflare.com` y `mack.ns.cloudflare.com` (y sacar cualquier otro). La zona ya está creada en Cloudflare (plan Free) y el dominio y el `www` ya están asociados al proyecto de Pages: se activan solos cuando Cloudflare vea los nameservers (minutos u horas).
 - Cómo saber que anduvo: una consulta desde https://estudiobaretta.com.ar llega por Telegram y después el link al plan.
 - Después: leé un plan real y decime qué ajustar del prompt (`apps/llm/prompts/work_plan.md`).
-- Aparte: el conector del túnel (`cloudflared` 2025.8.1) figura como "Unsupported" en Cloudflare; conviene actualizar la versión fijada en `docker-compose.yml`.
 
 ## Bloqueado por Google
 
