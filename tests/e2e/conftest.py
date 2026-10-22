@@ -83,6 +83,9 @@ def real_ports(db, settings):
     settings.TELEGRAM_WEBHOOK_SECRET = SECRET
     settings.PLACES_MONTHLY_REQUEST_LIMIT = 900
     settings.PLACES_MAX_PAGES = 1
+    # Los e2e de fases 1-8 ejercitan /armar e /ig; desde 9.0 la Fábrica nace apagada. Los de
+    # Fase 9 que prueban la Fábrica apagada lo pisan con `settings.FABRICA_ACTIVA = False`.
+    settings.FABRICA_ACTIVA = True
     SearchTarget.objects.update(activo=False)
     SearchTarget.objects.filter(rubro=RUBRO, localidad=LOCALIDAD).update(activo=True)
     assert SearchTarget.objects.filter(activo=True).count() == 1
