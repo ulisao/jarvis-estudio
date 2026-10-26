@@ -83,6 +83,8 @@ def real_ports(db, settings):
     settings.TELEGRAM_WEBHOOK_SECRET = SECRET
     settings.PLACES_MONTHLY_REQUEST_LIMIT = 900
     settings.PLACES_MAX_PAGES = 1
+    # Los e2e de Fase 1 ejercitan Places; desde 10.D1 la fuente por defecto es Apify.
+    settings.LEADS_SOURCE = "places"
     # Los e2e de fases 1-8 ejercitan /armar e /ig; desde 9.0 la Fábrica nace apagada. Los de
     # Fase 9 que prueban la Fábrica apagada lo pisan con `settings.FABRICA_ACTIVA = False`.
     settings.FABRICA_ACTIVA = True
