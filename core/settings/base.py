@@ -220,6 +220,12 @@ BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
 PLACES_MONTHLY_REQUEST_LIMIT = int(env_or("PLACES_MONTHLY_REQUEST_LIMIT", "900"))
 PLACES_MAX_PAGES = int(env_or("PLACES_MAX_PAGES", "1"))
 
+# Fuente de leads de la prospección semanal: "apify" (Google Maps Scraper) o "places" (10.D1).
+LEADS_SOURCE = env_or("LEADS_SOURCE", "apify")
+APIFY_MAPS_MAX_PER_SEARCH = int(env_or("APIFY_MAPS_MAX_PER_SEARCH", "5"))
+APIFY_MAPS_POLL_INTERVAL = int(env_or("APIFY_MAPS_POLL_INTERVAL", "10"))
+APIFY_MAPS_TIMEOUT_S = int(env_or("APIFY_MAPS_TIMEOUT_S", "1200"))
+
 # Voz: orígenes permitidos (CORS) para /voice/status, link de WhatsApp de respaldo y
 # assistant id de Vapi si no hay uno sincronizado.
 VOICE_WIDGET_ORIGINS = [o.strip() for o in env_or("VOICE_WIDGET_ORIGINS", "").split(",") if o.strip()]
