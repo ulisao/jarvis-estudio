@@ -54,6 +54,7 @@ def _details_url(place_id):
 
 @pytest.fixture(autouse=True)
 def setup(db, settings):
+    settings.LEADS_SOURCE = "places"
     settings.GOOGLE_PLACES_KEY = "test-key-ficticia"
     settings.PLACES_MONTHLY_REQUEST_LIMIT = 900
     SearchTarget.objects.update(activo=False)

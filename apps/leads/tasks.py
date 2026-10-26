@@ -26,6 +26,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from celery import shared_task
+from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Max
 from django.utils import timezone
@@ -33,7 +34,7 @@ from django.utils import timezone
 from core.contracts import types as ct
 from core.contracts.ports import BudgetExceeded
 
-from . import places, webcheck
+from . import maps_apify, places, webcheck
 from .models import Lead, SearchTarget
 from .repository import DjangoLeadRepository
 
@@ -66,6 +67,7 @@ def _empty_summary() -> dict[str, Any]:
         "refresco_pendiente": 0,
         "chequeados": 0,
         "places_restantes": None,
+        "fuente": "places",
         "cortado": None,  # None | "cupo" | "no_configurado"
         "errores": [],
     }
@@ -134,11 +136,25 @@ def needs_webcheck(lead: Lead, now: datetime) -> bool:
 # --- Corrida --------------------------------------------------------------------
 
 
-def run_prospection(*, client: places.PlacesClient | None = None, **webcheck_kwargs: Any) -> dict[str, Any]:
+def leads_source() -> str:
+    """`settings.LEADS_SOURCE`: `"apify"` (default) o `"places"`."""
+    return "places" if str(getattr(settings, "LEADS_SOURCE", "apify")).lower() == "places" else "apify"
+
+
+def run_prospection(
+    *,
+    client: places.PlacesClient | None = None,
+    apify_client: maps_apify.ApifyMapsClient | None = None,
+    **webcheck_kwargs: Any,
+) -> dict[str, Any]:
     """Corre búsquedas + refresco + chequeo de web. Sin lock (lo pone la tarea).
 
-    `client` (Places) y `webcheck_kwargs` (p. ej. `client=` de httpx) se inyectan en tests.
+    La fuente sale de `settings.LEADS_SOURCE`. Con `"apify"` hay UNA corrida del actor para
+    todas las búsquedas y no se refrescan leads viejos (re-scrapear cuesta). `client`
+    (Places), `apify_client` y `webcheck_kwargs` (p. ej. `client=` de httpx) se inyectan en tests.
     """
+    if leads_source() == "apify":
+        return _run_prospection_apify(apify_client, **webcheck_kwargs)
     summary = _empty_summary()
     repo = DjangoLeadRepository()
     client = client or places.PlacesClient()
@@ -200,7 +216,14 @@ def run_prospection(*, client: places.PlacesClient | None = None, **webcheck_kwa
     else:
         summary["refresco_pendiente"] = len(stale)
 
-    # 3. Chequeo de web (no gasta Places: corre aunque se haya cortado por cupo).
+    _webcheck(touched, now, summary, webcheck_kwargs)
+
+    summary["places_restantes"] = places.remaining_requests()
+    return summary
+
+
+def _webcheck(touched: set[int], now: datetime, summary: dict[str, Any], webcheck_kwargs: dict[str, Any]) -> None:
+    """Chequeo de web (no gasta Places ni Apify: corre aunque se haya cortado por cupo)."""
     to_check = [lead.id for lead in Lead.objects.filter(id__in=touched).order_by("id") if needs_webcheck(lead, now)]
     if to_check:
         try:
@@ -209,14 +232,59 @@ def run_prospection(*, client: places.PlacesClient | None = None, **webcheck_kwa
             logger.exception("prospect_weekly: falló el chequeo de webs")
             summary["errores"].append(f"webcheck: {exc}")
 
-    summary["places_restantes"] = places.remaining_requests()
+
+def _run_prospection_apify(apify_client: maps_apify.ApifyMapsClient | None, **webcheck_kwargs: Any) -> dict[str, Any]:
+    """Fuente Apify: una corrida para todos los targets; sin refresco de leads viejos."""
+    summary = _empty_summary()
+    summary["fuente"] = "apify"
+    repo = DjangoLeadRepository()
+    now = timezone.now()
+    max_id_before = Lead.objects.aggregate(m=Max("id"))["m"] or 0
+    touched: set[int] = set()
+
+    targets = list(SearchTarget.objects.filter(activo=True).order_by("id"))
+    summary["busquedas_total"] = len(targets)
+    if targets:
+        try:
+            leads = maps_apify.run_targets(targets, client=apify_client, repo=repo)
+        except maps_apify.ApifyMapsNotConfigured:
+            logger.warning("prospect_weekly: falta APIFY_TOKEN; no se prospecta")
+            summary["cortado"] = "no_configurado"
+            return summary
+        except BudgetExceeded as exc:
+            logger.warning("prospect_weekly: Apify cortado por presupuesto: %s", exc)
+            summary["cortado"] = "cupo"
+        except maps_apify.ApifyMapsError as exc:
+            logger.warning("prospect_weekly: falló la corrida de Apify: %s", exc)
+            summary["errores"].append(f"apify: {exc}")
+        else:
+            summary["busquedas"] = len(targets)
+            touched.update(lead.id for lead in leads)
+    summary["leads_nuevos"] = Lead.objects.filter(id__gt=max_id_before).count()
+
+    # No se refrescan leads viejos: re-scrapear cuesta plata.
+    _webcheck(touched, now, summary, webcheck_kwargs)
     return summary
 
 
 def format_summary(summary: dict[str, Any]) -> str:
     """Texto corto para Telegram."""
+    apify = summary.get("fuente") == "apify"
     if summary.get("cortado") == "no_configurado":
-        return "🔎 Prospección semanal: no corrió, falta GOOGLE_PLACES_KEY en .env."
+        falta = "APIFY_TOKEN" if apify else "GOOGLE_PLACES_KEY"
+        return f"🔎 Prospección semanal: no corrió, falta {falta} en .env."
+    if apify:
+        lines = [
+            "🔎 Prospección semanal",
+            f"Búsquedas: {summary['busquedas']}/{summary['busquedas_total']}",
+            f"Leads nuevos: {summary['leads_nuevos']}",
+            f"Webs chequeadas: {summary['chequeados']}",
+        ]
+        if summary["cortado"] == "cupo":
+            lines.append("⚠️ No corrió: el presupuesto del mes no alcanza (core.costs).")
+        if summary["errores"]:
+            lines.append(f"⚠️ Errores: {len(summary['errores'])} (ver logs)")
+        return "\n".join(lines)
     lines = [
         "🔎 Prospección semanal",
         f"Búsquedas: {summary['busquedas']}/{summary['busquedas_total']}",
