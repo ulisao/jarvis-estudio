@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-10-18.
+está acá o en los archivos que se enlazan. Última actualización: 2026-10-26.
 
 ## Qué es y en qué estado está
 
@@ -138,8 +138,18 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
 
 ## Qué sigue
 
-1. Crear la máquina gratis de Oracle Cloud y mudar Jarvis siguiendo `docs/guia/05-oracle-cloud.md` (antes: contratar un VPS) e instalar Jarvis
-   siguiendo `docs/guia/01-puesta-en-marcha.md`.
+1. ~~Crear la máquina gratis de Oracle Cloud y mudar Jarvis~~ **Hecho el 2026-10-26**: Jarvis
+   corre en Oracle (instancia `ulisao`, VM.Standard.A1.Flex, cuenta en Pay As You Go con
+   budget de USD 1), base restaurada desde la PC, túnel y Telegram OK. La PC quedó apagada
+   (`docker compose down`, sin `-v`) como respaldo. Claves del `.env` rotadas el mismo día
+   (habían quedado expuestas en un chat). Backup diario por cron a las 04:00 en
+   `~/backups` del servidor, con limpieza de los de más de 30 días; bajar copias a la PC cada
+   tanto con `scp`.
+   **2026-10-26: leads desde Apify (10.D1).** La facturación de Google sigue trabada
+   (`OR_BACR2_59`), así que la prospección semanal usa el Google Maps Scraper de Apify
+   (`LEADS_SOURCE=apify`, default): una corrida para todas las búsquedas, máx. 5 lugares por
+   búsqueda (~1.000/mes, dentro de los USD 5 gratis de Apify), sin refresco de leads viejos.
+   `LEADS_SOURCE=places` vuelve a Google Places si algún día se destraba.
 2. Cargar claves en este orden: `.env` de prod → Anthropic → Telegram + túnel →
    Google Places → Notion → Google Calendar → Cloudflare Pages. (Anthropic, Telegram y
    túnel ya probados en local el 2026-10-14; lo próximo en local es Google Places.)
