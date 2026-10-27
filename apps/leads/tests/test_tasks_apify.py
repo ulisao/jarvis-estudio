@@ -23,7 +23,7 @@ def _item(place_id="ChIJFicticio_A1"):
     return {
         "title": "Ferretería El Tornillo",
         "categoryName": "Ferretería",
-        "address": "Belgrano 10",
+        "address": "Belgrano 10, X2580 Marcos Juárez, Córdoba, Argentina",
         "website": "http://ferreteriaeltornillo.example/",
         "totalScore": 4.6,
         "reviewsCount": 31,
