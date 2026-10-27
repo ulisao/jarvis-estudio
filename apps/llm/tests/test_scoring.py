@@ -64,7 +64,7 @@ def mock_batch(api, results_file, *, status_file="batch_ended.json"):
 
 def test_prompt_versionado_sin_encabezado_en_el_texto():
     prompt = scoring.load_prompt()
-    assert prompt.version == 2
+    assert prompt.version == 3
     assert not prompt.text.startswith("---") and "version:" not in prompt.text
     for criterio in ("Sin web", "franquicia", "Pocas reseñas", "landing", "bot_whatsapp", "recepcionista", "ninguno"):
         assert criterio in prompt.text
@@ -82,6 +82,32 @@ def test_prompt_v2_usa_las_claves_de_web_check_de_1d3():
     for red in ("facebook", "instagram", "linktree", "whatsapp", "tiktok"):
         assert f'"{red}"' in text, red
     assert "`whatsapp`" not in text  # clave vieja de v1
+
+
+def test_prompt_v3_regla_de_exclusion_antes_de_sin_web():
+    text = scoring.load_prompt().text
+    exclusion = text.index("Exclusiones")
+    assert exclusion < text.index("**Sin web, solo red social**")
+    assert "prioridad" in text[exclusion:text.index("**Sin web, solo red social**")].lower()
+    for ejemplo in (
+        "Pampero", "Grimoldi", "Mostaza", "Havanna", "Lucciano's", "Dean & Dennys",  # marcas
+        "Natura", "Avon", "Herbalife", "Tupperware", "Essen", "Just",  # venta directa
+        "clubes", "mutuales", "sociedades", "cooperativas", "colegios profesionales",
+        "escuelas", "iglesias", "terminales", "hospitales",
+        "no es un comercio",
+    ):
+        assert ejemplo in text, ejemplo
+    assert "0–20" in text and "pocas reseñas" in text.lower()
+
+
+def test_prompt_v3_pide_desempate_y_trae_ejemplos_calibrados():
+    text = scoring.load_prompt().text
+    for clave in ("Desempate", "no uses siempre el mismo número", "Ejemplos"):
+        assert clave in text, clave
+    assert text.count("Ejemplo ") >= 3
+    # el contrato de salida no cambia
+    assert '{"score": <entero de 0 a 100>, "motivo"' in text
+    assert '"servicio_sugerido": "<landing | bot_whatsapp | recepcionista | ninguno>"' in text
 
 
 def test_prompt_sin_encabezado_falla(tmp_path, monkeypatch):
@@ -259,7 +285,7 @@ def test_collect_batch_registra_costo_batch_una_sola_vez(db, api, http_llm):
     assert cost.metadata["batch"] is True
     assert cost.metadata["batch_id"] == BATCH_ID
     assert cost.metadata["respuestas"] == 10
-    assert cost.metadata["prompt_version"] == 2
+    assert cost.metadata["prompt_version"] == 3
     assert cost.metadata["input_tokens"] == total.input_tokens
     # segunda cobranza (reintento de 1.I3): mismos scores, sin duplicar el costo
     assert len(http_llm.collect_batch(BATCH_ID)) == 10
