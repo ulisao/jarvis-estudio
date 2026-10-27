@@ -27,9 +27,9 @@ from core.contracts.types import Lead, LeadScore, ServiceKind
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 SCORE_PROMPT = "score_lead"
-SCORE_MAX_TOKENS = 200  # la respuesta es un JSON de una línea (~60 tokens)
+SCORE_MAX_TOKENS = 300  # JSON de una línea; con motivo de hasta 400 caracteres (~150 tokens) 200 quedaba justo
 SCORE_CONCEPTO = "score_leads"
-MOTIVO_MAX = 200
+MOTIVO_MAX = 400
 
 CUSTOM_ID_PREFIX = "lead-"
 _CUSTOM_ID_RE = re.compile(r"^lead-(\d+)$")
