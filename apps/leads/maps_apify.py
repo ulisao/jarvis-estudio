@@ -15,7 +15,8 @@ Contrato del actor (verificado en la página y el input-schema de Apify):
   usa: la localidad va dentro de cada search string. Sin add-ons: no se mandan
   `scrapePlaceDetailPage`, `maxReviews`, `maxImages`, `scrapeContacts`,
   `scrapeSocialMediaProfiles` ni `maximumLeadsEnrichmentRecords` (todos default apagados).
-- Output (dataset items): `title`, `categoryName`, `address`, `phone`, `website`,
+- Output (dataset items): `title`, `categoryName`, `address`, `city`, `state`,
+  `postalCode`, `neighborhood`, `phone`, `website`,
   `totalScore`, `reviewsCount`, `placeId`, `location{lat,lng}`, `url`, `searchString`,
   `permanentlyClosed`, `temporarilyClosed`. `PlaceData` no tiene coordenadas ni URL de
   Maps (contrato de `core/`, no se toca): se descartan.
@@ -48,6 +49,8 @@ from django.utils import timezone
 from core import costs
 from core.contracts import types as ct
 from core.contracts.ports import BudgetExceeded
+
+from . import zona
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +100,24 @@ def _search_string(target: Any) -> str:
     return f"{target.rubro} en {target.localidad}"
 
 
+class _FueraDeZona(Exception):
+    """El item no está en el pueblo buscado (o no es un comercio)."""
+
+
+def _fuera_de_zona(raw: dict[str, Any], localidad: str) -> str:
+    """Motivo por el que se descarta el item, o `""` si está en la zona. Campos del
+    actor: `city`, `state` y `address` (ver docstring del módulo)."""
+    if zona.listado_sin_negocio(str(raw.get("title") or ""), localidad, str(raw.get("categoryName") or "")):
+        return "listado sin negocio"
+    ok, motivo = zona.en_zona(
+        localidad,
+        city=str(raw.get("city") or ""),
+        state=str(raw.get("state") or ""),
+        address=str(raw.get("address") or ""),
+    )
+    return "" if ok else motivo
+
+
 def _parse_item(raw: Any, by_search: dict[str, Any]) -> ct.PlaceData | None:
     if not isinstance(raw, dict) or raw.get("error"):
         return None
@@ -104,6 +125,11 @@ def _parse_item(raw: Any, by_search: dict[str, Any]) -> ct.PlaceData | None:
     if not place_id or raw.get("permanentlyClosed"):
         return None
     target = by_search.get(str(raw.get("searchString") or "").strip().lower())
+    if target is not None:
+        motivo = _fuera_de_zona(raw, target.localidad)
+        if motivo:
+            logger.info("Apify Maps: descartado %r (%s)", raw.get("title"), motivo)
+            raise _FueraDeZona(motivo)
     score, count = raw.get("totalScore"), raw.get("reviewsCount")
     category = raw.get("categoryName")
     return ct.PlaceData(
@@ -152,6 +178,7 @@ class ApifyMapsClient:
             timeout_s if timeout_s is not None else getattr(settings, "APIFY_MAPS_TIMEOUT_S", DEFAULT_TIMEOUT_S)
         )
         self.sleep = sleep
+        self.last_descartados = 0  # items fuera de zona de la última `search` (10.D2)
 
     # -- HTTP --
 
@@ -235,8 +262,13 @@ class ApifyMapsClient:
             status="ok",
         )
         out: dict[str, ct.PlaceData] = {}
+        self.last_descartados = 0
         for raw in items:
-            place = _parse_item(raw, by_search)
+            try:
+                place = _parse_item(raw, by_search)
+            except _FueraDeZona:
+                self.last_descartados += 1
+                continue
             if place is not None:
                 out.setdefault(place.place_id, place)
         return list(out.values())
@@ -258,12 +290,16 @@ def run_targets(targets: Iterable[Any], *, client: ApifyMapsClient | None = None
     """
     targets = list(targets)
     repo = _repo(repo)
-    places = (client or ApifyMapsClient()).search(targets)
+    client = client or ApifyMapsClient()
+    places = client.search(targets)
     leads = [repo.upsert_from_place(place) for place in places]
     now = timezone.now()
     for target in targets:
         if getattr(target, "pk", None):
             n = sum(1 for p in places if (p.rubro, p.localidad) == (target.rubro, target.localidad))
             type(target).objects.filter(pk=target.pk).update(last_run_at=now, last_results=n)
-    logger.info("Apify Maps: %s búsquedas -> %s resultados", len(targets), len(places))
+    logger.info(
+        "Apify Maps: %s búsquedas -> %s resultados (descartados fuera de zona: %s)",
+        len(targets), len(places), getattr(client, "last_descartados", 0),
+    )
     return leads

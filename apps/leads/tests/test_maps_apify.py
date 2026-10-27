@@ -201,3 +201,25 @@ def test_run_targets_hace_upsert_y_deduplica_contra_leads_existentes(apify, targ
 def test_leads_nuevos_quedan_con_origen_places(apify, targets):
     maps_apify.run_targets(targets, client=_client(), repo=DjangoLeadRepository())
     assert Lead.objects.get(place_id="ChIJFicticio_A1").source == "places"
+
+
+# --- 10.D2: filtro de zona ------------------------------------------------------
+
+
+def _search_con(apify, items, targets):
+    apify.items.mock(return_value=httpx.Response(200, json=items))
+    client = _client()
+    return client, client.search(targets)
+
+
+def test_descarta_fuera_de_zona_y_cuenta(apify, targets):
+    items = [
+        _item("P1"),
+        _item("P2", address="Paso Córdoba, General Roca, Río Negro, Argentina", title="Fuera"),
+        _item("P3", address="", title="Sin ubicación"),
+        _item("P4", title="Marcos Juárez", categoryName=None),  # listado que es el pueblo
+        _item("P5", address="x", city="Marcos Juárez", state="Córdoba", title="Estructurado"),
+    ]
+    client, places = _search_con(apify, items, targets)
+    assert sorted(p.place_id for p in places) == ["P1", "P5"]
+    assert client.last_descartados == 3

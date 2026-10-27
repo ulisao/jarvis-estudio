@@ -246,6 +246,7 @@ def _run_prospection_apify(apify_client: maps_apify.ApifyMapsClient | None, **we
     summary["busquedas_total"] = len(targets)
     if targets:
         try:
+            apify_client = apify_client or maps_apify.ApifyMapsClient()
             leads = maps_apify.run_targets(targets, client=apify_client, repo=repo)
         except maps_apify.ApifyMapsNotConfigured:
             logger.warning("prospect_weekly: falta APIFY_TOKEN; no se prospecta")
@@ -259,6 +260,7 @@ def _run_prospection_apify(apify_client: maps_apify.ApifyMapsClient | None, **we
             summary["errores"].append(f"apify: {exc}")
         else:
             summary["busquedas"] = len(targets)
+            summary["descartados_fuera_de_zona"] = getattr(apify_client, "last_descartados", 0)
             touched.update(lead.id for lead in leads)
     summary["leads_nuevos"] = Lead.objects.filter(id__gt=max_id_before).count()
 
@@ -280,6 +282,8 @@ def format_summary(summary: dict[str, Any]) -> str:
             f"Leads nuevos: {summary['leads_nuevos']}",
             f"Webs chequeadas: {summary['chequeados']}",
         ]
+        if summary.get("descartados_fuera_de_zona"):
+            lines.append(f"Descartados fuera de zona: {summary['descartados_fuera_de_zona']}")
         if summary["cortado"] == "cupo":
             lines.append("⚠️ No corrió: el presupuesto del mes no alcanza (core.costs).")
         if summary["errores"]:
