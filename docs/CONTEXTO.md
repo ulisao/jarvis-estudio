@@ -150,6 +150,10 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
    (`LEADS_SOURCE=apify`, default): una corrida para todas las búsquedas, máx. 5 lugares por
    búsqueda (~1.000/mes, dentro de los USD 5 gratis de Apify), sin refresco de leads viejos.
    `LEADS_SOURCE=places` vuelve a Google Places si algún día se destraba.
+   **2026-10-26: admin publicado** en `https://jarvis-admin.friese.com.ar/admin/`, detrás de
+   Cloudflare Access (app `jarvis-admin`, política "Solo Ulises": solo su email) y con
+   `ADMIN_VIA_TUNNEL=true` en el `.env` del servidor. `jarvis.friese.com.ar` sigue sin ruta a
+   `/admin` (404).
 2. Cargar claves en este orden: `.env` de prod → Anthropic → Telegram + túnel →
    Google Places → Notion → Google Calendar → Cloudflare Pages. (Anthropic, Telegram y
    túnel ya probados en local el 2026-10-14; lo próximo en local es Google Places.)
