@@ -64,7 +64,7 @@ def mock_batch(api, results_file, *, status_file="batch_ended.json"):
 
 def test_prompt_versionado_sin_encabezado_en_el_texto():
     prompt = scoring.load_prompt()
-    assert prompt.version == 3
+    assert prompt.version == 4
     assert not prompt.text.startswith("---") and "version:" not in prompt.text
     for criterio in ("Sin web", "franquicia", "Pocas reseñas", "landing", "bot_whatsapp", "recepcionista", "ninguno"):
         assert criterio in prompt.text
@@ -285,7 +285,7 @@ def test_collect_batch_registra_costo_batch_una_sola_vez(db, api, http_llm):
     assert cost.metadata["batch"] is True
     assert cost.metadata["batch_id"] == BATCH_ID
     assert cost.metadata["respuestas"] == 10
-    assert cost.metadata["prompt_version"] == 3
+    assert cost.metadata["prompt_version"] == 4
     assert cost.metadata["input_tokens"] == total.input_tokens
     # segunda cobranza (reintento de 1.I3): mismos scores, sin duplicar el costo
     assert len(http_llm.collect_batch(BATCH_ID)) == 10
@@ -329,3 +329,41 @@ def test_flujo_con_fake_sdk_y_polls(db):
     scores = {s.lead_id: s for s in llm.collect_batch(batch_id)}
     assert len(scores) == 10
     assert scores[101].score > scores[103].score
+
+
+# --- 10.I2: servicio por cómo compra el cliente -----------------------------------
+
+
+def test_prompt_v4_separa_servicio_del_estado_de_la_web():
+    text = scoring.load_prompt().text
+    assert "### Servicio sugerido" in text
+    assert "Sin web, solo red social o web rota → Servicio" not in text
+    servicio = text.split("### Servicio sugerido")[1].split("## Desempate")[0]
+    for rubro in ("gastronomía", "gimnasios", "peluquería", "manicura", "arquitectura", "jurídicos",
+                  "inmobiliarias", "mueblerías", "boutiques", "regalería"):
+        assert rubro in servicio, rubro
+    assert "no recomiendes `recepcionista`" in servicio.lower()
+
+
+def test_prompt_v4_ejemplos_coherentes_con_el_servicio():
+    text = scoring.load_prompt().text
+    ejemplo_a = text.split("Ejemplo A:")[1].split("Ejemplo B:")[0]
+    assert "peluquería" in ejemplo_a and '"servicio_sugerido": "bot_whatsapp"' in ejemplo_a
+    assert "mueblería" in text
+    assert text.count('"servicio_sugerido": "landing"') >= 1
+    assert '"servicio_sugerido": "recepcionista"' not in text
+
+
+def test_prompt_v4_nota_a_medida_en_el_motivo():
+    text = scoring.load_prompt().text
+    assert " · A medida: " in text
+    assert "400" in text
+
+
+def test_motivo_acepta_hasta_400_y_con_nota_a_medida():
+    assert scoring.MOTIVO_MAX == 400
+    motivo = "Sin web, 4,8 con 120 reseñas · A medida: sistema de turnos y cuotas — gimnasio con socios"
+    out = scoring.parse_score(7, json.dumps({"score": 80, "motivo": motivo, "servicio_sugerido": "bot_whatsapp"}))
+    assert out.motivo == motivo
+    with pytest.raises(scoring.InvalidScore):
+        scoring.parse_score(7, json.dumps({"score": 80, "motivo": "x" * 401, "servicio_sugerido": "landing"}))
