@@ -300,9 +300,10 @@ Notas:
 ### 2.7 Seguridad en una mirada
 
 - `/admin` **no se publica** en el túnel. Segunda capa: `BlockAdminViaTunnelMiddleware`
-  (`core/middleware.py`) devuelve 404 a `/admin*` si el request trae `Cf-Ray` o
-  `Cf-Connecting-Ip`, salvo `ADMIN_VIA_TUNNEL=true`. Desde la LAN (`127.0.0.1:8000`) anda
-  normal.
+  (`core/middleware.py`) devuelve 404 a `/admin*` y `/panel*` si el request trae `Cf-Ray` o
+  `Cf-Connecting-Ip` y el host no está en `ADMIN_HOSTS` (el hostname con Cloudflare Access).
+  Desde la LAN (`127.0.0.1:8000`) anda normal. El login del admin se frena 15 min tras 10
+  fallos desde la misma IP.
 - Los únicos endpoints públicos son `/healthz`, `/tg/<secreto>`, `/tg/llamar/<número>`,
   `/voice/webhook` (header `X-Vapi-Secret`), `/voice/status` y `/voice/widget/<archivo>`.
   DRF tiene `IsAdminUser` por defecto.
@@ -536,7 +537,7 @@ línea al final de cada sección; **no** se documenta test por test.
 | `core/wsgi.py`, `core/asgi.py` | Entradas WSGI (la usa `gunicorn core.wsgi:application`) y ASGI (no se usa) | Nunca |
 | `core/urls.py` | Rutas raíz: `healthz`, `admin/`, `tg/` (bot), `voice/` (voz) | Al agregar un endpoint público nuevo |
 | `core/views.py` | `healthz`: `GET /healthz` → `200 {"status": "ok"}` sin DB ni auth | Nunca |
-| `core/middleware.py` | `BlockAdminViaTunnelMiddleware`: 404 a `/admin*` si viene por Cloudflare, salvo `ADMIN_VIA_TUNNEL=true` | Si querés el admin desde afuera |
+| `core/middleware.py` | `BlockAdminViaTunnelMiddleware`: 404 a `/admin*` y `/panel*` si viene por Cloudflare y el host no está en `ADMIN_HOSTS`; `AdminLoginThrottleMiddleware`: 429 al login tras 10 fallos | Si querés el admin desde afuera |
 | `core/settings/base.py` | Toda la configuración común: apps instaladas, DB, Redis, Celery, **`CELERY_BEAT_SCHEDULE`**, claves externas, presupuesto, **`JARVIS_PORTS`**, logging | Cambiar horarios, activar/desactivar un puerto, nueva variable |
 | `core/settings/dev.py`, `prod.py`, `test.py` | Capas de settings (sección 2.5) | Producción exige `DJANGO_SECRET_KEY` |
 | `core/settings/__init__.py` | Vacío | — |

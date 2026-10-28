@@ -198,8 +198,9 @@ curl -i https://jarvis.<tu-dominio>/admin/    # por el túnel: 404 (correcto)
 **Cómo arreglar:** abrilo desde el servidor o con túnel SSH
 (`ssh -L 8000:127.0.0.1:8000 usuario@servidor` → `http://127.0.0.1:8000/admin/`). Si de verdad
 querés el admin desde afuera: publicá un hostname **aparte** en Cloudflare protegido con
-Cloudflare Access (Zero Trust → Access → Applications) y poné `ADMIN_VIA_TUNNEL=true` en `.env`
-(`docker compose up -d`). No lo actives sin Access: dejaría el login del admin abierto a internet.
+Cloudflare Access (Zero Trust → Access → Applications) y poné ese hostname en `ADMIN_HOSTS` en
+`.env` (`ADMIN_HOSTS=jarvis-admin.<dominio>`, `docker compose up -d`). No lo actives sin Access:
+dejaría el login del admin abierto a internet. `ADMIN_VIA_TUNNEL=true` solo ya no alcanza.
 
 Si el error es `Invalid HTTP_HOST header: '...'. You may need to add '...' to ALLOWED_HOSTS`
 (400), entraste por un host que no está en `DJANGO_ALLOWED_HOSTS` (por ejemplo, por la IP del

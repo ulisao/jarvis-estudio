@@ -49,18 +49,29 @@ def public_origin(url):
 _public_host, _public_origin = public_origin(PUBLIC_BASE_URL)
 
 
+# `/admin` y `/panel` por el túnel (headers Cf-Ray / Cf-Connecting-Ip) dan 404 salvo en estos
+# hostnames (los protegidos con Cloudflare Access, ej. `jarvis-admin.<dominio>`). Vacío = 404.
+ADMIN_HOSTS = [h.strip().lower() for h in env_or("ADMIN_HOSTS", "").split(",") if h.strip()]
+# Viejo (true = admin por el túnel en cualquier host): solo ya no alcanza, hace falta ADMIN_HOSTS.
+# Se conserva para que `manage.py check` avise (jarvis.W001).
+ADMIN_VIA_TUNNEL = env_bool("ADMIN_VIA_TUNNEL", False)
+
+
 def with_public_host(hosts):
-    """El host público (túnel) se acepta siempre, aunque no esté en DJANGO_ALLOWED_HOSTS."""
-    if _public_host and _public_host not in hosts and "*" not in hosts:
-        hosts = [*hosts, _public_host]
+    """El host público (túnel) y los ADMIN_HOSTS se aceptan siempre, aunque no estén en
+    DJANGO_ALLOWED_HOSTS."""
+    if "*" in hosts:
+        return hosts
+    for host in (_public_host, *ADMIN_HOSTS):
+        if host and host not in hosts:
+            hosts = [*hosts, host]
     return hosts
 
 
 ALLOWED_HOSTS = with_public_host(ALLOWED_HOSTS)
-CSRF_TRUSTED_ORIGINS = [_public_origin] if _public_origin else []
-# `/admin` y `/panel` por el túnel (headers Cf-Ray / Cf-Connecting-Ip) dan 404 salvo que esto
-# sea true (por ejemplo, si se protegieron con Cloudflare Access).
-ADMIN_VIA_TUNNEL = env_bool("ADMIN_VIA_TUNNEL", False)
+CSRF_TRUSTED_ORIGINS = ([_public_origin] if _public_origin else []) + [
+    f"https://{h}" for h in ADMIN_HOSTS if f"https://{h}" != _public_origin
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -72,6 +83,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     # Núcleo
+    "core",
     "core.costs",
     # Apps del proyecto (una por agente)
     "apps.leads",
@@ -88,6 +100,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "core.middleware.BlockAdminViaTunnelMiddleware",
+    "core.middleware.AdminLoginThrottleMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

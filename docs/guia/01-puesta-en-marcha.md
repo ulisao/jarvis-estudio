@@ -298,7 +298,7 @@ o `falta TELEGRAM_OWNER_CHAT_ID`, revisá el `.env`.
    - `^/voice/.*`
 
    **No publiques `/admin`** ni un hostname sin path. (Si algún día querés el admin desde
-   afuera: hostname aparte protegido con Cloudflare Access y `ADMIN_VIA_TUNNEL=true`.)
+   afuera: hostname aparte protegido con Cloudflare Access y ese hostname en `ADMIN_HOSTS`.)
 3. En `.env`:
    ```
    CLOUDFLARE_TUNNEL_TOKEN=<el token>

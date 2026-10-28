@@ -111,10 +111,11 @@ docker compose down            # (-v borra también los datos)
   En *Public Hostnames* agregar, con service `HTTP` → `web:8000`:
   `jarvis.<dominio>` path `^/healthz$`, path `^/tg/.*` y path `^/voice/.*`.
   **No publicar `/admin`** (ni un hostname sin path). Si se quiere el admin desde
-  afuera: hostname con Cloudflare Access (Zero Trust → Access → Applications) y
-  `ADMIN_VIA_TUNNEL=true`. Por defecto Django devuelve 404 a `/admin` cuando el
-  request trae `Cf-Ray`/`Cf-Connecting-Ip` (segunda capa); desde la LAN
-  (`127.0.0.1:8000`) el admin anda normal.
+  afuera: hostname aparte con Cloudflare Access (Zero Trust → Access → Applications) y
+  ese hostname en `ADMIN_HOSTS` (`ADMIN_VIA_TUNNEL=true` solo ya no alcanza). Por
+  defecto Django devuelve 404 a `/admin` y `/panel` cuando el request trae
+  `Cf-Ray`/`Cf-Connecting-Ip` y el host no está en `ADMIN_HOSTS` (segunda capa); desde
+  la LAN (`127.0.0.1:8000`) el admin anda normal.
 - **Probar:** `curl -i https://jarvis.<dominio>/healthz` desde fuera de la red
   (ej. datos del celular) → 200. `curl -i https://jarvis.<dominio>/admin/` → 404.
 - **Rotar el token:** en el dashboard, Tunnels → `jarvis` → *Refresh token* (o crear
