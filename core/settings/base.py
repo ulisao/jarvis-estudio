@@ -1,5 +1,6 @@
 """Settings comunes. Todo lo configurable sale de variables de entorno / `.env`."""
 
+import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -33,6 +34,8 @@ ALLOWED_HOSTS = [
     h.strip() for h in env_or("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()
 ]
 PUBLIC_BASE_URL = env_or("PUBLIC_BASE_URL", "http://localhost:8000").rstrip("/")
+# Base de las URLs del panel (`/panel/...`) que se devuelven en `Item.url` y en el aviso de planes.
+PANEL_BASE_URL = env_or("PANEL_BASE_URL", PUBLIC_BASE_URL).rstrip("/")
 
 
 def public_origin(url):
@@ -55,8 +58,8 @@ def with_public_host(hosts):
 
 ALLOWED_HOSTS = with_public_host(ALLOWED_HOSTS)
 CSRF_TRUSTED_ORIGINS = [_public_origin] if _public_origin else []
-# `/admin` por el túnel (headers Cf-Ray / Cf-Connecting-Ip) da 404 salvo que esto sea true
-# (por ejemplo, si se protegió `/admin` con Cloudflare Access).
+# `/admin` y `/panel` por el túnel (headers Cf-Ray / Cf-Connecting-Ip) dan 404 salvo que esto
+# sea true (por ejemplo, si se protegieron con Cloudflare Access).
 ADMIN_VIA_TUNNEL = env_bool("ADMIN_VIA_TUNNEL", False)
 
 INSTALLED_APPS = [
@@ -78,6 +81,8 @@ INSTALLED_APPS = [
     "apps.factory",
     "apps.personal",
     "apps.consultas",
+    "apps.estudio",
+    "apps.panel",
 ]
 
 MIDDLEWARE = [
@@ -263,6 +268,36 @@ JARVIS_PORTS: dict[str, str] = {
     "instagram_photo_store": "apps.leads.instagram_photos.DjangoInstagramPhotoStore",
     "work_plan_writer": "apps.personal.notion_plan.NotionWorkPlanWriter",
 }
+
+# --- Panel Ulisao (Fase 11) -----------------------------------------------------
+# "notion": el contexto personal y los planes viven en Notion (como hasta ahora);
+# "db": viven en la base (`apps.estudio`) y se ven en el panel. Valor inválido -> "notion".
+PERSONAL_BACKEND = env_or("PERSONAL_BACKEND", "notion").strip().lower()
+if PERSONAL_BACKEND not in ("notion", "db"):
+    PERSONAL_BACKEND = "notion"
+if PERSONAL_BACKEND == "db":
+    JARVIS_PORTS.update(
+        {
+            "personal_context": "apps.estudio.adapters.DbPersonalContext",
+            "personal_writer": "apps.estudio.adapters.DbPersonalContext",
+            "work_plan_writer": "apps.estudio.adapters.DbWorkPlanWriter",
+        }
+    )
+
+# Bases de Notion que lee `manage.py importar_notion` ({nombre: id}); JSON en el entorno.
+NOTION_IMPORT_DBS: dict[str, str] = {
+    "Trabajo": "2172354e48f349e58f710652106318cb",
+    "Compromisos y agenda": "efa1a70c7f7d4286bf830c07226e66bd",
+    "Ideas": "694a2aef2d03471c95b0cb3a53399aed",
+    "Proyectos personales": "997fb184249645b39ef02ce676d6a980",
+    "Contactos": "1688de77fe714e189ac98dfeb43de9f2",
+    "Finanzas": "a04b3d233a824add9e81133216260f94",
+    "Planes": "c8c779374c0447358fe956397d4a9580",
+    "Contenido": "4c79269365374a57839696cf3a7cd248",
+}
+_import_dbs = env_or("NOTION_IMPORT_DBS", "")
+if _import_dbs:
+    NOTION_IMPORT_DBS = json.loads(_import_dbs)
 
 # Archivos subidos o descargados (fotos de Instagram de los leads, 6.D1). En Docker,
 # BASE_DIR es el bind mount del repo, así que sobreviven a recrear los contenedores.
