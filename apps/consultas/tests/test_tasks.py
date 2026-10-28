@@ -250,6 +250,47 @@ def test_plan_normal_no_pide_revisar(notifier, llm, writer):
     assert "revis" not in notifier.sent[-1].text.lower()
 
 
+def test_anonimiza_las_consultas_viejas(settings):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.consultas.tasks import anonimizar_consultas_viejas
+
+    settings.CONSULTAS_RETENCION_DIAS = 365
+    vieja = crear(contacto="+54 9 3472 555555", horario="tardes", instagram="ana.sol")
+    Consulta.objects.filter(pk=vieja.pk).update(recibida=timezone.now() - timedelta(days=400), ip_hash="abc")
+    nueva = crear()
+    assert anonimizar_consultas_viejas() == 1
+    vieja.refresh_from_db(), nueva.refresh_from_db()
+    assert (vieja.nombre, vieja.contacto, vieja.detalle, vieja.horario, vieja.instagram, vieja.ip_hash) == (
+        "(anonimizada)", "", "", "", "", ""
+    )
+    assert vieja.negocio == "Sol" and vieja.necesidad == "web"  # lo del negocio queda para estadísticas
+    assert nueva.nombre == "Ana" and nueva.contacto == "123"
+    assert anonimizar_consultas_viejas() == 0  # ya anonimizada
+
+
+def test_retencion_en_cero_no_borra_nada(settings):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.consultas.tasks import anonimizar_consultas_viejas
+
+    settings.CONSULTAS_RETENCION_DIAS = 0
+    c = crear()
+    Consulta.objects.filter(pk=c.pk).update(recibida=timezone.now() - timedelta(days=4000))
+    assert anonimizar_consultas_viejas() == 0
+    c.refresh_from_db()
+    assert c.nombre == "Ana"
+
+
+def test_la_anonimizacion_esta_en_beat(settings):
+    entry = settings.CELERY_BEAT_SCHEDULE["anonimizar_consultas"]
+    assert entry["task"] == "apps.consultas.tasks.anonimizar_consultas_viejas"
+
+
 def test_concepto_del_plan_es_el_que_registra_llm():
     from apps.llm.workplan import WORK_PLAN_CONCEPTO
 

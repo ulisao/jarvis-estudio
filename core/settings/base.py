@@ -200,6 +200,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.factory.tasks.purge_old_previews",
         "schedule": crontab(hour=3, minute=45),
     },
+    "anonimizar_consultas": {
+        "task": "apps.consultas.tasks.anonimizar_consultas_viejas",
+        "schedule": crontab(hour=3, minute=50),
+    },
 }
 
 # --- Claves externas (vacías por defecto; nunca commitear valores reales) -----
@@ -233,6 +237,8 @@ CONSULTAS_ORIGINS = [o.strip() for o in env_or("CONSULTAS_ORIGINS", "").split(",
 CONSULTAS_MAX_POR_IP_HORA = int(env_or("CONSULTAS_MAX_POR_IP_HORA", "5"))
 # Consultas que se aceptan por día en total (día de Córdoba); las demás reciben 429.
 CONSULTAS_MAX_POR_DIA = int(env_or("CONSULTAS_MAX_POR_DIA", "30"))
+# Días que se guardan los datos personales de una consulta (después se anonimiza; 0 = nunca).
+CONSULTAS_RETENCION_DIAS = int(env_or("CONSULTAS_RETENCION_DIAS", "365"))
 PLANES_MAX_POR_DIA = int(env_or("PLANES_MAX_POR_DIA", "10"))
 # Techo mensual (USD) de lo que gastan los planes en Sonnet, dentro del presupuesto general.
 PLANES_TOPE_MENSUAL_USD = float(env_or("PLANES_TOPE_MENSUAL_USD", "3"))

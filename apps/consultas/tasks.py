@@ -98,6 +98,28 @@ def _primer_aviso_del_dia(tipo: str) -> bool:
     return cache.add(f"consultas:aviso:{tipo}:{timezone.localdate().isoformat()}", 1, timeout=_DOS_DIAS)
 
 
+ANONIMIZADA = "(anonimizada)"
+
+
+@shared_task(name="apps.consultas.tasks.anonimizar_consultas_viejas")
+def anonimizar_consultas_viejas() -> int:
+    """Borra los datos personales de las consultas con más de `CONSULTAS_RETENCION_DIAS` días
+    (0 = nunca): nombre, contacto, detalle, horario, Instagram e `ip_hash`. Queda lo del negocio
+    (rubro, necesidad, fechas, estado, plan) para estadísticas. Devuelve cuántas tocó."""
+    dias = int(getattr(settings, "CONSULTAS_RETENCION_DIAS", 0) or 0)
+    if dias <= 0:
+        return 0
+    limite = timezone.now() - timedelta(days=dias)
+    n = (
+        Consulta.objects.filter(recibida__lt=limite)
+        .exclude(nombre=ANONIMIZADA)
+        .update(nombre=ANONIMIZADA, contacto="", detalle="", horario="", instagram="", ip_hash="")
+    )
+    if n:
+        log.info("consultas: %s anonimizada(s) (más de %s días)", n, dias)
+    return n
+
+
 def _fallar(c: Consulta, motivo: str, aviso: str, *, regenerar: bool, avisar: bool = True) -> None:
     c.plan_error = motivo[:500]
     if c.estado in (Estado.NUEVA, Estado.PLAN_LISTO, Estado.PLAN_FALLIDO):

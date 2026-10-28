@@ -70,9 +70,25 @@ def _field(value: Any, limit: int) -> str:
     return value.strip()[:limit] if isinstance(value, str) else ("" if value is None else str(value).strip()[:limit])
 
 
+_DIGITOS = re.compile(r"\d")
+
+
+def canal_de_contacto(contacto: str) -> str:
+    """`email`, `whatsapp` u `otro` (o "" si no hay): el plan solo necesita por dónde escribirle;
+    el teléfono o el email en sí no viajan al modelo (Ulises los ve en Notion o en el panel)."""
+    contacto = contacto.strip()
+    if not contacto:
+        return ""
+    if "@" in contacto:
+        return "email"
+    return "whatsapp" if len(_DIGITOS.findall(contacto)) >= 6 else "otro"
+
+
 def clean_consulta(consulta: dict[str, Any]) -> dict[str, str]:
-    """Solo las claves conocidas, como texto recortado (`None` → "")."""
-    return {k: _field((consulta or {}).get(k), DETALLE_MAX if k == "detalle" else CAMPO_MAX) for k in CAMPOS}
+    """Solo las claves conocidas, como texto recortado (`None` → ""); `contacto` como canal."""
+    data = {k: _field((consulta or {}).get(k), DETALLE_MAX if k == "detalle" else CAMPO_MAX) for k in CAMPOS}
+    data["contacto"] = canal_de_contacto(data["contacto"])
+    return data
 
 
 def user_message(consulta: dict[str, Any]) -> str:

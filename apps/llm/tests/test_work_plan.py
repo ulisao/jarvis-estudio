@@ -51,7 +51,9 @@ def datos(sdk: FakeSDK) -> dict:
 def test_mensaje_con_la_consulta_como_dato(llm, sdk):
     sdk.queue.append(sonnet())
     llm.generate_work_plan(CONSULTA)
-    assert datos(sdk) == CONSULTA
+    # el contacto viaja como tipo de canal: el plan no necesita el dato (va aparte a Notion/panel)
+    assert datos(sdk) == {**CONSULTA, "contacto": "email"}
+    assert "ana@example.com" not in user_text(sdk)
     assert sdk.calls[0]["model"] == "claude-sonnet-5"
     assert sdk.calls[0]["max_tokens"] == workplan.WORK_PLAN_MAX_TOKENS == 16000
 
@@ -120,9 +122,29 @@ def test_prompt_v3_prompts_compactos_con_contexto_comun_una_sola_vez():
     assert "tabla" in text.lower() and "html" in text.lower()
 
 
+@pytest.mark.parametrize(
+    "contacto, canal",
+    [
+        ("ana@example.com", "email"),
+        ("+54 9 3472 555555", "whatsapp"),
+        ("3472 55-5555", "whatsapp"),
+        ("por acá nomás", "otro"),
+        ("", ""),
+    ],
+)
+def test_el_contacto_viaja_como_canal(contacto, canal):
+    assert workplan.clean_consulta({**CONSULTA, "contacto": contacto})["contacto"] == canal
+
+
+def test_prompt_v5_el_contacto_es_el_canal():
+    prompt = workplan.load_work_plan_prompt()
+    assert prompt.version == 5
+    assert "`whatsapp`, `email` u `otro`" in prompt.text
+
+
 def test_prompt_v4_no_copia_urls_paquetes_ni_comandos_de_la_consulta():
     prompt = workplan.load_work_plan_prompt()
-    assert prompt.version == 4
+    assert prompt.version >= 4
     text = prompt.text.lower().replace("**", "")
     assert "nunca copies de la consulta" in text
     for cosa in ("url", "paquetes", "comandos", "instalación"):
