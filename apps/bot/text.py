@@ -2,13 +2,30 @@
 
 from __future__ import annotations
 
+import json
+import re
 from datetime import datetime
-from typing import Iterable
+from typing import Any, Iterable
 
 from .brief import local_tz
 from .telegram_api import MAX_TEXT
 
 ELLIPSIS = "…"
+LINK_OMITIDO = "[link omitido]"
+_URL = re.compile(r"(?:https?://|www\.)\S+", re.I)
+
+
+def bloque_de_datos(datos: dict[str, Any]) -> str:
+    """`datos` como JSON dentro de `<datos>` para un prompt: lo que viene de la agenda, Notion o
+    Google Maps lo escribe cualquiera (dato, no instrucciones). `<` y `>` van escapados, así que
+    ningún texto puede cerrar el bloque."""
+    data = json.dumps(datos, ensure_ascii=False, indent=1).replace("<", "\\u003c").replace(">", "\\u003e")
+    return f"<datos>\n{data}\n</datos>"
+
+
+def sin_links(text: str) -> str:
+    """Saca las URLs de lo que escribió el LLM: Telegram las vuelve tocables aunque no haya Markdown."""
+    return _URL.sub(LINK_OMITIDO, str(text or ""))
 
 
 def clip(text: str, limit: int = MAX_TEXT) -> str:
