@@ -1,0 +1,21 @@
+{% extends "panel/base.html" %}
+{% block title %}Consultas{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Consultas</h1>
+  <div class="chips">
+    <a class="chip{% if not estado %} chip--on{% endif %}" href="{% url 'panel:consultas' %}">Todas</a>
+    {% for v, l in estados %}<a class="chip{% if v == estado %} chip--on{% endif %}" href="?estado={{ v }}">{{ l }}</a>{% endfor %}
+  </div>
+</div>
+<section class="card card--flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Consulta</th><th>Necesidad</th><th>Estado</th><th>Contacto</th><th class="right">Recibida</th></tr></thead>
+  <tbody>
+  {% for c in consultas %}
+    <tr><td><a href="{% url 'panel:consulta_detalle' c.pk %}">{{ c.nombre }}</a><small class="muted block">{{ c.negocio }}</small></td>
+    <td>{{ c.get_necesidad_display }}</td>
+    <td><span class="chip chip--{{ c.estado }}">{{ c.get_estado_display }}</span></td>
+    <td class="mono">{{ c.contacto }}</td>
+    <td class="right mono muted">{{ c.recibida|date:"d/m/Y H:i" }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">No hay consultas.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+{% endblock %}

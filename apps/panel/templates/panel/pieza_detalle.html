@@ -1,0 +1,26 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ pieza.idea }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="muted small" href="{% url 'panel:contenido' %}">← Contenido</a><h1>{{ pieza.idea }}</h1></div>
+  <span class="chip chip--violet">{{ pieza.get_estado_display }}</span></div>
+<div class="grid grid--detail">
+  <section class="card"><h3 class="card__title">Ficha de la pieza</h3>
+    <form method="post" class="stack">{% csrf_token %}
+      <div class="form-grid">{% include "panel/partials/campos.html" %}</div>
+      <div class="actions"><button class="btn btn--primary" type="submit">Guardar</button></div>
+    </form></section>
+  <aside class="card"><h3 class="card__title">Resumen</h3>
+    <dl class="dl">
+      <dt>Pilar</dt><dd>{{ pieza.get_pilar_display|default:"—" }}</dd>
+      <dt>Formato</dt><dd>{{ pieza.get_formato_display|default:"—" }}</dd>
+      <dt>Semana</dt><dd>{{ pieza.get_semana_display|default:"—" }}</dd>
+      <dt>Objetivo</dt><dd>{{ pieza.get_objetivo_display|default:"—" }}</dd>
+      <dt>Fecha</dt><dd class="mono">{{ pieza.fecha|date:"d/m/Y"|default:"—" }}</dd>
+      <dt>Demo</dt><dd>{% if pieza.es_demo %}Sí, identificar como demo{% else %}No{% endif %}</dd>
+      <dt>Link</dt><dd>{% if pieza.link %}<a href="{{ pieza.link }}" target="_blank" rel="noopener noreferrer">{{ pieza.link|truncatechars:34 }}</a>{% else %}—{% endif %}</dd>
+    </dl>
+    <div class="actions"><button type="button" class="btn btn--danger" hx-post="{% url 'panel:pieza_borrar' pieza.pk %}" hx-swap="none"
+      hx-confirm="¿Borrar esta pieza?">Borrar pieza</button></div>
+  </aside>
+</div>
+{% endblock %}

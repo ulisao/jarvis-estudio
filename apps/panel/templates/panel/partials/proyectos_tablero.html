@@ -1,0 +1,23 @@
+{% include "panel/partials/error.html" %}
+<form class="card card--sm" hx-post="{% url 'panel:proyecto_crear' %}" hx-target="#proyectos-tablero" hx-swap="innerHTML" method="post" action="{% url 'panel:proyecto_crear' %}">
+  {% csrf_token %}
+  <div class="form-row">{% include "panel/partials/campos.html" %}
+    <div class="field field--btn"><button class="btn btn--primary" type="submit">Crear proyecto</button></div></div>
+</form>
+<div class="board">
+  {% for col in columnas %}
+  <section class="board__col">
+    <header><span class="label">{{ col.label }}</span><span class="badge">{{ col.total }}</span></header>
+    {% for p in col.proyectos %}
+    <article class="card card--sm lead-card">
+      <a href="{% url 'panel:proyecto_detalle' p.pk %}"><strong>{{ p.nombre }}</strong></a>
+      {% if p.area %}<small class="muted">{{ p.area }}</small>{% endif %}
+      {% if p.proximo_paso %}<small>Próximo: {{ p.proximo_paso|truncatechars:90 }}</small>{% endif %}
+      <select class="input input--sm" aria-label="Cambiar estado" name="estado" hx-post="{% url 'panel:proyecto_estado' p.pk %}" hx-target="#proyectos-tablero" hx-swap="innerHTML" hx-trigger="change">
+        {% for v, l in estados %}<option value="{{ v }}"{% if v == p.estado %} selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </article>
+    {% empty %}<p class="muted small">—</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>

@@ -91,3 +91,78 @@ def test_compose_tiene_cloudflared_con_profile():
     assert svc["environment"]["TUNNEL_TOKEN"].startswith("${CLOUDFLARE_TUNNEL_TOKEN")
     assert svc["profiles"] == ["tunnel"]
     assert "ports" not in svc
+
+
+# --- 11.0: el panel cuelga del mismo bloqueo que el admin -------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("header", ["HTTP_CF_RAY", "HTTP_CF_CONNECTING_IP"])
+def test_panel_por_el_tunel_da_404(client, header):
+    assert client.get("/panel/", **{header: "x"}).status_code == 404
+
+
+@pytest.mark.django_db
+def test_panel_por_el_tunel_con_flag(client, settings):
+    settings.ADMIN_VIA_TUNNEL = True
+    # Sin sesión staff, el panel manda al login (302): ya no es el 404 del túnel.
+    assert client.get("/panel/", HTTP_CF_RAY="x").status_code == 302
+
+
+@pytest.mark.django_db
+def test_panel_local_pide_login(client):
+    resp = client.get("/panel/")
+    assert resp.status_code == 302
+    assert "/login/" in resp["Location"]
+
+
+def _settings_json(module: str, **extra_env: str) -> dict:
+    code = (
+        f"import json, {module} as s; "
+        "print(json.dumps({'backend': s.PERSONAL_BACKEND, 'panel': s.PANEL_BASE_URL, "
+        "'ports': s.JARVIS_PORTS, 'dbs': s.NOTION_IMPORT_DBS}))"
+    )
+    env = {**os.environ, "DJANGO_SECRET_KEY": "x", **extra_env}
+    # Vacía (no borra): `read_env` no pisa variables existentes y vacío = default,
+    # así el `.env` real no se cuela en los defaults.
+    for k in ("PERSONAL_BACKEND", "PANEL_BASE_URL", "NOTION_IMPORT_DBS"):
+        if k not in extra_env:
+            env[k] = ""
+    out = subprocess.run(
+        [sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True, check=True
+    )
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def test_settings_backend_notion_por_defecto():
+    s = _settings_json("core.settings.dev", PUBLIC_BASE_URL="https://jarvis.ejemplo.com/")
+    assert s["backend"] == "notion"
+    assert s["panel"] == "https://jarvis.ejemplo.com"  # default = PUBLIC_BASE_URL
+    assert s["ports"]["personal_context"] == "apps.personal.context.NotionPersonalContext"
+    assert s["ports"]["work_plan_writer"] == "apps.personal.notion_plan.NotionWorkPlanWriter"
+    assert s["dbs"]["Trabajo"] == "2172354e48f349e58f710652106318cb"
+    assert set(s["dbs"]) == {
+        "Trabajo", "Compromisos y agenda", "Ideas", "Proyectos personales",
+        "Contactos", "Finanzas", "Planes", "Contenido",
+    }
+
+
+def test_settings_backend_db_apunta_los_puertos_a_estudio():
+    s = _settings_json(
+        "core.settings.dev", PERSONAL_BACKEND="db", PANEL_BASE_URL="https://panel.ejemplo.com/"
+    )
+    assert s["backend"] == "db"
+    assert s["panel"] == "https://panel.ejemplo.com"
+    assert s["ports"]["personal_context"] == "apps.estudio.adapters.DbPersonalContext"
+    assert s["ports"]["personal_writer"] == "apps.estudio.adapters.DbPersonalContext"
+    assert s["ports"]["work_plan_writer"] == "apps.estudio.adapters.DbWorkPlanWriter"
+    assert s["ports"]["notifier"] == "apps.bot.notifier.TelegramNotifier"  # el resto no cambia
+
+
+def test_settings_backend_invalido_cae_a_notion():
+    assert _settings_json("core.settings.dev", PERSONAL_BACKEND="otra")["backend"] == "notion"
+
+
+def test_settings_notion_import_dbs_desde_json():
+    s = _settings_json("core.settings.dev", NOTION_IMPORT_DBS='{"Ideas": "abc"}')
+    assert s["dbs"] == {"Ideas": "abc"}

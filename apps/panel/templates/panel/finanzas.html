@@ -1,0 +1,14 @@
+{% extends "panel/base.html" %}
+{% block title %}Finanzas{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Mes</span><h1>{{ primero|date:"F Y" }}</h1></div>
+  <div class="inline-form">
+    <div class="seg">
+      <a class="seg__item" href="?mes={{ anterior }}">← Anterior</a>
+      <a class="seg__item" href="?mes={{ siguiente }}">Siguiente →</a>
+    </div>
+    <form method="get" class="inline-form"><input class="input" type="month" name="mes" value="{{ mes }}" aria-label="Elegir mes" onchange="this.form.submit()"></form>
+  </div>
+</div>
+<div id="finanzas-cuerpo" class="stack">{% include "panel/partials/finanzas_cuerpo.html" %}</div>
+{% endblock %}

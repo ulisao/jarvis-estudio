@@ -1,0 +1,9 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="muted small" href="{{ volver }}">← Volver</a><h1>{{ titulo }}</h1></div></div>
+<section class="card"><form method="post" class="stack">{% csrf_token %}
+  <div class="form-grid">{% include "panel/partials/campos.html" %}</div>
+  <div class="actions"><button class="btn btn--primary" type="submit">Guardar</button><a class="btn btn--ghost" href="{{ volver }}">Cancelar</a></div>
+</form></section>
+{% endblock %}

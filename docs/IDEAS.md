@@ -51,3 +51,39 @@ a `docs/COLA.md` como tarea.
   reseñas cuando el lead las tenga (Places). Sin inventar datos del comercio.
 - **Prioridad:** alta, antes de usar `/armar` con clientes reales. Dueño: Fábrica
   (`apps/factory/`, `templates_repo/`).
+
+## Panel Ulisao: próximas versiones (anotado el 2026-10-27, después de la Fase 11)
+
+Ordenadas por valor/costo. Ninguna gasta API salvo las marcadas con 💲 (pasan por `core.costs`).
+
+### Prioridad alta
+1. **Embudo comercial completo:** Lead → Consulta → **Presupuesto** → Proyecto → Cobro. Modelo
+   `Presupuesto` (ítems, total, moneda, estado enviado/aceptado/rechazado, vencimiento) con plantillas
+   por servicio (Presencia desde $250.000, Atención desde $400.000, a medida) y botón "convertir
+   consulta en proyecto". Hoy cada paso vive suelto.
+2. **Cobros pendientes:** `Movimiento` con estado `pendiente/cobrado` y fecha de vencimiento; tarjeta
+   "por cobrar" en el inicio y aviso en el brief cuando vence.
+3. **Seguimiento que se enfría:** leads y consultas sin contacto hace N días aparecen en el inicio y en
+   el brief ("hace 6 días que no le escribís a X").
+4. **Brief diario más completo:** sumar la pieza de contenido del día, consultas sin responder y cobros
+   vencidos.
+5. **Captura rápida:** paleta de comandos (Ctrl+K) para crear tarea, idea, movimiento o contacto desde
+   cualquier pantalla, y comandos del bot `/ingreso`, `/tarea` que escriban en la base.
+
+### Prioridad media
+6. **Horas por proyecto:** registro simple de horas → rentabilidad por proyecto (cobrado / horas).
+7. **Ritual mensual de Instagram dentro del panel:** cargar métricas por pieza (o traerlas de
+   Metricool), ranking automático de las 3 mejores y armado del mes siguiente.
+8. 💲 **Borrador de caption/carrusel con Haiku** desde una pieza de Contenido (centavos por pieza).
+9. 💲 **Ideas de contenido semanales** generadas a partir de las consultas y los rubros de prospección.
+10. **Notificaciones en el panel** (la campanita): consulta nueva, plan listo, cobro vencido.
+11. **Exportar:** finanzas a CSV, plan de trabajo a PDF/Markdown para mandarlo al cliente.
+12. **Adjuntos** en proyectos y contactos (capturas, contratos), en disco del servidor y dentro del
+    backup diario.
+
+### Más adelante
+13. **PWA instalable** en el celular (manifest + íconos; el panel ya es responsive).
+14. **Google Calendar en las dos direcciones:** crear un compromiso en el panel crea el evento.
+15. **Tablero de prospección:** conversión por rubro y localidad, costo por lead (Apify + Haiku).
+16. **Historial de cambios** por registro (quién/cuándo cambió estado o montos).
+17. Modo claro.

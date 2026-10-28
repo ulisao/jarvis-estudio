@@ -1,0 +1,13 @@
+{% extends "panel/base.html" %}
+{% block title %}Agenda{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Semana</span>
+  <h1>{{ lunes|date:"j \d\e F" }} <em>– {{ domingo|date:"j \d\e F" }}</em></h1></div>
+  <div class="seg">
+    <a class="seg__item" href="?semana={{ anterior|date:'Y-m-d' }}">← Anterior</a>
+    <a class="seg__item{% if lunes == esta_semana %} is-active{% endif %}" href="{% url 'panel:agenda' %}">Esta semana</a>
+    <a class="seg__item" href="?semana={{ siguiente|date:'Y-m-d' }}">Siguiente →</a>
+  </div>
+</div>
+<div id="agenda-semana" class="stack">{% include "panel/partials/agenda_semana.html" %}</div>
+{% endblock %}

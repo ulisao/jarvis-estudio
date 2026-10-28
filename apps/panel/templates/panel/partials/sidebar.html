@@ -1,0 +1,10 @@
+{% load panel_tags %}<nav class="nav" aria-label="Secciones">
+{% for g in grupos %}
+  {% if g.titulo %}<div class="nav__title">{{ g.titulo }}</div>{% endif %}
+  {% for it in g.items %}
+  <a class="nav__item{% if it.activa %} is-active{% endif %}" href="{{ it.url }}"{% if it.activa %} aria-current="page"{% endif %}>
+    {% icon it.icono 18 %}<span>{{ it.label }}</span>{% if it.badge %}<span class="badge">{{ it.badge }}</span>{% endif %}
+  </a>
+  {% endfor %}
+{% endfor %}
+</nav>

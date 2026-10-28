@@ -1,0 +1,25 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ proyecto.nombre }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="muted small" href="{% url 'panel:proyectos' %}">← Proyectos</a><h1>{{ proyecto.nombre }}</h1></div>
+  <span class="chip chip--violet">{{ proyecto.get_estado_display }}</span></div>
+<div class="grid grid--detail">
+  <div class="stack">
+    <section class="card card--glow"><span class="label">Próximo paso</span>
+      <p class="big-text">{{ proyecto.proximo_paso|default:"Sin definir." }}</p></section>
+    <section class="card"><h3 class="card__title">Movimientos</h3>
+      <ul class="rows">{% for m in movimientos %}
+        <li><span>{{ m.concepto }}<small class="mono muted block">{{ m.fecha|date:"d/m/Y" }}{% if m.categoria %} · {{ m.categoria }}{% endif %}</small></span>
+          <span class="mono {% if m.tipo == 'ingreso' %}up{% else %}down{% endif %}">{% if m.tipo == 'gasto' %}−{% endif %}{{ m.monto|floatformat:"2g" }} {{ m.moneda }}</span></li>
+      {% empty %}<li class="muted">Sin movimientos ligados a este proyecto.</li>{% endfor %}</ul></section>
+  </div>
+  <aside class="card"><h3 class="card__title">Editar</h3>
+    <form method="post" class="stack stack--sm">{% csrf_token %}
+      {% include "panel/partials/campos.html" %}
+      <button class="btn btn--primary" type="submit">Guardar</button>
+    </form>
+    <div class="actions"><button type="button" class="btn btn--danger" hx-post="{% url 'panel:proyecto_borrar' proyecto.pk %}" hx-swap="none"
+      hx-confirm="¿Borrar este proyecto? Los movimientos quedan sin proyecto.">Borrar proyecto</button></div>
+  </aside>
+</div>
+{% endblock %}

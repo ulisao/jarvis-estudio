@@ -1,0 +1,9 @@
+{% if corta %}{% if q %}<div class="search__empty">Escribí al menos 2 letras.</div>{% endif %}
+{% else %}<div class="search__panel">
+{% for nombre, items in grupos %}
+  <div class="search__group"><span class="label">{{ nombre }}</span>
+  {% for titulo, sub, url in items %}<a href="{{ url }}">{{ titulo }}{% if sub %}<small>{{ sub }}</small>{% endif %}</a>{% endfor %}
+  </div>
+{% empty %}<div class="search__empty">Sin resultados para “{{ q }}”.</div>
+{% endfor %}
+</div>{% endif %}

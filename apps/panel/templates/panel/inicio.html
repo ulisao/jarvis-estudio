@@ -1,0 +1,72 @@
+{% extends "panel/base.html" %}
+{% load panel_tags %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">{{ hoy|date:"l j \d\e F" }}</span><h1>Buen día, <em>Ulises</em></h1></div>
+</div>
+
+<div class="grid grid--4">
+  <a class="card kpi" href="{% url 'panel:leads' %}">
+    <span class="label">Leads sugeridos</span>
+    <div class="kpi__num">{{ kpis.leads_sugeridos }}</div>
+    <span class="muted small">listos para el brief</span>
+    {% spark spark_leads "leads" "cyan" %}
+  </a>
+  <a class="card kpi" href="{% url 'panel:consultas' %}">
+    <span class="label">Consultas · 7 días</span>
+    <div class="kpi__num">{{ kpis.consultas_7d }}</div>
+    <span class="muted small">{{ consultas_total_14d }} en 14 días</span>
+    {% spark spark_consultas "consultas" "violet" %}
+  </a>
+  <div class="card kpi">
+    <span class="label">API este mes</span>
+    <div class="kpi__num">{{ kpis.gasto_usd|floatformat:2 }}<span class="unit">USD</span></div>
+    <span class="muted small">de {{ kpis.tope_usd|floatformat:0 }} USD · {{ kpis.gasto_pct }}%</span>
+    <div class="bar{% if kpis.gasto_pct >= 80 %} bar--warn{% endif %}" role="progressbar" aria-valuenow="{{ kpis.gasto_pct }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ kpis.gasto_pct }}%"></i></div>
+  </div>
+  <div class="card kpi">
+    <span class="label">Balance del mes</span>
+    <div class="kpi__num">{{ kpis.balance_ars|floatformat:"0g" }}<span class="unit">ARS</span></div>
+    <span class="chip {% if kpis.balance_ars >= 0 %}chip--up{% else %}chip--down{% endif %}">{% if kpis.balance_ars >= 0 %}▲ a favor{% else %}▼ en contra{% endif %}</span>
+  </div>
+</div>
+
+<div class="grid grid--3">
+  <section class="card">
+    <h3 class="card__title">Agenda de hoy</h3>
+    <ul class="rows">
+      {% for c in compromisos_hoy %}<li><span>{{ c.titulo }}</span><small class="mono muted">{% if c.todo_el_dia %}todo el día{% else %}{{ c.inicio|date:"H:i" }}{% endif %}</small></li>{% endfor %}
+      {% for t in tareas_hoy %}<li><span>{{ t.titulo }}</span><span class="chip">{{ t.get_estado_display }}</span></li>{% endfor %}
+      {% if not compromisos_hoy and not tareas_hoy %}<li class="muted">Nada agendado para hoy.</li>{% endif %}
+    </ul>
+  </section>
+  <section class="card">
+    <h3 class="card__title">Tareas que vencen</h3>
+    <ul class="rows">
+      {% for t in tareas_por_vencer %}<li><span>{{ t.titulo }}</span><small class="mono muted">{{ t.fecha|date:"D d/m" }}</small></li>
+      {% empty %}<li class="muted">Sin vencimientos en los próximos 7 días.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card card--glow">
+    <h3 class="card__title">Próxima pieza</h3>
+    {% if proxima_pieza %}
+      <p class="big-text">{{ proxima_pieza.idea }}</p>
+      <div class="chips"><span class="chip chip--violet">{{ proxima_pieza.get_estado_display }}</span>
+      {% if proxima_pieza.formato %}<span class="chip">{{ proxima_pieza.get_formato_display }}</span>{% endif %}
+      <span class="chip mono">{{ proxima_pieza.fecha|date:"d/m" }}</span></div>
+    {% else %}<p class="muted">No hay piezas programadas.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="card__head"><h3 class="card__title">Últimas consultas</h3><a class="btn btn--ghost btn--sm" href="{% url 'panel:consultas' %}">Ver todas</a></div>
+  <table class="table"><tbody>
+  {% for c in ultimas_consultas %}
+    <tr><td><a href="{% url 'panel:consulta_detalle' c.pk %}">{{ c.nombre }}</a><small class="muted block">{{ c.negocio }}</small></td>
+    <td>{{ c.get_necesidad_display }}</td><td><span class="chip chip--{{ c.estado }}">{{ c.get_estado_display }}</span></td>
+    <td class="mono muted right">{{ c.recibida|date:"d/m H:i" }}</td></tr>
+  {% empty %}<tr><td class="muted">Todavía no llegaron consultas.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "panel/base.html" %}
+{% block title %}Contenido{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Contenido</h1>
+  <div class="inline-form">
+    <div class="seg">
+      {% for v, l in vistas %}<a class="seg__item{% if v == vista %} is-active{% endif %}" href="?vista={{ v }}">{{ l }}</a>{% endfor %}
+    </div>
+    <a class="btn btn--ghost" href="{% url 'panel:estrategia' %}">Estrategia</a>
+  </div>
+</div>
+
+<form class="card card--sm" method="post" action="{% url 'panel:pieza_crear' %}">{% csrf_token %}
+  <div class="form-row">{% include "panel/partials/campos.html" %}
+    <div class="field field--btn"><button class="btn btn--primary" type="submit">Nueva pieza</button></div></div>
+</form>
+
+{% if vista == 'calendario' %}
+<section class="card">
+  <div class="card__head"><h3 class="card__title">{{ titulo_mes }}</h3>
+    <div class="seg"><a class="seg__item" href="?vista=calendario&mes={{ anterior }}">←</a><a class="seg__item" href="?vista=calendario&mes={{ siguiente }}">→</a></div></div>
+  <div class="cal" role="grid">
+    {% for d in dias_cortos %}<div class="cal__dow label">{{ d }}</div>{% endfor %}
+    {% for sem in semanas %}{% for d in sem %}
+    <div class="cal__day{% if not d.en_mes %} is-out{% endif %}{% if d.fecha == hoy %} is-hoy{% endif %}">
+      <span class="cal__n mono">{{ d.fecha.day }}</span>
+      {% for p in d.piezas %}<a class="cal__piece cal__piece--{{ p.estado }}" href="{% url 'panel:pieza_detalle' p.pk %}" title="{{ p.idea }}">{{ p.idea|truncatechars:28 }}</a>{% endfor %}
+    </div>{% endfor %}{% endfor %}
+  </div>
+</section>
+<section class="card"><h3 class="card__title">Sin fecha</h3>
+  <ul class="rows">{% for p in sin_fecha %}
+    <li><a href="{% url 'panel:pieza_detalle' p.pk %}">{{ p.idea }}</a><span class="chip chip--{{ p.estado }}">{{ p.get_estado_display }}</span></li>
+  {% empty %}<li class="muted">Todas las piezas tienen fecha.</li>{% endfor %}</ul></section>
+
+{% elif vista == 'tablero' %}
+<div id="contenido-tablero">{% include "panel/partials/contenido_tablero.html" %}</div>
+
+{% else %}
+<div class="board">
+  {% for col in columnas %}
+  <section class="board__col">
+    <header><span class="label">{{ col.label }}</span><span class="badge">{{ col.piezas|length }}</span></header>
+    {% for p in col.piezas %}
+    <a class="card card--sm lead-card" href="{% url 'panel:pieza_detalle' p.pk %}"><strong>{{ p.idea }}</strong>
+      <small class="muted">{{ p.get_formato_display|default:"sin formato" }} · {{ p.get_estado_display }}</small></a>
+    {% empty %}<p class="muted small">—</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

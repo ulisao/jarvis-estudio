@@ -62,6 +62,16 @@ cargadas en el admin), token de Cloudflare Pages y Apify.
 - Cómo saber que anduvo: con la PC apagada, `/start` responde y una consulta desde la web llega con su plan.
 - Después: restringir el token de Cloudflare Pages (y la clave de Places, cuando exista) a la IP pública de la máquina.
 
+### [11] Prender el panel en el servidor
+- Por qué: el panel (`/panel/`) reemplaza a Notion para lo del negocio; en el servidor todavía no está.
+- Pasos:
+  1. En el servidor: `cd ~/jarvis-estudio && git pull && docker compose up -d --build` (web corre `migrate` al arrancar).
+  2. `docker compose exec web python manage.py importar_notion --dry-run` y, si los números cierran, sin `--dry-run`.
+  3. En el `.env` del servidor: `PERSONAL_BACKEND=db` → `docker compose up -d` (recrea web, worker y beat).
+  4. Cloudflare Zero Trust → Tunnels → `jarvis` → Public Hostnames: en `jarvis-admin.friese.com.ar` sumar los paths `^/panel` y `^/static` (service `HTTP` → `web:8000`), dentro de la misma app de Access "Solo Ulises".
+- Cómo saber que anduvo: `https://jarvis-admin.friese.com.ar/panel/` pide Access, después el login del admin, y muestra el inicio; una idea mandada por Telegram aparece en Ideas; `https://jarvis.friese.com.ar/panel/` da 404.
+- Después: dejar Notion de solo lectura dos semanas como respaldo y recién ahí dejar de usarlo.
+
 ## Pruebas reales
 
 ### [1.Q] Corrida real mínima de prospección (gasta centavos)

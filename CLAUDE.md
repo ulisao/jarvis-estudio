@@ -54,6 +54,8 @@ Cada agente edita **solo** su carpeta. Cambios fuera de ella se piden al Despach
 | Personal | `apps/personal/` | 4.P* |
 | Consultas | `apps/consultas/` | 9.C* |
 | Sitio | `sitio/` | 9.W* |
+| Estudio | `apps/estudio/` | 11.E* |
+| Panel | `apps/panel/` | 11.P* |
 | QA | `tests/e2e/` | N.Q |
 
 ## Reglas para subagentes
