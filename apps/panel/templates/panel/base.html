@@ -1,0 +1,70 @@
+{% load static panel_tags %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Panel{% endblock %} · Ulisao</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="icon" href="{% static 'panel/img/logo-baretta.png' %}">
+<link rel="stylesheet" href="{% static 'panel/panel.css' %}">
+<script src="{% static 'panel/vendor/htmx.min.js' %}" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<input type="checkbox" id="nav-toggle" class="nav-toggle" hidden>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'panel:inicio' %}">
+      <img src="{% static 'panel/img/logo-baretta.png' %}" alt="" width="34" height="34">
+      <span><strong>Ulisao</strong><small>Estudio Baretta</small></span>
+    </a>
+    {% panel_sidebar %}
+    <a class="promo" href="/admin/">
+      <span class="promo__ico">{% icon 'bolt' 16 %}</span>
+      <span><strong>Backoffice</strong><small>Admin de Django, datos crudos</small></span>
+    </a>
+  </aside>
+  <label for="nav-toggle" class="scrim" aria-hidden="true"></label>
+
+  <div class="main">
+    <header class="topbar">
+      <label for="nav-toggle" class="icon-btn menu-btn" aria-label="Menú">{% icon 'menu' %}</label>
+      <div class="user">
+        <span class="avatar">U</span>
+        <span class="user__txt"><small>@{{ request.user.username }}</small><strong>{{ request.user.get_full_name|default:request.user.username }}</strong></span>
+      </div>
+      {% block topbar_cta %}<a class="btn btn--primary" href="{% url 'panel:leads' %}">Leads {% icon 'arrow' 14 %}</a>{% endblock %}
+      <div class="topbar__right">
+        <a class="icon-btn" href="{% url 'panel:consultas' %}" title="Consultas">{% icon 'bell' %}</a>
+        <form class="search" role="search" onsubmit="return false">
+          {% icon 'search' 16 %}
+          <input type="search" name="q" placeholder="Buscar…" autocomplete="off"
+                 hx-get="{% url 'panel:buscar' %}" hx-trigger="input changed delay:250ms, search"
+                 hx-target="#resultados-busqueda" aria-label="Búsqueda global">
+          <div id="resultados-busqueda" class="search__results"></div>
+        </form>
+        <a class="btn btn--ghost" href="/admin/">{% icon 'gear' 16 %}<span class="hide-sm">Backoffice</span></a>
+      </div>
+    </header>
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-copy]');
+  if (b) {
+    var code = b.closest('.codeblock').querySelector('code').innerText;
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(function () {
+      b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar'; }, 1400);
+    }).catch(function () { b.textContent = 'No pude copiar'; });
+  }
+  if (!e.target.closest('.search')) { var r = document.getElementById('resultados-busqueda'); if (r) r.innerHTML = ''; }
+});
+</script>
+</body>
+</html>

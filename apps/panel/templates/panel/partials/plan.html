@@ -1,0 +1,16 @@
+<section class="card">
+  <div class="card__head"><h3 class="card__title">{{ plan.titulo }}</h3>
+    <span class="chip chip--violet">{{ plan.get_estado_display }}</span></div>
+  {% if guardado %}<p class="chip chip--up">Guardado</p>{% endif %}
+  <article class="md">{{ plan_html }}</article>
+  <details class="edit">
+    <summary class="btn btn--ghost btn--sm">Editar plan</summary>
+    <form class="stack stack--sm" hx-post="{% url 'panel:plan_editar' plan.pk %}" hx-target="closest section" hx-swap="outerHTML">
+      <select class="input" name="estado" aria-label="Estado del plan">
+        {% for v, l in estados_plan %}<option value="{{ v }}"{% if v == plan.estado %} selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+      <textarea class="input input--code" name="markdown" rows="18" aria-label="Markdown del plan">{{ plan.markdown }}</textarea>
+      <button class="btn btn--primary" type="submit">Guardar</button>
+    </form>
+  </details>
+</section>

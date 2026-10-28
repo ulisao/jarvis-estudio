@@ -1,0 +1,57 @@
+<div class="grid grid--detail">
+  <div class="stack">
+    <section class="card card--glow">
+      <div class="card__head">
+        <span class="chip chip--{{ lead.status }}">{{ estado_label }}</span>
+        <div class="score"><span class="label">Puntaje</span><div class="kpi__num">{{ lead.score|default_if_none:"—" }}</div></div>
+      </div>
+      {% if lead.servicio_sugerido %}<p><span class="label">Servicio sugerido</span><br>{{ lead.get_servicio_sugerido_display }}</p>{% endif %}
+      <p class="label">Motivo</p>
+      <p>{{ lead.motivo|default:"Sin motivo registrado."|linebreaksbr }}</p>
+
+      <div class="actions">
+        <form hx-post="{% url 'panel:lead_estado' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML" class="inline-form">
+          <select class="input" name="status" aria-label="Cambiar estado">
+            {% for v, l in estados %}<option value="{{ v }}"{% if v == lead.status %} selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select>
+          <button class="btn btn--primary" type="submit">Cambiar estado</button>
+        </form>
+        {% if lead.status != 'descartado' %}
+        <button class="btn btn--danger" hx-post="{% url 'panel:lead_descartar' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML"
+                hx-confirm="¿Descartar este lead?">Descartar</button>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h3 class="card__title">Historial</h3>
+      <form hx-post="{% url 'panel:lead_nota' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML" class="stack stack--sm">
+        <textarea class="input" name="texto" rows="2" placeholder="Agregar una nota…" required></textarea>
+        <button class="btn btn--ghost" type="submit">Guardar nota</button>
+      </form>
+      <ul class="timeline">
+        {% for i in interacciones %}
+        <li><span class="chip">{{ i.get_kind_display }}</span><span>{{ i.text|linebreaksbr }}</span>
+          <small class="mono muted">{{ i.created_at|date:"d/m/Y H:i" }}</small></li>
+        {% empty %}<li class="muted">Sin interacciones todavía.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <aside class="card">
+    <h3 class="card__title">Datos de contacto</h3>
+    <dl class="dl">
+      <dt>Rubro</dt><dd>{{ lead.rubro|default:"—" }}</dd>
+      <dt>Localidad</dt><dd>{{ lead.localidad|default:"—" }}</dd>
+      <dt>Dirección</dt><dd>{{ lead.direccion|default:"—" }}</dd>
+      <dt>Teléfono</dt><dd class="mono">{{ lead.telefono|default:"—" }}</dd>
+      <dt>Web</dt><dd>{% if lead.web|slice:":4" == "http" %}<a href="{{ lead.web }}" rel="noopener noreferrer" target="_blank">{{ lead.web|truncatechars:34 }}</a>{% else %}{{ lead.web|default:"Sin web" }}{% endif %}</dd>
+      <dt>Instagram</dt><dd>{% if lead.instagram %}<a href="https://instagram.com/{{ lead.instagram }}" rel="noopener noreferrer" target="_blank">@{{ lead.instagram }}</a>{% else %}—{% endif %}</dd>
+      <dt>Reseñas</dt><dd>{% if lead.rating %}{{ lead.rating }} ★ ({{ lead.user_rating_count|default:0 }}){% else %}—{% endif %}</dd>
+      <dt>Origen</dt><dd>{{ lead.get_source_display }}</dd>
+      <dt>Creado</dt><dd class="mono">{{ lead.created_at|date:"d/m/Y" }}</dd>
+      {% if lead.next_action_at %}<dt>Próxima acción</dt><dd class="mono">{{ lead.next_action_at|date:"d/m/Y H:i" }}</dd>{% endif %}
+    </dl>
+    {% if lead.maps_url %}<a class="btn btn--ghost btn--sm" href="{{ lead.maps_url }}" target="_blank" rel="noopener noreferrer">Ver en Maps</a>{% endif %}
+  </aside>
+</div>

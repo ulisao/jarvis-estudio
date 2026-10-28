@@ -1,0 +1,66 @@
+{% include "panel/partials/error.html" %}
+<div class="grid grid--2">
+  <form class="card stack stack--sm" hx-post="{% url 'panel:tarea_crear' %}" hx-target="#agenda-semana" hx-swap="innerHTML" method="post" action="{% url 'panel:tarea_crear' %}">
+    {% csrf_token %}<input type="hidden" name="semana" value="{{ semana }}">
+    <h3 class="card__title">Nueva tarea</h3>
+    <div class="form-grid">{% include "panel/partials/campos.html" with form=form_tarea %}</div>
+    <button class="btn btn--primary btn--sm" type="submit">Agregar tarea</button>
+  </form>
+  <form class="card stack stack--sm" hx-post="{% url 'panel:compromiso_crear' %}" hx-target="#agenda-semana" hx-swap="innerHTML" method="post" action="{% url 'panel:compromiso_crear' %}">
+    {% csrf_token %}<input type="hidden" name="semana" value="{{ semana }}">
+    <h3 class="card__title">Nuevo compromiso</h3>
+    <div class="form-grid">{% include "panel/partials/campos.html" with form=form_compromiso %}</div>
+    <button class="btn btn--primary btn--sm" type="submit">Agregar compromiso</button>
+  </form>
+</div>
+
+<div class="week">
+  {% for d in dias %}
+  <section class="card card--sm day{% if d.hoy %} day--hoy{% endif %}">
+    <header><span class="label">{{ d.nombre }}</span><strong>{{ d.fecha|date:"j/n" }}</strong>{% if d.hoy %}<span class="chip chip--on">hoy</span>{% endif %}</header>
+    <ul class="entries">
+      {% for it in d.items %}
+      {% if it.tipo == 'tarea' %}{% with t=it.obj %}
+      <li class="entry">
+        <button type="button" class="check{% if t.estado == 'hecha' %} is-done{% endif %}" aria-label="Marcar {% if t.estado == 'hecha' %}pendiente{% else %}hecha{% endif %}"
+          hx-post="{% url 'panel:tarea_estado' t.pk %}" hx-target="#agenda-semana" hx-swap="innerHTML"
+          hx-vals='{"estado": "{% if t.estado == 'hecha' %}pendiente{% else %}hecha{% endif %}", "semana": "{{ semana }}"}'></button>
+        <span class="entry__body"><span class="{% if t.estado == 'hecha' %}is-done{% endif %}">{{ t.titulo }}</span>
+          <small class="muted">{% if it.hora %}{{ it.hora|time:"H:i" }} · {% endif %}Tarea{% if t.estado == 'en_curso' %} · en curso{% endif %}{% if t.lugar %} · {{ t.lugar }}{% endif %}</small></span>
+        {% url 'panel:tarea_editar' t.pk as ed %}{% url 'panel:tarea_borrar' t.pk as br %}
+        {% include "panel/partials/acciones.html" with editar=ed borrar=br %}
+      </li>{% endwith %}
+      {% elif it.tipo == 'compromiso' %}{% with c=it.obj %}
+      <li class="entry entry--compromiso">
+        <span class="dot"></span>
+        <span class="entry__body">{{ c.titulo }}<small class="muted">{% if c.todo_el_dia %}Todo el día{% else %}{{ c.inicio|time:"H:i" }}{% endif %} · Compromiso{% if c.lugar %} · {{ c.lugar }}{% endif %}</small></span>
+        {% url 'panel:compromiso_editar' c.pk as ed %}{% url 'panel:compromiso_borrar' c.pk as br %}
+        {% include "panel/partials/acciones.html" with editar=ed borrar=br %}
+      </li>{% endwith %}
+      {% else %}{% with e=it.obj %}
+      <li class="entry entry--evento">
+        <span class="dot dot--cyan"></span>
+        <span class="entry__body">{% if e.url %}<a href="{{ e.url }}" target="_blank" rel="noopener noreferrer">{{ e.titulo }}</a>{% else %}{{ e.titulo }}{% endif %}
+          <small class="muted">{% if e.todo_el_dia %}Todo el día{% else %}{{ e.fecha|time:"H:i" }}{% endif %} · Google Calendar</small></span>
+      </li>{% endwith %}
+      {% endif %}
+      {% empty %}<li class="muted small">Sin nada.</li>{% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+
+<div class="grid grid--2">
+  <section class="card"><h3 class="card__title">Atrasadas</h3>
+    <ul class="rows">{% for t in atrasadas %}
+      <li><span>{{ t.titulo }}<small class="muted block">{{ t.fecha|date:"d/m/Y" }}</small></span>
+        <button type="button" class="btn btn--ghost btn--sm" hx-post="{% url 'panel:tarea_estado' t.pk %}" hx-target="#agenda-semana" hx-swap="innerHTML"
+          hx-vals='{"estado": "hecha", "semana": "{{ semana }}"}'>Hecha</button></li>
+    {% empty %}<li class="muted">Nada atrasado.</li>{% endfor %}</ul></section>
+  <section class="card"><h3 class="card__title">Sin fecha</h3>
+    <ul class="rows">{% for t in sin_fecha %}
+      <li><span>{{ t.titulo }}</span>
+        <button type="button" class="btn btn--ghost btn--sm" hx-post="{% url 'panel:tarea_estado' t.pk %}" hx-target="#agenda-semana" hx-swap="innerHTML"
+          hx-vals='{"estado": "hecha", "semana": "{{ semana }}"}'>Hecha</button></li>
+    {% empty %}<li class="muted">No hay tareas sin fecha.</li>{% endfor %}</ul></section>
+</div>

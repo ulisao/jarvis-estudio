@@ -1,0 +1,7 @@
+{% extends "panel/base.html" %}
+{% block title %}Contactos{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Contactos</h1>
+  <form class="inline-form" method="get"><input class="input" type="search" name="q" value="{{ q }}" placeholder="Buscar…"><button class="btn btn--ghost" type="submit">Buscar</button></form></div>
+<div id="contactos-lista" class="stack">{% include "panel/partials/contactos_lista.html" %}</div>
+{% endblock %}
