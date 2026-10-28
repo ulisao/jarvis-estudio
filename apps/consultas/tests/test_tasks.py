@@ -237,6 +237,19 @@ def test_aviso_de_tope_mensual_una_sola_vez_por_dia(notifier, llm, writer, setti
     assert sum("tope mensual" in m.text.lower() for m in notifier.sent) == 1
 
 
+def test_plan_para_revisar_avisa_en_telegram(notifier, llm, writer):
+    llm.work_plans = [WorkPlan(markdown="# Plan\n\n> ⚠️ Revisar", titulo="Plan — Sol — web", usd=0.1, revisar=True)]
+    procesar_consulta(crear().id)
+    ultimo = notifier.sent[-1].text
+    assert "✅ Plan listo" in ultimo
+    assert "revisá los prompts antes de copiarlos" in ultimo.lower()
+
+
+def test_plan_normal_no_pide_revisar(notifier, llm, writer):
+    procesar_consulta(crear().id)
+    assert "revis" not in notifier.sent[-1].text.lower()
+
+
 def test_concepto_del_plan_es_el_que_registra_llm():
     from apps.llm.workplan import WORK_PLAN_CONCEPTO
 

@@ -1,7 +1,9 @@
 """Markdown mínimo y SEGURO (11.P2): todo se escapa y solo se emiten etiquetas propias.
 
 Soporta títulos (#..###), párrafos, listas (- y 1.), negrita, `código` y bloques de código
-con triple backtick (con botón "copiar"). Enlaces, HTML e imágenes quedan como texto.
+con triple backtick (con botón "copiar"). Enlaces, HTML e imágenes quedan como texto. Un
+bloque con comandos, instalaciones o links (`riesgos_en_codigo`) lleva un aviso junto al
+botón: lo que se copia va a Claude Code y puede venir de una consulta (texto no confiable).
 """
 
 from __future__ import annotations
@@ -10,6 +12,8 @@ import re
 
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
+
+from core.contracts import riesgos_en_codigo
 
 _HEADING = re.compile(r"^(#{1,3})\s+(.*)$")
 _UL = re.compile(r"^\s*[-*]\s+(.*)$")
@@ -30,18 +34,24 @@ def _inline(text: str) -> str:
     return "".join(out)
 
 
-def _codeblock(lang: str, lines: list[str]) -> str:
-    code = escape("\n".join(lines))
+def _codeblock(lang: str, lines: list[str], instagram: str = "") -> str:
+    body = "\n".join(lines)
     label = escape(lang.strip()) or "código"
+    riesgos = riesgos_en_codigo(body, instagram)
+    clase, aviso = "codeblock", ""
+    if riesgos:
+        clase = "codeblock codeblock--warn"
+        aviso = f'<p class="codeblock__warn">⚠️ Revisar antes de copiar: {escape(", ".join(riesgos))}</p>'
     return (
-        '<div class="codeblock"><div class="codeblock__bar"><span>'
+        f'<div class="{clase}"><div class="codeblock__bar"><span>'
         f'{label}</span><button type="button" class="btn btn--ghost btn--sm" data-copy>Copiar</button>'
-        f"</div><pre><code>{code}</code></pre></div>"
+        f"</div>{aviso}<pre><code>{escape(body)}</code></pre></div>"
     )
 
 
-def render(text: str) -> str:
-    """Devuelve HTML seguro (`SafeString`) a partir de Markdown no confiable."""
+def render(text: str, instagram: str = "") -> str:
+    """Devuelve HTML seguro (`SafeString`) a partir de Markdown no confiable. `instagram`: el
+    usuario validado de la consulta, cuyo link no dispara el aviso de los bloques de código."""
     html: list[str] = []
     para: list[str] = []
     lst: list = []  # [tag, items] o vacío
@@ -70,7 +80,7 @@ def render(text: str) -> str:
             while i < len(lines) and not lines[i].strip().startswith("```"):
                 body.append(lines[i])
                 i += 1
-            html.append(_codeblock(lang, body))
+            html.append(_codeblock(lang, body, instagram))
             i += 1
             continue
         ul, ol, head = _UL.match(line), _OL.match(line), _HEADING.match(line)

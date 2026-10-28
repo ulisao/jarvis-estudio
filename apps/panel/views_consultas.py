@@ -28,9 +28,10 @@ def plan_de(consulta: Consulta) -> PlanTrabajo | None:
 
 
 def _plan_ctx(plan: PlanTrabajo | None, **extra) -> dict:
+    instagram = plan.consulta.instagram if plan and plan.consulta_id else ""
     return {
         "plan": plan,
-        "plan_html": render_markdown(plan.markdown) if plan else "",
+        "plan_html": render_markdown(plan.markdown, instagram=instagram) if plan else "",
         "estados_plan": PlanTrabajo.Estado.choices,
         **extra,
     }

@@ -197,4 +197,7 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
         c.estado = Estado.PLAN_LISTO
     c.save(update_fields=["plan_url", "plan_usd", "plan_generado", "plan_error", "estado"])
     cabecera = "⚠️ plan incompleto (se cortó por largo; regeneralo desde el admin)" if plan.truncado else "✅ Plan listo"
-    _enviar(f"{cabecera}: {esc(plan.titulo)}\n{url}\n💵 US$ {c.plan_usd}")
+    lineas = [f"{cabecera}: {esc(plan.titulo)}", url, f"💵 US$ {c.plan_usd}"]
+    if plan.revisar:
+        lineas.append("⚠️ Revisá los prompts antes de copiarlos: traen comandos, instalaciones o links.")
+    _enviar("\n".join(lineas))

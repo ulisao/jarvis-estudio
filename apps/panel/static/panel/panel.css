@@ -175,6 +175,8 @@ textarea.input { height:auto; padding:10px 12px; resize:vertical; width:100%; }
 .codeblock__bar { display:flex; justify-content:space-between; align-items:center; padding:6px 10px 6px 14px; border-bottom:1px solid var(--line); font:500 11px var(--mono); color:var(--smoke); text-transform:uppercase; }
 .codeblock pre { margin:0; padding:14px; overflow-x:auto; font:400 13px/1.55 var(--mono); }
 .codeblock code { background:none; padding:0; font-size:inherit; }
+.codeblock--warn { border-color:rgba(255,207,122,.45); }
+.codeblock__warn { margin:0; padding:8px 14px; border-bottom:1px solid var(--line); background:rgba(255,207,122,.08); color:var(--warn); font:500 12px/1.45 var(--sans); overflow-wrap:anywhere; }
 
 /* Responsive */
 .scrim { display:none; }

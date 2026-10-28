@@ -32,6 +32,7 @@ from .ports import (
     normalize_instagram_username,
 )
 from .types import (
+    AVISO_PLAN_REVISAR,
     BrandProfile,
     Button,
     ButtonRows,
@@ -53,11 +54,14 @@ from .types import (
     SentMessage,
     ServiceKind,
     WorkPlan,
+    comandos_a_revisar,
     ensure_aware,
     normalize_phone,
+    riesgos_en_codigo,
 )
 
 __all__ = [
+    "AVISO_PLAN_REVISAR",
     "BatchNotReady",
     "BrandLLMClient",
     "BrandProfile",
@@ -101,7 +105,9 @@ __all__ = [
     "ServiceKind",
     "WorkPlan",
     "WorkPlanWriter",
+    "comandos_a_revisar",
     "ensure_aware",
     "normalize_instagram_username",
     "normalize_phone",
+    "riesgos_en_codigo",
 ]

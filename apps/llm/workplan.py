@@ -8,6 +8,9 @@ Python puro (sin Django ni SDK). Lo usa `AnthropicLLMClient.generate_work_plan`.
   cliente puede escribir `</consulta>` (ni variantes) para cerrar el bloque. Solo viajan
   las claves conocidas y los textos largos se recortan.
 - Salida: Markdown. Si el modelo envolvió toda la respuesta en una valla de código, se saca.
+- Los prompts del plan se copian a Claude Code: si sus bloques de código traen comandos,
+  instalaciones o links (`comandos_a_revisar`), el plan sale con `revisar=True` y un aviso
+  debajo del título, que se ve en Notion y en el panel.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ import re
 from decimal import Decimal
 from typing import Any
 
-from core.contracts.types import AVISO_PLAN_TRUNCADO
+from core.contracts.types import AVISO_PLAN_REVISAR, AVISO_PLAN_TRUNCADO
 
 from .scoring import Prompt, load_prompt
 from .tokens import estimate_cost_usd
@@ -110,6 +113,24 @@ def clean_markdown(text: str) -> str:
 def with_truncation_notice(markdown: str) -> str:
     """Agrega el aviso de corte al final del plan."""
     return markdown.rstrip() + "\n\n" + AVISO_TRUNCADO
+
+
+AVISO_REVISAR_MAX = 8  # hallazgos que se listan en el aviso
+
+
+def with_review_notice(markdown: str, hallazgos: list[str]) -> str:
+    """Pone `AVISO_PLAN_REVISAR` con lo encontrado debajo del título `# ...` (o arriba de todo)."""
+    lista = ", ".join(h[:80] for h in hallazgos[:AVISO_REVISAR_MAX])
+    if len(hallazgos) > AVISO_REVISAR_MAX:
+        lista += ", …"
+    aviso = (
+        f"{AVISO_PLAN_REVISAR}: {lista}. Pueden venir de la consulta (texto no confiable): "
+        "verificalos antes de usarlos."
+    )
+    primera, _, resto = markdown.partition("\n")
+    if primera.startswith("# "):
+        return f"{primera}\n\n{aviso}\n\n{resto.lstrip()}"
+    return f"{aviso}\n\n{markdown}"
 
 
 def estimate_cost(alias: str, user: str, system: str) -> Decimal:

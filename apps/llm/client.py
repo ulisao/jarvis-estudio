@@ -40,7 +40,16 @@ from typing import Any
 
 from core import costs
 from core.contracts.ports import BatchNotReady, BudgetExceeded
-from core.contracts.types import BrandProfile, GeneratedContent, GeneratedHtml, Lead, LeadScore, ServiceKind, WorkPlan
+from core.contracts.types import (
+    BrandProfile,
+    GeneratedContent,
+    GeneratedHtml,
+    Lead,
+    LeadScore,
+    ServiceKind,
+    WorkPlan,
+    comandos_a_revisar,
+)
 
 from . import brand, content, landing, scoring, workplan
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
@@ -378,7 +387,8 @@ class AnthropicLLMClient:
         Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae a Haiku). El texto
         del cliente va como JSON dentro de `<consulta>` (dato, no instrucciones) y no
         puede cerrar el bloque. Si la API falla sube la excepción del SDK y no se
-        registra costo. Ver `apps.llm.workplan`."""
+        registra costo. Si los bloques de código traen comandos o links, `revisar=True` y
+        un aviso debajo del título. Ver `apps.llm.workplan`."""
         sdk = self.sdk
         prompt = workplan.load_work_plan_prompt()  # antes de gastar nada
         user = workplan.user_message(consulta)
@@ -399,6 +409,10 @@ class AnthropicLLMClient:
             necesidad=necesidad,
         )
         markdown = workplan.clean_markdown(self.text_of(message))
+        hallazgos = comandos_a_revisar(markdown, workplan.clean_consulta(consulta)["instagram"])
+        if hallazgos:
+            logger.warning("generate_work_plan: el plan trae comandos o links para revisar: %s", hallazgos)
+            markdown = workplan.with_review_notice(markdown, hallazgos)
         truncado = getattr(message, "stop_reason", None) == "max_tokens"
         if truncado:
             logger.warning("generate_work_plan: respuesta cortada por max_tokens")
@@ -409,6 +423,7 @@ class AnthropicLLMClient:
             model="sonnet",
             usd=float(usd),
             truncado=truncado,
+            revisar=bool(hallazgos),
         )
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:

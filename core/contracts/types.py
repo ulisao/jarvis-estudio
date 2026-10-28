@@ -268,6 +268,47 @@ class GeneratedHtml:
 
 # Aviso que va al final del Markdown cuando el plan se cortó por `max_tokens` (9.I2).
 AVISO_PLAN_TRUNCADO = '> ⚠️ Este plan se cortó por largo: faltan secciones. Usá "Regenerar plan" en el admin.'
+# Comienzo del aviso que va debajo del título cuando los bloques de código del plan traen
+# comandos, instalaciones o links: se copian a Claude Code y la consulta es texto no confiable.
+AVISO_PLAN_REVISAR = "> ⚠️ Revisar antes de copiar los prompts: traen comandos, instalaciones o links"
+
+_BLOQUE_CODIGO = re.compile(r"^[ \t]*```[^\n]*\n(.*?)(?:^[ \t]*```[^\n]*$|\Z)", re.S | re.M)
+_RIESGO = re.compile(
+    r"https?://[^\s`'\"<>()\[\]{}|]+"
+    r"|\b(?:curl|wget|bash|npx|base64)\b"
+    r"|\bsh\s+-c\b"
+    r"|\bpip3?\s+install\b"
+    r"|\bnpm\s+(?:install|i)\b",
+    re.IGNORECASE,
+)
+
+
+def riesgos_en_codigo(codigo: str, instagram: str = "") -> list[str]:
+    """Comandos, instalaciones y links de un bloque de código, en orden y sin repetir.
+
+    El link al `instagram` ya validado de la consulta (`[A-Za-z0-9._]`) no cuenta."""
+    perfil = re.compile(rf"https?://(?:www\.)?instagram\.com/{re.escape(instagram)}/?", re.I) if instagram else None
+    hallados: list[str] = []
+    for m in _RIESGO.finditer(codigo or ""):
+        texto = m.group(0)
+        if texto[:4].lower() == "http":
+            texto = texto.rstrip(".,;:!?")
+            if perfil and perfil.fullmatch(texto):
+                continue
+        else:
+            texto = " ".join(texto.lower().split())
+        if texto not in hallados:
+            hallados.append(texto)
+    return hallados
+
+
+def comandos_a_revisar(markdown: str, instagram: str = "") -> list[str]:
+    """`riesgos_en_codigo` de todos los bloques con vallas del Markdown (lo que se copia con un
+    botón); lo que está fuera de los bloques no cuenta."""
+    hallados: list[str] = []
+    for bloque in _BLOQUE_CODIGO.findall(markdown or ""):
+        hallados += [h for h in riesgos_en_codigo(bloque, instagram) if h not in hallados]
+    return hallados
 
 
 @dataclass
@@ -275,13 +316,15 @@ class WorkPlan:
     """Salida de `LLMClient.generate_work_plan` (9.0): plan de trabajo en Markdown para una consulta.
 
     `truncado` (9.I2): `True` si el modelo se cortó por `max_tokens`; el `markdown` termina
-    entonces con `AVISO_PLAN_TRUNCADO`."""
+    entonces con `AVISO_PLAN_TRUNCADO`. `revisar`: `True` si `comandos_a_revisar` encontró algo;
+    el `markdown` lleva entonces `AVISO_PLAN_REVISAR` debajo del título."""
 
     markdown: str
     titulo: str
     model: str = "sonnet"
     usd: float = 0.0  # costo real trackeado
     truncado: bool = False
+    revisar: bool = False
 
 
 @dataclass
