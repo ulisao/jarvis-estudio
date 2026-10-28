@@ -141,6 +141,17 @@ def test_month_by_provider():
 
 
 @freeze_time(MID_MONTH)
+def test_month_total_for_suma_solo_ese_concepto_del_mes():
+    costs.track("anthropic:sonnet", "work_plan", "0.30")
+    costs.track("anthropic:sonnet", "work_plan", "0.20")
+    costs.track("anthropic:haiku", "brief", "1")
+    with freeze_time("2026-08-20 12:00:00-03:00"):
+        costs.track("anthropic:sonnet", "work_plan", "5")
+    assert costs.month_total_for("work_plan") == Decimal("0.5")
+    assert costs.month_total_for("otro") == Decimal("0")
+
+
+@freeze_time(MID_MONTH)
 def test_track_guarda_proveedor_base_y_modelo():
     c = costs.track("anthropic:sonnet", "generate_content", "0.012345678", input_tokens=10)
     c.refresh_from_db()

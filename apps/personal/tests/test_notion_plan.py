@@ -160,6 +160,17 @@ def test_rich_text_se_parte_en_2000():
     assert [len(p["text"]["content"]) for p in blocks[1]["code"]["rich_text"]] == [2000, 1]
 
 
+def test_un_bloque_no_pasa_de_100_objetos_de_texto():
+    # Notion rechaza (400) más de 100 objetos de texto por bloque y el plan ya está pagado.
+    (parrafo,) = markdown_to_blocks(" ".join(f"**b{i}**" for i in range(150)))
+    (codigo,) = markdown_to_blocks("```\n" + "c" * (RICH_TEXT_MAX * 120) + "\n```")
+    for block in (parrafo, codigo):
+        parts = block[block["type"]]["rich_text"]
+        assert len(parts) == 100
+        assert all(len(p["text"]["content"]) <= RICH_TEXT_MAX for p in parts)
+        assert parts[-1]["text"]["content"].endswith("…")
+
+
 def test_markdown_vacio_no_da_bloques():
     assert markdown_to_blocks("") == []
     assert markdown_to_blocks("\n\n  \n") == []

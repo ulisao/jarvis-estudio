@@ -18,6 +18,7 @@ from django.conf import settings
 
 from .models import NotionSource
 from .notion_write import (
+    RICH_TEXT_MAX,
     CreateOnlyNotionClient,
     ForbiddenNotionCall,
     NotionNotConfigured,
@@ -31,6 +32,7 @@ log = logging.getLogger(__name__)
 
 SOURCE_NAME = "Planes"
 BATCH = 100  # hijos por request (límite de Notion)
+RICH_PARTS_MAX = 100  # objetos de texto por bloque (límite de Notion: si no, 400)
 
 # --- cliente con la lista blanca ampliada --------------------------------------------------
 
@@ -113,8 +115,18 @@ def inline_rich_text(text: str) -> list[dict]:
     return out
 
 
+def _cap(rich: list[dict]) -> list[dict]:
+    """A lo sumo `RICH_PARTS_MAX` objetos de texto; lo que sobra se corta con «…»."""
+    if len(rich) <= RICH_PARTS_MAX:
+        return rich
+    rich = rich[:RICH_PARTS_MAX]
+    last = rich[-1]["text"]
+    last["content"] = last["content"][: RICH_TEXT_MAX - 1] + "…"
+    return rich
+
+
 def _block(kind: str, rich: list[dict], **extra: Any) -> dict:
-    return {"object": "block", "type": kind, kind: {"rich_text": rich, **extra}}
+    return {"object": "block", "type": kind, kind: {"rich_text": _cap(rich), **extra}}
 
 
 def markdown_to_blocks(markdown: str) -> list[dict]:

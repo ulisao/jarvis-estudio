@@ -45,6 +45,7 @@ __all__ = [
     "allow",
     "track",
     "month_total",
+    "month_total_for",
     "month_by_provider",
     "month_bounds",
     "limit_for",
@@ -134,6 +135,14 @@ def month_total(now: datetime | None = None) -> Decimal:
     from django.db.models import Sum
 
     total = _month_qs(now).aggregate(t=Sum("usd"))["t"]
+    return to_usd(total or 0)
+
+
+def month_total_for(concepto: str, now: datetime | None = None) -> Decimal:
+    """Gasto del mes calendario actual (Córdoba) de un solo `concepto` (ej. `work_plan`)."""
+    from django.db.models import Sum
+
+    total = _month_qs(now).filter(concepto=str(concepto)[:200]).aggregate(t=Sum("usd"))["t"]
     return to_usd(total or 0)
 
 

@@ -4,7 +4,8 @@ import pytest
 from freezegun import freeze_time
 
 from apps.consultas.models import Consulta
-from apps.consultas.tasks import procesar_consulta
+from apps.consultas.tasks import CONCEPTO_PLAN, procesar_consulta
+from core import costs
 from core.contracts.types import WorkPlan
 
 pytestmark = pytest.mark.django_db
@@ -150,6 +151,96 @@ def test_tope_diario_usa_dia_local_y_se_reinicia(notifier, llm, writer, settings
         procesar_consulta(c.id)
     c.refresh_from_db()
     assert c.estado == "plan_listo"
+
+
+def test_las_fallas_despues_de_pagar_cuentan_para_el_tope(notifier, llm, writer, settings):
+    # Sonnet ya cobró aunque Notion falle: 5 consultas con el writer roto y tope 2 = 2 llamadas.
+    settings.PLANES_MAX_POR_DIA = 2
+
+    def boom(*a, **k):
+        raise RuntimeError("notion caído")
+
+    writer.publish = boom
+    with freeze_time("2026-10-21 15:00:00"):
+        for _ in range(5):
+            procesar_consulta(crear().id)
+    assert [m for m, _ in llm.calls].count("generate_work_plan") == 2
+    assert Consulta.objects.filter(plan_error__icontains="tope").count() == 3
+
+
+def test_el_contador_del_dia_arranca_de_lo_ya_pagado(notifier, llm, writer, settings):
+    # Redis reiniciado (cache vacía): los planes ya cobrados hoy siguen contando.
+    settings.PLANES_MAX_POR_DIA = 2
+    with freeze_time("2026-10-21 15:00:00"):
+        for _ in range(2):
+            costs.track("anthropic:sonnet", CONCEPTO_PLAN, "0.10")
+        c = crear()
+        procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_fallido" and "tope" in c.plan_error.lower()
+    assert [m for m, _ in llm.calls].count("generate_work_plan") == 0
+
+
+def test_aviso_de_tope_diario_una_sola_vez_por_dia(notifier, llm, writer, settings):
+    settings.PLANES_MAX_POR_DIA = 1
+    with freeze_time("2026-10-21 15:00:00"):
+        for _ in range(4):
+            procesar_consulta(crear().id)
+    textos = [m.text.lower() for m in notifier.sent]
+    assert sum("tope diario" in t for t in textos) == 1
+    assert sum("consulta nueva" in t for t in textos) == 4  # cada consulta se avisa igual
+    assert Consulta.objects.filter(estado="plan_fallido", plan_error__icontains="tope").count() == 3
+
+
+def test_regenerar_con_tope_siempre_avisa(notifier, llm, writer, settings):
+    settings.PLANES_MAX_POR_DIA = 1
+    with freeze_time("2026-10-21 15:00:00"):
+        c = crear()
+        procesar_consulta(c.id)
+        procesar_consulta(c.id, regenerar=True)
+        procesar_consulta(c.id, regenerar=True)
+    assert sum("tope diario" in m.text.lower() for m in notifier.sent) == 2
+
+
+def test_tope_mensual_de_planes(notifier, llm, writer, settings):
+    settings.PLANES_TOPE_MENSUAL_USD = 3
+    with freeze_time("2026-10-21 15:00:00"):
+        costs.track("anthropic:sonnet", CONCEPTO_PLAN, "2.50")
+        costs.track("anthropic:sonnet", CONCEPTO_PLAN, "0.50")
+        costs.track("anthropic:sonnet", "landing_html", "4")  # otro concepto: no cuenta
+        c = crear()
+        procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_fallido" and "mensual" in c.plan_error.lower()
+    assert [m for m, _ in llm.calls].count("generate_work_plan") == 0
+    assert "tope mensual" in notifier.sent[-1].text.lower()
+
+
+def test_tope_mensual_mira_solo_el_mes_y_el_concepto(notifier, llm, writer, settings):
+    settings.PLANES_TOPE_MENSUAL_USD = 3
+    with freeze_time("2026-09-20 15:00:00"):
+        costs.track("anthropic:sonnet", CONCEPTO_PLAN, "5")  # septiembre
+    with freeze_time("2026-10-21 15:00:00"):
+        costs.track("anthropic:sonnet", "landing_html", "4")
+        c = crear()
+        procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_listo"
+
+
+def test_aviso_de_tope_mensual_una_sola_vez_por_dia(notifier, llm, writer, settings):
+    settings.PLANES_TOPE_MENSUAL_USD = 1
+    with freeze_time("2026-10-21 15:00:00"):
+        costs.track("anthropic:sonnet", CONCEPTO_PLAN, "1")
+        for _ in range(3):
+            procesar_consulta(crear().id)
+    assert sum("tope mensual" in m.text.lower() for m in notifier.sent) == 1
+
+
+def test_concepto_del_plan_es_el_que_registra_llm():
+    from apps.llm.workplan import WORK_PLAN_CONCEPTO
+
+    assert CONCEPTO_PLAN == WORK_PLAN_CONCEPTO
 
 
 def test_texto_del_cliente_se_escapa_en_telegram(notifier, llm, writer):
