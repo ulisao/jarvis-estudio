@@ -127,6 +127,14 @@ def test_schedule_callback_con_calendario_ok_no_marca_error(client, repo, notifi
     assert CALENDAR_FAIL_NOTE not in notifier.last.text
 
 
+def test_schedule_callback_escapa_el_markdown_del_nombre(client, repo, notifier, ports):
+    payload = load("tool_calls_schedule_callback")
+    function = payload["message"]["toolCallList"][0]["function"]
+    function["arguments"] = function["arguments"].replace('"Ana"', '"[Ana](https://evil.example)"')
+    post(client, payload)
+    assert notifier.last.text.startswith("📅 Llamar a \\[Ana](https://evil.example) ")
+
+
 # --- Hueco 2: mark_callback_pending ------------------------------------------------
 
 

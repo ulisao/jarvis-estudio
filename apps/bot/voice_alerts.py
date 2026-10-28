@@ -43,17 +43,18 @@ ADMIN_NOTE = "(admin: desde la LAN o con Cloudflare Access)"
 def format_urgent(nombre: str, negocio: str = "", telefono: str = "") -> str:
     """"🔴 Quiere hablar ahora: <nombre> (<negocio>)\\n📞 <teléfono>".
 
-    Sin `negocio` no van los paréntesis; sin `telefono` no va la línea 📞. Texto plano
-    (sin Markdown): si el nombre rompe el parseo, `OwnerBot` reintenta sin parse_mode.
+    Sin `negocio` no van los paréntesis; sin `telefono` no va la línea 📞. El aviso sale con
+    `parse_mode` Markdown, así que los tres valores (los dicta quien llama) van con `escape_md`:
+    si no, un nombre como `[x](https://...)` se vuelve un link.
     """
     nombre = (nombre or "").strip() or "Alguien"
     negocio = (negocio or "").strip()
-    text = f"{URGENT_PREFIX}{nombre}"
+    text = f"{URGENT_PREFIX}{escape_md(nombre)}"
     if negocio:
-        text += f" ({negocio})"
+        text += f" ({escape_md(negocio)})"
     telefono = (telefono or "").strip()
     if telefono:
-        text += f"\n{PHONE_MARK} {telefono}"
+        text += f"\n{PHONE_MARK} {escape_md(telefono)}"
     return text
 
 
@@ -85,9 +86,13 @@ def who_from_urgent(text: str) -> str:
     return ""
 
 
-def reminder_text(digits: str, who: str = "") -> str:
+def reminder_text(digits: str, who: str = "", *, markdown: bool = True) -> str:
+    """`who` sale del texto del aviso (lo que dijo quien llama): escapado para Markdown, o tal
+    cual con `markdown=False` (cuando el mensaje se manda como texto plano)."""
     text = f"⏰ Recordatorio: llamar a +{digits}"
-    return f"{text} ({who})" if who else text
+    if not who:
+        return text
+    return f"{text} ({escape_md(who) if markdown else who})"
 
 
 # --- Resumen de llamada -------------------------------------------------------------

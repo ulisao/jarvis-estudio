@@ -168,9 +168,11 @@ class OwnerBot:
         return self._call_with_parse_fallback("sendMessage", payload)
 
     def edit_message_text(
-        self, message_id: int, text: str, buttons: ButtonRows | None = None
+        self, message_id: int, text: str, buttons: ButtonRows | None = None, *, plain: bool = False
     ) -> Any:
-        """`editMessageText` de un mensaje del chat del owner (sin botones si `buttons` es None)."""
+        """`editMessageText` de un mensaje del chat del owner (sin botones si `buttons` es None).
+        `plain=True` manda sin `parse_mode`: para reusar `message.text`, que Telegram devuelve
+        sin los escapes (con Markdown, un `[x](url)` del cliente volvería a ser un link)."""
         payload: dict[str, Any] = {
             "chat_id": self.owner_chat_id,
             "message_id": message_id,
@@ -180,6 +182,8 @@ class OwnerBot:
         markup = keyboard_to_json(buttons)
         if markup:
             payload["reply_markup"] = markup
+        if plain:
+            return self.call("editMessageText", payload)
         return self._call_with_parse_fallback("editMessageText", payload)
 
     def answer_callback_query(self, callback_query_id: str, text: str | None = None) -> Any:

@@ -31,8 +31,11 @@ class FakeOwnerBot:
         self.sent.append(msg)
         return msg
 
-    def edit_message_text(self, message_id: int, text: str, buttons: ButtonRows | None = None):
-        self.edited.append({"message_id": message_id, "text": text, "buttons": buttons})
+    def edit_message_text(self, message_id: int, text: str, buttons: ButtonRows | None = None, *, plain: bool = False):
+        edit = {"message_id": message_id, "text": text, "buttons": buttons}
+        if plain:  # sin parse_mode (ver `OwnerBot.edit_message_text`)
+            edit["plain"] = True
+        self.edited.append(edit)
         return True
 
     def answer_callback_query(self, callback_query_id: str, text: str | None = None):

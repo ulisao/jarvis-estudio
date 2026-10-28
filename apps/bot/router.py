@@ -141,10 +141,13 @@ class Context:
     def reply(self, text: str, buttons: ButtonRows | None = None) -> dict[str, Any]:
         return self.bot.send_message(text, buttons, silent=False)
 
-    def edit(self, text: str, buttons: ButtonRows | None = None) -> Any:
-        """Edita el mensaje del botón tocado (solo en callbacks)."""
+    def edit(self, text: str, buttons: ButtonRows | None = None, *, plain: bool = False) -> Any:
+        """Edita el mensaje del botón tocado (solo en callbacks). `plain=True`: sin Markdown
+        (para reusar `self.text`, que viene sin escapes)."""
         if self.incoming.message_id is None:
             raise ValueError("no hay mensaje para editar")
+        if plain:
+            return self.bot.edit_message_text(self.incoming.message_id, text, buttons, plain=True)
         return self.bot.edit_message_text(self.incoming.message_id, text, buttons)
 
     def answer(self, text: str | None = None) -> Any:

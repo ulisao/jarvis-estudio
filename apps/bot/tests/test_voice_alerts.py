@@ -57,6 +57,40 @@ def test_format_urgent():
     assert voice_alerts.format_urgent("", "Panadería") == "🔴 Quiere hablar ahora: Alguien (Panadería)"
 
 
+def test_format_urgent_escapa_el_markdown():
+    # Se manda con parse_mode Markdown: lo que dijo el cliente no puede meter links ni formato.
+    assert voice_alerts.format_urgent("*Ana*", "[x](https://evil.example)", "+54_9") == (
+        "🔴 Quiere hablar ahora: \\*Ana\\* (\\[x](https://evil.example))\n📞 +54\\_9"
+    )
+
+
+def test_reminder_text_escapa_quien_salvo_en_texto_plano():
+    assert voice_alerts.reminder_text("549", "*Ana*") == "⏰ Recordatorio: llamar a +549 (\\*Ana\\*)"
+    assert voice_alerts.reminder_text("549", "*Ana*", markdown=False) == "⏰ Recordatorio: llamar a +549 (*Ana*)"
+
+
+@freeze_time(NOW)
+def test_lo_llamo_despues_edita_en_texto_plano_y_el_recordatorio_escapa(repo, notifier, bot):
+    # `message.text` llega sin los escapes: reenviarlo con Markdown convertiría "[x](url)" en un link.
+    update = load("callback_llamar_despues.json")
+    message = update["callback_query"]["message"]
+    message["text"] = message["text"].replace("Ana", "[Ana](https://evil.example)")
+    router.dispatch(update, bot=bot)
+    (edited,) = bot.edited
+    assert edited["plain"] is True and "[Ana](https://evil.example)" in edited["text"]
+    (msg,) = notifier.sent  # eager: el recordatorio sale en el acto, con Markdown y escapado
+    assert "(\\[Ana](https://evil.example) (Panadería La Espiga))" in msg.text
+
+
+def test_edit_en_texto_plano_no_manda_parse_mode(tg_api):
+    from apps.bot.telegram_api import OwnerBot
+
+    OwnerBot().edit_message_text(5, "[x](https://evil.example)", plain=True)
+    assert "parse_mode" not in json.loads(tg_api.calls[-1].request.content)
+    OwnerBot().edit_message_text(5, "hola")
+    assert json.loads(tg_api.calls[-1].request.content)["parse_mode"] == "Markdown"
+
+
 @pytest.mark.parametrize(
     "text, expected",
     [

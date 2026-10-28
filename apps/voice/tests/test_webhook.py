@@ -143,6 +143,16 @@ def test_request_human_now_avisa_urgente(client, secret, ports):
     assert repo.leads == {}  # el lead lo crea 2.V3 con el reporte
 
 
+def test_request_human_now_escapa_el_markdown_de_lo_que_dijo_el_cliente(client, secret, ports):
+    # El nombre lo dicta quien llama: no puede meter links ni formato en el aviso a Ulises.
+    _, notifier, _ = ports
+    payload = load("tool_calls_request_human_now")
+    args = payload["message"]["toolCallList"][0]["function"]["arguments"]
+    args.update(nombre="*Ana*", negocio="[click](https://evil.example)")
+    only_result(post(client, payload), "call_Hum4nN0w")
+    assert notifier.last.text.startswith("🔴 Quiere hablar ahora: \\*Ana\\* (\\[click](https://evil.example))")
+
+
 def test_request_human_now_faltan_datos(client, secret, ports):
     _, notifier, _ = ports
     payload = load("tool_calls_request_human_now")

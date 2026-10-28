@@ -79,9 +79,14 @@ def call_later(ctx: Context) -> None:
         return
 
     ctx.answer("Te lo recuerdo en 2 horas")
-    base = ctx.text or voice_alerts.reminder_text(digits, who)
+    # `ctx.text` llega sin los escapes del Markdown original: se reenvía como texto plano.
+    base = ctx.text or voice_alerts.reminder_text(digits, who, markdown=False)
     note = f"\n\n⏰ Lo llamo después: te lo recuerdo a las {local_dt(remind_at, '%H:%M')}"
     try:
-        ctx.edit(clip(base, 4096 - len(note)) + note, _url_buttons(ctx.incoming.message.get("reply_markup")))
+        ctx.edit(
+            clip(base, 4096 - len(note)) + note,
+            _url_buttons(ctx.incoming.message.get("reply_markup")),
+            plain=True,
+        )
     except Exception:  # editar es cosmético
         log.exception("llamar_despues: no se pudo editar el aviso")

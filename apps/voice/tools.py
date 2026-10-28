@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from core.contracts import InteractionKind, LeadSource, LeadStatus, normalize_phone
 from core.contracts.registry import get_calendar, get_lead_repository, get_notifier
+from core.notify import escape_md
 
 log = logging.getLogger(__name__)
 
@@ -188,8 +189,9 @@ def check_availability(args: dict[str, Any], ctx: ToolContext) -> str:
 def request_human_now(args: dict[str, Any], ctx: ToolContext) -> str:
     v = _require(args, "nombre", "negocio", "telefono")
     tel = phone_e164(v["telefono"])
+    # Lo que dicta quien llama va escapado: el aviso sale con Markdown (links y formato).
     get_notifier().send_urgent(
-        f"🔴 Quiere hablar ahora: {v['nombre']} ({v['negocio']})\n📞 {tel}",
+        f"🔴 Quiere hablar ahora: {escape_md(v['nombre'])} ({escape_md(v['negocio'])})\n📞 {escape_md(tel)}",
         call_link=f"tel:{tel}",
     )
     log.info("request_human_now avisado (call %s)", ctx.call_id)
@@ -242,7 +244,7 @@ def schedule_callback(args: dict[str, Any], ctx: ToolContext) -> str:
         vapi_call_id=ctx.call_id,
         **extra,
     )
-    aviso = f"📅 Llamar a {nombre} {cuando_txt}\n📞 {telefono}"
+    aviso = f"📅 Llamar a {escape_md(nombre)} {cuando_txt}\n📞 {escape_md(telefono)}"
     if calendario_error:
         aviso += f"\n{CALENDAR_FAIL_NOTE}"
     try:  # aviso silencioso a Ulises

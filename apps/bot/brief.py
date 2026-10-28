@@ -28,6 +28,7 @@ from django.conf import settings
 
 from core.contracts.ports import LeadRepository
 from core.contracts.types import Button, ButtonRows, Lead, LeadStatus, ServiceKind
+from core.notify import escape_md as core_escape_md
 
 log = logging.getLogger(__name__)
 
@@ -52,19 +53,13 @@ WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "do
 EMPTY_TEXT = "Sin leads nuevos hoy."
 IG_HINT = "📸 Tip: /ig <id> @usuario para que la landing tome su estética"
 
-_MD_SPECIAL = ("\\", "_", "*", "`", "[")
 
 
 def local_tz() -> ZoneInfo:
     return ZoneInfo(settings.TIME_ZONE)
 
 
-def escape_md(text: Any) -> str:
-    """Escapa texto libre para Markdown legacy de Telegram (fuera de entidades)."""
-    out = str(text or "")
-    for ch in _MD_SPECIAL:
-        out = out.replace(ch, "\\" + ch)
-    return out
+escape_md = core_escape_md  # vive en core.notify: lo usan también las apps que no importan apps.bot
 
 
 def callback_data(lead_id: int, action: str) -> str:
