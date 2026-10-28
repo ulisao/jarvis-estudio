@@ -133,7 +133,7 @@ Editá `.env` y completá **estas tres cosas** (el resto queda vacío por ahora)
 | Variable | Valor | Por qué |
 | --- | --- | --- |
 | `DJANGO_SETTINGS_MODULE` | `core.settings.prod` | El default de compose es `dev` (`DEBUG`, clave de desarrollo, `ALLOWED_HOSTS="*"`). `prod` exige clave propia y activa cookies `Secure`. |
-| `DJANGO_SECRET_KEY` | un valor largo al azar | En `prod` es obligatoria: sin ella el proceso muere con `DJANGO_SECRET_KEY es obligatorio en producción`. También cifra el token de Google Calendar (a menos que definas `GOOGLE_TOKEN_KEY`). |
+| `DJANGO_SECRET_KEY` | un valor largo al azar | En `prod` es obligatoria: sin ella el proceso muere con `DJANGO_SECRET_KEY es obligatorio en producción`. El token de Google Calendar se cifra con `GOOGLE_TOKEN_KEY`, que en `prod` es obligatoria si cargás `GOOGLE_OAUTH_CLIENT_ID`. |
 | `POSTGRES_PASSWORD` | una contraseña propia | El default es `jarvis`. |
 
 Generá los valores con:

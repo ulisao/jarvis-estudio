@@ -260,8 +260,9 @@ BUILDS_DIR = BASE_DIR / "builds"
 FACTORY_TEMPLATES_DIR = BASE_DIR / "templates_repo"
 FACTORY_BUILDER_URL = env_or("FACTORY_BUILDER_URL", "")
 
-# Google Calendar (4.P2): OAuth de una cuenta; el token se guarda cifrado con
-# GOOGLE_TOKEN_KEY (vacío = SECRET_KEY). Franjas: días ISO (1 = lunes) y horas, separadas por ";".
+# Google Calendar (4.P2): OAuth de una cuenta; el token se guarda cifrado con GOOGLE_TOKEN_KEY
+# (obligatoria en prod si hay GOOGLE_OAUTH_CLIENT_ID; en dev, vacía = SECRET_KEY). Franjas: días
+# ISO (1 = lunes) y horas, separadas por ";".
 GOOGLE_OAUTH_CLIENT_ID = env_or("GOOGLE_OAUTH_CLIENT_ID", "")
 GOOGLE_OAUTH_CLIENT_SECRET = env_or("GOOGLE_OAUTH_CLIENT_SECRET", "")
 GOOGLE_CALENDAR_ID = env_or("GOOGLE_CALENDAR_ID", "primary")

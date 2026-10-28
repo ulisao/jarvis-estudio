@@ -17,8 +17,8 @@ HTTP directo con httpx (sin librerías de Google): OAuth 2.0 en
 
 Settings (con `getattr(settings, ...)` y si no `os.environ`):
 `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_CALENDAR_ID`
-(default `primary`), `GOOGLE_TOKEN_KEY` (opcional; si falta se deriva de
-`SECRET_KEY`), `CALENDAR_SLOTS` (default `1-5 18:00-21:00`).
+(default `primary`), `GOOGLE_TOKEN_KEY` (obligatoria en prod con Google Calendar; en dev, si
+falta, se deriva de `SECRET_KEY`), `CALENDAR_SLOTS` (default `1-5 18:00-21:00`).
 """
 
 from __future__ import annotations

@@ -222,9 +222,11 @@ no está probado en este proyecto. Otras causas: usuario o contraseña mal (¿co
 `docker compose run --rm web python manage.py shell -c "from django.contrib.auth import get_user_model as g; print(g().objects.filter(is_superuser=True).count())"` debe dar 1 o más.
 
 **Cómo arreglar:** entrar por `localhost` en vez de `127.0.0.1` (o al revés), o usar un
-navegador reciente. Como último recurso y **solo para probar**, poner
-`DJANGO_SETTINGS_MODULE=core.settings.dev` en `.env` y `docker compose up -d` (menos estricto). Volvé a
-`prod` después. Si olvidaste la contraseña: `docker compose run --rm web python manage.py changepassword <usuario>`.
+navegador reciente. **No pases el servidor a `core.settings.dev`**: deja `DEBUG=True`, una clave
+pública y `ALLOWED_HOSTS="*"` detrás del túnel (por eso dev ya no arranca si hay
+`CLOUDFLARE_TUNNEL_TOKEN` o `PUBLIC_BASE_URL` https). Si el login sigue sin andar, entrá por
+`https://jarvis-admin.<dominio>/admin/` (Access + `ADMIN_HOSTS`), donde las cookies `Secure` viajan por
+HTTPS. Si olvidaste la contraseña: `docker compose run --rm web python manage.py changepassword <usuario>`.
 
 ---
 

@@ -269,8 +269,8 @@ Comandos y prefijos de botón definidos hoy (detalle en la sección 4.2):
 | Módulo | Cuándo se usa | Qué cambia |
 | --- | --- | --- |
 | `base.py` | Siempre (los otros lo importan con `*`) | Todo lo común; lee el entorno y el `.env` (opcional). Variables vacías (`FOO=`) valen como ausentes y toman el default. |
-| `dev.py` | Default de compose (`DJANGO_SETTINGS_MODULE=core.settings.dev`) | `DEBUG=True`, `SECRET_KEY` de desarrollo, `ALLOWED_HOSTS="*"` |
-| `prod.py` | VPS (`core.settings.prod` en `.env`) | Exige `DJANGO_SECRET_KEY` (si falta, `ImproperlyConfigured`), cookies `Secure`, confía en `X-Forwarded-Proto` (TLS termina en Cloudflare) |
+| `dev.py` | Default de compose (`DJANGO_SETTINGS_MODULE=core.settings.dev`) | `DEBUG=True`, `SECRET_KEY` de desarrollo, `ALLOWED_HOSTS="*"`. No arranca con `CLOUDFLARE_TUNNEL_TOKEN` o `PUBLIC_BASE_URL` https (salvo `ALLOW_DEV_WITH_TUNNEL=true`) |
+| `prod.py` | VPS (`core.settings.prod` en `.env`) | Exige `DJANGO_SECRET_KEY` (y `GOOGLE_TOKEN_KEY` si hay `GOOGLE_OAUTH_CLIENT_ID`; si falta, `ImproperlyConfigured`), cookies `Secure` y sesión de 12 h, HSTS de un año (sin subdominios ni preload), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`; confía en `X-Forwarded-Proto` (TLS termina en Cloudflare) |
 | `test.py` | pytest (forzado con `--ds` en `pytest.ini`) | SQLite en memoria, caché locmem, Celery eager, **todas las claves externas vacías**, `JARVIS_PORTS={}` (fakes) |
 
 Notas:

@@ -87,6 +87,8 @@ def test_host_publico_en_allowed_hosts_y_csrf(module):
         "DJANGO_ALLOWED_HOSTS": "localhost",
         "DJANGO_SECRET_KEY": "x",
         "ADMIN_HOSTS": "",
+        "ALLOW_DEV_WITH_TUNNEL": "true",  # dev con URL https: solo para leer los settings
+        "GOOGLE_OAUTH_CLIENT_ID": "",
     }
     out = subprocess.run(
         [sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True, check=True
@@ -108,6 +110,8 @@ def test_admin_hosts_entran_en_allowed_hosts_y_csrf(module):
         "DJANGO_ALLOWED_HOSTS": "localhost",
         "DJANGO_SECRET_KEY": "x",
         "ADMIN_HOSTS": " Jarvis-Admin.ejemplo.com ,",
+        "ALLOW_DEV_WITH_TUNNEL": "true",
+        "GOOGLE_OAUTH_CLIENT_ID": "",
     }
     out = subprocess.run(
         [sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True, check=True
@@ -184,7 +188,7 @@ def _settings_json(module: str, **extra_env: str) -> dict:
         "print(json.dumps({'backend': s.PERSONAL_BACKEND, 'panel': s.PANEL_BASE_URL, "
         "'ports': s.JARVIS_PORTS, 'dbs': s.NOTION_IMPORT_DBS}))"
     )
-    env = {**os.environ, "DJANGO_SECRET_KEY": "x", **extra_env}
+    env = {**os.environ, "DJANGO_SECRET_KEY": "x", "ALLOW_DEV_WITH_TUNNEL": "true", **extra_env}
     # Vacía (no borra): `read_env` no pisa variables existentes y vacío = default,
     # así el `.env` real no se cuela en los defaults.
     for k in ("PERSONAL_BACKEND", "PANEL_BASE_URL", "NOTION_IMPORT_DBS"):
