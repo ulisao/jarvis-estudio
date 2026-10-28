@@ -1,0 +1,221 @@
+"""Modelos del negocio que antes vivían en Notion (11.E1).
+
+Cada modelo importable tiene `notion_page_id` (único, nulo) para que `importar_notion`
+sea idempotente. Los valores de los `TextChoices` son los que usa el panel.
+"""
+
+from django.db import models
+
+
+class Tarea(models.Model):
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        EN_CURSO = "en_curso", "En curso"
+        HECHA = "hecha", "Hecha"
+
+    titulo = models.CharField(max_length=300)
+    fecha = models.DateField(null=True, blank=True)
+    hora = models.TimeField(null=True, blank=True)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    lugar = models.CharField(max_length=120, blank=True)
+    notas = models.TextField(blank=True)
+    creada = models.DateTimeField(auto_now_add=True)
+    actualizada = models.DateTimeField(auto_now=True)
+    notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
+    class Meta:
+        ordering = [
+            models.F("fecha").asc(nulls_last=True),
+            models.F("hora").asc(nulls_last=True),
+            "id",
+        ]
+
+    def __str__(self) -> str:
+        return self.titulo
+
+
+class Compromiso(models.Model):
+    titulo = models.CharField(max_length=300)
+    inicio = models.DateTimeField()
+    todo_el_dia = models.BooleanField(default=False)
+    lugar = models.CharField(max_length=120, blank=True)
+    notas = models.TextField(blank=True)
+    notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
+    class Meta:
+        ordering = ["inicio", "id"]
+
+    def __str__(self) -> str:
+        return self.titulo
+
+
+class Idea(models.Model):
+    titulo = models.CharField(max_length=300)
+    notas = models.TextField(blank=True)
+    etiqueta = models.CharField(max_length=60, blank=True)
+    creada = models.DateTimeField(auto_now_add=True)
+    notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-creada", "-id"]
+
+    def __str__(self) -> str:
+        return self.titulo
+
+
+class Proyecto(models.Model):
+    class Estado(models.TextChoices):
+        IDEA = "idea", "Idea"
+        ACTIVO = "activo", "Activo"
+        PAUSADO = "pausado", "Pausado"
+        HECHO = "hecho", "Hecho"
+
+    nombre = models.CharField(max_length=200)
+    area = models.CharField(max_length=60, blank=True)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.IDEA)
+    proximo_paso = models.CharField("próximo paso", max_length=300, blank=True)
+    notas = models.TextField(blank=True)
+    actualizado = models.DateTimeField(auto_now=True)
+    notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-actualizado", "-id"]
+
+    def __str__(self) -> str:
+        return self.nombre
+
+
+class Contacto(models.Model):
+    nombre = models.CharField(max_length=200)
+    relacion = models.CharField("relación", max_length=120, blank=True)
+    telefono = models.CharField("teléfono", max_length=50, blank=True)
+    email = models.CharField(max_length=200, blank=True)
+    instagram = models.CharField(max_length=30, blank=True)
+    cumpleanos = models.DateField("cumpleaños", null=True, blank=True)
+    notas = models.TextField(blank=True)
+    lead = models.ForeignKey("leads.Lead", null=True, blank=True, on_delete=models.SET_NULL)
+    consulta = models.ForeignKey(
+        "consultas.Consulta", null=True, blank=True, on_delete=models.SET_NULL, related_name="contactos_estudio"
+    )
+    notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
+    class Meta:
+        ordering = ["nombre", "id"]
+
+    def __str__(self) -> str:
+        return self.nombre
+
+
+class Movimiento(models.Model):
+    class Tipo(models.TextChoices):
+        INGRESO = "ingreso", "Ingreso"
+        GASTO = "gasto", "Gasto"
+
+    class Moneda(models.TextChoices):
+        ARS = "ARS", "ARS"
+        USD = "USD", "USD"
+
+    concepto = models.CharField(max_length=300)
+    tipo = models.CharField(max_length=7, choices=Tipo.choices)
+    monto = models.DecimalField(max_digits=12, decimal_places=2)
+    moneda = models.CharField(max_length=3, choices=Moneda.choices, default=Moneda.ARS)
+    categoria = models.CharField("categoría", max_length=120, blank=True)
+    fecha = models.DateField()
+    proyecto = models.ForeignKey(Proyecto, null=True, blank=True, on_delete=models.SET_NULL)
+    notas = models.TextField(blank=True)
+    notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.concepto} ({self.tipo} {self.monto} {self.moneda})"
+
+
+class PiezaContenido(models.Model):
+    """Una pieza del plan de Instagram del estudio."""
+
+    class Estado(models.TextChoices):
+        IDEA = "idea", "Idea"
+        BORRADOR = "borrador", "Borrador"
+        PROGRAMADO = "programado", "Programado"
+        PUBLICADO = "publicado", "Publicado"
+
+    class Pilar(models.TextChoices):
+        EDUCACION = "educacion", "Educación"
+        DEMOSTRACION = "demostracion", "Demostración"
+        PERSONA = "persona", "Persona y proceso"
+        CONFIANZA = "confianza", "Confianza y oferta"
+
+    class Formato(models.TextChoices):
+        REEL = "reel", "Reel"
+        CARRUSEL = "carrusel", "Carrusel"
+        HISTORIA = "historia", "Historia"
+        POST = "post", "Post"
+
+    class Semana(models.TextChoices):
+        LANZAMIENTO = "lanzamiento", "Lanzamiento"
+        S1 = "s1", "Semana 1"
+        S2 = "s2", "Semana 2"
+        S3 = "s3", "Semana 3"
+        S4 = "s4", "Semana 4"
+        BANCO = "banco", "Banco"
+
+    class Objetivo(models.TextChoices):
+        DESCUBRIMIENTO = "descubrimiento", "Descubrimiento"
+        UTILIDAD = "utilidad", "Utilidad"
+        CONFIANZA = "confianza", "Confianza"
+        NEGOCIO = "negocio", "Negocio"
+
+    idea = models.CharField(max_length=300)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.IDEA)
+    pilar = models.CharField(max_length=12, choices=Pilar.choices, blank=True)
+    formato = models.CharField(max_length=8, choices=Formato.choices, blank=True)
+    semana = models.CharField(max_length=11, choices=Semana.choices, blank=True)
+    objetivo = models.CharField(max_length=14, choices=Objetivo.choices, blank=True)
+    rubro = models.CharField(max_length=120, blank=True)
+    fecha = models.DateField(null=True, blank=True)
+    texto = models.TextField(blank=True)
+    cta = models.CharField(max_length=300, blank=True)
+    es_demo = models.BooleanField(default=False)
+    link = models.URLField(max_length=500, blank=True)
+    resultado = models.TextField(blank=True)
+    notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
+    class Meta:
+        ordering = [models.F("fecha").asc(nulls_last=True), "id"]
+        verbose_name = "pieza de contenido"
+        verbose_name_plural = "piezas de contenido"
+
+    def __str__(self) -> str:
+        return self.idea
+
+
+class PlanTrabajo(models.Model):
+    """Plan de trabajo de una consulta (antes, una página de la base "Planes")."""
+
+    class Estado(models.TextChoices):
+        NUEVO = "nuevo", "Nuevo"
+        REVISADO = "revisado", "Revisado"
+        ENVIADO = "enviado", "Enviado"
+        DESCARTADO = "descartado", "Descartado"
+        INCOMPLETO = "incompleto", "Incompleto"
+
+    titulo = models.CharField(max_length=300)
+    markdown = models.TextField(blank=True)
+    propiedades = models.JSONField(default=dict, blank=True)
+    consulta = models.ForeignKey(
+        "consultas.Consulta", null=True, blank=True, on_delete=models.SET_NULL, related_name="planes"
+    )
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.NUEVO)
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+    notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-creado", "-id"]
+        verbose_name = "plan de trabajo"
+        verbose_name_plural = "planes de trabajo"
+
+    def __str__(self) -> str:
+        return self.titulo
