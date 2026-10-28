@@ -161,6 +161,26 @@ def test_timeout_de_polling_aborta_y_levanta(apify, targets):
     assert apify.items.call_count == 0
 
 
+@pytest.mark.parametrize(
+    "rompe",
+    [
+        lambda m: m.status.mock(return_value=httpx.Response(200, json={"data": {"id": RUN_ID, "status": "SUCCEEDED"}})),
+        lambda m: m.items.mock(return_value=httpx.Response(500, text="boom")),
+        lambda m: m.items.mock(return_value=httpx.Response(200, json={"no": "lista"})),
+    ],
+    ids=["sin_dataset", "items_500", "items_no_lista"],
+)
+def test_corrida_arrancada_que_falla_despues_registra_el_estimado(apify, targets, rompe):
+    from core.costs.models import ApiCost
+
+    rompe(apify)
+    with pytest.raises(maps_apify.ApifyMapsError):
+        _client().search(targets)
+    row = ApiCost.objects.get(proveedor="apify")
+    assert float(row.usd) == pytest.approx(maps_apify.estimate_usd(2, 5))
+    assert row.metadata["status"] == "failed"
+
+
 def test_error_http_al_arrancar(apify, targets):
     apify.start.mock(return_value=httpx.Response(500, text="boom"))
     with pytest.raises(maps_apify.ApifyMapsError):

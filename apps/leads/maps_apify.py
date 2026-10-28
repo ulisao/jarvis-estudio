@@ -242,25 +242,29 @@ class ApifyMapsClient:
         run_id = run.get("id")
         if not run_id:
             raise ApifyMapsError("Apify: respuesta inesperada al arrancar")
+        # Arrancó: de acá en más cualquier falla (polling, dataset, items) registra la estimación
+        # completa (el costo real no se conoce y la corrida ya se paga).
+        tracked = False
         try:
             run = self._wait(run_id)
-        except ApifyMapsError:
-            costs.track(PROVIDER, "maps_search", estimate, searches=len(targets), status="failed")
-            raise
-        dataset_id = run.get("defaultDatasetId")
-        if not dataset_id:
-            raise ApifyMapsError("Apify: la corrida no trae dataset")
-        items = self._call("GET", ITEMS_URL.format(dataset_id=dataset_id), params={"format": "json", "clean": "true"})
-        if not isinstance(items, list):
-            raise ApifyMapsError("Apify: respuesta inesperada")
-        costs.track(
-            PROVIDER,
-            "maps_search",
-            START_FEE_USD + len(items) * PLACE_USD,
-            searches=len(targets),
-            places=len(items),
-            status="ok",
-        )
+            dataset_id = run.get("defaultDatasetId")
+            if not dataset_id:
+                raise ApifyMapsError("Apify: la corrida no trae dataset")
+            items = self._call("GET", ITEMS_URL.format(dataset_id=dataset_id), params={"format": "json", "clean": "true"})
+            if not isinstance(items, list):
+                raise ApifyMapsError("Apify: respuesta inesperada")
+            costs.track(
+                PROVIDER,
+                "maps_search",
+                START_FEE_USD + len(items) * PLACE_USD,
+                searches=len(targets),
+                places=len(items),
+                status="ok",
+            )
+            tracked = True
+        finally:
+            if not tracked:
+                costs.track(PROVIDER, "maps_search", estimate, searches=len(targets), status="failed")
         out: dict[str, ct.PlaceData] = {}
         self.last_descartados = 0
         for raw in items:

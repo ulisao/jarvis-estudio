@@ -189,6 +189,16 @@ def test_sdk_manda_workspace_si_esta_configurado(db, settings, api):
     assert route.calls.last.request.headers["anthropic-workspace-id"] == "wrkspc_test"
 
 
+def test_sdk_reintenta_a_lo_sumo_una_vez(db, settings, api):
+    # Cada reintento de un request que ya llegó se puede cobrar: como mucho uno.
+    settings.ANTHROPIC_API_KEY = "sk-ant-test-no-real"
+    assert AnthropicLLMClient().sdk.max_retries == 1
+    route = api.post(API).mock(return_value=httpx.Response(529, json={"type": "error", "error": {"type": "overloaded_error", "message": "x"}}))
+    with pytest.raises(Exception):
+        AnthropicLLMClient().complete("hola")
+    assert route.call_count == 2  # el intento + un reintento
+
+
 def test_sdk_sin_workspace_no_manda_el_header(db, settings, api):
     settings.ANTHROPIC_API_KEY = "sk-ant-test-no-real"
     settings.ANTHROPIC_WORKSPACE_ID = ""

@@ -132,6 +132,38 @@ def test_json_invalido(apify):
         ApifyInstagramSource().fetch("ferre")
 
 
+@pytest.mark.parametrize(
+    "respuesta, estado",
+    [
+        (httpx.Response(500, text="boom"), "http_500"),
+        (httpx.Response(408, text="run-sync timeout"), "http_408"),  # el actor corrió (y se cobra)
+        (httpx.Response(200, text="no es json"), "json_invalido"),
+        (httpx.Response(200, json={"no": "es lista"}), "error"),
+    ],
+)
+def test_si_la_corrida_salio_se_registra_el_costo_aunque_falle_despues(apify, respuesta, estado):
+    apify.run.mock(return_value=respuesta)
+    with pytest.raises(InstagramError):
+        ApifyInstagramSource().fetch("ferre")
+    row = ApiCost.objects.get(proveedor="apify")
+    assert row.usd > 0 and row.metadata["status"] == estado
+
+
+def test_timeout_de_lectura_registra_el_costo(apify):
+    apify.run.mock(side_effect=httpx.ReadTimeout("lento"))
+    with pytest.raises(InstagramError):
+        ApifyInstagramSource().fetch("ferre")
+    assert ApiCost.objects.get(proveedor="apify").metadata["status"] == "sin_respuesta"
+
+
+def test_sin_conexion_no_registra_costo(apify):
+    # El request no llegó a Apify: no hay corrida que pagar.
+    apify.run.mock(side_effect=httpx.ConnectError("sin red"))
+    with pytest.raises(InstagramError):
+        ApifyInstagramSource().fetch("ferre")
+    assert not ApiCost.objects.filter(proveedor="apify").exists()
+
+
 def test_usuario_invalido_no_hace_request(apify):
     with pytest.raises(InvalidInstagramUsername):
         ApifyInstagramSource().fetch("con espacios")

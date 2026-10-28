@@ -166,6 +166,24 @@ def test_error_del_sdk_sube_y_no_registra_costo(db):
     assert not ApiCost.objects.exists()
 
 
+def test_stream_cortado_a_mitad_registra_el_estimado(db):
+    # El request ya salió: Anthropic cobra lo generado aunque el stream se corte después.
+    from apps.llm.client import AnthropicLLMClient
+
+    from .conftest import FakeStream
+
+    class Cortado(FakeStream):
+        def get_final_message(self):
+            raise ConnectionError("se cortó el stream")
+
+    sdk = FakeSDK()
+    sdk.messages.stream = lambda **kwargs: Cortado(make_message(model=kwargs["model"]))
+    with pytest.raises(ConnectionError):
+        AnthropicLLMClient(client=sdk).generate_landing_html(LEAD, FOTOS, [])
+    (row,) = ApiCost.objects.filter(concepto="landing_html")
+    assert row.usd > 0 and row.metadata["estimado"] is True and row.metadata["modelo"] == "sonnet"
+
+
 def test_estimado_razonable():
     blocks, n = landing.build_content(LEAD, [(f"f/{i}.jpg", JPG) for i in range(10)], [PNG, PNG])
     est = landing.estimate_cost("sonnet", blocks, landing.load_landing_prompt().text, n)

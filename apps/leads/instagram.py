@@ -98,27 +98,35 @@ class ApifyInstagramSource:
         if not costs.allow(PROVIDER, ESTIMATE_USD):
             logger.warning("Instagram: core.costs.allow() negó la corrida (techo del mes)")
             raise BudgetExceeded("presupuesto del mes agotado (core.costs)")
+        # Si el request llegó a Apify, el actor corre y se cobra aunque después falle algo (un 408
+        # del run-sync, un JSON roto, un timeout nuestro): se registra el costo en todos esos casos.
+        # Solo un error de conexión (no llegó) no se registra.
+        status, posts_n = "error", 0
         try:
-            response = self.http.post(
-                RUN_SYNC_URL,
-                headers={"Authorization": f"Bearer {self.api_token}"},
-                json={"usernames": [usuario]},
-                timeout=FETCH_TIMEOUT_S,
-            )
-        except httpx.HTTPError as exc:
-            # No se incluye `exc`: podría arrastrar la URL/headers.
-            raise InstagramError(f"Apify: error de red ({type(exc).__name__})") from None
-        if response.status_code >= 400:
-            raise InstagramError(f"Apify respondió {response.status_code}")
-        try:
-            items = response.json()
-        except ValueError:
-            raise InstagramError("Apify: respuesta no es JSON") from None
-        status = "ok"
-        posts_n = 0
-        try:
+            try:
+                response = self.http.post(
+                    RUN_SYNC_URL,
+                    headers={"Authorization": f"Bearer {self.api_token}"},
+                    json={"usernames": [usuario]},
+                    timeout=FETCH_TIMEOUT_S,
+                )
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                status = "sin_conexion"
+                raise InstagramError(f"Apify: error de red ({type(exc).__name__})") from None
+            except httpx.HTTPError as exc:
+                # No se incluye `exc`: podría arrastrar la URL/headers.
+                status = "sin_respuesta"
+                raise InstagramError(f"Apify: error de red ({type(exc).__name__})") from None
+            if response.status_code >= 400:
+                status = f"http_{response.status_code}"
+                raise InstagramError(f"Apify respondió {response.status_code}")
+            try:
+                items = response.json()
+            except ValueError:
+                status = "json_invalido"
+                raise InstagramError("Apify: respuesta no es JSON") from None
             profile = self._parse(usuario, items)
-            posts_n = len(profile.posts)
+            status, posts_n = "ok", len(profile.posts)
             return profile
         except InstagramNotFound:
             status = "not_found"
@@ -127,7 +135,8 @@ class ApifyInstagramSource:
             status = "private"
             raise
         finally:
-            costs.track(PROVIDER, "instagram_profile", ESTIMATE_USD, usuario=usuario, posts=posts_n, status=status)
+            if status != "sin_conexion":
+                costs.track(PROVIDER, "instagram_profile", ESTIMATE_USD, usuario=usuario, posts=posts_n, status=status)
 
     @staticmethod
     def _parse(usuario: str, items: Any) -> ct.InstagramProfile:

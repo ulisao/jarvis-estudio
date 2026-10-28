@@ -7,7 +7,8 @@ Flujo de cada llamada:
 1. Se elige el modelo con `choose_model`: `costs.allow("anthropic:<alias>", estimado)`.
    `sonnet` sin presupuesto cae a `haiku` (se loguea); `haiku` sin presupuesto lanza
    `BudgetExceeded`. El estimado sale de `apps.llm.tokens` (peor caso).
-2. Llamada al SDK. Si la API falla, la excepción del SDK sube y **no** se registra costo.
+2. Llamada al SDK (con `max_retries=1`). Si la API falla, la excepción del SDK sube y **no**
+   se registra costo; si un stream se corta a mitad, se registra el estimado (lo generado se paga).
 3. `costs.track(...)` con el costo real calculado desde `message.usage`.
 
 Prompt caching: `system` va como bloque de texto con ``cache_control: ephemeral``.
@@ -119,7 +120,8 @@ class AnthropicLLMClient:
             # User keys (sk-ant-usr-...) are not workspace-scoped: the API requires this header.
             workspace = getattr(settings, "ANTHROPIC_WORKSPACE_ID", "")
             headers = {"anthropic-workspace-id": workspace} if workspace else None
-            self._client = anthropic.Anthropic(api_key=api_key, default_headers=headers)
+            # max_retries=1 (el default es 2): un reintento de un request que ya llegó se puede cobrar.
+            self._client = anthropic.Anthropic(api_key=api_key, default_headers=headers, max_retries=1)
         return self._client
 
     def choose_model(
@@ -367,13 +369,22 @@ class AnthropicLLMClient:
             "system": [{"type": "text", "text": prompt.text, "cache_control": {"type": "ephemeral"}}],
             "messages": [{"role": "user", "content": blocks}],
         }
-        with sdk.messages.stream(**params) as stream:
-            message = stream.get_final_message()
         extra: dict[str, Any] = {
             "imagenes": n_images,
             "fotos": len(fotos or []),
             "prompt_version": prompt.version,
         }
+        # Un error al abrir el stream (400, 429, 529) no se cobra; uno a mitad del stream sí (lo
+        # generado se paga): ahí se registra el estimado, porque el uso real no llega.
+        with sdk.messages.stream(**params) as stream:
+            try:
+                message = stream.get_final_message()
+            except Exception:
+                costs.track(
+                    budget_key("sonnet"), landing.LANDING_CONCEPTO, estimate,
+                    estimado=True, modelo="sonnet", model_id=model_id("sonnet"), **extra,
+                )
+                raise
         if previous_error:
             extra["reintento"] = True
         usd = self.track_usage("sonnet", landing.LANDING_CONCEPTO, message.usage, **extra)
