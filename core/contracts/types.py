@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from urllib.parse import quote
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import StrEnum
@@ -117,7 +118,15 @@ class PlaceData:
 
     @property
     def maps_url(self) -> str:
-        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+        return maps_url_for(self.place_id)
+
+
+def maps_url_for(place_id: str | None) -> str:
+    """Link a Google Maps de un `place_id` ("" si no hay), con el id codificado para URL: va dentro
+    de links Markdown de Telegram y sale del scraping (un `)` o un espacio rompían el link)."""
+    if not place_id:
+        return ""
+    return f"https://www.google.com/maps/place/?q=place_id:{quote(place_id, safe='')}"
 
 
 @dataclass
@@ -150,9 +159,7 @@ class Lead:
 
     @property
     def maps_url(self) -> str:
-        if not self.place_id:
-            return ""
-        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+        return maps_url_for(self.place_id)
 
 
 @dataclass

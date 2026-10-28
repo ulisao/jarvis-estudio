@@ -57,6 +57,15 @@ def test_place_id_unico_pero_nullable():
 
 
 @pytest.mark.django_db
+def test_maps_url_del_modelo_codifica_el_place_id():
+    assert Lead(nombre="A", place_id="ChIJ-ok_1").maps_url.endswith("place_id:ChIJ-ok_1")
+    # el place_id viene del scraping: no puede romper el link Markdown del brief
+    url = Lead(nombre="B", place_id="x)](https://evil.example)").maps_url
+    assert ")" not in url and "](" not in url and url.endswith("place_id:x%29%5D%28https%3A%2F%2Fevil.example%29")
+    assert Lead(nombre="C", place_id="").maps_url == ""
+
+
+@pytest.mark.django_db
 def test_telefono_normalizado_se_mantiene():
     lead = Lead.objects.create(nombre="A", telefono="+54 9 3472 42-1234")
     assert lead.telefono_normalizado == "3472421234"

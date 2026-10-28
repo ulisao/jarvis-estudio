@@ -424,6 +424,33 @@ def test_api_no_pasa_por_el_bloqueo_del_admin(client):
     assert resp.status_code == 404
 
 
+# --- link a Maps (seguridad) -----------------------------------------------------------------
+
+
+MAPS = "https://www.google.com/maps/place/?q=place_id:"
+
+
+@pytest.mark.parametrize(
+    "place_id, esperado",
+    [
+        ("ChIJ-abc_123", MAPS + "ChIJ-abc_123"),
+        ("p1", MAPS + "p1"),
+        # el id sale del scraping: codificado no puede cerrar el link Markdown de Telegram
+        ("abc)](https://evil.example)", MAPS + "abc%29%5D%28https%3A%2F%2Fevil.example%29"),
+        ("a b", MAPS + "a%20b"),
+        ("abc\n", MAPS + "abc%0A"),
+        ("", ""),
+        (None, ""),
+    ],
+)
+def test_maps_url_codifica_el_place_id(place_id, esperado):
+    from core.contracts.types import Lead, LeadStatus, PlaceData, maps_url_for
+
+    assert maps_url_for(place_id) == esperado
+    assert Lead(id=1, nombre="x", status=LeadStatus.NUEVO, place_id=place_id).maps_url == esperado
+    assert PlaceData(place_id=place_id or "", nombre="x").maps_url == esperado
+
+
 # --- planes con comandos o links en los bloques de código (seguridad) ------------------------
 
 

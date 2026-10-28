@@ -82,9 +82,7 @@ class Lead(models.Model):
 
     @property
     def maps_url(self) -> str:
-        if not self.place_id:
-            return ""
-        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+        return ct.maps_url_for(self.place_id)
 
     def to_contract(self) -> ct.Lead:
         return ct.Lead(
