@@ -107,7 +107,8 @@ def _fallar(c: Consulta, motivo: str, aviso: str, *, regenerar: bool, avisar: bo
         _enviar(aviso)
 
 
-@shared_task(name="apps.consultas.tasks.procesar_consulta")
+# Sonnet con 16000 tokens sin streaming puede tardar varios minutos: el límite global (300 s) lo cortaría.
+@shared_task(name="apps.consultas.tasks.procesar_consulta", soft_time_limit=900, time_limit=960)
 def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
     """Avisa la consulta y genera el plan. Idempotente: solo procesa consultas `nueva`
     (salvo `regenerar=True`, que rehace el plan sin volver a avisar la consulta)."""

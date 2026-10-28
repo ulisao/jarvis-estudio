@@ -316,7 +316,9 @@ def _notify(summary: dict[str, Any]) -> None:
         logger.exception("prospect_weekly: no se pudo mandar el resumen")
 
 
-@shared_task(name=TASK_NAME)
+# Apify (hasta APIFY_MAPS_TIMEOUT_S, 20 min) + chequeo de webs (hasta 25 s cada una): por debajo
+# del lock de 3 h.
+@shared_task(name=TASK_NAME, soft_time_limit=9000, time_limit=9300)
 def prospect_weekly() -> dict[str, Any]:
     """Tarea Celery. Devuelve el resumen de la corrida (o `{"skipped": "lock"}`)."""
     token = uuid.uuid4().hex

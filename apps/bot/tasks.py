@@ -67,7 +67,7 @@ def notify_call_summary(call: dict) -> int | None:
         return None
 
 
-@shared_task(name="apps.bot.tasks.build_and_report")
+@shared_task(name="apps.bot.tasks.build_and_report", soft_time_limit=1500, time_limit=1560)  # build de Node + Sonnet
 def build_and_report(kind: str, lead_id: int, chat_message_id: int | None = None) -> int | None:
     """Arma el borrador (3.T1) con el `service_builder` del registry y le manda a Ulises
     el link del preview y los campos `[COMPLETAR]`. Nunca lanza: los errores
@@ -106,7 +106,7 @@ def build_and_report(kind: str, lead_id: int, chat_message_id: int | None = None
         return None
 
 
-@shared_task(name="apps.bot.tasks.analyze_instagram")
+@shared_task(name="apps.bot.tasks.analyze_instagram", soft_time_limit=900, time_limit=960)  # Apify + fotos + Haiku
 def analyze_instagram(lead_id: int, usuario: str, chat_message_id: int | None = None) -> int | None:
     """Analiza la estética del Instagram de un lead (5.T1): fetch + fotos (`InstagramSource`),
     `analyze_brand` (Haiku), guarda el perfil en el lead y se lo manda a Ulises. Nunca lanza:

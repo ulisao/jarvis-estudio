@@ -8,7 +8,7 @@ from core.contracts import registry
 from core.contracts.types import ServiceKind
 
 
-@shared_task(name="apps.factory.tasks.build_deliverable")
+@shared_task(name="apps.factory.tasks.build_deliverable", soft_time_limit=1500, time_limit=1560)  # build de Node + Sonnet
 def build_deliverable(kind: str, lead_id: int) -> int:
     """Arma el borrador con el `service_builder` activo y devuelve el id del `Deliverable`.
     Propaga `LeadNotFound`, `BudgetExceeded` y `ValueError` (kind `ninguno`)."""

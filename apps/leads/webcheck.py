@@ -35,15 +35,22 @@ Formato de `Lead.web_check` (lo lee 1.I2 para puntuar):
 Notas:
 - Un 4xx (404, 403 anti-bot) NO es `error`: queda en `status`. Con 4xx/5xx no se
   parsea el cuerpo (viewport/whatsapp_link en false, footer_year null).
-- Solo un GET a la home, `follow_redirects`, timeout 8 s, 1 reintento solo en
-  timeout / error de conexión / 5xx. Se leen como mucho 512 KB.
+- Solo un GET a la home, `follow_redirects` (hasta 5), timeout 8 s, 1 reintento solo en
+  timeout / error de conexión / 5xx. Se leen como mucho 512 KB y todo el chequeo tiene un
+  tiempo total (`DEADLINE_S`): una página que gotea un byte por vez no cuelga la prospección.
 - URL sin esquema: se prueba `https://` y, si falla la conexión (no por DNS), `http://`.
+- SSRF: la URL sale de Google Maps (texto de terceros). Cada conexión, redirecciones
+  incluidas, resuelve el host, exige que **todas** sus IPs sean públicas y el puerto 80 o 443,
+  y se conecta a la IP ya chequeada (un DNS que cambia en el medio no sirve). Lo bloqueado
+  queda como `error: "invalid_url"`. `final_url` se recorta a `FINAL_URL_MAX`.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
+import socket
 import ssl
 import time
 from datetime import datetime
@@ -51,6 +58,7 @@ from html.parser import HTMLParser
 from typing import Any, Iterable
 from urllib.parse import urlsplit
 
+import httpcore
 import httpx
 
 from core.contracts import types as ct
@@ -65,6 +73,7 @@ __all__ = [
     "check_website",
     "check_lead",
     "check_leads",
+    "ip_publica",
     "make_client",
 ]
 
@@ -73,6 +82,10 @@ TIMEOUT_S = 8.0
 MAX_BYTES = 512 * 1024
 RETRIES = 1
 MIN_YEAR = 1995
+DEADLINE_S = 25.0  # todo el chequeo de una web: esquemas, reintentos y redirecciones
+MAX_REDIRECTS = 5
+FINAL_URL_MAX = 500
+ALLOWED_PORTS = (80, 443)
 
 SOCIAL_HOSTS = {
     "facebook.com": "facebook",
@@ -161,15 +174,72 @@ def parse_html(html: str, *, max_year: int) -> dict[str, Any]:
     }
 
 
+# --- SSRF -----------------------------------------------------------------------
+
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
+class BlockedAddress(httpcore.ConnectError):
+    """La web apunta a una IP que no es pública o a un puerto que no es 80/443."""
+
+
+def ip_publica(ip: str) -> bool:
+    """True si `ip` es de internet: no privada, loopback, link-local, CGNAT, reservada,
+    multicast ni sin especificar (también embebida en IPv6: mapeada, 6to4, Teredo o NAT64)."""
+    addr = ipaddress.ip_address(ip.split("%", 1)[0])
+    if addr.version == 6:
+        embebida = addr.ipv4_mapped or addr.sixtofour or (addr.teredo[1] if addr.teredo else None)
+        if embebida is None and addr in _NAT64:
+            embebida = ipaddress.IPv4Address(int(addr) & 0xFFFFFFFF)
+        addr = embebida or addr
+    return addr.is_global and not addr.is_multicast
+
+
+def _direccion_publica(host: str, port: int) -> str:
+    """IP a la que conectarse, o `BlockedAddress`: todas las IPs del host tienen que ser públicas."""
+    if port not in ALLOWED_PORTS:
+        raise BlockedAddress(f"puerto {port} no permitido")
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise httpcore.ConnectError(str(exc)) from exc  # mensaje de DNS: se clasifica "dns"
+    ips = [info[4][0] for info in infos]
+    if not ips or not all(ip_publica(ip) for ip in ips):
+        raise BlockedAddress(f"{host} resuelve a una dirección que no es pública")
+    return ips[0]
+
+
+class _GuardedBackend(httpcore.SyncBackend):
+    """Valida cada conexión (redirecciones incluidas) y se conecta a la IP validada; el TLS
+    sigue usando el hostname para SNI y el certificado."""
+
+    def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
+        ip = _direccion_publica(host, port)
+        return super().connect_tcp(ip, port, timeout=timeout, local_address=local_address, socket_options=socket_options)
+
+
+class _GuardedTransport(httpx.HTTPTransport):
+    def __init__(self) -> None:
+        super().__init__(trust_env=False)
+        # httpx 0.28 no deja pasar el network_backend: se arma el pool como en HTTPTransport, con
+        # el backend que valida. Un test conecta a 127.0.0.1 por acá y espera el bloqueo.
+        self._pool = httpcore.ConnectionPool(
+            ssl_context=httpx.create_ssl_context(trust_env=False),
+            network_backend=_GuardedBackend(),
+        )
+
+
 # --- HTTP -----------------------------------------------------------------------
 
 
-def make_client(timeout: float = TIMEOUT_S) -> httpx.Client:
+def make_client(timeout: float = TIMEOUT_S, *, solo_publicas: bool = True) -> httpx.Client:
+    """`solo_publicas=False` solo para tests con un servidor local."""
     return httpx.Client(
         timeout=timeout,
         follow_redirects=True,
-        max_redirects=10,
+        max_redirects=MAX_REDIRECTS,
         trust_env=False,
+        transport=_GuardedTransport() if solo_publicas else None,
         headers={
             "User-Agent": USER_AGENT,
             "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
@@ -188,6 +258,8 @@ def _classify(exc: Exception) -> str:
     while cur is not None and len(chain) < 10:
         chain.append(cur)
         cur = cur.__cause__ or cur.__context__
+    if any(isinstance(e, BlockedAddress) for e in chain):
+        return "invalid_url"  # IP no pública o puerto raro: para el lead es una web inválida
     if any(isinstance(e, ssl.SSLError) for e in chain):
         return "ssl"
     message = " ".join(str(e) for e in chain).lower()
@@ -206,8 +278,8 @@ def _social(url: str) -> str | None:
     return None
 
 
-def _fetch(client: httpx.Client, url: str, max_bytes: int) -> dict[str, Any]:
-    """Un GET con límite de bytes. Lanza httpx.HTTPError si no hubo respuesta."""
+def _fetch(client: httpx.Client, url: str, max_bytes: int, deadline: float) -> dict[str, Any]:
+    """Un GET con límite de bytes y de tiempo total. Lanza httpx.HTTPError si no hubo respuesta."""
     start = time.perf_counter()
     with client.stream("GET", url) as response:
         response_ms = int((time.perf_counter() - start) * 1000)
@@ -216,6 +288,8 @@ def _fetch(client: httpx.Client, url: str, max_bytes: int) -> dict[str, Any]:
             body += chunk
             if len(body) >= max_bytes:
                 break
+            if time.monotonic() > deadline:
+                raise httpx.ReadTimeout("webcheck: se pasó el tiempo total", request=response.request)
         encoding = response.charset_encoding or "utf-8"
         try:
             html = bytes(body[:max_bytes]).decode(encoding, errors="replace")
@@ -223,18 +297,22 @@ def _fetch(client: httpx.Client, url: str, max_bytes: int) -> dict[str, Any]:
             html = bytes(body[:max_bytes]).decode("utf-8", errors="replace")
         return {
             "status": response.status_code,
-            "final_url": str(response.url),
+            "final_url": str(response.url)[:FINAL_URL_MAX],
             "response_ms": response_ms,
             "html": html,
         }
 
 
-def _fetch_with_retry(client: httpx.Client, url: str, max_bytes: int, retries: int) -> dict[str, Any]:
-    """Devuelve el fetch o `{"error": ...}`. Reintenta timeout/conexión/5xx."""
+def _fetch_with_retry(
+    client: httpx.Client, url: str, max_bytes: int, retries: int, deadline: float
+) -> dict[str, Any]:
+    """Devuelve el fetch o `{"error": ...}`. Reintenta timeout/conexión/5xx mientras quede tiempo."""
     result: dict[str, Any] = {}
     for attempt in range(retries + 1):
+        if attempt and time.monotonic() > deadline:
+            break
         try:
-            result = _fetch(client, url, max_bytes)
+            result = _fetch(client, url, max_bytes, deadline)
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             error = _classify(exc)
             result = {"error": error}
@@ -264,11 +342,13 @@ def check_website(
     max_bytes: int = MAX_BYTES,
     client: httpx.Client | None = None,
     now: datetime | None = None,
+    deadline_s: float = DEADLINE_S,
+    solo_publicas: bool = True,
 ) -> dict[str, Any]:
     """Chequea la home de `url` y devuelve el dict de `Lead.web_check` (ver módulo).
 
     Pura respecto de la base. `client` se inyecta en tests (o para reusar conexiones);
-    si se pasa, su timeout manda sobre `timeout`.
+    si se pasa, su timeout manda sobre `timeout` y su transporte sobre `solo_publicas`.
     """
     now = ct.ensure_aware(now, "now") or ct.utcnow()
     checked_at = now.isoformat()
@@ -277,13 +357,16 @@ def check_website(
 
     original = url.strip()
     own_client = client is None
-    client = client or make_client(timeout)
+    client = client or make_client(timeout, solo_publicas=solo_publicas)
+    deadline = time.monotonic() + deadline_s
     try:
         candidates = _candidates(original)
         fetched: dict[str, Any] = {}
         requested = candidates[0]
-        for requested in candidates:
-            fetched = _fetch_with_retry(client, requested, max_bytes, retries)
+        for i, requested in enumerate(candidates):
+            if i and time.monotonic() > deadline:
+                break
+            fetched = _fetch_with_retry(client, requested, max_bytes, retries, deadline)
             if "error" not in fetched or fetched["error"] in ("dns", "invalid_url"):
                 break
     finally:
@@ -362,7 +445,7 @@ def check_leads(leads: Iterable[Any], **kwargs: Any) -> dict[int, dict[str, Any]
     out: dict[int, dict[str, Any]] = {}
     own_client = "client" not in kwargs
     if own_client:
-        kwargs["client"] = make_client(kwargs.get("timeout", TIMEOUT_S))
+        kwargs["client"] = make_client(kwargs.get("timeout", TIMEOUT_S), solo_publicas=kwargs.get("solo_publicas", True))
     try:
         for lead_id in ids:
             lead = by_id.get(lead_id)

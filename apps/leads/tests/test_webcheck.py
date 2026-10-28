@@ -80,6 +80,21 @@ class _Handler(BaseHTTPRequestHandler):
         elif path == "/lenta":
             time.sleep(1.0)
             self._send(200, MODERNA)
+        elif path == "/goteo":  # headers enseguida y el cuerpo de a un byte (nunca da read timeout)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            try:
+                for _ in range(100):
+                    self.wfile.write(b"x")
+                    self.wfile.flush()
+                    time.sleep(0.1)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+        elif path == "/a-privada":
+            port = self.server.server_address[1]
+            self._send(302, "", {"Location": f"http://10.0.0.1:{port}/moderna"})
         elif path == "/grande":
             head = '<html><body><a href="https://wa.me/549">wa</a>'
             tail = '<meta name="viewport" content="width=device-width"><footer>© 2025</footer></body></html>'
@@ -106,6 +121,8 @@ def server():
 def check(url, **kwargs):
     kwargs.setdefault("now", NOW)
     kwargs.setdefault("timeout", 2.0)
+    # El servidor falso está en 127.0.0.1 y un puerto al azar: el guard de SSRF lo frenaría.
+    kwargs.setdefault("solo_publicas", False)
     return webcheck.check_website(url, **kwargs)
 
 
@@ -329,7 +346,7 @@ def test_now_naive_rechazado():
 @pytest.mark.django_db
 def test_check_lead_guarda_en_web_check(server):
     lead = Lead.objects.create(nombre="Moderna", web=f"{server}/moderna")
-    result = webcheck.check_lead(lead.pk, now=NOW, timeout=2.0)
+    result = webcheck.check_lead(lead.pk, now=NOW, timeout=2.0, solo_publicas=False)
     lead.refresh_from_db()
     assert lead.web_check == result
     assert lead.web_check["viewport"] is True
@@ -351,10 +368,82 @@ def test_check_leads_varios_con_y_sin_web(server):
     caida = Lead.objects.create(nombre="Caída", web=f"{server}/500")
     contrato = DjangoLeadRepository().get(vieja.pk)  # también acepta ct.Lead
 
-    out = webcheck.check_leads([sin_web, contrato, caida.pk, 123_456], now=NOW, timeout=2.0)
+    out = webcheck.check_leads([sin_web, contrato, caida.pk, 123_456], now=NOW, timeout=2.0, solo_publicas=False)
 
     assert set(out) == {sin_web.pk, vieja.pk, caida.pk}
     sin_web.refresh_from_db(), vieja.refresh_from_db(), caida.refresh_from_db()
     assert sin_web.web_check == {"exists": False, "checked_at": "2026-09-26T05:00:00+00:00"}
     assert vieja.web_check["footer_year"] == 2014 and vieja.web_check["viewport"] is False
     assert caida.web_check["exists"] is True and caida.web_check["error"] == "http_5xx"
+
+
+# --- SSRF y tiempo total (blindaje 2026-10-28) --------------------------------------
+
+
+@pytest.mark.parametrize(
+    "ip, publica",
+    [
+        ("127.0.0.1", False), ("10.1.2.3", False), ("172.16.0.1", False), ("192.168.1.1", False),
+        ("169.254.169.254", False), ("100.64.0.1", False), ("0.0.0.0", False), ("224.0.0.1", False),
+        ("240.0.0.1", False), ("::1", False), ("fe80::1", False), ("fc00::1", False),
+        ("::ffff:127.0.0.1", False), ("2002:7f00:1::", False), ("64:ff9b::a00:1", False), ("ff02::1", False),
+        ("8.8.8.8", True), ("200.45.12.3", True), ("2001:4860:4860::8888", True),
+    ],
+)
+def test_ip_publica(ip, publica):
+    assert webcheck.ip_publica(ip) is publica
+
+
+def test_por_defecto_no_se_conecta_a_la_red_local(server):
+    result = webcheck.check_website(f"{server}/moderna", now=NOW, timeout=2.0)
+    assert result["exists"] is True and result["error"] == "invalid_url"
+    assert result["status"] is None and result["final_url"] is None
+    assert _Handler.seen == []  # ni siquiera llegó el request
+
+
+def test_hostname_que_resuelve_a_una_ip_privada_se_frena_antes_de_conectar(monkeypatch):
+    real = webcheck.socket.getaddrinfo
+
+    def fake(host, port, *args, **kwargs):
+        if host == "interna.example":
+            return [(2, 1, 6, "", ("10.0.0.5", port))]
+        if host == "mixta.example":  # un registro público y uno privado: no pasa
+            return [(2, 1, 6, "", ("8.8.8.8", port)), (2, 1, 6, "", ("192.168.0.2", port))]
+        return real(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(webcheck.socket, "getaddrinfo", fake)
+    for host in ("interna.example", "mixta.example"):
+        result = webcheck.check_website(f"http://{host}/", now=NOW, timeout=1.0)
+        assert result["error"] == "invalid_url", host
+
+
+def test_puerto_que_no_es_80_ni_443_se_frena(monkeypatch):
+    monkeypatch.setattr(webcheck, "ip_publica", lambda ip: True)  # aunque la IP pasara
+    result = webcheck.check_website("http://127.0.0.1:8080/", now=NOW, timeout=1.0)
+    assert result["error"] == "invalid_url"
+
+
+def test_cada_redireccion_se_vuelve_a_validar(server, monkeypatch):
+    port = int(server.rsplit(":", 1)[1])
+    # El primer salto (al servidor falso) pasa; la redirección a 10.0.0.1 no llega a conectarse.
+    monkeypatch.setattr(webcheck, "ALLOWED_PORTS", (port,))
+    monkeypatch.setattr(webcheck, "ip_publica", lambda ip: ip == "127.0.0.1")
+    result = webcheck.check_website(f"{server}/a-privada", now=NOW, timeout=1.0)
+    assert result["error"] == "invalid_url"
+    assert [s["path"] for s in _Handler.seen] == ["/a-privada"]
+    assert webcheck.check_website(f"{server}/moderna", now=NOW, timeout=1.0)["status"] == 200
+
+
+def test_pagina_que_gotea_corta_por_el_tiempo_total(server):
+    start = time.perf_counter()
+    result = check(f"{server}/goteo", deadline_s=0.5)
+    elapsed = time.perf_counter() - start
+    assert result["error"] == "timeout"
+    assert elapsed < 3
+    assert _Handler.counts["/goteo"] == 1  # pasado el tiempo total no se reintenta
+
+
+def test_final_url_larga_se_recorta():
+    largo = "https://negocio.com.ar/" + "a" * 3000
+    result = check(largo, client=_client(lambda r: httpx.Response(200, html=MODERNA)))
+    assert len(result["final_url"]) == webcheck.FINAL_URL_MAX
