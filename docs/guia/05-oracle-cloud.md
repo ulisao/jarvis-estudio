@@ -52,8 +52,10 @@ ssh-keygen -t ed25519 -f ~/.ssh/oracle_ulisao -C "ulisao-oracle"
 cat ~/.ssh/oracle_ulisao.pub      # esto es lo que se pega en Oracle
 ```
 
-Dejá la frase de paso vacía o poné una que recuerdes. La clave privada (`oracle_ulisao`, sin
-`.pub`) **no se comparte nunca**.
+Poné una **frase de paso** (si te roban la PC, la clave sola no alcanza para entrar al servidor) y
+cargala una vez por sesión con `eval "$(ssh-agent -s)" && ssh-add ~/.ssh/oracle_ulisao`. Si ya la
+creaste sin frase: `ssh-keygen -p -f ~/.ssh/oracle_ulisao` le agrega una. La clave privada
+(`oracle_ulisao`, sin `.pub`) **no se comparte nunca**.
 
 ## 4. Crear la máquina
 
@@ -80,6 +82,10 @@ un error tuyo: no hay lugar libre en ese momento. Probá, en este orden:
 
 **No abras puertos** en la Security List ni en el firewall: Jarvis sale a internet por el túnel
 de Cloudflare y no recibe conexiones directas. Solo hace falta SSH (puerto 22, ya viene abierto).
+Si tu IP de casa es fija, cerralo a esa IP: **Networking → Virtual cloud networks → la VCN →
+Security Lists → Default** → editá la regla de ingreso del puerto 22 y cambiá el Source CIDR
+`0.0.0.0/0` por `<tu IP>/32`. Si cambia seguido, dejalo abierto: SSH queda solo con clave y
+fail2ban (sección 5).
 
 ## 5. Entrar y preparar Ubuntu
 
@@ -110,6 +116,31 @@ Volvé a entrar (para que tome el grupo `docker`) y verificá:
 ssh -i ~/.ssh/oracle_ulisao ubuntu@<IP>
 docker compose version        # 2.20 o más nuevo
 ```
+
+Después, cerrá lo básico del servidor (una vez):
+
+```bash
+# SSH solo con clave y sin root
+sudo tee /etc/ssh/sshd_config.d/99-ulisao.conf >/dev/null <<'EOF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+EOF
+sudo sshd -t && sudo systemctl restart ssh
+# bloquea por un rato las IPs que prueban contraseñas (la jaula de sshd viene prendida)
+sudo apt -y install fail2ban
+# parches de seguridad solos, con reinicio a las 05:00 si hace falta (los contenedores vuelven solos)
+sudo apt -y install unattended-upgrades
+sudo tee /etc/apt/apt.conf.d/52ulisao >/dev/null <<'EOF'
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "05:00";
+EOF
+sudo dpkg-reconfigure -f noninteractive unattended-upgrades
+```
+
+**Antes de cerrar la sesión**, abrí otra terminal y probá que entrás con la clave
+(`ssh -i ~/.ssh/oracle_ulisao ubuntu@<IP>`): si algo quedó mal, la sesión abierta sirve para
+arreglarlo.
 
 ## 6. Traer el código (el repo es privado)
 
@@ -161,6 +192,7 @@ COMPOSE_PROFILES=tunnel
 ```
 
 Para generar la clave: `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`.
+El `.env` tiene todas las claves: dejalo legible solo para vos con `chmod 600 ~/jarvis-estudio/.env`.
 Cambiar `DJANGO_SECRET_KEY` está bien **mientras Google Calendar no esté autorizado** (hoy no
 lo está); después de autorizarlo, la clave ya no se toca.
 
@@ -192,15 +224,43 @@ PC sigue teniendo todo como estaba.
 
 ## 9. Después de mudarte
 
-- **Backups:** programá el `pg_dump` diario de la
-  [sección 6.2 de la puesta en marcha](01-puesta-en-marcha.md#62-backup-de-la-base) con
-  `crontab -e`, y cada tanto traelo a tu PC con `scp -i ~/.ssh/oracle_ulisao ubuntu@<IP>:~/backups/* .`.
+- **Backups:** `scripts/backup.sh` por cron, cifrado con `age` y con aviso a un monitor; ver la
+  [sección 6.2 de la puesta en marcha](01-puesta-en-marcha.md#62-backup-de-la-base). Traé las
+  copias a tu PC una vez por semana y hacé el simulacro de restauración una vez por mes (6.3).
 - **Actualizar el código** (cuando haya cambios en `integracion`):
   ```bash
   cd ~/jarvis-estudio && git pull && docker compose up -d --build
   ```
+- **Una vez por mes, imágenes al día** (parches de Postgres, Redis, cloudflared y la base de Python):
+  ```bash
+  cd ~/jarvis-estudio && docker compose pull && docker compose build --pull && docker compose up -d
+  ```
+  Y `docker image prune -f` para no llenar el disco con las viejas.
 - **Google Places:** cuando destrabes la facturación, restringí la clave a la IP pública de esta
   máquina.
 - **Token de Cloudflare Pages:** se puede restringir a esa misma IP.
 - **No borres** la VCN ni el boot volume desde la consola: borrarlos borra el servidor.
 - Si te llega el mail del budget de USD 1, revisá **Billing → Cost Analysis** para ver qué se cobró.
+
+## 10. Cloudflare y Telegram: lo que filtra antes de llegar a Jarvis
+
+Todo esto se hace en el dashboard (Jarvis no se entera): es la primera capa, antes del secreto del
+webhook, los topes y el bloqueo de `/admin`.
+
+1. **El webhook de Telegram solo desde Telegram.** Cloudflare → `friese.com.ar` → **Security → WAF →
+   Custom rules → Create rule**, nombre `tg-solo-telegram`, **Edit expression**:
+   ```
+   (http.host eq "jarvis.friese.com.ar" and http.request.method eq "POST" and starts_with(http.request.uri.path, "/tg/") and not ip.src in {149.154.160.0/20 91.108.4.0/22})
+   ```
+   Acción **Block**. Son los rangos que publica Telegram para los webhooks; revisalos si algún día
+   el bot deja de recibir mensajes. Los `GET /tg/llamar/...` (el botón "Llamar") siguen andando.
+2. **Freno a las consultas de la web.** **Security → WAF → Rate limiting rules → Create rule**
+   (el plan Free trae una): si `URI Path` empieza con `/api/ulisao/` y `Method` es `POST`, más de
+   **5 requests en 10 segundos por IP** → **Block** por 10 segundos. Jarvis igual tiene su límite
+   por hora y su tope diario; esto corta el spam antes.
+3. **Turnstile (recomendado, a futuro):** el chat de la web no tiene captcha. Si llega spam igual,
+   el paso siguiente es Cloudflare Turnstile (gratis, invisible): un widget en `sitio/` y una
+   verificación en `POST /api/ulisao/consultas/`. Está anotado en `PENDIENTES_ULISES.md`.
+4. **El bot no entra a grupos.** En Telegram, `@BotFather` → `/setjoingroups` → elegí el bot →
+   **Disable**. Jarvis ya ignora todo lo que no sea tu chat privado, pero así nadie lo puede sumar
+   a un grupo.

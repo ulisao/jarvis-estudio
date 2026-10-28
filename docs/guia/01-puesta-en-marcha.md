@@ -731,31 +731,54 @@ Redis (colas y caché) no hace falta respaldarlo.
 
 ### 6.2 Backup de la base
 
-```bash
-mkdir -p ~/backups
-docker compose exec -T postgres pg_dump -U jarvis --clean --if-exists jarvis | gzip > ~/backups/jarvis-$(date +%F).sql.gz
-```
+Lo hace `scripts/backup.sh`: `pg_dump` comprimido, con `set -euo pipefail` (si `pg_dump` falla, no
+queda un archivo vacío que parezca bueno), `gunzip -t`, un tamaño mínimo, `umask 077` (solo vos lo
+podés leer), cifrado opcional con [`age`](https://github.com/FiloSottile/age), limpieza de los de
+más de 30 días y un aviso opcional a un monitor (`BACKUP_PING_URL`, por ejemplo healthchecks.io:
+si un día no avisa, te llega un mail).
 
-`-T` evita el TTY (necesario para redirigir). Para automatizarlo, en `crontab -e` (nota el `\%`
-escapado, propio de cron):
-
-```
-0 4 * * * cd /ruta/a/jarvis-estudio && docker compose exec -T postgres pg_dump -U jarvis --clean --if-exists jarvis | gzip > $HOME/backups/jarvis-$(date +\%F).sql.gz
-```
-
-Copiá los archivos a **otra máquina** (`scp`/`rsync` a tu compu o a un almacenamiento en la nube):
-un backup en el mismo disco no sirve si el disco muere. Limpiá los viejos a mano o con
-`find ~/backups -name 'jarvis-*.sql.gz' -mtime +30 -delete`.
+1. **En la PC**, una sola vez: `age-keygen -o ~/.age/jarvis.key` (instalalo con `winget install
+   FiloSottile.age` o `scoop install age`). Imprime la clave pública (`age1...`). La privada
+   (`jarvis.key`) **no va al servidor**: guardala en la PC y en un lugar aparte (gestor de
+   contraseñas). Sin ella no se restaura.
+2. **En el servidor**: `sudo apt -y install age` y en `crontab -e`:
+   ```
+   BACKUP_AGE_RECIPIENT=age1...la-clave-publica...
+   BACKUP_PING_URL=https://hc-ping.com/<tu-uuid>
+   0 4 * * * $HOME/jarvis-estudio/scripts/backup.sh >> $HOME/backups/backup.log 2>&1
+   ```
+   Probalo a mano una vez: `~/jarvis-estudio/scripts/backup.sh && ls -l ~/backups`. Después del
+   primero, poné `BACKUP_MIN_BYTES` en la mitad del tamaño de un backup normal.
+3. **Copia fuera del servidor** (un backup en el mismo disco no sirve si el disco o la cuenta de
+   Oracle se pierden): desde la PC, una vez por semana,
+   `scp -i ~/.ssh/oracle_ulisao 'ubuntu@<IP>:~/backups/jarvis-*.age' ~/backups-jarvis/`.
 
 ### 6.3 Restaurar
 
 1. Con los servicios que estén corriendo, detené los que escriben: `docker compose stop web worker beat`.
-2. Restaurá (deja la base como estaba en el backup; `--clean --if-exists` borra y recrea las tablas):
+2. Restaurá (deja la base como estaba en el backup; `--clean --if-exists` borra y recrea las tablas).
+   El `.age` se descifra en la PC (es la única que tiene la clave) y se manda descifrado por SSH:
    ```bash
+   # en la PC
+   age -d -i ~/.age/jarvis.key jarvis-AAAA-MM-DD.sql.gz.age | ssh -i ~/.ssh/oracle_ulisao ubuntu@<IP> \
+     'cd ~/jarvis-estudio && gunzip -c | docker compose exec -T postgres psql -U jarvis -d jarvis'
+   # backup viejo sin cifrar, en el servidor
    gunzip -c ~/backups/jarvis-AAAA-MM-DD.sql.gz | docker compose exec -T postgres psql -U jarvis -d jarvis
    ```
 3. `docker compose up -d`. Al arrancar `web` corre `migrate`, que aplica las migraciones que falten.
 4. Verificá: `/gasto` muestra el gasto que había y el admin tiene tus leads.
+
+**Simulacro (una vez por mes):** un backup que nunca se probó no es un backup. Restaurá el último
+en una base aparte y mirá que tenga datos, sin tocar la de verdad:
+
+```bash
+docker compose exec -T postgres createdb -U jarvis jarvis_simulacro
+age -d -i ~/.age/jarvis.key jarvis-AAAA-MM-DD.sql.gz.age | ssh -i ~/.ssh/oracle_ulisao ubuntu@<IP> \
+  'cd ~/jarvis-estudio && gunzip -c | docker compose exec -T postgres psql -q -U jarvis -d jarvis_simulacro'
+docker compose exec -T postgres psql -U jarvis -d jarvis_simulacro -c 'select count(*) from leads_lead'
+docker compose exec -T postgres dropdb -U jarvis jarvis_simulacro
+```
+(los comandos de `docker compose` van en el servidor, desde `~/jarvis-estudio`).
 
 ### 6.4 Mudarse a otro servidor
 
