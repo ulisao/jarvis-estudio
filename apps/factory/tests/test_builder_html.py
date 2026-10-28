@@ -110,6 +110,8 @@ def test_build_html_con_fotos_de_stock(repo, cf, tmp_path):
     html = (site / "index.html").read_text(encoding="utf-8")
     assert all(src in html for src in esperadas)
     assert "noindex" in html and (site / "_headers").exists() and (site / "robots.txt").exists()
+    headers = (site / "_headers").read_text(encoding="utf-8")
+    assert "script-src 'none'" in headers and "base-uri 'none'" in headers  # la landing a medida va sin JS
     assert d.preview_url.startswith("https://jv-") and d.preview_url.endswith(".pages.dev")
     assert row.modelo == "sonnet" and not row.modelo_economico
     # no se pidió contenido JSON a la plantilla

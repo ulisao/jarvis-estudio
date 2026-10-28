@@ -182,7 +182,13 @@ def test_lead_de_fixture_termina_en_url_de_preview(repo, lead_id, cf, tmp_path):
 
     # noindex en el preview
     out = build_dir / "out"
-    assert "X-Robots-Tag: noindex" in (out / "_headers").read_text()
+    headers = (out / "_headers").read_text()
+    assert "X-Robots-Tag: noindex" in headers
+    # CSP del preview: el export de Next necesita sus scripts; nada de <base> ni formularios
+    assert "Content-Security-Policy: default-src 'none';" in headers
+    assert "script-src 'self' 'unsafe-inline'" in headers
+    assert "base-uri 'none'" in headers and "form-action 'none'" in headers
+    assert "font-src 'self' https://fonts.gstatic.com" in headers
     assert "Disallow: /" in (out / "robots.txt").read_text()
     assert '<meta name="robots" content="noindex, nofollow">' in (out / "index.html").read_text()
 

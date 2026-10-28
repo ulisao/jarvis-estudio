@@ -63,7 +63,25 @@ ESTIMATES_USD = {
     ServiceKind.RECEPCIONISTA: Decimal("0.04"),
 }
 COPY_IGNORE = shutil.ignore_patterns("node_modules", ".next", "out", "dist", "content.json")
-NOINDEX_HEADERS = "/*\n  X-Robots-Tag: noindex, nofollow\n"
+# CSP de los previews de Pages: solo lo propio, Google Fonts y el mapa de Google; sin <base>,
+# formularios ni objetos. La landing a medida (Sonnet, a partir del Instagram: texto de terceros)
+# va sin JavaScript; el export estático de Next necesita sus scripts (también inline).
+_CSP = (
+    "default-src 'none'; img-src 'self' data: https:; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+    "frame-src https://www.google.com; base-uri 'none'; form-action 'none'; script-src "
+)
+CSP_PLANTILLA = _CSP + "'self' 'unsafe-inline'"
+CSP_HTML = _CSP + "'none'"
+
+
+def preview_headers(csp: str) -> str:
+    """`_headers` de Pages para todo el preview: noindex, CSP y dos headers de seguridad."""
+    return (
+        "/*\n  X-Robots-Tag: noindex, nofollow\n"
+        f"  Content-Security-Policy: {csp}\n"
+        "  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n"
+    )
 ROBOTS_TXT = "User-agent: *\nDisallow: /\n"
 _HEAD_RE = re.compile(r"<head(\s[^>]*)?>", re.IGNORECASE)
 
@@ -242,12 +260,12 @@ def project_name(lead: Lead, deliverable_id: int) -> str:
     return f"jv-{slug}{suffix}" if slug else f"jv{suffix}"
 
 
-def add_noindex(site: Path) -> None:
-    """Los previews de Pages son públicos: `X-Robots-Tag` (en `_headers`), `robots.txt`
+def add_noindex(site: Path, csp: str = CSP_PLANTILLA) -> None:
+    """Los previews de Pages son públicos: `X-Robots-Tag` y la CSP (en `_headers`), `robots.txt`
     y `<meta name="robots" content="noindex">` en cada HTML."""
     headers = site / "_headers"
     previous = headers.read_text(encoding="utf-8") if headers.exists() else ""
-    headers.write_text(NOINDEX_HEADERS + ("\n" + previous if previous else ""), encoding="utf-8")
+    headers.write_text(preview_headers(csp) + ("\n" + previous if previous else ""), encoding="utf-8")
     (site / "robots.txt").write_text(ROBOTS_TXT, encoding="utf-8")
     meta = '<meta name="robots" content="noindex, nofollow">'
     for html in site.rglob("*.html"):
@@ -517,7 +535,7 @@ class TemplateServiceBuilder:
             shutil.rmtree(dest, ignore_errors=True)
             return None, f"Landing a medida: no se pudo escribir el build ({exc}); se armó con la plantilla."
 
-        add_noindex(site)  # _headers, robots.txt y meta (el tamaño final es el de lo publicado)
+        add_noindex(site, csp=CSP_HTML)  # _headers, robots.txt y meta (el tamaño final es el de lo publicado)
         row = Deliverable.objects.create(
             lead_id=lead.id,
             kind=ServiceKind.LANDING.value,

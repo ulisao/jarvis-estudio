@@ -145,6 +145,14 @@ _HTML_OPEN = re.compile(r"<html(\s[^>]*)?>", re.I)
 _WA_RE = re.compile(r"^https://wa\.me/(?P<num>[^/?#]*)", re.I)
 _WA_DIGITS = re.compile(r"^\d{8,15}$")
 SRC_TAGS = {"img", "source", "video", "audio", "track", "embed", "input", "image", "object"}
+# Atributos con URL donde un `javascript:` se ejecuta. El navegador ignora espacios y controles
+# (`java\tscript:` vale), así que se comparan sin ellos.
+URL_ATTRS = {"href", "src", "action", "formaction", "xlink:href", "data", "poster", "background", "srcset", "cite"}
+_SIN_ESPACIOS = re.compile(r"[\x00-\x20]+")
+
+
+def _es_javascript(value: str) -> bool:
+    return _SIN_ESPACIOS.sub("", value).lower().startswith(("javascript:", "vbscript:"))
 
 
 @dataclass
@@ -164,6 +172,8 @@ class _Scan:
     iframes: list[str] = field(default_factory=list)
     wa_links: list[str] = field(default_factory=list)
     link_rels: list[tuple[str, str]] = field(default_factory=list)  # (rel, href)
+    scripts_inline: int = 0
+    peligros: list[str] = field(default_factory=list)  # <base>, refresh, on*=, javascript:, ...
 
 
 class _Scanner(HTMLParser):
@@ -212,6 +222,26 @@ class _Scanner(HTMLParser):
             m = _WA_RE.match(a["href"].strip())
             if m:
                 s.wa_links.append(m.group("num"))
+        self._peligros(tag, a)
+
+    def _peligros(self, tag: str, a: dict[str, str]) -> None:
+        """Lo que la CSP del preview bloquea o lo que sirve para redirigir o colar código."""
+        s = self.s
+        if tag == "base":
+            s.peligros.append("<base> no permitido: cambia a dónde apuntan todos los links")
+        elif tag == "meta" and a.get("http-equiv", "").strip().lower() == "refresh":
+            s.peligros.append('<meta http-equiv="refresh"> no permitido: redirige la página')
+        elif tag in ("object", "embed"):
+            s.peligros.append(f"<{tag}> no permitido")
+        elif tag == "script" and not a.get("src"):
+            s.scripts_inline += 1
+        for name, value in a.items():
+            if name.startswith("on"):
+                s.peligros.append(f"atributo {name} no permitido: la página va sin JavaScript")
+            elif name == "formaction":
+                s.peligros.append("atributo formaction no permitido")
+            if name in URL_ATTRS and _es_javascript(value):
+                s.peligros.append(f"<{tag} {name}> con javascript: no permitido")
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
@@ -317,7 +347,13 @@ def validate_landing_html(
             errors.append(f"<link> a un archivo que no existe en el build: {href[:100]} (CSS y JS van inline)")
 
     for src in s.scripts_src:
-        errors.append(f"<script src> no permitido: {src[:100]} (el JS va inline)")
+        errors.append(f"<script src> no permitido: {src[:100]} (la página va sin JavaScript)")
+    if s.scripts_inline:
+        errors.append(
+            "<script> no permitido: la página va sin JavaScript (el preview lo bloquea); "
+            "menús y efectos con HTML y CSS"
+        )
+    errors.extend(s.peligros)
 
     for tag, attr, value in s.refs:
         value = value.strip()

@@ -95,7 +95,31 @@ def test_script_src_externo_o_local_es_error():
     for src in ("https://cdn.example.com/x.js", "app.js"):
         errors = check(good(extra_body=f'<script src="{src}"></script>'))[1]
         assert any("<script src>" in e for e in errors), src
-    assert check(good(extra_body="<script>document.title='x'</script>"))[1] == []
+    # La CSP del preview no deja correr JavaScript: un <script> inline también es error.
+    errors = check(good(extra_body="<script>document.title='x'</script>"))[1]
+    assert any("<script>" in e and "JavaScript" in e for e in errors)
+
+
+@pytest.mark.parametrize(
+    "fragmento_html, error",
+    [
+        ('<base href="https://evil.example/">', "<base>"),
+        ('<meta http-equiv="refresh" content="0;url=https://evil.example">', "refresh"),
+        ('<meta http-equiv="Refresh" content="5">', "refresh"),
+        ('<a href="javascript:alert(1)">x</a>', "javascript:"),
+        ('<a href=" JaVaScRiPt:alert(1)">x</a>', "javascript:"),
+        ('<a href="java\tscript:alert(1)">x</a>', "javascript:"),
+        ('<img src="fotos/ig/00.jpg" alt="a" onerror="alert(1)">', "onerror"),
+        ('<div onclick="x()">x</div>', "onclick"),
+        ('<object data="fotos/ig/00.jpg"></object>', "<object>"),
+        ('<embed src="fotos/ig/00.jpg">', "<embed>"),
+        ('<button formaction="https://evil.example/x">x</button>', "formaction"),
+        ('<svg><a xlink:href="javascript:alert(1)"><text>x</text></a></svg>', "javascript:"),
+    ],
+)
+def test_construcciones_peligrosas_son_error(fragmento_html, error):
+    errors = check(good(extra_body=fragmento_html))[1]
+    assert any(error in e for e in errors), errors
 
 
 def test_fuentes_de_google_si_otros_links_no():
