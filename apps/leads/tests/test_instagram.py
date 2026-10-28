@@ -195,6 +195,32 @@ def test_download_saltea_malos():
     assert not ApiCost.objects.filter(proveedor="apify").exists()
 
 
+def test_download_corta_la_imagen_grande_sin_bajarla_entera():
+    leidos = []
+
+    def cuerpo():  # sin Content-Length: se lee de a pedazos y se corta al pasar el tope
+        for _ in range(100):
+            leidos.append(1)
+            yield b"x" * (512 * 1024)
+
+    with respx.mock(assert_all_mocked=True) as mock:
+        mock.get("https://cdn.example.test/grande.jpg").mock(
+            return_value=httpx.Response(200, content=cuerpo(), headers={"content-type": "image/jpeg"})
+        )
+        assert ApifyInstagramSource()._download("https://cdn.example.test/grande.jpg") is None
+    assert len(leidos) <= instagram.MAX_DOWNLOAD_BYTES // (512 * 1024) + 2
+
+
+def test_download_con_content_length_grande_no_lee_el_cuerpo():
+    with respx.mock(assert_all_mocked=True) as mock:
+        mock.get("https://cdn.example.test/g.jpg").mock(
+            return_value=httpx.Response(
+                200, content=b"x" * 10, headers={"content-type": "image/jpeg", "content-length": str(10**9)}
+            )
+        )
+        assert ApifyInstagramSource()._download("https://cdn.example.test/g.jpg") is None
+
+
 def test_download_respeta_max_images():
     with respx.mock(assert_all_called=False, assert_all_mocked=True) as mock:
         mock.get(CDN).mock(side_effect=lambda r: png_response())

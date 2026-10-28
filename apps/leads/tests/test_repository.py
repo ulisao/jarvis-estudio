@@ -57,6 +57,22 @@ def test_place_id_unico_pero_nullable():
 
 
 @pytest.mark.django_db
+def test_upsert_recorta_lo_que_no_entra_en_las_columnas():
+    # Datos del scraping (Postgres rechaza lo que pasa del largo: se perdía una corrida ya paga).
+    from core.contracts.types import PlaceData
+
+    place = PlaceData(
+        place_id="ChIJ-largo", nombre="N" * 400, direccion="D" * 900, telefono="1" * 80, web="w" * 900,
+        rubro="R" * 200, localidad="L" * 200, user_rating_count=-3,
+    )
+    DjangoLeadRepository().upsert_from_place(place)
+    lead = Lead.objects.get(place_id="ChIJ-largo")
+    assert (len(lead.nombre), len(lead.direccion), len(lead.telefono), len(lead.web)) == (255, 500, 50, 500)
+    assert (len(lead.rubro), len(lead.localidad)) == (120, 120)
+    assert lead.user_rating_count is None
+
+
+@pytest.mark.django_db
 def test_maps_url_del_modelo_codifica_el_place_id():
     assert Lead(nombre="A", place_id="ChIJ-ok_1").maps_url.endswith("place_id:ChIJ-ok_1")
     # el place_id viene del scraping: no puede romper el link Markdown del brief

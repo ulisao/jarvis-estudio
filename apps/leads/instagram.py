@@ -176,16 +176,26 @@ class ApifyInstagramSource:
         return out
 
     def _download(self, url: str) -> bytes | None:
+        """La imagen, o `None`. Se lee en streaming y se corta al pasar `MAX_DOWNLOAD_BYTES`
+        (antes se bajaba entera a memoria y recién después se miraba el tamaño)."""
         try:
-            response = self.http.get(url, timeout=IMAGE_TIMEOUT_S)
+            with self.http.stream("GET", url, timeout=IMAGE_TIMEOUT_S) as response:
+                ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
+                declared = response.headers.get("content-length", "")
+                if response.status_code != 200 or ctype not in ALLOWED_TYPES:
+                    return None
+                if declared.isdigit() and int(declared) > MAX_DOWNLOAD_BYTES:
+                    return None
+                buf = bytearray()
+                for chunk in response.iter_bytes():
+                    buf += chunk
+                    if len(buf) > MAX_DOWNLOAD_BYTES:
+                        return None
         except httpx.HTTPError:
             logger.info("Instagram: no se pudo bajar una imagen")
             return None
-        ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
-        content = response.content
-        if response.status_code != 200 or ctype not in ALLOWED_TYPES or not content:
-            return None
-        if len(content) > MAX_DOWNLOAD_BYTES:
+        content = bytes(buf)
+        if not content:
             return None
         if _Image is None:
             return content if len(content) <= MAX_RAW_BYTES else None

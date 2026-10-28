@@ -181,6 +181,34 @@ def test_corrida_arrancada_que_falla_despues_registra_el_estimado(apify, targets
     assert row.metadata["status"] == "failed"
 
 
+def test_un_item_roto_no_tira_la_corrida(apify, targets, monkeypatch):
+    real = maps_apify._parse_item
+
+    def parse(raw, by_search):
+        if raw.get("placeId") == "ChIJRoto_X9":
+            raise OverflowError("dato imposible")
+        return real(raw, by_search)
+
+    monkeypatch.setattr(maps_apify, "_parse_item", parse)
+    apify.items.mock(return_value=httpx.Response(200, json=[_item("ChIJRoto_X9"), _item("ChIJBueno_B2")]))
+    places = _client().search(targets)
+    assert [p.place_id for p in places] == ["ChIJBueno_B2"]
+
+
+def test_run_targets_sigue_si_un_lead_no_se_puede_guardar(apify, targets):
+    apify.items.mock(return_value=httpx.Response(200, json=[_item("ChIJFalla_A1"), _item("ChIJBueno_B2")]))
+
+    class Repo(DjangoLeadRepository):
+        def upsert_from_place(self, place):
+            if place.place_id == "ChIJFalla_A1":
+                raise ValueError("fila rota")
+            return super().upsert_from_place(place)
+
+    leads = maps_apify.run_targets(targets, client=_client(), repo=Repo())
+    assert [lead.place_id for lead in leads] == ["ChIJBueno_B2"]
+    assert Lead.objects.filter(place_id="ChIJBueno_B2").exists()
+
+
 def test_error_http_al_arrancar(apify, targets):
     apify.start.mock(return_value=httpx.Response(500, text="boom"))
     with pytest.raises(maps_apify.ApifyMapsError):

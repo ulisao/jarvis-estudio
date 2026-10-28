@@ -27,6 +27,12 @@ def _contracts(qs: QuerySet[Lead]) -> list[ct.Lead]:
     return [lead.to_contract() for lead in qs]
 
 
+def _cap(field: str, value: Any) -> str:
+    """Texto que entra en la columna (`max_length` del modelo): lo que trae el scraping no tiene
+    límite y Postgres rechaza la fila entera (se perdía un lead de una corrida ya paga)."""
+    return str(value or "")[: Lead._meta.get_field(field).max_length]
+
+
 class DjangoLeadRepository:
     """`LeadRepository` con Postgres (SQLite en tests)."""
 
@@ -37,31 +43,34 @@ class DjangoLeadRepository:
             raise LeadNotFound(lead_id) from None
 
     def upsert_from_place(self, place: ct.PlaceData) -> ct.Lead:
+        count = place.user_rating_count
         data = dict(
-            nombre=place.nombre,
-            direccion=place.direccion,
-            telefono=place.telefono,
-            web=place.web,
+            nombre=_cap("nombre", place.nombre),
+            direccion=_cap("direccion", place.direccion),
+            telefono=_cap("telefono", place.telefono),
+            web=_cap("web", place.web),
             rating=place.rating,
-            user_rating_count=place.user_rating_count,
+            user_rating_count=count if isinstance(count, int) and count >= 0 else None,
             types=list(place.types),
             refreshed_at=timezone.now(),
         )
+        place_id = _cap("place_id", place.place_id)
+        rubro, localidad = _cap("rubro", place.rubro), _cap("localidad", place.localidad)
         with transaction.atomic():
-            lead = Lead.objects.select_for_update().filter(place_id=place.place_id).first()
+            lead = Lead.objects.select_for_update().filter(place_id=place_id).first()
             if lead is None:
                 lead = Lead(
-                    place_id=place.place_id,
-                    rubro=place.rubro,
-                    localidad=place.localidad,
+                    place_id=place_id,
+                    rubro=rubro,
+                    localidad=localidad,
                     source=ct.LeadSource.PLACES.value,
                     **data,
                 )
             else:
                 for key, value in data.items():
                     setattr(lead, key, value)
-                lead.rubro = place.rubro or lead.rubro
-                lead.localidad = place.localidad or lead.localidad
+                lead.rubro = rubro or lead.rubro
+                lead.localidad = localidad or lead.localidad
             lead.save()
         return lead.to_contract()
 
