@@ -432,6 +432,8 @@ escritura, mandale al bot `recordame probar Jarvis mañana` (necesita Anthropic)
    ```
    (con comillas simples, la URL tiene `&`). Tiene que decir `Listo: Google Calendar autorizado
    (refresh token guardado cifrado). Probalo con --check.`
+   Hacelo dentro de los 15 minutos de haber sacado la URL (el pedido guarda un `state` y la
+   clave de PKCE en Redis); si se pasa, volvé a correr el comando sin `--code`.
 
 **Cómo saber que anduvo:**
 
