@@ -31,6 +31,7 @@ import httpx
 log = logging.getLogger(__name__)
 
 API = "https://api.cloudflare.com/client/v4"
+PREVIEW_PREFIX = "jv-"  # `builder.project_name`: los únicos proyectos que se pueden borrar
 # Archivos de configuración de Pages: van como campos del deployment, no como assets.
 SPECIAL_FILES = ("_headers", "_redirects", "_routes.json")
 UPLOAD_BATCH_FILES = 50
@@ -147,7 +148,10 @@ class PagesClient:
         return self._result(resp, f"crear el deployment de {name}")
 
     def delete_project(self, name: str) -> bool:
-        """Borra el proyecto (con sus deployments). `False` si ya no existía."""
+        """Borra el proyecto (con sus deployments). `False` si ya no existía. Solo previews
+        (`jv-...`): el token puede borrar cualquier proyecto de la cuenta, como la web del estudio."""
+        if not name.startswith(PREVIEW_PREFIX):
+            raise PagesError(f"no borro {name!r}: solo proyectos de previews ({PREVIEW_PREFIX}...)")
         resp = self._http.delete(self._projects(name))
         if resp.status_code == 404:
             return False

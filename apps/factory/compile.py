@@ -71,11 +71,16 @@ def compile_local(kind: ServiceKind, build_dir: Path) -> Path:
 
 
 def compile_remote(kind: ServiceKind, build_dir: Path, url: str) -> Path:
-    """Le pide al servicio `builder` que compile `build_dir` (misma ruta en los dos contenedores)."""
+    """Le pide al servicio `builder` que compile `build_dir` (misma ruta en los dos contenedores).
+    Manda `BUILDER_TOKEN` en `X-Builder-Token`: el builder corre `npm` y no atiende a cualquiera."""
+    token = getattr(settings, "BUILDER_TOKEN", "")
+    if not token:
+        raise BuildError("falta BUILDER_TOKEN en .env (el mismo valor que usa el servicio builder)")
     try:
         resp = httpx.post(
             f"{url.rstrip('/')}/build",
             json={"kind": ServiceKind(kind).value, "dir": str(build_dir)},
+            headers={"X-Builder-Token": token},
             timeout=COMPILE_TIMEOUT_S,
         )
     except httpx.HTTPError as exc:

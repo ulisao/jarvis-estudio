@@ -1,0 +1,71 @@
+"""Contenedores con lo mínimo: usuario sin privilegios, sin capacidades y redes separadas
+(blindaje 2026-10-28). Se lee el YAML; `docker compose config` se prueba a mano."""
+
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+def compose() -> dict:
+    return yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+
+
+def builder() -> dict:
+    data = yaml.safe_load((ROOT / "apps/factory/compose.builder.yml").read_text(encoding="utf-8"))
+    return data["services"]["builder"]
+
+
+def test_dockerfile_corre_sin_root_con_uid_1000():
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "--uid 1000" in dockerfile
+    lines = [line.strip() for line in dockerfile.splitlines() if line.strip()]
+    assert any(line.startswith("USER ") and "root" not in line for line in lines)
+    assert lines.index(next(line for line in lines if line.startswith("USER "))) > lines.index("COPY requirements.txt .")
+
+
+@pytest.mark.parametrize("name", ["web", "worker", "beat"])
+def test_app_sin_capacidades_ni_escalada(name):
+    svc = compose()["services"][name]
+    assert svc["cap_drop"] == ["ALL"]
+    assert "no-new-privileges:true" in svc["security_opt"]
+
+
+def test_redis_y_cloudflared_sin_capacidades():
+    services = compose()["services"]
+    for name in ("redis", "cloudflared"):
+        assert services[name]["cap_drop"] == ["ALL"], name
+        assert "no-new-privileges:true" in services[name]["security_opt"], name
+    assert services["redis"]["user"] == "redis"  # el entrypoint no necesita root para bajar
+
+
+def test_postgres_sin_escalada():
+    # Postgres arranca como root para ajustar permisos y baja con gosu: sin cap_drop.
+    assert "no-new-privileges:true" in compose()["services"]["postgres"]["security_opt"]
+
+
+def test_redes_separadas():
+    data = compose()
+    services = data["services"]
+    assert data["networks"]["backend"]["internal"] is True
+    assert set(services["postgres"]["networks"]) == {"backend"}
+    assert set(services["redis"]["networks"]) == {"backend"}
+    assert set(services["beat"]["networks"]) == {"backend"}
+    assert set(services["cloudflared"]["networks"]) == {"edge"}
+    assert set(services["web"]["networks"]) == {"edge", "backend", "default"}
+    assert set(services["worker"]["networks"]) == {"backend", "default"}
+
+
+def test_builder_apagado_sin_root_y_sin_el_repo():
+    svc = builder()
+    assert svc["profiles"] == ["fabrica"]
+    assert svc["user"] == "node"
+    assert svc["cap_drop"] == ["ALL"] and "no-new-privileges:true" in svc["security_opt"]
+    volumes = svc["volumes"]
+    assert "../..:/app" not in volumes  # el repo entero (con el .env) ya no se monta
+    assert "../../builds:/app/builds" in volumes
+    assert all(v.endswith(":ro") for v in volumes if "node_builder" in v)
+    assert svc["environment"]["BUILDER_TOKEN"].startswith("${BUILDER_TOKEN")
+    assert "ports" not in svc

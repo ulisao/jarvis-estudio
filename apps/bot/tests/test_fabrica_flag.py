@@ -28,6 +28,24 @@ def lead():
         yield repo.get(created.id)
 
 
+def test_apagada_las_tareas_encoladas_no_arman_nada(settings):
+    # Una tarea encolada antes de apagarla (o disparada por nombre) no gasta Sonnet ni Apify.
+    from apps.bot.tasks import analyze_instagram, build_and_report
+    from core.contracts.fakes import FakeInstagramSource, FakeNotifier, FakeServiceBuilder
+
+    settings.FABRICA_ACTIVA = False
+    notifier, builder, source = FakeNotifier(), FakeServiceBuilder(), FakeInstagramSource()
+    with (
+        registry.override("notifier", notifier),
+        registry.override("service_builder", builder),
+        registry.override("instagram_source", source),
+    ):
+        build_and_report("landing", 1)
+        analyze_instagram(1, "ferre")
+    assert builder.built == [] and source.calls == []
+    assert len(notifier.sent) == 2 and all("Fábrica está apagada" in m.text for m in notifier.sent)
+
+
 @pytest.mark.parametrize("text", ["/armar landing 1", "/ig 1 @ferre"])
 def test_apagada_comandos_son_desconocidos(settings, text):
     settings.FABRICA_ACTIVA = False

@@ -408,12 +408,21 @@ def test_purge_proyecto_ya_borrado_cuenta(repo, lead_id, cf):
 # --- tarea de Celery -----------------------------------------------------------------
 
 
-def test_tarea_build_deliverable(repo, lead_id, cf):
+def test_tarea_build_deliverable(repo, lead_id, cf, settings):
+    settings.FABRICA_ACTIVA = True
     builder, _ = make_builder(repo)
     with registry.override("service_builder", builder):
         deliverable_id = build_deliverable.delay("landing", lead_id).get()
     row = Deliverable.objects.get(pk=deliverable_id)
     assert row.preview_url.startswith("https://") and row.estado == "borrador"
+
+
+def test_tarea_build_deliverable_con_la_fabrica_apagada_no_arma(repo, lead_id, settings):
+    settings.FABRICA_ACTIVA = False
+    builder, llm = make_builder(repo)
+    with registry.override("service_builder", builder):
+        assert build_deliverable("landing", lead_id) is None
+    assert llm.calls == [] and not Deliverable.objects.exists()
 
 
 # --- helpers --------------------------------------------------------------------------
@@ -497,10 +506,26 @@ def test_pages_client_sin_credenciales():
         PagesClient("", ACCOUNT)
 
 
+@pytest.mark.parametrize("name", ["ulisao-estudio", "friese", "jv", "xjv-a-1-2"])
+def test_delete_project_solo_borra_previews_jv(name):
+    from apps.factory.pages import PagesError
+
+    # Un nombre que no es de un preview (la web del estudio, otro proyecto) no se borra nunca.
+    with respx.mock(assert_all_mocked=True):
+        client = PagesClient("t", ACCOUNT)
+        with pytest.raises(PagesError, match="jv-"):
+            client.delete_project(name)
+
+
 # --- compilación remota (servicio builder) ------------------------------------------------
 
 
-def test_compile_remote_ok(tmp_path):
+@pytest.fixture
+def builder_token(settings):
+    settings.BUILDER_TOKEN = "tok-del-builder"
+
+
+def test_compile_remote_ok(tmp_path, builder_token):
     (tmp_path / "dist").mkdir()
     (tmp_path / "dist" / "flow.json").write_text("{}")
     with respx.mock() as mock:
@@ -508,23 +533,33 @@ def test_compile_remote_ok(tmp_path):
         out = compile_remote(ServiceKind.BOT_WHATSAPP, tmp_path, "http://builder:8787")
     assert out == tmp_path / "dist" / "flow.json"
     assert json.loads(route.calls[0].request.content) == {"kind": "bot_whatsapp", "dir": str(tmp_path)}
+    assert route.calls[0].request.headers["X-Builder-Token"] == "tok-del-builder"
 
 
-def test_compile_remote_falla(tmp_path):
+def test_compile_remote_sin_token_no_llama_al_builder(tmp_path, settings):
+    settings.BUILDER_TOKEN = ""
+    with respx.mock(assert_all_called=False) as mock:
+        route = mock.post("http://builder:8787/build").respond(200, json={"ok": True, "log": ""})
+        with pytest.raises(BuildError, match="BUILDER_TOKEN"):
+            compile_remote(ServiceKind.LANDING, tmp_path, "http://builder:8787")
+    assert not route.called
+
+
+def test_compile_remote_falla(tmp_path, builder_token):
     with respx.mock() as mock:
         mock.post("http://builder:8787/build").respond(500, json={"ok": False, "log": "ERROR: content.json no cumple"})
         with pytest.raises(BuildError, match="no cumple"):
             compile_remote(ServiceKind.LANDING, tmp_path, "http://builder:8787")
 
 
-def test_compile_remote_sin_builder(tmp_path):
+def test_compile_remote_sin_builder(tmp_path, builder_token):
     with respx.mock() as mock:
         mock.post("http://builder:8787/build").mock(side_effect=httpx.ConnectError("sin red"))
         with pytest.raises(BuildError, match="builder"):
             compile_remote(ServiceKind.LANDING, tmp_path, "http://builder:8787")
 
 
-def test_default_compile_usa_builder_configurado(tmp_path, settings):
+def test_default_compile_usa_builder_configurado(tmp_path, settings, builder_token):
     settings.FACTORY_BUILDER_URL = "http://otro:9000"
     (tmp_path / "out").mkdir()
     with respx.mock() as mock:

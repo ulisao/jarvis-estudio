@@ -264,6 +264,8 @@ VAPI_ASSISTANT_ID = env_or("VAPI_ASSISTANT_ID", "")
 BUILDS_DIR = BASE_DIR / "builds"
 FACTORY_TEMPLATES_DIR = BASE_DIR / "templates_repo"
 FACTORY_BUILDER_URL = env_or("FACTORY_BUILDER_URL", "")
+# Secreto compartido con el servicio `builder` (header X-Builder-Token); sin él no compila.
+BUILDER_TOKEN = env_or("BUILDER_TOKEN", "")
 
 # Google Calendar (4.P2): OAuth de una cuenta; el token se guarda cifrado con GOOGLE_TOKEN_KEY
 # (obligatoria en prod si hay GOOGLE_OAUTH_CLIENT_ID; en dev, vacía = SECRET_KEY). Franjas: días

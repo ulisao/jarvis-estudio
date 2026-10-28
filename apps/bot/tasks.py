@@ -18,6 +18,21 @@ from . import brief, unified
 log = logging.getLogger(__name__)
 
 
+def _fabrica_apagada(tarea: str) -> bool:
+    """Con `FABRICA_ACTIVA=false` una tarea de la Fábrica encolada antes (o disparada por nombre)
+    no gasta nada: avisa y sale. Los comandos ya no existen; esto cubre lo que quedó en la cola."""
+    from .router import FABRICA_APAGADA_TEXT, fabrica_activa
+
+    if fabrica_activa():
+        return False
+    log.warning("%s: la Fábrica está apagada (FABRICA_ACTIVA=false); no se hace nada", tarea)
+    try:
+        registry.get_notifier().send(f"⏸️ {FABRICA_APAGADA_TEXT}: no armé nada.")
+    except Exception:
+        log.exception("%s: no se pudo avisar", tarea)
+    return True
+
+
 @shared_task(name="apps.bot.tasks.daily_brief")
 def daily_brief() -> int | None:
     """Manda el brief unificado a Ulises. Devuelve el `message_id` (o None si falló el envío)."""
@@ -78,6 +93,8 @@ def build_and_report(kind: str, lead_id: int, chat_message_id: int | None = None
 
     from . import build_text
 
+    if _fabrica_apagada("build_and_report"):
+        return None
     lead_name = ""
     try:
         service = ServiceKind(kind)
@@ -119,6 +136,8 @@ def analyze_instagram(lead_id: int, usuario: str, chat_message_id: int | None = 
 
     from . import ig_text
 
+    if _fabrica_apagada("analyze_instagram"):
+        return None
     llm_stage = False
     try:
         repo = registry.get_lead_repository()

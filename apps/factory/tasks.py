@@ -2,16 +2,25 @@
 
 from __future__ import annotations
 
+import logging
+
 from celery import shared_task
+from django.conf import settings
 
 from core.contracts import registry
 from core.contracts.types import ServiceKind
 
+log = logging.getLogger(__name__)
+
 
 @shared_task(name="apps.factory.tasks.build_deliverable", soft_time_limit=1500, time_limit=1560)  # build de Node + Sonnet
-def build_deliverable(kind: str, lead_id: int) -> int:
-    """Arma el borrador con el `service_builder` activo y devuelve el id del `Deliverable`.
-    Propaga `LeadNotFound`, `BudgetExceeded` y `ValueError` (kind `ninguno`)."""
+def build_deliverable(kind: str, lead_id: int) -> int | None:
+    """Arma el borrador con el `service_builder` activo y devuelve el id del `Deliverable`
+    (`None` sin hacer nada si `FABRICA_ACTIVA=false`). Propaga `LeadNotFound`,
+    `BudgetExceeded` y `ValueError` (kind `ninguno`)."""
+    if not getattr(settings, "FABRICA_ACTIVA", False):
+        log.warning("build_deliverable(%s, %s): la Fábrica está apagada; no se arma", kind, lead_id)
+        return None
     deliverable = registry.get_service_builder().build(ServiceKind(kind), int(lead_id))
     return deliverable.id
 

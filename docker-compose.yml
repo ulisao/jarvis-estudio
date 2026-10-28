@@ -1,10 +1,15 @@
 # Jarvis del Estudio — VPS.
 # Postgres y Redis NO publican puertos (varios worktrees corren tests en paralelo).
 # Funciona sin `.env` (todo tiene default); con `.env` toma las claves de ahí.
+#
+# Redes: `backend` es interna (sin salida a internet): Postgres y Redis solo están ahí. `edge` une
+# cloudflared con web. `default` es la salida a internet de web y worker (Telegram, Anthropic,
+# Notion, Apify...) y la de los servicios opcionales (voz, builder). La beat solo habla con Redis.
+# Todos corren sin capacidades de Linux y sin poder escalar privilegios (`no-new-privileges`).
 
 include:
   - apps/personal/voice_local/compose.voice.yml  # stt + tts (4.P4)
-  - apps/factory/compose.builder.yml  # builder con Node para la Fábrica (3.F4)
+  - apps/factory/compose.builder.yml  # builder con Node para la Fábrica (3.F4), profile `fabrica`
 
 x-app: &app
   build: .
@@ -17,6 +22,8 @@ x-app: &app
     REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
   volumes:
     - .:/app
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
   restart: unless-stopped
 
 services:
@@ -30,6 +37,7 @@ services:
              exec gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 2 --access-logfile - --logger-class core.gunicorn_logger.MaskedLogger"
     ports:
       - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    networks: [edge, backend, default]
     depends_on:
       postgres:
         condition: service_healthy
@@ -39,6 +47,7 @@ services:
   worker:
     <<: *app
     command: celery -A core worker --loglevel=info --concurrency=2
+    networks: [backend, default]
     depends_on:
       postgres:
         condition: service_healthy
@@ -48,6 +57,7 @@ services:
   beat:
     <<: *app
     command: celery -A core beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    networks: [backend]
     depends_on:
       redis:
         condition: service_healthy
@@ -59,6 +69,9 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    networks: [edge]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       - web
     restart: unless-stopped
@@ -72,6 +85,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jarvis}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    # Arranca como root para ajustar permisos y baja a `postgres` con gosu: sin cap_drop.
+    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U jarvis -d jarvis"]
       interval: 5s
@@ -81,14 +97,23 @@ services:
 
   redis:
     image: redis:7
+    user: redis  # sin root el entrypoint no hace chown ni gosu
     volumes:
       - redisdata:/data
+    networks: [backend]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 10
     restart: unless-stopped
+
+networks:
+  backend:
+    internal: true
+  edge: {}
 
 volumes:
   pgdata:
