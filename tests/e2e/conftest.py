@@ -207,10 +207,14 @@ def places_api(http_mock):
     return route
 
 
+# Cada update con su id: el webhook descarta los repetidos (reintentos y replays).
+_update_ids = itertools.count(900001)
+
+
 def owner_callback(data: str, message: dict[str, Any], *, chat_id: str | int = OWNER) -> dict[str, Any]:
     """Update `callback_query` como lo manda Telegram: con el mensaje original (y su teclado)."""
     return {
-        "update_id": 900001,
+        "update_id": next(_update_ids),
         "callback_query": {
             "id": "cbq-1",
             "from": {"id": int(chat_id), "is_bot": False, "first_name": "Ulises"},
@@ -223,7 +227,7 @@ def owner_callback(data: str, message: dict[str, Any], *, chat_id: str | int = O
 
 def owner_command(text: str, *, chat_id: str | int = OWNER) -> dict[str, Any]:
     return {
-        "update_id": 900002,
+        "update_id": next(_update_ids),
         "message": {
             "message_id": 9001,
             "date": 1790000100,
@@ -236,7 +240,7 @@ def owner_command(text: str, *, chat_id: str | int = OWNER) -> dict[str, Any]:
 
 def post_webhook(client, update: dict[str, Any], *, secret: str = SECRET):
     return client.post(
-        f"/tg/{SECRET}",
+        "/tg/webhook/",
         data=json.dumps(update),
         content_type="application/json",
         headers={"X-Telegram-Bot-Api-Secret-Token": secret},

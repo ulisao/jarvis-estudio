@@ -17,7 +17,7 @@ Registro (desde cualquier módulo de `apps/bot/handlers/`, que se autodescubren)
     @router.message("voice")             # "text" (texto sin /comando), "voice", "audio", ...
     def audio(ctx): ...
 
-`dispatch(update)` descarta todo lo que no venga del chat del owner **sin responder**.
+`dispatch(update)` descarta todo lo que no venga del owner en su chat privado **sin responder**.
 """
 
 from __future__ import annotations
@@ -55,6 +55,8 @@ class Incoming:
     callback_query_id: str = ""
     message: dict[str, Any] = field(default_factory=dict)  # el Message crudo
     raw: dict[str, Any] = field(default_factory=dict)  # el Update crudo
+    chat_type: str = ""  # "private", "group", ... ("" si no vino)
+    from_id: int | None = None  # quién lo mandó (None si no vino)
 
 
 def parse_update(update: dict[str, Any]) -> Incoming:
@@ -62,10 +64,10 @@ def parse_update(update: dict[str, Any]) -> Incoming:
     cq = update.get("callback_query")
     if cq:
         message = cq.get("message") or {}
-        chat_id = (message.get("chat") or {}).get("id") or (cq.get("from") or {}).get("id")
+        chat = message.get("chat") or {}
         return Incoming(
             update_id,
-            chat_id,
+            chat.get("id") or (cq.get("from") or {}).get("id"),
             "callback",
             message_id=message.get("message_id"),
             text=message.get("text", ""),
@@ -73,11 +75,24 @@ def parse_update(update: dict[str, Any]) -> Incoming:
             callback_query_id=str(cq.get("id", "")),
             message=message,
             raw=update,
+            chat_type=str(chat.get("type") or ""),
+            from_id=(cq.get("from") or {}).get("id"),
         )
-    message = update.get("message") or update.get("edited_message") or {}
-    chat_id = (message.get("chat") or {}).get("id")
+    # Solo `message`: un `edited_message` (no está en allowed_updates) no vuelve a ejecutar nada.
+    message = update.get("message") or {}
+    chat = message.get("chat") or {}
     text = message.get("text") or ""
-    inc = Incoming(update_id, chat_id, "", message_id=message.get("message_id"), text=text, message=message, raw=update)
+    inc = Incoming(
+        update_id,
+        chat.get("id"),
+        "",
+        message_id=message.get("message_id"),
+        text=text,
+        message=message,
+        raw=update,
+        chat_type=str(chat.get("type") or ""),
+        from_id=(message.get("from") or {}).get("id"),
+    )
     if text.startswith("/"):
         head, _, rest = text.partition(" ")
         inc.kind = "command"
@@ -91,6 +106,14 @@ def parse_update(update: dict[str, Any]) -> Incoming:
 def is_owner(chat_id: Any) -> bool:
     owner = str(settings.TELEGRAM_OWNER_CHAT_ID or "").strip()
     return bool(owner) and chat_id is not None and str(chat_id) == owner
+
+
+def from_owner(incoming: Incoming) -> bool:
+    """Del owner en su chat privado con el bot: el chat es el del owner y es `private`, y
+    quien lo manda (si viene `from`) es el owner. Un grupo o un tercero no pasan nunca."""
+    if not is_owner(incoming.chat_id) or incoming.chat_type != "private":
+        return False
+    return incoming.from_id is None or is_owner(incoming.from_id)
 
 
 class Context:
@@ -207,8 +230,11 @@ class Router:
     def dispatch(self, update: dict[str, Any], bot: OwnerBot | None = None) -> bool:
         """Despacha un Update. Devuelve False si se ignoró (otro chat / no reconocido)."""
         incoming = parse_update(update)
-        if not is_owner(incoming.chat_id):
-            log.warning("update %s de chat no autorizado %s: ignorado", incoming.update_id, incoming.chat_id)
+        if not from_owner(incoming):
+            log.warning(
+                "update %s de chat no autorizado %s (%s): ignorado",
+                incoming.update_id, incoming.chat_id, incoming.chat_type or "sin tipo",
+            )
             return False
         ctx = Context(incoming, bot or OwnerBot())
         if incoming.kind == "command":

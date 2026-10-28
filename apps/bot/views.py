@@ -8,26 +8,43 @@ import logging
 import re
 
 from django.conf import settings
+from django.core.cache import cache
 from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.utils.html import escape
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
-from .router import is_owner, parse_update, router
+from .router import from_owner, parse_update, router
 
 log = logging.getLogger(__name__)
 
 SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token"
+UPDATE_DEDUP_TTL = 60 * 60 * 24  # Telegram reintenta durante horas como mucho
 _PHONE_RE = re.compile(r"^\+?\d{6,15}$")
+
+
+def _expected_secret() -> str:
+    # Sin secreto configurado el webhook no existe (404: no revela nada).
+    expected = settings.TELEGRAM_WEBHOOK_SECRET or ""
+    if not expected:
+        raise Http404
+    return expected
 
 
 @csrf_exempt
 @require_POST
-def webhook(request, secret: str) -> HttpResponse:
-    expected = settings.TELEGRAM_WEBHOOK_SECRET or ""
-    # Sin secreto configurado el webhook no existe; path equivocado -> 404 (no revela nada).
-    if not expected or not hmac.compare_digest(secret.encode(), expected.encode()):
+def webhook_legacy(request, secret: str) -> HttpResponse:
+    """Ruta vieja `/tg/<secreto>`: exige el secreto en el path Y en el header."""
+    if not hmac.compare_digest(secret.encode(), _expected_secret().encode()):
         raise Http404
+    log.warning("webhook de Telegram por la ruta vieja: volver a correr set_telegram_webhook")
+    return webhook(request)
+
+
+@csrf_exempt
+@require_POST
+def webhook(request) -> HttpResponse:
+    expected = _expected_secret()
     header = request.headers.get(SECRET_HEADER, "")
     if not hmac.compare_digest(header.encode(), expected.encode()):
         log.warning("webhook de Telegram con header de secreto inválido")
@@ -39,9 +56,14 @@ def webhook(request, secret: str) -> HttpResponse:
     except ValueError:
         log.warning("webhook de Telegram con JSON inválido")
         return HttpResponse(status=200)  # 200: que Telegram no reintente basura
+    update_id = update.get("update_id")
+    # Un reintento (o un replay) trae el mismo update_id: no se procesa dos veces.
+    if isinstance(update_id, int) and not cache.add(f"bot:upd:{update_id}", 1, UPDATE_DEDUP_TTL):
+        log.info("update %s repetido: ignorado", update_id)
+        return HttpResponse(status=200)
     try:
         incoming = parse_update(update)
-        if incoming.kind == "text" and incoming.text.strip() and is_owner(incoming.chat_id):
+        if incoming.kind == "text" and incoming.text.strip() and from_owner(incoming):
             # Lenguaje natural (LLM, lento y pago): fuera del request; gunicorn mata a los 30 s.
             from .tasks import process_natural_text
 
