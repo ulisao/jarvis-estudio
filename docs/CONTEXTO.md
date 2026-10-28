@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-10-26.
+está acá o en los archivos que se enlazan. Última actualización: 2026-10-27.
 
 ## Qué es y en qué estado está
 
@@ -100,6 +100,7 @@ texto).
 | 2026-10-21 | Cada consulta de la web genera un **plan de trabajo con Sonnet** en una página de Notion (base "Planes"); por Telegram llega el aviso y el link. Sonnet (no Haiku) por pedido de Ulises: más completo | Usa el techo de Sonnet que liberó la Fábrica. El endpoint es público: límite por IP y tope diario de planes para que el spam no queme presupuesto |
 | 2026-10-21 | Dominio de la web: **estudiobaretta.com.ar** (NIC Argentina), zona en Cloudflare (Free) y asociado al proyecto de Pages `ulisao-estudio` junto con `www`. El endpoint de consultas sigue en `jarvis.friese.com.ar` | Mover el endpoint a `api.estudiobaretta.com.ar` es opcional: exige ruta nueva en el túnel, `DJANGO_ALLOWED_HOSTS` y cambiar `sitio/js/config.js` y `sitio/_headers` |
 | 2026-10-21 | **Servidor: Oracle Cloud Always Free** (Ampere A1 ARM, 2 OCPU / 12 GB, Ubuntu 24.04, región São Paulo), en vez de un VPS pago. Reemplaza la fila del 2026-10-14 | Costo del servidor USD 0; el presupuesto queda solo en las APIs. Cuenta en Pay As You Go para que Oracle no recupere la máquina por inactividad, con budget de USD 1 como alarma. Todas las imágenes de Docker del repo tienen versión arm64. Paso a paso: `docs/guia/05-oracle-cloud.md` |
+| 2026-10-27 | **Panel Ulisao (Fase 11): lo del negocio sale de Notion** a modelos propios (`apps/estudio`) y a un panel en `/panel/` (Django templates + HTMX, estética de dashboard oscuro). Entran Trabajo, Compromisos, Ideas, Planes, Contactos, Finanzas, Proyectos personales y Contenido; Académico, Rutina, Fitness, Ocio y Lecturas siguen en Notion | `PERSONAL_BACKEND=db` en el `.env` lo activa; `importar_notion` trae lo de Notion sin duplicar. Notion queda de solo lectura dos semanas como respaldo. Pasos en `PENDIENTES_ULISES.md` [11] |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
