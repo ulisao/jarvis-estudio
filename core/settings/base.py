@@ -215,6 +215,8 @@ FABRICA_ACTIVA = env_bool("FABRICA_ACTIVA", False)
 # Orígenes CORS permitidos para POST /api/ulisao/consultas/ (vacío = sin CORS).
 CONSULTAS_ORIGINS = [o.strip() for o in env_or("CONSULTAS_ORIGINS", "").split(",") if o.strip()]
 CONSULTAS_MAX_POR_IP_HORA = int(env_or("CONSULTAS_MAX_POR_IP_HORA", "5"))
+# Consultas que se aceptan por día en total (día de Córdoba); las demás reciben 429.
+CONSULTAS_MAX_POR_DIA = int(env_or("CONSULTAS_MAX_POR_DIA", "30"))
 PLANES_MAX_POR_DIA = int(env_or("PLANES_MAX_POR_DIA", "10"))
 # Techo mensual (USD) de lo que gastan los planes en Sonnet, dentro del presupuesto general.
 PLANES_TOPE_MENSUAL_USD = float(env_or("PLANES_TOPE_MENSUAL_USD", "3"))

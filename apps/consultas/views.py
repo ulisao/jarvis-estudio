@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import logging
 import time
+from datetime import timedelta
 from datetime import timezone as dt_timezone
 
 from django.conf import settings
@@ -42,13 +44,30 @@ def _error(request, mensaje: str, status: int = 400) -> HttpResponse:
     return _cors(request, JsonResponse({"error": mensaje}, status=status))
 
 
-def _ip_hash(request) -> str:
-    ip = request.headers.get("Cf-Connecting-Ip") or request.META.get("REMOTE_ADDR", "")
-    return hashlib.sha256((settings.SECRET_KEY + ip.strip()).encode()).hexdigest()
+def _hash(texto: str) -> str:
+    return hashlib.sha256((settings.SECRET_KEY + texto).encode()).hexdigest()
 
 
-def _limite_excedido(ip_hash: str) -> bool:
-    key = f"consultas:ip:{ip_hash}:{int(time.time() // 3600)}"
+def _ip_cliente(request) -> str:
+    return (request.headers.get("Cf-Connecting-Ip") or request.META.get("REMOTE_ADDR", "")).strip()
+
+
+def _red(ip: str) -> str:
+    """Para el límite por hora: IPv6 se agrupa por /64 (un cliente suele tener la red entera
+    y rotar la dirección no tiene que saltear el límite); IPv4, la dirección sola."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if addr.version == 4:
+        return str(addr)
+    if addr.ipv4_mapped is not None:
+        return str(addr.ipv4_mapped)
+    return str(ipaddress.IPv6Network((int(addr) >> 64 << 64, 64)))
+
+
+def _limite_excedido(ip: str) -> bool:
+    key = f"consultas:ip:{_hash(_red(ip))}:{int(time.time() // 3600)}"
     cache.add(key, 0, timeout=3700)
     try:
         usados = cache.incr(key)
@@ -78,11 +97,40 @@ def _parse(request) -> tuple[dict | None, str]:
             valor = ""
         if not isinstance(valor, str):
             return None, f"{campo} debe ser texto"
+        if "\x00" in valor:  # Postgres no guarda bytes nulos en texto (DataError -> 500)
+            return None, f"{campo} tiene caracteres inválidos"
         limpio[campo] = valor.strip()
     for campo in OBLIGATORIOS:
         if not limpio[campo]:
             return None, f"falta {campo}"
     return limpio, ""
+
+
+def _creado(texto: str):
+    """Fecha del cliente o `None`: lo mal formado o fuera de rango se ignora (nunca un 500)."""
+    try:
+        creado = parse_datetime(texto) if texto else None
+        if creado is not None:
+            if timezone.is_naive(creado):
+                creado = timezone.make_aware(creado, dt_timezone.utc)
+            creado.astimezone(dt_timezone.utc)  # la base la guarda en UTC: que no se salga de rango
+    except (ValueError, OverflowError):
+        return None
+    return creado
+
+
+def _repetida(data: dict[str, str]) -> bool:
+    """La misma consulta (contacto y detalle) ya entró en las últimas 24 horas."""
+    return Consulta.objects.filter(
+        recibida__gte=timezone.now() - timedelta(days=1),
+        contacto=data["contacto"][: MAX_LEN["contacto"]],
+        detalle=data["detalle"][: MAX_LEN["detalle"]],
+    ).exists()
+
+
+def _tope_del_dia() -> bool:
+    inicio = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+    return Consulta.objects.filter(recibida__gte=inicio).count() >= settings.CONSULTAS_MAX_POR_DIA
 
 
 def _lanzar(consulta_id: int) -> None:
@@ -103,27 +151,31 @@ def consultas(request):
         response["Allow"] = "POST, OPTIONS"
         return _cors(request, response)
 
-    ip_hash = _ip_hash(request)
-    if _limite_excedido(ip_hash):
+    ip = _ip_cliente(request)
+    if _limite_excedido(ip):
         return _error(request, "demasiadas consultas, probá más tarde", 429)
 
     data, problema = _parse(request)
     if data is None:
         return _error(request, problema)
+    # Repetida: para la web es un envío correcto, pero no se guarda ni genera otro plan.
+    if _repetida(data):
+        return _cors(request, JsonResponse({"ok": True}, status=200))
+    if _tope_del_dia():
+        log.warning("consultas: tope diario de %s consultas alcanzado", settings.CONSULTAS_MAX_POR_DIA)
+        return _error(request, "demasiadas consultas hoy, probá mañana", 429)
 
     necesidad = data["necesidad"].lower()
     if necesidad not in Necesidad.values:
         necesidad = Necesidad.OTRA
-    creado = parse_datetime(data["creado"]) if data["creado"] else None
-    if creado is not None and timezone.is_naive(creado):
-        creado = timezone.make_aware(creado, dt_timezone.utc)
 
     consulta = Consulta.objects.create(
         necesidad=necesidad,
-        creado_cliente=creado,
-        ip_hash=ip_hash,
+        creado_cliente=_creado(data["creado"]),
+        ip_hash=_hash(ip),
         instagram=normalizar_instagram(data["instagram"]) or "",
         **{campo: data[campo][:largo] for campo, largo in MAX_LEN.items()},
     )
     transaction.on_commit(lambda: _lanzar(consulta.id))
-    return _cors(request, JsonResponse({"id": consulta.id}, status=201))
+    # Sin el id: es secuencial y mostraría cuántas consultas llegan (la web no lo usa).
+    return _cors(request, JsonResponse({"ok": True}, status=201))

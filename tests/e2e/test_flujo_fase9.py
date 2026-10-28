@@ -145,7 +145,8 @@ def test_flujo_completo_consulta_aviso_plan_notion_aviso_con_link(
     assert r.status_code == 201
     assert r["Access-Control-Allow-Origin"] == ORIGIN
 
-    c = Consulta.objects.get(pk=r.json()["id"])
+    assert r.json() == {"ok": True}  # sin id secuencial
+    c = Consulta.objects.get()
     assert c.estado == "plan_listo" and c.plan_url == PAGE_URL
     assert c.plan_usd == Decimal("0.0731")
     assert c.ip_hash and "1.2.3.4" not in c.ip_hash
@@ -237,7 +238,8 @@ def test_sin_presupuesto_de_sonnet_plan_fallido_y_aviso(
 def test_tope_diario_de_planes(mundo, fake_llm, telegram, settings, payload, django_capture_on_commit_callbacks):
     settings.PLANES_MAX_POR_DIA = 1
     assert enviar(payload, django_capture_on_commit_callbacks, ip="1.1.1.1").status_code == 201
-    assert enviar(payload, django_capture_on_commit_callbacks, ip="2.2.2.2").status_code == 201
+    otra = {**payload, "detalle": "Otra consulta"}  # la misma consulta repetida no entra
+    assert enviar(otra, django_capture_on_commit_callbacks, ip="2.2.2.2").status_code == 201
     primera, segunda = Consulta.objects.order_by("id")
     assert primera.estado == "plan_listo"
     assert segunda.estado == "plan_fallido" and "Tope diario" in segunda.plan_error
@@ -247,12 +249,15 @@ def test_tope_diario_de_planes(mundo, fake_llm, telegram, settings, payload, dja
 
 def test_429_por_ip_y_otra_ip_pasa(mundo, fake_llm, settings, payload, django_capture_on_commit_callbacks):
     settings.CONSULTAS_MAX_POR_IP_HORA = 2
-    for _ in range(2):
-        assert enviar(payload, django_capture_on_commit_callbacks, ip="7.7.7.7").status_code == 201
-    r = enviar(payload, django_capture_on_commit_callbacks, ip="7.7.7.7", HTTP_ORIGIN=ORIGIN)
+    def otra(n):
+        return {**payload, "detalle": f"consulta {n}"}
+
+    for n in range(2):
+        assert enviar(otra(n), django_capture_on_commit_callbacks, ip="7.7.7.7").status_code == 201
+    r = enviar(otra(2), django_capture_on_commit_callbacks, ip="7.7.7.7", HTTP_ORIGIN=ORIGIN)
     assert r.status_code == 429 and r["Access-Control-Allow-Origin"] == ORIGIN
     assert Consulta.objects.count() == 2
-    assert enviar(payload, django_capture_on_commit_callbacks, ip="8.8.8.8").status_code == 201
+    assert enviar(otra(3), django_capture_on_commit_callbacks, ip="8.8.8.8").status_code == 201
 
 
 # --- CORS -----------------------------------------------------------------------------------
@@ -281,7 +286,7 @@ def test_payload_ejemplo_de_la_web_es_aceptado(mundo, fake_llm, telegram, django
     ejemplo = json.loads(EJEMPLO.read_text(encoding="utf-8"))
     r = enviar(ejemplo, django_capture_on_commit_callbacks, HTTP_ORIGIN=ORIGIN)
     assert r.status_code == 201
-    c = Consulta.objects.get(pk=r.json()["id"])
+    c = Consulta.objects.get()
     assert (c.nombre, c.necesidad, c.contacto, c.canal) == ("Marta López", "bot", "3472 55-5555", "web-chat")
     assert c.creado_cliente is not None and c.estado == "plan_listo"
     assert "Peluquería Marta" in avisos(telegram)[0]
@@ -294,7 +299,7 @@ def test_payload_ejemplo_con_instagram_llega_a_consulta_aviso_llm_y_notion(
     assert ejemplo["instagram"] == "peluqueria.marta"
     r = enviar(ejemplo, django_capture_on_commit_callbacks, HTTP_ORIGIN=ORIGIN)
     assert r.status_code == 201
-    c = Consulta.objects.get(pk=r.json()["id"])
+    c = Consulta.objects.get()
     assert c.instagram == "peluqueria.marta"
     assert "Instagram: https://instagram.com/peluqueria.marta" in avisos(telegram)[0]
     assert fake_llm.calls[-1][1]["consulta"]["instagram"] == "peluqueria.marta"

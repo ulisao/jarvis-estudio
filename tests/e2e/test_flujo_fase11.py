@@ -132,7 +132,7 @@ def test_consulta_genera_plan_en_la_base_y_el_aviso_trae_la_url_del_panel(
                           REMOTE_ADDR="1.2.3.4", HTTP_ORIGIN=ORIGIN)
     assert r.status_code == 201
 
-    c = Consulta.objects.get(pk=r.json()["id"])
+    c = Consulta.objects.latest("id")
     plan = PlanTrabajo.objects.get()
     url = f"{PANEL}/panel/consultas/planes/{plan.pk}/"
     assert plan.consulta == c and plan.estado == "nuevo" and plan.markdown.startswith("# Plan")
