@@ -18,7 +18,13 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 LIMPIAS = (
     "CLOUDFLARE_TUNNEL_TOKEN", "PUBLIC_BASE_URL", "ALLOW_DEV_WITH_TUNNEL",
     "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_TOKEN_KEY", "DJANGO_DEBUG", "DATABASE_URL", "POSTGRES_PASSWORD",
+    "REDIS_URL", "REDIS_PASSWORD",
 )
+# prod no arranca con las contraseñas de desarrollo: estas son las "propias" de los casos que andan.
+CLAVES_PROPIAS = {
+    "DATABASE_URL": "postgres://jarvis:otra-clave@postgres:5432/jarvis",
+    "REDIS_URL": "redis://:otra-clave@redis:6379/0",
+}
 
 
 def importar(module: str, **extra: str) -> subprocess.CompletedProcess:
@@ -28,7 +34,8 @@ def importar(module: str, **extra: str) -> subprocess.CompletedProcess:
         "'DEBUG', 'SECURE_HSTS_SECONDS', 'SECURE_HSTS_PRELOAD', 'SECURE_HSTS_INCLUDE_SUBDOMAINS', "
         "'SESSION_COOKIE_AGE', 'SECURE_CONTENT_TYPE_NOSNIFF', 'X_FRAME_OPTIONS', 'SECURE_REFERRER_POLICY')}))"
     )
-    env = {**os.environ, "DJANGO_SECRET_KEY": "x" * 50, **{k: "" for k in LIMPIAS}, **extra}
+    propias = CLAVES_PROPIAS if module.endswith(".prod") else {}
+    env = {**os.environ, "DJANGO_SECRET_KEY": "x" * 50, **{k: "" for k in LIMPIAS}, **propias, **extra}
     return subprocess.run([sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True)
 
 
@@ -85,3 +92,29 @@ def test_prod_con_google_calendar_exige_google_token_key():
 
 def test_prod_sin_google_calendar_no_pide_la_clave():
     assert valores(importar("core.settings.prod"))["DEBUG"] is False
+
+
+@pytest.mark.parametrize(
+    "extra, falta",
+    [
+        ({"DATABASE_URL": "postgres://jarvis:jarvis@postgres:5432/jarvis"}, "POSTGRES_PASSWORD"),
+        ({"REDIS_URL": "redis://redis:6379/0"}, "REDIS_PASSWORD"),
+        ({"REDIS_URL": "redis://:jarvis@redis:6379/0"}, "REDIS_PASSWORD"),
+    ],
+)
+def test_prod_no_arranca_con_las_contraseñas_de_desarrollo(extra, falta):
+    proc = importar("core.settings.prod", **extra)
+    assert proc.returncode != 0 and falta in proc.stderr
+
+
+def test_dev_usa_las_contraseñas_de_desarrollo():
+    code = "import json, core.settings.dev as s; print(json.dumps([s.REDIS_URL, s.CELERY_BROKER_URL]))"
+    env = {**os.environ, "DJANGO_SECRET_KEY": "x", **{k: "" for k in LIMPIAS}}
+    out = subprocess.run([sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True, check=True)
+    redis_url, broker = json.loads(out.stdout.strip().splitlines()[-1])
+    assert redis_url == broker == "redis://:jarvis@redis:6379/0"
+
+
+def test_celery_no_guarda_resultados_por_defecto(settings):
+    # Nadie hace `.get()` en producción: los resultados (resúmenes, ids) no se guardan en Redis.
+    assert settings.CELERY_TASK_IGNORE_RESULT is True

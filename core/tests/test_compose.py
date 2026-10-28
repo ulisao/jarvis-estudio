@@ -41,6 +41,15 @@ def test_redis_y_cloudflared_sin_capacidades():
     assert services["redis"]["user"] == "redis"  # el entrypoint no necesita root para bajar
 
 
+def test_redis_pide_contraseña_y_la_app_la_usa():
+    data = compose()
+    redis = data["services"]["redis"]
+    assert "--requirepass" in redis["command"]
+    assert redis["environment"]["REDISCLI_AUTH"].startswith("${REDIS_PASSWORD")  # healthcheck
+    app_env = data["services"]["web"]["environment"]
+    assert "${REDIS_PASSWORD" in app_env["REDIS_URL"]
+
+
 def test_postgres_sin_escalada():
     # Postgres arranca como root para ajustar permisos y baja con gosu: sin cap_drop.
     assert "no-new-privileges:true" in compose()["services"]["postgres"]["security_opt"]

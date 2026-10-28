@@ -152,7 +152,9 @@ STATIC_URL = "static/"
 WHITENOISE_USE_FINDERS = True
 
 # --- Redis / cache / Celery ---------------------------------------------------
-REDIS_URL = env_or("REDIS_URL", "redis://redis:6379/0")
+# Redis pide contraseña (REDIS_PASSWORD en compose; "jarvis" en desarrollo, prod no la acepta).
+# La cache de Django guarda con pickle: vale porque Redis está en la red interna y autenticado.
+REDIS_URL = env_or("REDIS_URL", "redis://:jarvis@redis:6379/0")
 
 CACHES = {
     "default": {
@@ -171,6 +173,8 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # límite en el decorador (procesar_consulta, prospect_weekly, analyze_instagram, Fábrica).
 CELERY_TASK_SOFT_TIME_LIMIT = 300
 CELERY_TASK_TIME_LIMIT = 360
+# Ningún código de producción hace `.get()` de una tarea: no se guardan resultados en Redis.
+CELERY_TASK_IGNORE_RESULT = True
 # Horarios en hora de Córdoba (CELERY_TIMEZONE). Lo edita solo el Despachante.
 CELERY_BEAT_SCHEDULE: dict = {
     "daily_brief": {

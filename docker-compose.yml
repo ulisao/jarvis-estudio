@@ -19,7 +19,7 @@ x-app: &app
   environment:
     DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-core.settings.dev}
     DATABASE_URL: ${DATABASE_URL:-postgres://jarvis:${POSTGRES_PASSWORD:-jarvis}@postgres:5432/jarvis}
-    REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-jarvis}@redis:6379/0}
   volumes:
     - .:/app
   cap_drop: [ALL]
@@ -95,9 +95,14 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Con contraseña (REDIS_PASSWORD; "jarvis" en desarrollo, prod no la acepta). Persistencia RDB
+  # por defecto: es el broker de Celery y las tareas encoladas (recordatorios a 2 h) sobreviven.
   redis:
     image: redis:7
     user: redis  # sin root el entrypoint no hace chown ni gosu
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-jarvis}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-jarvis}  # redis-cli (healthcheck) la toma de acá
     volumes:
       - redisdata:/data
     networks: [backend]

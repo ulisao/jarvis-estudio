@@ -12,6 +12,11 @@ import yaml
 from core.settings.base import public_origin
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+# prod no arranca con las contraseñas de desarrollo de Postgres y Redis.
+PROD_OK = {
+    "DATABASE_URL": "postgres://jarvis:otra-clave@postgres:5432/jarvis",
+    "REDIS_URL": "redis://:otra-clave@redis:6379/0",
+}
 
 
 def test_healthz_200_json_sin_auth_ni_db(client):
@@ -89,6 +94,7 @@ def test_host_publico_en_allowed_hosts_y_csrf(module):
         "ADMIN_HOSTS": "",
         "ALLOW_DEV_WITH_TUNNEL": "true",  # dev con URL https: solo para leer los settings
         "GOOGLE_OAUTH_CLIENT_ID": "",
+        **PROD_OK,
     }
     out = subprocess.run(
         [sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True, check=True
@@ -112,6 +118,7 @@ def test_admin_hosts_entran_en_allowed_hosts_y_csrf(module):
         "ADMIN_HOSTS": " Jarvis-Admin.ejemplo.com ,",
         "ALLOW_DEV_WITH_TUNNEL": "true",
         "GOOGLE_OAUTH_CLIENT_ID": "",
+        **PROD_OK,
     }
     out = subprocess.run(
         [sys.executable, "-c", code], env=env, cwd=ROOT, capture_output=True, text=True, check=True
