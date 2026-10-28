@@ -14,7 +14,7 @@ anotalo ahí y en `docs/decisiones.md`.
 
 ## Stack
 
-Django 5 + DRF (el Django Admin es el CRM) · Celery + Redis + beat · Postgres 16 ·
+Django 5 (el Django Admin es el CRM; sin DRF) · Celery + Redis + beat · Postgres 16 ·
 Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en los planes de trabajo de Consultas y en la Fábrica, que está apagada) ·
 python-telegram-bot (webhook) · Notion API · Vapi Web SDK · pytest + pytest-django,
 respx/responses para mockear HTTP, freezegun. Corre en un VPS con Docker Compose.

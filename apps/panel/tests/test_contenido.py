@@ -69,7 +69,7 @@ def test_ficha_completa(staff_client):
     assert r.status_code == 302
     assert (p.idea, p.estado, p.texto, p.cta, p.es_demo, p.link, p.resultado) == (
         "Reel demo 2", "programado", "Texto", "Escribinos", True, "https://instagram.com/p/x", "500 vistas")
-    assert "requerido" in staff_client.post(url, {"idea": "", "estado": "idea"}).content.decode().lower()
+    assert "obligatorio" in staff_client.post(url, {"idea": "", "estado": "idea"}).content.decode().lower()
 
 
 def test_cambiar_estado_y_borrar(staff_client):

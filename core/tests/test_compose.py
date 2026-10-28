@@ -23,7 +23,15 @@ def test_dockerfile_corre_sin_root_con_uid_1000():
     assert "--uid 1000" in dockerfile
     lines = [line.strip() for line in dockerfile.splitlines() if line.strip()]
     assert any(line.startswith("USER ") and "root" not in line for line in lines)
-    assert lines.index(next(line for line in lines if line.startswith("USER "))) > lines.index("COPY requirements.txt .")
+    user_at = lines.index(next(line for line in lines if line.startswith("USER ")))
+    assert user_at > lines.index(next(line for line in lines if line.startswith("RUN") and "pip install" in line))
+
+
+def test_dependencias_de_tests_aparte():
+    runtime = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    dev = (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")
+    assert "pytest" not in runtime and "-r requirements.txt" in dev and "pytest==" in dev
+    assert "djangorestframework" not in runtime  # no hay ninguna vista de DRF
 
 
 @pytest.mark.parametrize("name", ["web", "worker", "beat"])

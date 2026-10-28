@@ -23,7 +23,7 @@ def test_crear_htmx(staff_client):
     r = staff_client.post(reverse("panel:contacto_crear"), {"nombre": "Carla", "relacion": "proveedora", "telefono": "351"}, **HX)
     assert Contacto.objects.get().nombre == "Carla" and "Carla" in r.content.decode()
     r = staff_client.post(reverse("panel:contacto_crear"), {"nombre": ""}, **HX)
-    assert Contacto.objects.count() == 1 and "requerido" in r.content.decode().lower()
+    assert Contacto.objects.count() == 1 and "obligatorio" in r.content.decode().lower()
 
 
 def test_detalle_enlaza_lead_y_consulta(staff_client):

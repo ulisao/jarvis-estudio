@@ -85,7 +85,7 @@ def test_crear_tarea_sin_htmx_redirige(staff_client):
 
 def test_crear_tarea_sin_titulo_no_guarda_y_avisa(staff_client):
     r = staff_client.post(reverse("panel:tarea_crear"), {"titulo": "  ", "semana": LUNES}, **HX)
-    assert not Tarea.objects.exists() and "requerido" in r.content.decode().lower()
+    assert not Tarea.objects.exists() and "obligatorio" in r.content.decode().lower()
 
 
 def test_cambiar_estado_de_tarea(staff_client):
@@ -104,7 +104,7 @@ def test_editar_tarea(staff_client):
     r = staff_client.post(url, {"titulo": "Y", "fecha": "2026-10-28", "estado": "en_curso", "lugar": "", "notas": "n"})
     t.refresh_from_db()
     assert r.status_code == 302 and (t.titulo, t.fecha, t.estado) == ("Y", date(2026, 10, 28), "en_curso")
-    assert "requerido" in staff_client.post(url, {"titulo": "", "estado": "pendiente"}).content.decode().lower()
+    assert "obligatorio" in staff_client.post(url, {"titulo": "", "estado": "pendiente"}).content.decode().lower()
 
 
 def test_borrar_tarea_con_htmx_redirige_a_la_agenda(staff_client):

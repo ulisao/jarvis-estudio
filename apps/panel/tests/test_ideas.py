@@ -27,7 +27,7 @@ def test_captura_rapida_htmx(staff_client):
 
 def test_captura_vacia_no_guarda(staff_client):
     r = staff_client.post(reverse("panel:idea_crear"), {"titulo": ""}, **HX)
-    assert not Idea.objects.exists() and "requerido" in r.content.decode().lower()
+    assert not Idea.objects.exists() and "obligatorio" in r.content.decode().lower()
 
 
 def test_captura_con_filtro_activo_mantiene_el_filtro(staff_client):

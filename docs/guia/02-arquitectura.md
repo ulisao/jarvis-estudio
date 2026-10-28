@@ -304,9 +304,10 @@ Notas:
   `Cf-Connecting-Ip` y el host no está en `ADMIN_HOSTS` (el hostname con Cloudflare Access).
   Desde la LAN (`127.0.0.1:8000`) anda normal. El login del admin se frena 15 min tras 10
   fallos desde la misma IP.
-- Los únicos endpoints públicos son `/healthz`, `/tg/<secreto>`, `/tg/llamar/<número>`,
+- Los únicos endpoints públicos son `/healthz`, `/tg/webhook/` (header
+  `X-Telegram-Bot-Api-Secret-Token`), `/tg/llamar/<número>`, `/api/ulisao/consultas/`,
   `/voice/webhook` (header `X-Vapi-Secret`), `/voice/status` y `/voice/widget/<archivo>`.
-  DRF tiene `IsAdminUser` por defecto.
+  No hay API REST (DRF se sacó: no tenía ninguna vista).
 - Nada se manda a comercios ni a leads. Todo aviso va solo a tu chat. Las plantillas que se
   entregan a un cliente corren en la cuenta del cliente, no en Jarvis.
 - Notion: solo se **lee** y se **crea** (lista blanca `GET /v1/databases/{id}` y
@@ -512,9 +513,9 @@ línea al final de cada sección; **no** se documenta test por test.
 | `PROGRESS.md` | Bitácora por tarea (3–5 líneas cada una), la mantiene el Despachante | Para saber qué se hizo y qué quedó a medias |
 | `PENDIENTES_ULISES.md` | Lo que solo vos podés hacer (claves, OAuth, pruebas reales) con pasos y cómo verificar | Es tu checklist de puesta en marcha |
 | `docker-compose.yml` | Define `web`, `worker`, `beat`, `postgres`, `redis`, `cloudflared` e incluye `stt`/`tts` y `builder` | Cambiar puertos, comandos, volúmenes, versiones de imagen |
-| `Dockerfile` | Imagen Python 3.12-slim: instala `requirements.txt`, copia el repo, `gunicorn` por defecto. Sin Node | Cambiar versión de Python o dependencias del sistema |
+| `Dockerfile` | Imagen Python 3.12-slim: instala `requirements-dev.txt` (o solo `requirements.txt` con `INSTALL_DEV=false`), copia el repo y corre como `jarvis` (uid 1000), `gunicorn` por defecto. Sin Node | Cambiar versión de Python o dependencias del sistema |
 | `.env.example` | Plantilla de todas las variables de entorno (copiar a `.env`, que nunca se commitea) | Al agregar una variable nueva |
-| `requirements.txt` | Dependencias Python fijadas (Django 5.2.6, DRF, Celery, anthropic 0.64.0, httpx, notion-client, cryptography, pytest...) | Al actualizar o agregar librerías (después: `docker compose build`) |
+| `requirements.txt` / `requirements-dev.txt` | Dependencias Python fijadas (Django 5.2.18, Celery, anthropic 0.64.0, httpx, notion-client, cryptography 50) y, aparte, las de tests (pytest, respx, freezegun...) | Al actualizar o agregar librerías (después: `docker compose build`) |
 | `manage.py` | Entrada de comandos de Django (`DJANGO_SETTINGS_MODULE` por defecto `core.settings.dev`) | Casi nunca |
 | `pytest.ini` | pytest con `--ds=core.settings.test`, busca en `core apps tests` archivos `test_*.py` | Si cambia la estructura de tests |
 | `.gitignore` | Ignora `.env`, `builds/`, `node_modules/`, modelos de voz, `.claude/worktrees/`, etc. | Si aparece un archivo generado que no debe commitearse |

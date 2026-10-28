@@ -81,7 +81,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
-    "rest_framework",
     # Núcleo
     "core",
     "core.costs",
@@ -201,11 +200,6 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.factory.tasks.purge_old_previews",
         "schedule": crontab(hour=3, minute=45),
     },
-}
-
-# --- DRF ----------------------------------------------------------------------
-REST_FRAMEWORK = {
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAdminUser"],
 }
 
 # --- Claves externas (vacías por defecto; nunca commitear valores reales) -----

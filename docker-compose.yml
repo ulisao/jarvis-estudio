@@ -12,7 +12,10 @@ include:
   - apps/factory/compose.builder.yml  # builder con Node para la Fábrica (3.F4), profile `fabrica`
 
 x-app: &app
-  build: .
+  build:
+    context: .
+    args:
+      INSTALL_DEV: ${INSTALL_DEV:-true}  # false en el servidor: imagen sin pytest
   env_file:
     - path: .env
       required: false

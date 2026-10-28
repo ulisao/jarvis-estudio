@@ -22,7 +22,7 @@ def test_crear_proyecto_htmx(staff_client):
     p = Proyecto.objects.get()
     assert (p.nombre, p.estado, p.area) == ("Nuevo", "activo", "web") and "Nuevo" in r.content.decode()
     r = staff_client.post(reverse("panel:proyecto_crear"), {"nombre": "", "estado": "activo"}, **HX)
-    assert Proyecto.objects.count() == 1 and "requerido" in r.content.decode().lower()
+    assert Proyecto.objects.count() == 1 and "obligatorio" in r.content.decode().lower()
 
 
 def test_cambiar_estado_desde_el_tablero(staff_client):
@@ -47,6 +47,6 @@ def test_editar_detalle_y_borrar(staff_client):
     r = staff_client.post(url, {"nombre": "Y", "estado": "activo", "area": "", "proximo_paso": "Hacer algo", "notas": ""})
     p.refresh_from_db()
     assert r.status_code == 302 and (p.nombre, p.proximo_paso) == ("Y", "Hacer algo")
-    assert "requerido" in staff_client.post(url, {"nombre": "", "estado": "idea"}).content.decode().lower()
+    assert "obligatorio" in staff_client.post(url, {"nombre": "", "estado": "idea"}).content.decode().lower()
     r = staff_client.post(reverse("panel:proyecto_borrar", args=[p.pk]), **HX)
     assert not Proyecto.objects.exists() and r["HX-Redirect"] == reverse("panel:proyectos")
