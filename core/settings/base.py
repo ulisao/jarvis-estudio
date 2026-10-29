@@ -272,6 +272,9 @@ PLACES_MAX_PAGES = int(env_or("PLACES_MAX_PAGES", "1"))
 # Fuente de leads de la prospección semanal: "apify" (Google Maps Scraper) o "places" (10.D1).
 LEADS_SOURCE = env_or("LEADS_SOURCE", "apify")
 APIFY_MAPS_MAX_PER_SEARCH = int(env_or("APIFY_MAPS_MAX_PER_SEARCH", "5"))
+# Lugares por corrida con Apify: corren las búsquedas que hace más que no corren (rotan entre las
+# activas) hasta juntar esto, p. ej. 70 / 5 por búsqueda = 14 búsquedas (~USD 0,36). 0 = no busca.
+PROSPECCION_LUGARES_SEMANALES = int(env_or("PROSPECCION_LUGARES_SEMANALES", "70"))
 APIFY_MAPS_POLL_INTERVAL = int(env_or("APIFY_MAPS_POLL_INTERVAL", "10"))
 APIFY_MAPS_TIMEOUT_S = int(env_or("APIFY_MAPS_TIMEOUT_S", "1200"))
 

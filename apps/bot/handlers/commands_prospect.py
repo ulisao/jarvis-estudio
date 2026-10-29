@@ -31,15 +31,25 @@ APIFY_START_USD = Decimal("0.007")
 APIFY_PLACE_USD = Decimal("0.005")
 
 
+def busquedas_por_corrida(activos: int, tope: int, lugares: int) -> int:
+    """Cuántas búsquedas corren (rotan): la cuenta de `apps.leads.tasks.cantidad_de_busquedas`,
+    repetida acá porque el bot no importa `apps.leads` (un test las mantiene iguales)."""
+    if activos <= 0 or lugares <= 0:
+        return 0
+    return min(activos, max(1, lugares // max(1, tope)))
+
+
 def _apify_lines() -> list[str]:
     """Lo que cuesta la corrida en Apify (peor caso) y cuánto queda de su tope propio."""
-    targets = django_apps.get_model("leads", "SearchTarget").objects.filter(activo=True).count()
+    activos = django_apps.get_model("leads", "SearchTarget").objects.filter(activo=True).count()
     tope_busqueda = int(getattr(settings, "APIFY_MAPS_MAX_PER_SEARCH", 5))
+    lugares = int(getattr(settings, "PROSPECCION_LUGARES_SEMANALES", 70))
+    targets = busquedas_por_corrida(activos, tope_busqueda, lugares)
     estimado = APIFY_START_USD + targets * tope_busqueda * APIFY_PLACE_USD
-    lines = [
-        f"💵 Cuesta hasta USD {format_usd(estimado)} ({targets} búsquedas × {tope_busqueda} lugares) y "
-        "sale del tope de Apify"
-    ]
+    detalle = f"{targets} búsquedas × {tope_busqueda} lugares"
+    if activos > targets:
+        detalle += f", rotan entre {activos} activas"
+    lines = [f"💵 Cuesta hasta USD {format_usd(estimado)} ({detalle}) y sale del tope de Apify"]
     cap = costs.provider_cap("apify")
     if cap is not None:
         gastado = costs.month_by_provider()["apify"]
@@ -55,8 +65,11 @@ def buscar(ctx: Context) -> None:
         ctx.reply("Uso: /buscar ahora — corre la prospección semanal ya (pide confirmación).")
         return
     apify = getattr(settings, "LEADS_SOURCE", "apify") == "apify"
-    fuente = "Google Maps (Apify)" if apify else "Google Places"
-    lines = [f"🔎 ¿Corro la prospección ahora? Busca en {fuente} con todos los rubros y localidades configurados."]
+    if apify:
+        alcance = "Google Maps (Apify) con las búsquedas que tocan esta semana (las que hace más que no corren)"
+    else:
+        alcance = "Google Places con todos los rubros y localidades configurados"
+    lines = [f"🔎 ¿Corro la prospección ahora? Busca en {alcance}."]
     try:
         if apify:
             lines += _apify_lines()

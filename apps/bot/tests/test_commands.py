@@ -327,12 +327,24 @@ def test_buscar_ahora_con_apify_dice_la_fuente_y_el_costo(repo, bot, settings):
 
     settings.LEADS_SOURCE = "apify"
     settings.APIFY_MAPS_MAX_PER_SEARCH = 5
+    settings.PROSPECCION_LUGARES_SEMANALES = 70
     activos = SearchTarget.objects.filter(activo=True).count()
     cmd("/buscar ahora", bot)
     text = last(bot)
     assert "Google Maps (Apify)" in text and "Google Places" not in text
-    esperado = commands_prospect.format_usd(commands_prospect.Decimal(str(estimate_usd(activos, 5))))
+    esperado = commands_prospect.format_usd(commands_prospect.Decimal(str(estimate_usd(14, 5))))
     assert f"Cuesta hasta USD {esperado}" in text and "tope de Apify" in text
+    assert f"14 búsquedas × 5 lugares, rotan entre {activos} activas" in text
+    assert "todos los rubros" not in text
+
+
+@pytest.mark.parametrize("activos, tope, lugares", [(66, 5, 70), (3, 5, 70), (66, 5, 3), (66, 7, 70), (66, 5, 0)])
+def test_buscar_ahora_cuenta_las_busquedas_como_la_prospeccion(activos, tope, lugares):
+    from apps.leads.tasks import cantidad_de_busquedas
+
+    assert commands_prospect.busquedas_por_corrida(activos, tope, lugares) == cantidad_de_busquedas(
+        activos, tope, lugares
+    )
 
 
 @freeze_time(NOW)

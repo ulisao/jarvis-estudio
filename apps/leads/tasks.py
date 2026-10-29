@@ -8,6 +8,8 @@ Orden de la corrida (`run_prospection`):
 
 1. Text Search de cada `SearchTarget` activo (`places.run_search`, upsert por
    `place_id`: los leads creados quedan `nuevo`; los existentes conservan estado y score).
+   Con Apify (`LEADS_SOURCE = "apify"`) no corren todas: rotan (`busquedas_de_la_semana`), las
+   que hace más que no corren primero, hasta `PROSPECCION_LUGARES_SEMANALES` lugares.
 2. Refresco por `place_id` (Place Details) de los leads con `refreshed_at` de más de
    `REFRESH_DAYS` días, mientras queden más de `REFRESH_MIN_REMAINING` requests del mes.
    Un 404 de Google (el lugar ya no existe) -> `_forget_place`.
@@ -28,7 +30,7 @@ from typing import Any
 from celery import shared_task
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import Max
+from django.db.models import F, Max
 from django.utils import timezone
 
 from core.contracts import types as ct
@@ -46,6 +48,7 @@ LOCK_TIMEOUT_S = 3 * 60 * 60
 REFRESH_DAYS = 30
 WEBCHECK_DAYS = 30
 REFRESH_MIN_REMAINING = 50  # margen de requests de Places que el refresco no toca
+DEFAULT_LUGARES_SEMANALES = 70  # `PROSPECCION_LUGARES_SEMANALES`: lo que Ulises llega a contactar
 
 # Estados en los que Ulises todavía no habló con el comercio: si Google ya no lo
 # conoce, se descarta. En contactado/reunion/cliente se conserva el estado.
@@ -132,6 +135,35 @@ def needs_webcheck(lead: Lead, now: datetime) -> bool:
     if bool(web) != bool(check.get("exists")):
         return True
     return bool(web) and check.get("url") != web
+
+
+# --- Rotación de búsquedas (Apify) ----------------------------------------------
+
+
+def cantidad_de_busquedas(activas: int, por_busqueda: int, lugares: int) -> int:
+    """Cuántas búsquedas entran en `lugares` con `por_busqueda` lugares cada una: al menos una y
+    nunca más que las activas; `lugares <= 0` no busca. `/buscar ahora` repite la cuenta (un test
+    las mantiene iguales: el bot no importa `apps.leads`)."""
+    if activas <= 0 or lugares <= 0:
+        return 0
+    return min(activas, max(1, lugares // max(1, por_busqueda)))
+
+
+def busquedas_de_la_semana(por_busqueda: int, lugares: int | None = None) -> tuple[list[SearchTarget], int]:
+    """Las búsquedas activas que tocan en esta corrida y cuántas activas hay.
+
+    Rotan: primero las que nunca corrieron y después las que hace más que no corren
+    (`last_run_at`, que `run_targets` marca solo si la corrida salió bien: una que falla deja las
+    mismas para la próxima), hasta `lugares` (default `PROSPECCION_LUGARES_SEMANALES`). Con 66
+    activas y 14 por semana, todas pasan en 5 semanas.
+    """
+    if lugares is None:
+        lugares = int(getattr(settings, "PROSPECCION_LUGARES_SEMANALES", DEFAULT_LUGARES_SEMANALES))
+    activas = SearchTarget.objects.filter(activo=True)
+    total = activas.count()
+    n = cantidad_de_busquedas(total, por_busqueda, lugares)
+    elegidas = list(activas.order_by(F("last_run_at").asc(nulls_first=True), "id")[:n])
+    return elegidas, total
 
 
 # --- Corrida --------------------------------------------------------------------
@@ -244,7 +276,7 @@ def _webcheck(touched: set[int], now: datetime, summary: dict[str, Any], webchec
 
 
 def _run_prospection_apify(apify_client: maps_apify.ApifyMapsClient | None, **webcheck_kwargs: Any) -> dict[str, Any]:
-    """Fuente Apify: una corrida para todos los targets; sin refresco de leads viejos."""
+    """Fuente Apify: una corrida para las búsquedas de la semana (rotan); sin refresco de leads viejos."""
     summary = _empty_summary()
     summary["fuente"] = "apify"
     repo = DjangoLeadRepository()
@@ -252,11 +284,12 @@ def _run_prospection_apify(apify_client: maps_apify.ApifyMapsClient | None, **we
     max_id_before = Lead.objects.aggregate(m=Max("id"))["m"] or 0
     touched: set[int] = set()
 
-    targets = list(SearchTarget.objects.filter(activo=True).order_by("id"))
+    apify_client = apify_client or maps_apify.ApifyMapsClient()
+    por_busqueda = int(getattr(apify_client, "max_per_search", maps_apify.DEFAULT_MAX_PER_SEARCH))
+    targets, summary["busquedas_activas"] = busquedas_de_la_semana(por_busqueda)
     summary["busquedas_total"] = len(targets)
     if targets:
         try:
-            apify_client = apify_client or maps_apify.ApifyMapsClient()
             leads = maps_apify.run_targets(targets, client=apify_client, repo=repo)
         except maps_apify.ApifyMapsNotConfigured:
             logger.warning("prospect_weekly: falta APIFY_TOKEN; no se prospecta")
@@ -295,9 +328,12 @@ def format_summary(summary: dict[str, Any]) -> str:
         falta = "APIFY_TOKEN" if apify else "GOOGLE_PLACES_KEY"
         return f"🔎 Prospección semanal: no corrió, falta {falta} en .env."
     if apify:
+        busquedas = f"Búsquedas: {summary['busquedas']}/{summary['busquedas_total']}"
+        if (summary.get("busquedas_activas") or 0) > summary["busquedas_total"]:
+            busquedas += f" (rotan entre {summary['busquedas_activas']} activas)"
         lines = [
             "🔎 Prospección semanal",
-            f"Búsquedas: {summary['busquedas']}/{summary['busquedas_total']}",
+            busquedas,
             f"Leads nuevos: {summary['leads_nuevos']}",
             f"Webs chequeadas: {summary['chequeados']}",
         ]
