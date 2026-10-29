@@ -10,6 +10,92 @@ celular, revisiones y aprobaciones. Lo mantiene el Despachante. Última limpieza
 clave de Anthropic, bot de Telegram con webhook, túnel `jarvis.friese.com.ar`, Notion (fuentes
 cargadas en el admin), token de Cloudflare Pages y Apify.
 
+## Seguridad (blindaje 2026-10-28)
+
+Rama `seguridad/blindaje` (sin mergear ni pushear). Detalle de cada cambio en `docs/decisiones.md`
+(líneas `[seguridad]` y `[confiabilidad Rn]`). **El orden importa:** lo de la parte A va antes del
+`git pull`, o algo no arranca.
+
+### A. Antes del `git pull` en el servidor
+1. En `~/jarvis-estudio/.env` del servidor:
+   - `ADMIN_HOSTS=jarvis-admin.friese.com.ar` — sin esto el admin y el panel por el túnel dan 404
+     (`ADMIN_VIA_TUNNEL=true` solo ya no alcanza; después de deployar se puede borrar).
+   - `PANEL_BASE_URL=https://jarvis-admin.friese.com.ar` (con `PERSONAL_BACKEND=db`: si no, los links "Plan listo" dan 404).
+   - `REDIS_PASSWORD=<valor>` con `python3 -c "import secrets; print(secrets.token_hex(32))"`. Si el `.env`
+     tiene `REDIS_URL`, borrala (se arma sola con la contraseña). Prod no arranca sin ella.
+   - Postgres: si `POSTGRES_PASSWORD` falta o vale `jarvis`, prod no arranca. Generá una con `token_hex(32)` y,
+     **antes de deployar**, cambiala en la base:
+     `docker compose exec postgres psql -U jarvis -d jarvis -c "ALTER USER jarvis PASSWORD '<nueva>'"`;
+     después `POSTGRES_PASSWORD=<nueva>` en el `.env` (si hay `DATABASE_URL`, actualizala o borrala).
+   - Si está `GOOGLE_OAUTH_CLIENT_ID`: `GOOGLE_TOKEN_KEY=<valor actual de DJANGO_SECRET_KEY>` si ya autorizaste
+     Google Calendar (da la misma clave y el token se sigue leyendo), o uno al azar si no. Prod no arranca sin ella.
+   - Confirmar `DJANGO_SETTINGS_MODULE=core.settings.prod` (dev ya no arranca con el túnel).
+   - Opcionales (tienen default): `INSTALL_DEV=false` (imagen sin pytest), `CONSULTAS_MAX_POR_DIA=30`,
+     `PLANES_TOPE_MENSUAL_USD=3`, `APIFY_TOPE_MENSUAL_USD=5`, `CONSULTAS_RETENCION_DIAS=365`.
+2. `chmod 600 ~/jarvis-estudio/.env`.
+3. Los contenedores ya no corren como root (uid 1000): `sudo chown -R 1000:1000 ~/jarvis-estudio/media ~/jarvis-estudio/builds`.
+
+### B. Deploy
+4. `cd ~/jarvis-estudio && git pull && docker compose up -d --build` (Django 5.2.18, cryptography 50, migración
+   `consultas/0003`; el servicio `migrate` corre antes que web, worker y beat).
+5. `docker compose exec web python manage.py check --deploy`: no tiene que salir `jarvis.E001` (panel en el host
+   público); `jarvis.W003` si falta `CONSULTAS_ORIGINS` (ver [9]).
+6. Probar: `/start` en Telegram, `https://jarvis-admin.friese.com.ar/panel/` (Access + login) y
+   `https://jarvis.friese.com.ar/healthz?deep=1` → `{"status": "ok", "db": "ok", "cache": "ok"}`.
+
+### C. Después del deploy
+7. **Rotar el secreto del webhook de Telegram** (el viejo iba en la URL y quedó en el access log):
+   `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `TELEGRAM_WEBHOOK_SECRET=<nuevo>` en `.env` →
+   `docker compose up -d` → `docker compose run --rm web python manage.py set_telegram_webhook` (ahora registra
+   `/tg/webhook/`, con el secreto solo en el header) → probar `/start`. La ruta vieja `/tg/<secreto>` sigue
+   andando hasta este paso; después se puede borrar de `apps/bot/urls.py`.
+8. **Rotar el token del túnel**: en esta sesión un `docker compose config` lo imprimió en la terminal local (no
+   quedó en git). Cloudflare Zero Trust → Networks → Tunnels → `jarvis` → *Refresh token* → nuevo
+   `CLOUDFLARE_TUNNEL_TOKEN` en el `.env` → `docker compose --profile tunnel up -d cloudflared` → `/healthz`
+   desde el celular.
+9. Monitoreo: en healthchecks.io (gratis) crear un check "jarvis" (período 10 min, gracia 20) y poner
+   `HEALTHCHECK_PING_URL=https://hc-ping.com/<uuid>` en `.env` → `docker compose up -d`. Si deja de llegar, mail.
+10. Backups: seguir `docs/guia/01-puesta-en-marcha.md` §6.2 (clave de `age` en la PC, `sudo apt -y install age`
+    en el servidor, cron con `scripts/backup.sh`, `BACKUP_AGE_RECIPIENT` y `BACKUP_PING_URL` de otro check de
+    healthchecks.io con período de 1 día). Sacar el cron viejo del `pg_dump`. Traer copias a la PC una vez por
+    semana y hacer el simulacro de restauración una vez por mes (§6.3).
+11. Servidor: `docs/guia/05-oracle-cloud.md` §3 (frase de paso en la clave SSH) y §5 (SSH sin contraseña ni root,
+    fail2ban, unattended-upgrades con reinicio a las 05:00). Una vez por mes, imágenes al día (§9).
+12. Cloudflare: `docs/guia/05-oracle-cloud.md` §10 — regla WAF `tg-solo-telegram` (POST `/tg/*` solo desde
+    149.154.160.0/20 y 91.108.4.0/22) y rate limit de `POST /api/ulisao/` (5 cada 10 s por IP).
+13. Telegram: `@BotFather` → `/setjoingroups` → el bot → **Disable**.
+14. `.env.example` (los agentes no lo pueden editar): agregar al final
+    ```
+    # Seguridad y confiabilidad (2026-10-28)
+    ADMIN_HOSTS=
+    ALLOW_DEV_WITH_TUNNEL=false
+    REDIS_PASSWORD=
+    BUILDER_TOKEN=
+    INSTALL_DEV=true
+    CONSULTAS_MAX_POR_DIA=30
+    CONSULTAS_RETENCION_DIAS=365
+    PLANES_TOPE_MENSUAL_USD=3
+    APIFY_TOPE_MENSUAL_USD=5
+    HEALTHCHECK_PING_URL=
+    ```
+    y marcar `ADMIN_VIA_TUNNEL` como viejo (ya no abre nada sin `ADMIN_HOSTS`).
+15. PC de desarrollo: el `.env` local tiene `CLOUDFLARE_TUNNEL_TOKEN` y `PUBLIC_BASE_URL` https, así que
+    `core.settings.dev` ya no arranca: sacalos del `.env` local (o `ALLOW_DEV_WITH_TUNNEL=true`, solo para probar,
+    nunca con el túnel del servidor levantado). En Docker de Windows `chown` no persiste: si `media/` o `builds/`
+    dan "Permission denied", `docker compose run --rm --no-deps --user root web chmod -R a+rwX /app/media /app/builds`.
+16. Antes de mergear a `integracion`: revisar la rama (un commit por hallazgo) y correr la suite en Docker.
+
+### D. Cuando se prenda la Fábrica (hoy apagada)
+- `BUILDER_TOKEN=<token_hex(32)>` en el `.env` (lo usan el worker y el builder) y
+  `docker compose --profile fabrica up -d builder`. El volumen viejo quedó de root: `docker volume rm jarvis-estudio_factory_npm_cache`.
+- Subir `next` (>= 16.4.1) en `templates_repo/landing/package.json` **y** regenerar su `package-lock.json`
+  (`npm install` en esa carpeta; `npm ci` exige que coincidan).
+- Sumar `Pillow` fijada a `requirements.txt` (achica las fotos de Instagram; hoy se pasan tal cual).
+
+### E. A futuro (recomendado)
+- **Turnstile** de Cloudflare en el chat de la web: widget en `sitio/` + verificación en `POST /api/ulisao/consultas/`.
+- Verificar el `Cf-Access-Jwt-Assertion` de Access en Django (hoy no: PyJWT no está entre las dependencias).
+
 ## Lo próximo
 
 ### [9] Terminar la puesta en marcha de las consultas de la web
@@ -67,8 +153,8 @@ cargadas en el admin), token de Cloudflare Pages y Apify.
 - Pasos:
   1. En el servidor: `cd ~/jarvis-estudio && git pull && docker compose up -d --build` (web corre `migrate` al arrancar).
   2. `docker compose exec web python manage.py importar_notion --dry-run` y, si los números cierran, sin `--dry-run`.
-  3. En el `.env` del servidor: `PERSONAL_BACKEND=db` → `docker compose up -d` (recrea web, worker y beat).
-  4. Cloudflare Zero Trust → Tunnels → `jarvis` → Public Hostnames: en `jarvis-admin.friese.com.ar` sumar los paths `^/panel` y `^/static` (service `HTTP` → `web:8000`), dentro de la misma app de Access "Solo Ulises".
+  3. En el `.env` del servidor: `PERSONAL_BACKEND=db` y `PANEL_BASE_URL=https://jarvis-admin.friese.com.ar` (si no, los links "Plan listo" van al host público y dan 404; `manage.py check --deploy` lo marca como `jarvis.E001`) → `docker compose up -d` (recrea web, worker y beat).
+  4. Cloudflare: no hace falta nada. `jarvis-admin.friese.com.ar` está publicado entero (sin path) hacia `web:8000` y la app de Access "jarvis-admin" (política "Solo Ulises") cubre todo el hostname, así que `/panel` y `/static` ya pasan protegidos (verificado el 2026-10-27).
 - Cómo saber que anduvo: `https://jarvis-admin.friese.com.ar/panel/` pide Access, después el login del admin, y muestra el inicio; una idea mandada por Telegram aparece en Ideas; `https://jarvis.friese.com.ar/panel/` da 404.
 - Después: dejar Notion de solo lectura dos semanas como respaldo y recién ahí dejar de usarlo.
 

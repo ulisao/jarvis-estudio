@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-10-27.
+está acá o en los archivos que se enlazan. Última actualización: 2026-10-28.
 
 ## Qué es y en qué estado está
 
@@ -70,6 +70,7 @@ texto).
   pasa a llamarse **Ulisao** (solo en lo visible; nombres internos `jarvis` quedan). Plan y tareas
   en `docs/COLA.md` → Fase 9.
   **Fase 9 completa el mismo día:** suite 1443 passed, 4 skipped (venv local; falta correrla en Docker).
+- **2026-10-28: blindaje de seguridad y confiabilidad** (rama `seguridad/blindaje`, sin mergear): 19 hallazgos de 4 auditorías de seguridad + 10 de confiabilidad (topes de planes y de Apify, endpoint de consultas, webhook de Telegram por header, admin solo en `ADMIN_HOSTS`, contenedores sin root y con redes separadas, Redis con contraseña, SSRF del chequeo de webs, reintentos y avisos de tareas). **Antes de deployar** hay pasos en `.env` del servidor: `PENDIENTES_ULISES.md` → "Seguridad (blindaje 2026-10-28)". Decisiones en `docs/decisiones.md` (`[seguridad]`, `[confiabilidad Rn]`).
 - **Próxima sesión:** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
   ruta del túnel, Pages con dominio propio, `CONSULTAS_ORIGINS`), primer plan real y ajuste del
   prompt `apps/llm/prompts/work_plan.md`. Cuando Ulises compre el dominio: cambiar el endpoint en
