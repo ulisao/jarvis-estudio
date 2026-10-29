@@ -315,7 +315,9 @@ def test_lock_se_libera_si_la_corrida_falla(monkeypatch):
         ("", {"exists": False, "checked_at": "2026-09-20T00:00:00+00:00"}, False),
         ("", {"exists": False, "checked_at": "2026-08-01T00:00:00+00:00"}, True),  # > 30 días
         ("a.example", {"exists": False, "checked_at": "2026-09-20T00:00:00+00:00"}, True),  # apareció web
-        ("a.example", {"exists": True, "url": "a.example", "checked_at": "2026-09-20T00:00:00+00:00"}, False),
+        ("a.example", {"exists": True, "url": "a.example", "instagram": [], "checked_at": "2026-09-20T00:00:00+00:00"}, False),
+        # leads-ig: chequeado antes de que se guardara el Instagram enlazado: se repite (es gratis).
+        ("a.example", {"exists": True, "url": "a.example", "checked_at": "2026-09-20T00:00:00+00:00"}, True),
         ("b.example", {"exists": True, "url": "a.example", "checked_at": "2026-09-20T00:00:00+00:00"}, True),
         ("a.example", {"exists": True, "url": "a.example", "checked_at": "basura"}, True),
     ],

@@ -135,7 +135,8 @@ def _parse_dt(value: Any) -> datetime | None:
 
 
 def needs_webcheck(lead: Lead, now: datetime) -> bool:
-    """Sin `web_check`, vencido (> WEBCHECK_DAYS días) o hecho sobre otra web."""
+    """Sin `web_check`, vencido (> WEBCHECK_DAYS días), hecho sobre otra web o de antes de que se
+    guardara el Instagram enlazado (`"instagram"`, leads-ig: repetirlo es gratis y evita pagar Google)."""
     check = lead.web_check or {}
     if not check:
         return True
@@ -145,7 +146,7 @@ def needs_webcheck(lead: Lead, now: datetime) -> bool:
     web = (lead.web or "").strip()
     if bool(web) != bool(check.get("exists")):
         return True
-    return bool(web) and check.get("url") != web
+    return bool(web) and (check.get("url") != web or "instagram" not in check)
 
 
 # --- Rotación de búsquedas (Apify) ----------------------------------------------

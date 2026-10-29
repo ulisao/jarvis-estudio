@@ -99,6 +99,18 @@ def _candidatos_maximos() -> int:
     return max(1, int(getattr(settings, "IG_CANDIDATOS_MAX", DEFAULT_CANDIDATOS)))
 
 
+def _refrescar_webcheck(lead: Lead, webcheck_kwargs: dict[str, Any]) -> None:
+    """Un chequeo de web de antes de leads-ig no trae `instagram`: se repite (es gratis) antes de
+    pagar Google. Si falla, se sigue con lo que había."""
+    check = lead.web_check or {}
+    if not (lead.web or "").strip() or "instagram" in check or usuario_de_url(lead.web):
+        return
+    try:
+        lead.web_check = webcheck.check_lead(lead.pk, **webcheck_kwargs)
+    except Exception:
+        logger.exception("Instagram automático: no se pudo volver a chequear la web del lead %s", lead.pk)
+
+
 def _propios(lead: Lead) -> list[_Candidato]:
     """Los perfiles que enlaza el propio comercio (no cuestan nada encontrarlos)."""
     out: list[_Candidato] = []
@@ -294,6 +306,7 @@ def enriquecer(
         confiable, pasos = True, [(fuente, lambda: [_Candidato(lead.instagram, fuente)])]
     else:
         confiable = False
+        _refrescar_webcheck(lead, webcheck_kwargs or {})
         pasos = [("web", lambda: _propios(lead)), ("google", lambda: _de_google(lead, buscador or ApifyGoogleSearch()))]
     maximo = 1 if confiable else _candidatos_maximos()
 

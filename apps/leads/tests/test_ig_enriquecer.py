@@ -153,6 +153,20 @@ def test_sin_enlace_busca_en_google_y_valida_el_mejor(apify):
     assert conceptos() == ["google_search", "instagram_profile"]
 
 
+def test_un_chequeo_de_web_viejo_sin_instagram_se_repite_antes_de_pagar_google(apify):
+    apify.mock.get("https://laespiga.com.ar").mock(
+        return_value=httpx.Response(200, html='<html><body><a href="https://instagram.com/laespiga.mj">IG</a></body></html>')
+    )
+    # Chequeado antes de leads-ig: el dict no tiene la clave "instagram".
+    lead = nuevo_lead(web="https://laespiga.com.ar", web_check={"exists": True, "url": "https://laespiga.com.ar", "status": 200})
+    apify.perfiles["laespiga.mj"] = perfil_item()
+    r = ig_enriquecer.enriquecer(lead.pk)
+    assert (r.estado, r.fuente) == ("confirmado", "web")
+    assert not apify.google.called
+    lead.refresh_from_db()
+    assert lead.web_check["instagram"] == ["laespiga.mj"]
+
+
 def test_si_lo_que_enlaza_la_web_no_es_el_comercio_busca_en_google(apify):
     lead = nuevo_lead(
         web="https://laespiga.com.ar",
