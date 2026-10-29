@@ -141,6 +141,31 @@ def test_month_by_provider():
 
 
 @freeze_time(MID_MONTH)
+def test_apify_tiene_tope_propio_y_no_se_come_lo_de_anthropic(settings):
+    settings.APIFY_TOPE_MENSUAL_USD = 5
+    costs.track("apify", "maps_search", "4.99")
+    assert not costs.allow("apify", "0.02")  # 5,01 >= 5
+    assert costs.allow("apify", "0.009")
+    assert costs.allow("anthropic:sonnet", "1")  # 5,99 < 9: el resto sigue para Anthropic
+    assert costs.provider_cap("apify") == Decimal("5") and costs.provider_cap("anthropic") is None
+
+
+@freeze_time(MID_MONTH)
+def test_tope_de_apify_configurable(settings):
+    settings.APIFY_TOPE_MENSUAL_USD = 2
+    costs.track("apify", "maps_search", "1.5")
+    assert not costs.allow("apify", "0.6")
+    assert costs.allow("apify", "0.4")
+
+
+@freeze_time(MID_MONTH)
+def test_el_corte_general_sigue_mandando_sobre_el_tope_de_apify(settings):
+    settings.APIFY_TOPE_MENSUAL_USD = 5
+    costs.track("anthropic:sonnet", "x", "8.99")
+    assert not costs.allow("apify", "0.02")  # total 9,01: el último dólar es de Haiku
+
+
+@freeze_time(MID_MONTH)
 def test_month_total_for_suma_solo_ese_concepto_del_mes():
     costs.track("anthropic:sonnet", "work_plan", "0.30")
     costs.track("anthropic:sonnet", "work_plan", "0.20")

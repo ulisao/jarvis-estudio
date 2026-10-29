@@ -22,6 +22,10 @@ Claves de proveedor aceptadas (`PROVIDER_KEYS`):
 `allow(key, est)` es True si `gastado_mes + est < techo`. El mes es el calendario de
 `America/Argentina/Cordoba`. Montos en `Decimal` con 6 decimales.
 
+Topes propios (`provider_cap`): además del techo general, `apify` no pasa de
+`APIFY_TOPE_MENSUAL_USD` (5) con lo que gastó él solo, así la prospección (~USD 1,66 por
+corrida) no se come el presupuesto de Anthropic. El techo general se sigue mirando sobre el total.
+
 Concurrencia: `allow()` y `track()` no son atómicos entre sí; dos procesos pueden pasar
 `allow()` a la vez y sumar un poco por encima del techo. Aceptable para un solo usuario;
 el margen entre USD 9 y 10 absorbe ese desvío.
@@ -49,6 +53,7 @@ __all__ = [
     "month_by_provider",
     "month_bounds",
     "limit_for",
+    "provider_cap",
     "to_usd",
 ]
 
@@ -113,6 +118,18 @@ def limit_for(proveedor: str) -> Decimal:
     return _setting_usd("BUDGET_HARD_STOP_USD", "9")
 
 
+# Proveedor base -> (setting del tope propio, default). Lo que no está solo tiene el general.
+_PROVIDER_CAPS: dict[str, tuple[str, str]] = {"apify": ("APIFY_TOPE_MENSUAL_USD", "5")}
+
+
+def provider_cap(base: str) -> Decimal | None:
+    """Tope mensual propio de un proveedor base (`apify`), o `None` si no tiene."""
+    if base not in _PROVIDER_CAPS:
+        return None
+    name, default = _PROVIDER_CAPS[base]
+    return _setting_usd(name, default)
+
+
 def month_bounds(now: datetime | None = None) -> tuple[datetime, datetime]:
     """[inicio, fin) del mes calendario de Córdoba que contiene `now` (aware)."""
     from django.utils import timezone
@@ -162,11 +179,16 @@ def allow(proveedor: str, estimado_usd: Any = 0) -> bool:
 
     False si `month_total() + estimado >= limit_for(proveedor)`. Con USD 9 gastados se
     apagan `vapi`, `apify`, `anthropic:sonnet`, `anthropic` y `google_places`; `anthropic:haiku`
-    sigue hasta USD 10. Lanza `ValueError` con clave desconocida o monto inválido.
+    sigue hasta USD 10. Con tope propio (`provider_cap`), también False si lo que gastó ese
+    proveedor + estimado lo alcanza. Lanza `ValueError` con clave desconocida o monto inválido.
     """
+    base, _, _ = _parse_key(proveedor)
     limit = limit_for(proveedor)
     estimado = to_usd(estimado_usd)
-    return month_total() + estimado < limit
+    if month_total() + estimado >= limit:
+        return False
+    cap = provider_cap(base)
+    return cap is None or month_by_provider()[base] + estimado < cap
 
 
 def track(proveedor: str, concepto: str, usd: Any, **metadata: Any):

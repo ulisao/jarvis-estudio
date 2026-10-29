@@ -246,6 +246,8 @@ PLANES_TOPE_MENSUAL_USD = float(env_or("PLANES_TOPE_MENSUAL_USD", "3"))
 # --- Presupuesto --------------------------------------------------------------
 MONTHLY_BUDGET_USD = float(env_or("MONTHLY_BUDGET_USD", "10"))
 BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
+# Tope propio de Apify (lo que gasta él solo): la prospección no se come lo de Anthropic.
+APIFY_TOPE_MENSUAL_USD = float(env_or("APIFY_TOPE_MENSUAL_USD", "5"))
 
 # Places: tope propio de requests por mes (margen bajo las 1.000 gratis) y páginas por búsqueda.
 PLACES_MONTHLY_REQUEST_LIMIT = int(env_or("PLACES_MONTHLY_REQUEST_LIMIT", "900"))

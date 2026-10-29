@@ -85,16 +85,25 @@ def format_usd(amount: Decimal) -> str:
 
 
 def budget_line(now: datetime | None = None) -> str:
-    """"💰 Gasto del mes: USD 0,42 de 10,00". Nunca lanza."""
+    """"💰 Gasto del mes: USD 0,42 de 10,00", más lo que tiene tope propio (Apify, si gastó) y el
+    aviso cuando pasó el corte (desde ahí solo sigue Haiku). Nunca lanza."""
     from core import costs
 
     budget = format_usd(Decimal(str(settings.MONTHLY_BUDGET_USD)))
     try:
-        spent = format_usd(costs.month_total(now))
+        total = costs.month_total(now)
+        by_provider = costs.month_by_provider(now)
     except Exception:  # DB caída, etc.: el brief sale igual
         log.exception("no se pudo calcular el gasto del mes")
         return f"💰 Gasto del mes: no disponible (presupuesto USD {budget})"
-    return f"💰 Gasto del mes: USD {spent} de {budget}"
+    parts = [f"💰 Gasto del mes: USD {format_usd(total)} de {budget}"]
+    cap = costs.provider_cap("apify")
+    if cap is not None and by_provider.get("apify"):
+        parts.append(f"Apify USD {format_usd(by_provider['apify'])} de {format_usd(cap)}")
+    hard_stop = Decimal(str(settings.BUDGET_HARD_STOP_USD))
+    if hard_stop <= total < Decimal(str(settings.MONTHLY_BUDGET_USD)):
+        parts.append(f"⚠️ pasó los USD {format_usd(hard_stop)}: solo sigue Haiku")
+    return " · ".join(parts)
 
 
 def header(now: datetime) -> str:

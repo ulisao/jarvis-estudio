@@ -275,11 +275,13 @@ def test_costs_apify():
 
 
 @pytest.mark.django_db
-def test_costs_apify_track_y_allow():
+def test_costs_apify_track_y_allow(settings):
     from decimal import Decimal
 
     from core import costs
 
+    # Este caso mira el corte general (USD 9); el tope propio de Apify se prueba en core/costs.
+    settings.APIFY_TOPE_MENSUAL_USD = 100
     costs.track("apify", "instagram scrape", "8.95")
     assert costs.month_by_provider()["apify"] == Decimal("8.95")
     assert costs.allow("apify", "0.01")

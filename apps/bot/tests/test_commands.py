@@ -292,8 +292,16 @@ def test_gasto_pasado_el_corte(repo, bot):
     costs.track("anthropic:haiku", "mucho", "9.2")
     cmd("/gasto", bot)
     text = last(bot)
-    assert "Pasaste el corte de USD 9,00: apagados voz (Vapi), Sonnet y Places" in text
+    assert "Pasaste el corte de USD 9,00: apagados voz (Vapi), Sonnet, Apify y Places" in text
     assert "Solo sigue Haiku hasta USD 10,00" in text
+
+
+@freeze_time(NOW)
+def test_gasto_muestra_el_tope_propio_de_apify(repo, bot, settings):
+    settings.APIFY_TOPE_MENSUAL_USD = 5
+    costs.track("apify", "maps_search", "1.66")
+    cmd("/gasto", bot)
+    assert "   · tope propio USD 5,00 (quedan USD 3,34)" in last(bot)
 
 
 @freeze_time(NOW)
@@ -313,7 +321,32 @@ def test_gasto_db_rota_no_revienta(repo, bot, monkeypatch):
 
 
 @freeze_time(NOW)
-def test_buscar_ahora_pide_confirmacion(repo, bot):
+def test_buscar_ahora_con_apify_dice_la_fuente_y_el_costo(repo, bot, settings):
+    from apps.leads.maps_apify import estimate_usd
+    from apps.leads.models import SearchTarget
+
+    settings.LEADS_SOURCE = "apify"
+    settings.APIFY_MAPS_MAX_PER_SEARCH = 5
+    activos = SearchTarget.objects.filter(activo=True).count()
+    cmd("/buscar ahora", bot)
+    text = last(bot)
+    assert "Google Maps (Apify)" in text and "Google Places" not in text
+    esperado = commands_prospect.format_usd(commands_prospect.Decimal(str(estimate_usd(activos, 5))))
+    assert f"Cuesta hasta USD {esperado}" in text and "tope de Apify" in text
+
+
+@freeze_time(NOW)
+def test_buscar_ahora_con_apify_sin_tope_avisa(repo, bot, settings):
+    settings.LEADS_SOURCE = "apify"
+    settings.APIFY_TOPE_MENSUAL_USD = 1
+    costs.track("apify", "maps_search", "0.99")
+    cmd("/buscar ahora", bot)
+    assert "Apify está apagado por presupuesto" in last(bot)
+
+
+@freeze_time(NOW)
+def test_buscar_ahora_pide_confirmacion(repo, bot, settings):
+    settings.LEADS_SOURCE = "places"
     costs.track("google_places", "search", 0, requests=1)
     with mock.patch.object(commands_prospect.current_app, "send_task") as send_task:
         cmd("/buscar ahora", bot)
@@ -326,7 +359,8 @@ def test_buscar_ahora_pide_confirmacion(repo, bot):
 
 
 @freeze_time(NOW)
-def test_buscar_avisa_si_places_apagado(repo, bot):
+def test_buscar_avisa_si_places_apagado(repo, bot, settings):
+    settings.LEADS_SOURCE = "places"
     costs.track("anthropic:haiku", "mucho", "9.5")
     cmd("/buscar ahora", bot)
     assert "Places está apagado por presupuesto" in last(bot)
