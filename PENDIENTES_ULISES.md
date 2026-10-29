@@ -96,6 +96,44 @@ Rama `seguridad/blindaje` (sin mergear ni pushear). Detalle de cada cambio en `d
 - **Turnstile** de Cloudflare en el chat de la web: widget en `sitio/` + verificación en `POST /api/ulisao/consultas/`.
 - Verificar el `Cf-Access-Jwt-Assertion` de Access en Django (hoy no: PyJWT no está entre las dependencias).
 
+## Leads: 70 por semana + Instagram automático
+
+Rama `leads/instagram-auto`, encima de `seguridad/blindaje` (sin mergear ni pushear): va **después** de los
+pasos de "Seguridad" de arriba. Detalle en `docs/decisiones.md` (líneas `[leads-ig]`). Qué cambia: la
+prospección de Apify trae ~70 lugares por semana (14 búsquedas que rotan entre las 66 activas, ~USD 0,36 en vez de
+1,66) y, después del resumen de siempre, busca el Instagram de los leads de la corrida (lo que enlaza su web o
+Google, validado contra el lead) y manda un segundo resumen con confirmados, dudosos, no encontrados y lo que gastó
+Apify. En el panel, la ficha del lead muestra su Instagram (foto, bio y las 6 fotos más nuevas). `/ig <lead>` lo
+busca a mano y `/ig <lead> @usuario` lo corrige; ahora anda con la Fábrica apagada.
+
+1. Deploy: `git pull && docker compose up -d --build` (migración `leads/0006`; los leads que ya tenían Instagram
+   cargado a mano quedan `confirmado`). Sin variables nuevas obligatorias: todo tiene default.
+2. Opcionales en `.env` (estos son los defaults): `PROSPECCION_LUGARES_SEMANALES=70` (0 = no prospecta),
+   `IG_AUTO_ACTIVO=true` (false = solo con `/ig`), `IG_CANDIDATOS_MAX=1` (perfiles que se leen por lead; **con 2
+   el peor mes pasa el tope de Apify**). Sumarlas también a `.env.example` (los agentes no lo pueden editar).
+3. `PANEL_BASE_URL=https://jarvis-admin.friese.com.ar` (ya está en la parte A de Seguridad): los avisos de `/ig`
+   traen el link a la ficha del panel.
+4. Primera prueba (centavos): `/ig <id>` sobre un lead que conozcas (sin usuario) → llega el aviso con el resultado
+   → abrir la ficha en el panel y ver la tarjeta de Instagram. Después `/ig <id> @usuario` con el usuario correcto si
+   no acertó.
+5. Primera corrida real: esperar el domingo o `/buscar ahora` (ahora avisa hasta ~USD 0,95 entre Maps e Instagram).
+   Al rato llega el segundo resumen ("📸 Instagram de la prospección"). Revisar los **dudosos** en el panel y
+   corregir con `/ig <id> @usuario` los que no sean.
+6. Medir el gasto real: Apify Console → Billing/Usage después de la primera corrida, contra `/gasto`. Google
+   (USD 0,0055 por búsqueda) y el perfil (0,0026; se registra 0,003) se verificaron el 2026-10-29 en el plan Free;
+   Maps (0,005 por lugar + 0,007 por arranque) es la estimación de siempre. Esperado ~USD 3,5/mes; peor caso 4,76
+   un mes de 5 domingos, bajo el tope propio de USD 5. Si Apify cobra distinto, corregir las constantes (`maps_apify`, `google_apify`,
+   `instagram.ESTIMATE_USD` y las de `apps/bot/handlers/commands_prospect.py`).
+7. Calibrar a las 2–3 semanas: cuántos quedan confirmados/dudosos/no encontrados y si hubo algún confirmado
+   equivocado. Los umbrales y pesos están en `apps/leads/ig_match.py` (constantes con nombre).
+8. Los 185 leads que ya estaban sin revisar no se buscan solos (solo los de cada corrida): `/ig <id>` antes de
+   contactarlos (~USD 0,01 cada uno).
+9. Ojo dentro de ~5 semanas: cuando la rotación da la vuelta, cada búsqueda devuelve casi los mismos 5 primeros
+   lugares de Maps y salen pocos leads nuevos. Sumar búsquedas (admin → búsquedas) o subir
+   `APIFY_MAPS_MAX_PER_SEARCH` (y `PROSPECCION_LUGARES_SEMANALES` para que no suba el volumen).
+10. Disco: ~1,2 MB de fotos por lead con Instagram (sin Pillow se guardan tal cual): ~200 MB por mes en `media/`.
+    El backup no incluye `media/` (se pueden volver a bajar con `/ig <id>`).
+
 ## Lo próximo
 
 ### [9] Terminar la puesta en marcha de las consultas de la web

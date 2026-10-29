@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-10-28.
+está acá o en los archivos que se enlazan. Última actualización: 2026-10-29.
 
 ## Qué es y en qué estado está
 
@@ -71,6 +71,15 @@ texto).
   en `docs/COLA.md` → Fase 9.
   **Fase 9 completa el mismo día:** suite 1443 passed, 4 skipped (venv local; falta correrla en Docker).
 - **2026-10-28: blindaje de seguridad y confiabilidad** (rama `seguridad/blindaje`, sin mergear): 19 hallazgos de 4 auditorías de seguridad + 10 de confiabilidad (topes de planes y de Apify, endpoint de consultas, webhook de Telegram por header, admin solo en `ADMIN_HOSTS`, contenedores sin root y con redes separadas, Redis con contraseña, SSRF del chequeo de webs, reintentos y avisos de tareas). **Antes de deployar** hay pasos en `.env` del servidor: `PENDIENTES_ULISES.md` → "Seguridad (blindaje 2026-10-28)". Decisiones en `docs/decisiones.md` (`[seguridad]`, `[confiabilidad Rn]`).
+- **2026-10-29: leads, 70 por semana + Instagram automático** (rama `leads/instagram-auto`, encima de
+  `seguridad/blindaje`, sin mergear): Ulises contacta ~10 por día y tenía 185 sin revisar, así que la prospección
+  de Apify baja a ~70 lugares por semana (14 búsquedas que rotan entre las 66 activas, ~USD 0,36). Después del
+  resumen de siempre, Jarvis busca el Instagram de cada lead de la corrida (lo que enlaza su web, o Google vía
+  Apify), lo valida contra el lead (nombre, pueblo, teléfono, web, rubro) y lo deja `confirmado`, `dudoso` o
+  `no_encontrado`; baja la foto de perfil, la bio y las 6 fotos más nuevas, y manda un segundo resumen. La ficha
+  del lead en el panel muestra todo; `/ig <lead>` lo busca a mano y `/ig <lead> @usuario` lo corrige (ya no
+  depende de la Fábrica). Apify esperado ~USD 3,5/mes (tope 5). Pasos: `PENDIENTES_ULISES.md` → "Leads: 70 por
+  semana + Instagram automático".
 - **Próxima sesión:** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
   ruta del túnel, Pages con dominio propio, `CONSULTAS_ORIGINS`), primer plan real y ajuste del
   prompt `apps/llm/prompts/work_plan.md`. Cuando Ulises compre el dominio: cambiar el endpoint en
@@ -102,6 +111,7 @@ texto).
 | 2026-10-21 | Dominio de la web: **estudiobaretta.com.ar** (NIC Argentina), zona en Cloudflare (Free) y asociado al proyecto de Pages `ulisao-estudio` junto con `www`. El endpoint de consultas sigue en `jarvis.friese.com.ar` | Mover el endpoint a `api.estudiobaretta.com.ar` es opcional: exige ruta nueva en el túnel, `DJANGO_ALLOWED_HOSTS` y cambiar `sitio/js/config.js` y `sitio/_headers` |
 | 2026-10-21 | **Servidor: Oracle Cloud Always Free** (Ampere A1 ARM, 2 OCPU / 12 GB, Ubuntu 24.04, región São Paulo), en vez de un VPS pago. Reemplaza la fila del 2026-10-14 | Costo del servidor USD 0; el presupuesto queda solo en las APIs. Cuenta en Pay As You Go para que Oracle no recupere la máquina por inactividad, con budget de USD 1 como alarma. Todas las imágenes de Docker del repo tienen versión arm64. Paso a paso: `docs/guia/05-oracle-cloud.md` |
 | 2026-10-27 | **Panel Ulisao (Fase 11): lo del negocio sale de Notion** a modelos propios (`apps/estudio`) y a un panel en `/panel/` (Django templates + HTMX, estética de dashboard oscuro). Entran Trabajo, Compromisos, Ideas, Planes, Contactos, Finanzas, Proyectos personales y Contenido; Académico, Rutina, Fitness, Ocio y Lecturas siguen en Notion | `PERSONAL_BACKEND=db` en el `.env` lo activa; `importar_notion` trae lo de Notion sin duplicar. Notion queda de solo lectura dos semanas como respaldo. Pasos en `PENDIENTES_ULISES.md` [11] |
+| 2026-10-29 | **Prospección de ~70 lugares por semana** (rotan las búsquedas) e **Instagram automático** de los leads de cada corrida, validado contra el lead; sin capturas de pantalla (se ve en el panel) | `PROSPECCION_LUGARES_SEMANALES`, `IG_AUTO_ACTIVO`, `IG_CANDIDATOS_MAX`; Apify esperado ~USD 3,5/mes dentro de su tope de 5. `/ig` pasa a ser de leads |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)

@@ -62,7 +62,8 @@ Todas las implementaciones lo usan.
 
 ### `LeadRepository` — Agente Datos (1.D1) · puerto `lead_repository`
 
-El CRM. `upsert_from_place` es idempotente por `place_id` y nunca pisa estado ni score.
+El CRM. `upsert_from_place` es idempotente por `place_id` y nunca pisa estado ni score; si el lugar
+viene sin web, no borra la que el lead ya tenía (puede venir de su Instagram, leads-ig).
 `pending_for_brief(n)` trae `sugerido` + `mas_tarde` vencidos, por score desc. `save_score`
 no cambia el estado (el job 1.I3 llama después a `set_status(..., SUGERIDO)`).
 
@@ -87,7 +88,10 @@ repo.add_interaction(lead.id, InteractionKind.NOTA, "Le interesa la landing")
 #### Fase 5: Instagram y perfil de marca en `LeadRepository` — Agente Datos (5.D1)
 
 `set_instagram(lead_id, usuario) -> Lead`: guarda `Lead.instagram` ya normalizado con
-`normalize_instagram_username` (`LeadNotFound`, `InvalidInstagramUsername`); no toca `brand_profile`.
+`normalize_instagram_username` (`LeadNotFound`, `InvalidInstagramUsername`); no toca `brand_profile`
+salvo que cambie la cuenta. En la implementación real es la carga manual: deja el estado del
+Instagram en `confirmado` (leads-ig; el estado no está en el dataclass `Lead`, lo usan el panel y
+`apps.leads.ig_enriquecer`).
 `save_brand_profile(lead_id, perfil: BrandProfile) -> Lead`: guarda `perfil.to_dict()` (`LeadNotFound`).
 `upsert_from_place` no pisa `instagram` ni `brand_profile`.
 
