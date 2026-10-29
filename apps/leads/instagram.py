@@ -24,6 +24,7 @@ from __future__ import annotations
 import io
 import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from django.conf import settings
@@ -35,6 +36,7 @@ from core.contracts.ports import (
     InstagramError,
     InstagramNotFound,
     InstagramPrivate,
+    InvalidInstagramUsername,
     normalize_instagram_username,
 )
 
@@ -45,7 +47,7 @@ except ImportError:  # pragma: no cover - depende del entorno
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ApifyInstagramSource", "InstagramNotConfigured", "ESTIMATE_USD", "RUN_SYNC_URL"]
+__all__ = ["ApifyInstagramSource", "InstagramNotConfigured", "ESTIMATE_USD", "RUN_SYNC_URL", "usuario_de_url"]
 
 PROVIDER = "apify"
 ACTOR = "apify~instagram-profile-scraper"
@@ -68,6 +70,48 @@ ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 class InstagramNotConfigured(InstagramError):
     """Falta `APIFY_TOKEN`: no se hace ninguna request."""
+
+
+# --- Links a perfiles (leads-ig) -------------------------------------------------
+
+IG_HOSTS = frozenset({"instagram.com", "www.instagram.com", "m.instagram.com", "instagr.am", "www.instagr.am"})
+# Primer tramo de rutas de Instagram que no son un perfil (posts, reels, historias, login...).
+RUTAS_NO_PERFIL = frozenset({
+    "p", "reel", "reels", "tv", "stories", "explore", "accounts", "direct", "about", "developer",
+    "legal", "web", "popular", "emails", "challenge", "privacy", "terms", "session", "oauth", "api",
+    "static", "s", "ar", "lite", "nametag", "directory", "topics", "locations", "tags", "_u", "_n",
+    "graphql", "share", "invites", "download", "press", "jobs", "blog",
+})
+# Pestañas de un perfil (`instagram.com/<usuario>/reels/`): siguen siendo ese perfil.
+PESTANAS_PERFIL = frozenset({"reels", "tagged", "guides", "channel", "feed"})
+
+
+def usuario_de_url(url: str | None) -> str:
+    """Usuario de un link a un **perfil** de Instagram (`instagram.com/<usuario>/`, con o sin
+    esquema, `www.`/`m.`, query o fragmento), normalizado; `""` si no es un perfil: posts
+    (`/p/...`, `/reel/...`, `/<usuario>/p/...`), historias, explore, login, otro host
+    (`l.instagram.com` redirige afuera) o un usuario inválido. No hace requests."""
+    text = (url or "").strip()
+    if not text:
+        return ""
+    if "://" not in text:
+        text = "https://" + text.lstrip("/")
+    try:
+        parts = urlsplit(text)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return ""
+    if parts.scheme.lower() not in ("http", "https") or host not in IG_HOSTS:
+        return ""
+    tramos = [t for t in parts.path.split("/") if t]
+    if not tramos or tramos[0].lower() in RUTAS_NO_PERFIL:
+        return ""
+    if len(tramos) > 2 or (len(tramos) == 2 and tramos[1].lower() not in PESTANAS_PERFIL):
+        return ""
+    try:
+        return normalize_instagram_username(tramos[0])
+    except InvalidInstagramUsername:
+        return ""
 
 
 def _first_image(post: dict[str, Any]) -> str:

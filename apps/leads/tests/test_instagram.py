@@ -170,6 +170,40 @@ def test_usuario_invalido_no_hace_request(apify):
     assert not apify.run.called
 
 
+# --- usuario_de_url (leads-ig) ---------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url, usuario",
+    [
+        ("https://www.instagram.com/LaEspiga.MJ/", "laespiga.mj"),
+        ("https://instagram.com/laespiga.mj?igsh=MXZ0YW", "laespiga.mj"),
+        ("instagram.com/laespiga_mj", "laespiga_mj"),
+        ("http://m.instagram.com/laespiga/#top", "laespiga"),
+        ("https://instagr.am/laespiga", "laespiga"),
+        ("https://www.instagram.com/laespiga.mj/reels/", "laespiga.mj"),  # pestaña del perfil
+        ("https://www.instagram.com/p/C1abcDEF/", ""),
+        ("https://www.instagram.com/reel/C1abcDEF/", ""),
+        ("https://www.instagram.com/explore/tags/pan/", ""),
+        ("https://www.instagram.com/explore/", ""),
+        ("https://www.instagram.com/stories/laespiga/3141/", ""),
+        ("https://www.instagram.com/laespiga/p/C1abcDEF/", ""),  # un post, no el perfil
+        ("https://www.instagram.com/accounts/login/", ""),
+        ("https://www.instagram.com/", ""),
+        ("https://l.instagram.com/?u=https%3A%2F%2Fotro.example", ""),
+        ("https://www.instagram.com.evil.example/laespiga", ""),
+        ("https://evil.example/instagram.com/laespiga", ""),
+        ("https://www.facebook.com/laespiga", ""),
+        ("ftp://instagram.com/laespiga", ""),
+        ("https://www.instagram.com/con espacio/", ""),
+        ("", ""),
+        (None, ""),
+    ],
+)
+def test_usuario_de_url(url, usuario):
+    assert instagram.usuario_de_url(url) == usuario
+
+
 # --- download_images ------------------------------------------------------------
 
 

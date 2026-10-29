@@ -143,6 +143,7 @@ def test_web_moderna(server):
         "whatsapp_link": True,
         "footer_year": 2026,  # el "2031" del <script> no cuenta (y además es futuro)
         "social_profile": None,
+        "instagram": [],
         "error": None,
         "checked_at": "2026-09-26T05:00:00+00:00",
     }
@@ -333,6 +334,56 @@ def test_perfil_de_facebook():
 def test_url_invalida():
     result = check("ftp://negocio.com.ar")
     assert result["exists"] is True and result["error"] == "invalid_url"
+
+
+# --- Instagram enlazado (leads-ig) -----------------------------------------------
+
+CON_IG = """<html><head><meta name="viewport" content="width=device-width"></head><body>
+<header><a href="https://www.instagram.com/laespiga.mj/">IG</a></header>
+<script>var x = '<a href="https://instagram.com/del.script">';</script>
+<a href="https://instagram.com/p/C1abc/">un post</a>
+<a href="https://www.instagram.com/LaEspiga.MJ?igsh=x">otra vez el mismo</a>
+<footer>Hecho por <a href="https://instagram.com/pixel.agencia">@pixel.agencia</a>
+<a href="https://instagram.com/tercero">x</a><a href="https://instagram.com/cuarto">y</a></footer>
+</body></html>"""
+
+
+def test_parse_html_junta_los_instagram_enlazados_en_orden_y_sin_repetir():
+    assert webcheck.parse_html(CON_IG, max_year=2026)["instagram"] == ["laespiga.mj", "pixel.agencia", "tercero"]
+    assert webcheck.parse_html(MODERNA, max_year=2026)["instagram"] == []
+
+
+def test_check_website_guarda_el_instagram_que_enlaza_la_pagina():
+    result = check("https://negocio.com.ar", client=_client(lambda r: httpx.Response(200, html=CON_IG)))
+    assert result["instagram"] == ["laespiga.mj", "pixel.agencia", "tercero"]
+    assert result["social_profile"] is None
+
+
+def test_la_web_es_un_perfil_de_instagram():
+    result = check("https://www.instagram.com/LaEspiga.MJ/", client=_client(lambda r: httpx.Response(200, html=CON_IG)))
+    assert result["social_profile"] == "instagram"
+    assert result["instagram"] == ["laespiga.mj"]  # la página de Instagram no se lee
+
+
+def test_perfil_de_instagram_que_no_responde_igual_da_el_usuario():
+    handler, _ = _raiser(lambda r: httpx.ConnectError("[Errno -2] Name or service not known", request=r))
+    result = check("instagram.com/laespiga.mj", client=_client(handler))
+    assert result["error"] == "dns" and result["instagram"] == ["laespiga.mj"]
+
+
+def test_web_que_redirige_a_su_instagram():
+    def handler(request):
+        if request.url.host == "negocio.com.ar":
+            return httpx.Response(302, headers={"Location": "https://www.instagram.com/laespiga.mj/"})
+        return httpx.Response(200, html=CON_IG)
+
+    result = check("https://negocio.com.ar", client=_client(handler))
+    assert result["social_profile"] == "instagram" and result["instagram"] == ["laespiga.mj"]
+
+
+def test_con_4xx_no_lee_los_enlaces():
+    result = check("https://negocio.com.ar", client=_client(lambda r: httpx.Response(404, html=CON_IG)))
+    assert result["instagram"] == []
 
 
 def test_now_naive_rechazado():

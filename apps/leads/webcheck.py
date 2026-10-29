@@ -28,6 +28,8 @@ Formato de `Lead.web_check` (lo lee 1.I2 para puntuar):
           "whatsapp_link": true,                 # link a wa.me / api.whatsapp.com / whatsapp://send
           "footer_year": 2019,                   # mayor año 1995..hoy cerca de ©/copyright o en <footer>; null si no hay
           "social_profile": null,                # "facebook" | "instagram" | ... si la "web" es un perfil de red social
+          "instagram": ["negocio.ok"],           # perfiles de Instagram que enlaza la home (hasta 3, en orden); si la
+                                                 # "web" es un perfil de Instagram, ese usuario (leads-ig)
           "error": null,                         # null | "timeout" | "dns" | "ssl" | "connection" | "http_5xx" | "invalid_url"
           "checked_at": "2026-09-26T05:00:00+00:00"
         }
@@ -64,6 +66,8 @@ import httpx
 from core.contracts import types as ct
 from core.contracts.ports import LeadNotFound
 
+from .instagram import usuario_de_url
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -86,6 +90,8 @@ DEADLINE_S = 25.0  # todo el chequeo de una web: esquemas, reintentos y redirecc
 MAX_REDIRECTS = 5
 FINAL_URL_MAX = 500
 ALLOWED_PORTS = (80, 443)
+MAX_HREFS = 500  # links que se miran por página
+MAX_INSTAGRAM = 3  # perfiles de Instagram enlazados que se guardan
 
 SOCIAL_HOSTS = {
     "facebook.com": "facebook",
@@ -114,13 +120,14 @@ _DNS_HINTS = (
 
 
 class _PageParser(HTMLParser):
-    """Junta lo mínimo: meta viewport, texto visible y texto dentro de <footer>."""
+    """Junta lo mínimo: meta viewport, texto visible, texto dentro de <footer> y los `href`."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.viewport = False
         self.text: list[str] = []
         self.footer_text: list[str] = []
+        self.hrefs: list[str] = []
         self._footer_depth = 0
         self._skip_depth = 0
 
@@ -128,6 +135,10 @@ class _PageParser(HTMLParser):
         if tag == "meta":
             if any(k == "name" and (v or "").strip().lower() == "viewport" for k, v in attrs):
                 self.viewport = True
+        elif tag == "a":
+            href = next((v for k, v in attrs if k == "href" and v), None)
+            if href and len(self.hrefs) < MAX_HREFS:
+                self.hrefs.append(href)
         elif tag == "footer":
             self._footer_depth += 1
         elif tag in ("script", "style"):
@@ -159,8 +170,20 @@ def _footer_year(parser: _PageParser, max_year: int) -> int | None:
     return max(candidates) if candidates else None
 
 
+def _instagram_enlazados(hrefs: list[str]) -> list[str]:
+    usuarios: list[str] = []
+    for href in hrefs:
+        usuario = usuario_de_url(href)
+        if usuario and usuario not in usuarios:
+            usuarios.append(usuario)
+            if len(usuarios) >= MAX_INSTAGRAM:
+                break
+    return usuarios
+
+
 def parse_html(html: str, *, max_year: int) -> dict[str, Any]:
-    """`viewport`, `whatsapp_link` y `footer_year` de un HTML (puede venir cortado)."""
+    """`viewport`, `whatsapp_link`, `footer_year` e `instagram` (perfiles enlazados) de un HTML
+    (puede venir cortado)."""
     parser = _PageParser()
     try:
         parser.feed(html)
@@ -171,6 +194,7 @@ def parse_html(html: str, *, max_year: int) -> dict[str, Any]:
         "viewport": parser.viewport,
         "whatsapp_link": bool(_WHATSAPP_RE.search(html)),
         "footer_year": _footer_year(parser, max_year),
+        "instagram": _instagram_enlazados(parser.hrefs),
     }
 
 
@@ -373,6 +397,8 @@ def check_website(
         if own_client:
             client.close()
 
+    # La "web" que es un perfil de Instagram da su usuario aunque no responda (leads-ig).
+    propio = usuario_de_url(original)
     result: dict[str, Any] = {
         "exists": True,
         "url": original,
@@ -385,6 +411,7 @@ def check_website(
         "whatsapp_link": False,
         "footer_year": None,
         "social_profile": _social(requested),
+        "instagram": [propio] if propio else [],
         "error": None,
         "checked_at": checked_at,
     }
@@ -402,10 +429,17 @@ def check_website(
         response_ms=fetched["response_ms"],
         social_profile=_social(final_url) or result["social_profile"],
     )
+    propio = propio or usuario_de_url(final_url)
     if fetched["status"] >= 500:
         result["error"] = "http_5xx"
     elif fetched["status"] < 400:
-        result.update(parse_html(fetched["html"], max_year=now.year))
+        parsed = parse_html(fetched["html"], max_year=now.year)
+        enlazados = parsed.pop("instagram")
+        result.update(parsed)
+        if not propio:  # en la página de Instagram (muro de login) no se miran los links
+            result["instagram"] = enlazados
+    if propio:
+        result["instagram"] = [propio]
     return result
 
 
