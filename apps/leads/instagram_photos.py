@@ -4,6 +4,10 @@ Archivos en `MEDIA_ROOT/instagram/<lead_id>/NN.<ext>` (NN = índice 0-based en l
 escribe en una carpeta temporal hermana y se intercambia; si algo falla se conserva
 el set anterior. Con Pillow instalado se achica a 1600 px y ~1 MB; sin Pillow (o si
 los bytes no se pueden decodificar) se guarda tal cual.
+
+La foto de perfil (leads-ig) va aparte, en `MEDIA_ROOT/instagram/perfiles/<lead_id>.<ext>`
+(`save_foto_perfil`): así reemplazar los posts no la borra y no se mezcla con las fotos que
+usa la Fábrica.
 """
 
 from __future__ import annotations
@@ -128,6 +132,27 @@ class DjangoInstagramPhotoStore:
             raise
         shutil.rmtree(old, ignore_errors=True)
         return [f"instagram/{lead_id}/{n}" for n in names]
+
+    def save_foto_perfil(self, lead_id: int, data: bytes) -> str:
+        """Guarda la foto de perfil del lead (reemplaza la anterior, aunque cambie la extensión) y
+        devuelve su ruta relativa a `MEDIA_ROOT`; `""` si no hay bytes o pasan el tope."""
+        if not data or len(data) > MAX_RAW_BYTES:
+            return ""
+        data, ext = _optimize(data)
+        carpeta = self._base() / "perfiles"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        final = carpeta / f"{lead_id}.{ext}"
+        tmp = carpeta / f".tmp-{lead_id}-{uuid.uuid4().hex[:8]}.{ext}"
+        try:
+            _write_file(tmp, data)
+            tmp.replace(final)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+        for vieja in carpeta.glob(f"{lead_id}.*"):
+            if vieja != final:
+                vieja.unlink(missing_ok=True)
+        return f"instagram/perfiles/{lead_id}.{ext}"
 
     def instagram_photos(self, lead_id: int) -> list[str]:
         folder = self._base() / str(lead_id)

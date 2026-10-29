@@ -23,7 +23,7 @@ import jsonschema
 import pytest
 
 from apps.bot.brief import IG_HINT
-from apps.leads.instagram import RUN_SYNC_URL
+from apps.leads.instagram import ESTIMATE_USD as APIFY_PERFIL_USD, RUN_SYNC_URL
 from conftest import (
     MESSAGES,
     as_incoming,
@@ -214,7 +214,7 @@ def test_ig_guarda_el_perfil_y_armar_landing_lo_usa(world, factory_ports, telegr
     # Costos: una fila de apify y una de anthropic (analyze_brand), dentro del presupuesto.
     (apify,) = ApiCost.objects.filter(proveedor="apify")
     (haiku,) = ApiCost.objects.filter(proveedor="anthropic")
-    assert apify.usd == Decimal("0.01") and apify.metadata["status"] == "ok"
+    assert apify.usd == costs.to_usd(APIFY_PERFIL_USD) and apify.metadata["status"] == "ok"
     assert haiku.concepto == "analyze_brand" and haiku.metadata["modelo"] == "haiku" and haiku.usd > 0
     assert costs.month_total() == apify.usd + haiku.usd < Decimal("0.05")
 

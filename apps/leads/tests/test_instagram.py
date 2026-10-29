@@ -170,6 +170,109 @@ def test_usuario_invalido_no_hace_request(apify):
     assert not apify.run.called
 
 
+# --- fetch_perfil y descargar_imagen (leads-ig) ------------------------------------
+
+CDN_IG = "https://scontent-gru2-1.cdninstagram.com/v/t51.2885-15"
+COMPLETO = [
+    {
+        "username": "laespiga.mj",
+        "fullName": "Panadería La Espiga",
+        "biography": "Pan artesanal 📍 Marcos Juárez",
+        "externalUrl": "https://laespiga.com.ar/",
+        "businessCategoryName": "Bakery",
+        "followersCount": 1520,
+        "private": False,
+        "profilePicUrl": f"{CDN_IG}/perfil_chica.jpg",
+        "profilePicUrlHD": f"{CDN_IG}/perfil_hd.jpg",
+        "latestPosts": [
+            # Instagram devuelve primero los fijados, aunque sean viejos.
+            {"type": "Image", "displayUrl": f"{CDN_IG}/fijado_2024.jpg", "timestamp": "2024-01-10T12:00:00.000Z"},
+            {"type": "Image", "displayUrl": f"{CDN_IG}/nuevo.jpg", "timestamp": "2026-10-20T12:00:00.000Z"},
+            {"type": "Sidecar", "displayUrl": None, "timestamp": "2026-10-10T12:00:00.000Z",
+             "childPosts": [{"displayUrl": f"{CDN_IG}/carrusel.jpg"}]},
+            {"type": "Image", "displayUrl": f"{CDN_IG}/sin_fecha.jpg"},
+            {"type": "Video", "displayUrl": f"{CDN_IG}/video.jpg", "timestamp": "2026-10-15T12:00:00.000Z"},
+        ],
+    }
+]
+
+
+def test_fetch_perfil_trae_lo_que_valida_y_muestra(apify):
+    apify.run.mock(return_value=httpx.Response(200, json=COMPLETO))
+    perfil = ApifyInstagramSource().fetch_perfil("@LaEspiga.MJ")
+    assert perfil == instagram.PerfilIG(
+        usuario="laespiga.mj",
+        nombre="Panadería La Espiga",
+        bio="Pan artesanal 📍 Marcos Juárez",
+        web="https://laespiga.com.ar/",
+        categoria="Bakery",
+        seguidores=1520,
+        foto_url=f"{CDN_IG}/perfil_hd.jpg",
+        posts=[f"{CDN_IG}/nuevo.jpg", f"{CDN_IG}/video.jpg", f"{CDN_IG}/carrusel.jpg",
+               f"{CDN_IG}/fijado_2024.jpg", f"{CDN_IG}/sin_fecha.jpg"],
+    )
+    assert json.loads(apify.run.calls.last.request.content) == {"usernames": ["laespiga.mj"]}
+    row = ApiCost.objects.get(proveedor="apify")
+    assert row.concepto == "instagram_profile" and row.metadata["posts"] == 5
+    assert float(row.usd) == pytest.approx(instagram.ESTIMATE_USD)
+
+
+def test_precio_del_perfil_verificado():
+    # pricingInfos del actor (plan Free, 2026-02-17): USD 0,0026 por perfil, sin cobro de arranque.
+    assert 0.0026 <= instagram.ESTIMATE_USD <= 0.005
+
+
+def test_fetch_perfil_privada_y_no_existe_como_fetch(apify):
+    apify.run.mock(return_value=httpx.Response(200, json=PRIVATE))
+    with pytest.raises(InstagramPrivate):
+        ApifyInstagramSource().fetch_perfil("cuenta.privada")
+    apify.run.mock(return_value=httpx.Response(200, json=[]))
+    with pytest.raises(InstagramNotFound):
+        ApifyInstagramSource().fetch_perfil("no.existe")
+    assert ApiCost.objects.filter(proveedor="apify").count() == 2
+
+
+@pytest.mark.parametrize(
+    "url, permitida",
+    [
+        (f"{CDN_IG}/a.jpg", True),
+        ("https://instagram.fcor2-1.fna.fbcdn.net/v/t51/a.jpg", True),
+        ("http://scontent.cdninstagram.com/a.jpg", False),  # solo https
+        ("https://scontent.cdninstagram.com:8443/a.jpg", False),
+        ("https://cdninstagram.com.evil.example/a.jpg", False),
+        ("https://evil.example/scontent.cdninstagram.com/a.jpg", False),
+        ("https://127.0.0.1/a.jpg", False),
+        ("", False),
+    ],
+)
+def test_imagen_permitida_solo_del_cdn_de_instagram(url, permitida):
+    assert instagram.imagen_permitida(url) is permitida
+
+
+def test_descargar_imagen_baja_del_cdn_y_no_toca_otros_hosts():
+    with respx.mock(assert_all_called=False, assert_all_mocked=True) as mock:
+        cdn = mock.get(f"{CDN_IG}/a.jpg").mock(return_value=png_response())
+        source = ApifyInstagramSource()
+        assert source.descargar_imagen(f"{CDN_IG}/a.jpg") == PNG
+        assert source.descargar_imagen("https://evil.example/a.jpg") is None  # sin request (respx no la tiene)
+    assert cdn.call_count == 1
+
+
+def test_descargar_imagen_respeta_el_tope_y_no_sigue_redirecciones():
+    with respx.mock(assert_all_called=False, assert_all_mocked=True) as mock:
+        mock.get(f"{CDN_IG}/grande.jpg").mock(
+            return_value=httpx.Response(
+                200, content=b"x" * 10, headers={"content-type": "image/jpeg", "content-length": str(10**9)}
+            )
+        )
+        mock.get(f"{CDN_IG}/redirige.jpg").mock(
+            return_value=httpx.Response(302, headers={"Location": "http://169.254.169.254/latest"})
+        )
+        source = ApifyInstagramSource()
+        assert source.descargar_imagen(f"{CDN_IG}/grande.jpg") is None
+        assert source.descargar_imagen(f"{CDN_IG}/redirige.jpg") is None
+
+
 # --- usuario_de_url (leads-ig) ---------------------------------------------------
 
 
