@@ -137,9 +137,11 @@ def _de_google(lead: Lead, buscador: ApifyGoogleSearch) -> list[_Candidato]:
 
 def _guardar_usuario_manual(lead: Lead, usuario: str) -> None:
     campos = ["instagram", "instagram_estado", "updated_at"]
-    if lead.instagram and lead.instagram != usuario:
-        lead.brand_profile = {}  # describía otra cuenta (como `set_instagram`)
-        campos.append("brand_profile")
+    if lead.instagram != usuario:
+        # Lo visto describía otra cuenta (como `set_instagram`): si después no hay presupuesto, el lead
+        # queda sin `actualizado` y la próxima lo vuelve a leer.
+        lead.brand_profile, lead.instagram_perfil = {}, {}
+        campos += ["brand_profile", "instagram_perfil"]
     lead.instagram, lead.instagram_estado = usuario, CONFIRMADO
     lead.save(update_fields=campos)
 

@@ -287,12 +287,17 @@ def test_manual_privada_queda_confirmada_sin_fotos(apify):
 
 
 def test_manual_sin_presupuesto_deja_el_usuario_guardado(apify, monkeypatch):
-    lead = nuevo_lead()
+    # Tenía otra cuenta (dudosa) ya buscada: lo visto de esa cuenta no puede quedar con el usuario nuevo.
+    lead = nuevo_lead(
+        instagram="otra.cuenta",
+        instagram_estado="dudoso",
+        instagram_perfil={"usuario": "otra.cuenta", "posts": ["instagram/1/00.png"], "actualizado": "2026-10-01"},
+    )
     monkeypatch.setattr(costs, "allow", lambda *a, **k: False)
     with pytest.raises(BudgetExceeded):
         ig_enriquecer.enriquecer(lead.pk, usuario="laespiga.mj")
     lead.refresh_from_db()
-    assert (lead.instagram, lead.instagram_estado) == ("laespiga.mj", "confirmado")
+    assert (lead.instagram, lead.instagram_estado, lead.instagram_perfil) == ("laespiga.mj", "confirmado", {})
     assert not ig_enriquecer.ya_enriquecido(lead)  # la próxima lo vuelve a leer
 
 
