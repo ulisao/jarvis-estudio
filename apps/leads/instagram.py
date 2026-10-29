@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import io
 import logging
+from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -70,6 +71,22 @@ ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 class InstagramNotConfigured(InstagramError):
     """Falta `APIFY_TOKEN`: no se hace ninguna request."""
+
+
+@dataclass
+class PerfilIG:
+    """Perfil con lo que hace falta para validarlo contra el lead y mostrarlo en el panel (leads-ig).
+    No es contrato de `core/`: lo usan `ig_match` e `ig_enriquecer`, dentro de `apps.leads`."""
+
+    usuario: str
+    nombre: str = ""  # `fullName`
+    bio: str = ""  # `biography`
+    web: str = ""  # `externalUrl`
+    categoria: str = ""  # `businessCategoryName`
+    seguidores: int | None = None
+    foto_url: str = ""  # `profilePicUrlHD` o `profilePicUrl`
+    posts: list[str] = field(default_factory=list)  # imágenes de los posts, del más nuevo al más viejo
+    privada: bool = False
 
 
 # --- Links a perfiles (leads-ig) -------------------------------------------------
