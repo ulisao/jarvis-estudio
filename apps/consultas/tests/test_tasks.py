@@ -360,6 +360,45 @@ def test_el_reencolado_esta_en_beat(settings):
     assert entry["task"] == "apps.consultas.tasks.reencolar_consultas_trabadas"
 
 
+class FallaPasajera:
+    """LLM que falla `veces` veces con un error pasajero y después responde."""
+
+    def __init__(self, llm, veces):
+        self.llm, self.veces = llm, veces
+
+    def generate_work_plan(self, consulta):
+        from core.contracts.ports import LLMUnavailable
+
+        if self.veces:
+            self.veces -= 1
+            raise LLMUnavailable("Anthropic sobrecargado")
+        return self.llm.generate_work_plan(consulta)
+
+
+def test_un_error_pasajero_reintenta_en_vez_de_fallar(notifier, llm, writer):
+    from core.contracts import registry
+
+    c = crear()
+    with registry.override("llm_client", FallaPasajera(llm, 1)):
+        procesar_consulta.apply(args=[c.id], throw=False)  # como el worker
+    c.refresh_from_db()
+    assert c.estado == "plan_listo" and c.plan_url
+    assert sum("Consulta nueva" in m.text for m in notifier.sent) == 1
+
+
+def test_si_sigue_sin_responder_queda_fallida(notifier, llm, writer):
+    from apps.consultas.tasks import REINTENTOS_MAX
+    from core.contracts import registry
+
+    # El último reintento (como lo encola el anterior: regenerar=True), ya sin reintentos.
+    c = crear(estado="procesando")
+    with registry.override("llm_client", FallaPasajera(llm, 10)):
+        procesar_consulta.apply(args=[c.id], kwargs={"regenerar": True}, retries=REINTENTOS_MAX, throw=False)
+    c.refresh_from_db()
+    assert c.estado == "plan_fallido" and "LLMUnavailable" in c.plan_error
+    assert "Anthropic no responde (lo intenté 4 veces)" in notifier.sent[-1].text
+
+
 def test_concepto_del_plan_es_el_que_registra_llm():
     from apps.llm.workplan import WORK_PLAN_CONCEPTO
 

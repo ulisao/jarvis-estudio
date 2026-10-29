@@ -289,6 +289,33 @@ def test_sin_presupuesto_lanza_budget_exceeded_sin_llamar_ni_caer_a_haiku(llm, s
     assert not ApiCost.objects.filter(concepto="work_plan").exists()
 
 
+def test_el_plan_tiene_su_propio_timeout_largo(llm, sdk):
+    # 16000 tokens sin streaming pueden pasar los 120 s del cliente.
+    sdk.queue.append(sonnet())
+    llm.generate_work_plan(CONSULTA)
+    assert sdk.calls[0]["timeout"] == workplan.WORK_PLAN_TIMEOUT_S == 600
+
+
+@pytest.mark.parametrize("tipo", ["conexion", "sobrecarga", "rate_limit"])
+def test_errores_pasajeros_de_la_api_salen_como_llm_unavailable(db, tipo):
+    import anthropic
+    import httpx
+
+    from apps.llm.client import AnthropicLLMClient
+    from core.contracts.ports import LLMUnavailable
+
+    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    error = {
+        "conexion": anthropic.APIConnectionError(request=req),
+        "sobrecarga": anthropic.InternalServerError("overloaded", response=httpx.Response(529, request=req), body=None),
+        "rate_limit": anthropic.RateLimitError("slow down", response=httpx.Response(429, request=req), body=None),
+    }[tipo]
+    client = AnthropicLLMClient(client=FakeSDK(error=error))
+    with pytest.raises(LLMUnavailable):
+        client.generate_work_plan(CONSULTA)
+    assert not ApiCost.objects.filter(concepto="work_plan").exists()
+
+
 def test_error_del_sdk_sube_y_no_registra_costo(db):
     from apps.llm.client import AnthropicLLMClient
 

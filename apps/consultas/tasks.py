@@ -17,7 +17,7 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from core import costs
-from core.contracts import BudgetExceeded, registry
+from core.contracts import BudgetExceeded, LLMUnavailable, registry
 from core.contracts.types import AVISO_PLAN_REVISAR, AVISO_PLAN_TRUNCADO, WorkPlan
 from core.costs.models import ApiCost
 
@@ -146,9 +146,19 @@ def _plan_guardado(c: Consulta) -> WorkPlan:
     )
 
 
+REINTENTO_S = 300  # Anthropic caído o sobrecargado: se reintenta en 5 minutos
+REINTENTOS_MAX = 3
+
+
 # Sonnet con 16000 tokens sin streaming puede tardar varios minutos: el límite global (300 s) lo cortaría.
-@shared_task(name="apps.consultas.tasks.procesar_consulta", soft_time_limit=900, time_limit=960)
-def procesar_consulta(consulta_id: int, regenerar: bool = False, publicar_guardado: bool = False) -> None:
+@shared_task(
+    bind=True,
+    name="apps.consultas.tasks.procesar_consulta",
+    soft_time_limit=900,
+    time_limit=960,
+    max_retries=REINTENTOS_MAX,
+)
+def procesar_consulta(self, consulta_id: int, regenerar: bool = False, publicar_guardado: bool = False) -> None:
     """Avisa la consulta y genera el plan. Idempotente: una consulta `nueva` se toma con un update
     atómico a `procesando` (dos entregas de la misma tarea no avisan ni pagan dos veces);
     `regenerar=True` rehace el plan sin volver a avisar la consulta y `publicar_guardado=True`
@@ -233,6 +243,26 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False, publicar_guarda
             c,
             "Sin presupuesto de Sonnet",
             f"⚠️ Sin presupuesto de Sonnet: no generé el plan de {ref}.",
+            regenerar=regenerar,
+        )
+        return
+    except LLMUnavailable as exc:
+        # Pasajero (red, sobrecarga): se reintenta en 5 min, sin repetir el aviso ni el reclamo.
+        # Cada intento vuelve a reservar un lugar del tope diario (por las dudas de que se haya cobrado).
+        if not self.request.called_directly and self.request.retries < self.max_retries:
+            log.warning("procesar_consulta: %s; reintento en %s s", exc, REINTENTO_S)
+            Consulta.objects.filter(pk=c.pk).update(procesando_desde=timezone.now())
+            raise self.retry(
+                exc=exc,
+                countdown=REINTENTO_S,
+                args=[consulta_id],
+                kwargs={"regenerar": True, "publicar_guardado": publicar_guardado},
+            )
+        log.exception("procesar_consulta: falló el plan de la consulta %s", c.pk)
+        _fallar(
+            c,
+            f"{type(exc).__name__}: {exc}",
+            f"⚠️ No pude generar el plan de {ref}: Anthropic no responde (lo intenté {self.request.retries + 1} veces).",
             regenerar=regenerar,
         )
         return

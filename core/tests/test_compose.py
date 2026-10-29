@@ -58,6 +58,10 @@ def test_redis_pide_contraseña_y_la_app_la_usa():
     assert "${REDIS_PASSWORD" in app_env["REDIS_URL"]
 
 
+def test_gunicorn_espera_60_segundos():
+    assert "--timeout 60" in compose()["services"]["web"]["command"]
+
+
 def test_worker_termina_lo_que_estaba_haciendo_antes_de_cortar():
     # docker compose stop/up --build: el worker tiene 5 minutos para el apagado tibio.
     assert compose()["services"]["worker"]["stop_grace_period"] == "5m"

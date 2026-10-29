@@ -40,7 +40,7 @@ from decimal import Decimal
 from typing import Any
 
 from core import costs
-from core.contracts.ports import BatchNotReady, BudgetExceeded
+from core.contracts.ports import BatchNotReady, BudgetExceeded, LLMUnavailable
 from core.contracts.types import (
     BrandProfile,
     GeneratedContent,
@@ -87,6 +87,13 @@ def _add_usage(a: TokenUsage | None, b: TokenUsage) -> TokenUsage:
     )
 
 
+def _pasajero(exc: Exception) -> bool:
+    """Error del SDK por el que conviene reintentar: conexión/timeout, rate limit o un 5xx."""
+    import anthropic
+
+    return isinstance(exc, (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError))
+
+
 def _batch_already_tracked(batch_id: str) -> bool:
     from core.costs.models import ApiCost
 
@@ -120,8 +127,16 @@ class AnthropicLLMClient:
             # User keys (sk-ant-usr-...) are not workspace-scoped: the API requires this header.
             workspace = getattr(settings, "ANTHROPIC_WORKSPACE_ID", "")
             headers = {"anthropic-workspace-id": workspace} if workspace else None
+            import httpx
+
             # max_retries=1 (el default es 2): un reintento de un request que ya llegó se puede cobrar.
-            self._client = anthropic.Anthropic(api_key=api_key, default_headers=headers, max_retries=1)
+            # 120 s por request (10 para conectar): el plan de trabajo pide el suyo, más largo.
+            self._client = anthropic.Anthropic(
+                api_key=api_key,
+                default_headers=headers,
+                max_retries=1,
+                timeout=httpx.Timeout(120.0, connect=10.0),
+            )
         return self._client
 
     def choose_model(
@@ -406,11 +421,18 @@ class AnthropicLLMClient:
         estimate = workplan.estimate_cost("sonnet", user, prompt.text)
         if not costs.allow(budget_key("sonnet"), estimate):
             raise BudgetExceeded(f"sin presupuesto para Sonnet (estimado USD {estimate})")
-        message = sdk.messages.create(
-            **self.message_params(
-                "sonnet", user, max_tokens=workplan.WORK_PLAN_MAX_TOKENS, system=prompt.text
+        try:
+            message = sdk.messages.create(
+                **self.message_params(
+                    "sonnet", user, max_tokens=workplan.WORK_PLAN_MAX_TOKENS, system=prompt.text
+                ),
+                timeout=workplan.WORK_PLAN_TIMEOUT_S,
             )
-        )
+        except Exception as exc:
+            # Red, timeout, 429 o 5xx (529 = sobrecarga): pasajero, quien llama reintenta más tarde.
+            if _pasajero(exc):
+                raise LLMUnavailable(f"Anthropic no respondió ({type(exc).__name__})") from exc
+            raise
         necesidad = workplan.clean_consulta(consulta)["necesidad"].lower()
         usd = self.track_usage(
             "sonnet",

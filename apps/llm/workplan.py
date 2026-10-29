@@ -31,6 +31,9 @@ AVISO_TRUNCADO = AVISO_PLAN_TRUNCADO
 # 16000: el plan real de una fotógrafa se cortó con 8000 (9.I2). Sin streaming: el SDK solo lo
 # exige si el tiempo esperado (3600 s * max_tokens / 128000 = 450 s) pasa los 600 s.
 WORK_PLAN_MAX_TOKENS = 16000
+# Timeout propio del request (el cliente tiene 120 s): 16000 tokens pueden tardar varios minutos.
+# Queda por debajo del soft_time_limit de la tarea (900 s).
+WORK_PLAN_TIMEOUT_S = 600
 
 DETALLE_MAX = 4000
 CAMPO_MAX = 300

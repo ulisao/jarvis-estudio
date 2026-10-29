@@ -54,6 +54,11 @@ class BatchNotReady(ContractError):
     """El batch todavía se está procesando; reintentar más tarde."""
 
 
+class LLMUnavailable(ContractError):
+    """El proveedor del LLM no respondió por algo pasajero (red, timeout, sobrecarga, rate limit):
+    conviene reintentar en unos minutos en vez de dar la tarea por fallida."""
+
+
 class InstagramError(ContractError):
     """Falla de `InstagramSource` (base de `InstagramNotFound` e `InstagramPrivate`)."""
 

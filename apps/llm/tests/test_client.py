@@ -199,6 +199,12 @@ def test_sdk_reintenta_a_lo_sumo_una_vez(db, settings, api):
     assert route.call_count == 2  # el intento + un reintento
 
 
+def test_sdk_con_timeout_de_120_y_10_para_conectar(db, settings):
+    settings.ANTHROPIC_API_KEY = "sk-ant-test-no-real"
+    timeout = AnthropicLLMClient().sdk.timeout
+    assert (timeout.read, timeout.connect) == (120.0, 10.0)
+
+
 def test_sdk_sin_workspace_no_manda_el_header(db, settings, api):
     settings.ANTHROPIC_API_KEY = "sk-ant-test-no-real"
     settings.ANTHROPIC_WORKSPACE_ID = ""
