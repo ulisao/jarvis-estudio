@@ -44,8 +44,13 @@ def _run(status="SUCCEEDED"):
 
 @pytest.fixture(autouse=True)
 def setup(db, settings):
+    from django.core.cache import cache
+
     settings.APIFY_TOKEN = "token-ficticio"
     SearchTarget.objects.update(activo=False)
+    cache.clear()  # la corrida en curso se guarda en la cache (R5)
+    yield
+    cache.clear()
 
 
 @pytest.fixture
@@ -207,6 +212,61 @@ def test_run_targets_sigue_si_un_lead_no_se_puede_guardar(apify, targets):
     leads = maps_apify.run_targets(targets, client=_client(), repo=Repo())
     assert [lead.place_id for lead in leads] == ["ChIJBueno_B2"]
     assert Lead.objects.filter(place_id="ChIJBueno_B2").exists()
+
+
+# --- R5: polling con reintentos, abortar al rendirse y reusar la corrida ------------------------
+
+
+def test_polling_reintenta_errores_de_red_con_espera_creciente(apify, targets):
+    sleeps = []
+    apify.status.mock(side_effect=[
+        httpx.ConnectError("sin red"), httpx.Response(502, text="bad gateway"), _run("RUNNING"), _run("SUCCEEDED"),
+    ])
+    places = _client(poll_interval=1, sleep=sleeps.append).search(targets)
+    assert len(places) == 1
+    assert sleeps == [2, 4, 1]  # backoff tras cada falla; vuelve al intervalo normal al responder
+    assert apify.abort.call_count == 0
+
+
+def test_polling_que_no_se_recupera_aborta_la_corrida(apify, targets):
+    from django.core.cache import cache
+
+    from core.costs.models import ApiCost
+
+    apify.status.mock(return_value=httpx.Response(503, text="caído"))
+    with pytest.raises(maps_apify.ApifyMapsError, match="consultar"):
+        _client().search(targets)
+    assert apify.abort.call_count == 1  # no queda corriendo (y cobrando) sola
+    assert cache.get(maps_apify.RUN_CACHE_KEY) is None
+    assert ApiCost.objects.get(proveedor="apify").metadata["status"] == "failed"
+
+
+def test_si_falla_al_bajar_los_items_la_proxima_reusa_la_corrida(apify, targets):
+    from core.costs.models import ApiCost
+
+    apify.items.mock(side_effect=[httpx.Response(500, text="boom"), httpx.Response(200, json=[_item()])])
+    with pytest.raises(maps_apify.ApifyMapsError):
+        _client().search(targets)
+    places = _client().search(targets)  # p. ej. /buscar ahora después del aviso de error
+    assert [p.place_id for p in places] == ["ChIJFicticio_A1"]
+    assert apify.start.call_count == 1  # no se pagó otra corrida
+    assert ApiCost.objects.filter(proveedor="apify").count() == 1
+
+
+def test_una_corrida_fallida_en_apify_no_se_reusa(apify, targets):
+    apify.status.mock(side_effect=[_run("FAILED"), _run("SUCCEEDED")])
+    with pytest.raises(maps_apify.ApifyMapsError):
+        _client().search(targets)
+    _client().search(targets)
+    assert apify.start.call_count == 2
+
+
+def test_otras_busquedas_no_reusan_la_corrida(apify, targets):
+    apify.items.mock(side_effect=[httpx.Response(500, text="boom"), httpx.Response(200, json=[_item()])])
+    with pytest.raises(maps_apify.ApifyMapsError):
+        _client().search(targets)
+    _client().search(targets[:1])
+    assert apify.start.call_count == 2
 
 
 def test_error_http_al_arrancar(apify, targets):

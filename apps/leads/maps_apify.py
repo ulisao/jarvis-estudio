@@ -25,7 +25,10 @@ Flujo asíncrono (el endpoint síncrono corta a ~300 s y 48 búsquedas pueden pa
 1. `POST /v2/acts/compass~crawler-google-places/runs` — UN solo arranque para todas.
 2. Polling de `GET /v2/actor-runs/{id}` cada `poll_interval` s hasta `SUCCEEDED`; si pasa
    `timeout_s` (default 20 min) se aborta la corrida y se levanta `ApifyMapsError`.
-   `FAILED`/`ABORTED`/`TIMED-OUT` también levantan `ApifyMapsError`.
+   `FAILED`/`ABORTED`/`TIMED-OUT` también levantan `ApifyMapsError`. Un error al consultar
+   (red, 5xx) se reintenta con espera creciente; después de `POLL_RETRIES` seguidos se aborta.
+   El `run_id` queda en la cache hasta usar su dataset: si falla algo de nuestro lado, la
+   próxima búsqueda con los mismos parámetros (24 h) la reusa en vez de pagar otra.
 3. `GET /v2/datasets/{defaultDatasetId}/items`.
 
 Presupuesto: `costs.allow("apify", 0.007 + búsquedas * tope * 0.005)` antes (precio
@@ -38,12 +41,15 @@ El token va solo en el header `Authorization`; nunca en mensajes ni logs.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import time
 from typing import Any, Callable, Iterable
 
 import httpx
 from django.conf import settings
+from django.core.cache import cache
 from django.utils import timezone
 
 from core import costs
@@ -77,11 +83,20 @@ DEFAULT_MAX_PER_SEARCH = 5
 DEFAULT_POLL_INTERVAL_S = 10.0
 DEFAULT_TIMEOUT_S = 20 * 60.0
 HTTP_TIMEOUT_S = 30.0
+POLL_RETRIES = 4  # fallas seguidas del polling (red, 5xx) antes de rendirse y abortar la corrida
 _FAILED = {"FAILED", "ABORTED", "ABORTING", "TIMED-OUT"}
+# Corrida arrancada y todavía no consumida: si algo falla de nuestro lado (polling, bajar los items,
+# el worker que se reinicia), la próxima búsqueda igual la reusa en vez de pagar otra. Va a Redis.
+RUN_CACHE_KEY = "apify:maps:corrida"
+RUN_CACHE_TTL_S = 24 * 60 * 60
 
 
 class ApifyMapsError(Exception):
     """Error hablando con Apify (HTTP, corrida fallida, timeout, respuesta inválida)."""
+
+
+class _CorridaPerdida(ApifyMapsError):
+    """La corrida terminó mal en Apify o se abortó: no se puede reusar."""
 
 
 class ApifyMapsNotConfigured(ApifyMapsError):
@@ -205,19 +220,32 @@ class ApifyMapsClient:
             logger.warning("Apify Maps: no se pudo abortar la corrida %s", run_id)
 
     def _wait(self, run_id: str) -> dict[str, Any]:
-        started, waited = time.monotonic(), 0.0
+        """Espera la corrida. Un error al consultarla (red, 5xx) se reintenta con espera creciente;
+        después de `POLL_RETRIES` seguidos, o pasado `timeout_s`, se aborta (si no, sigue corriendo
+        y cobrando sola) y se levanta `_CorridaPerdida`."""
+        started, waited, fallas = time.monotonic(), 0.0, 0
         while True:
-            data = (self._call("GET", RUN_URL.format(run_id=run_id)) or {}).get("data") or {}
+            try:
+                data = (self._call("GET", RUN_URL.format(run_id=run_id)) or {}).get("data") or {}
+                fallas = 0
+            except ApifyMapsError as exc:
+                fallas += 1
+                logger.warning("Apify Maps: no pude consultar la corrida (%s, intento %s)", exc, fallas)
+                if fallas > POLL_RETRIES:
+                    self._abort(run_id)
+                    raise _CorridaPerdida(f"Apify: no pude consultar la corrida ({exc}); corrida abortada") from None
+                data = {}
             status = data.get("status")
             if status == "SUCCEEDED":
                 return data
             if status in _FAILED:
-                raise ApifyMapsError(f"Apify: la corrida terminó en {status}")
+                raise _CorridaPerdida(f"Apify: la corrida terminó en {status}")
             if max(time.monotonic() - started, waited) >= self.timeout_s:
                 self._abort(run_id)
-                raise ApifyMapsError(f"Apify: se acabó el tiempo de espera ({int(self.timeout_s)} s); corrida abortada")
-            self.sleep(self.poll_interval)
-            waited += self.poll_interval
+                raise _CorridaPerdida(f"Apify: se acabó el tiempo de espera ({int(self.timeout_s)} s); corrida abortada")
+            pause = self.poll_interval * 2 ** min(fallas, 4) if fallas else self.poll_interval
+            self.sleep(pause)
+            waited += pause
 
     # -- API --
 
@@ -239,13 +267,22 @@ class ApifyMapsClient:
             "maxCrawledPlacesPerSearch": self.max_per_search,
             "language": "es",
         }
-        run = (self._call("POST", RUNS_URL, json=body) or {}).get("data") or {}
-        run_id = run.get("id")
-        if not run_id:
-            raise ApifyMapsError("Apify: respuesta inesperada al arrancar")
-        # Arrancó: de acá en más cualquier falla (polling, dataset, items) registra la estimación
-        # completa (el costo real no se conoce y la corrida ya se paga).
-        tracked = False
+        firma = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+        pendiente = cache.get(RUN_CACHE_KEY) or {}
+        reusada = pendiente.get("firma") == firma and bool(pendiente.get("run_id"))
+        if reusada:
+            # Una corrida igual ya se pagó y no se llegó a usar: se reusa (su costo ya se registró).
+            run_id, tracked = pendiente["run_id"], True
+            logger.info("Apify Maps: reuso la corrida %s, que quedó sin usar", run_id)
+        else:
+            run = (self._call("POST", RUNS_URL, json=body) or {}).get("data") or {}
+            run_id = run.get("id")
+            if not run_id:
+                raise ApifyMapsError("Apify: respuesta inesperada al arrancar")
+            cache.set(RUN_CACHE_KEY, {"run_id": run_id, "firma": firma}, RUN_CACHE_TTL_S)
+            # Arrancó: de acá en más cualquier falla (polling, dataset, items) registra la estimación
+            # completa (el costo real no se conoce y la corrida ya se paga).
+            tracked = False
         try:
             run = self._wait(run_id)
             dataset_id = run.get("defaultDatasetId")
@@ -254,15 +291,20 @@ class ApifyMapsClient:
             items = self._call("GET", ITEMS_URL.format(dataset_id=dataset_id), params={"format": "json", "clean": "true"})
             if not isinstance(items, list):
                 raise ApifyMapsError("Apify: respuesta inesperada")
-            costs.track(
-                PROVIDER,
-                "maps_search",
-                START_FEE_USD + len(items) * PLACE_USD,
-                searches=len(targets),
-                places=len(items),
-                status="ok",
-            )
+            if not reusada:
+                costs.track(
+                    PROVIDER,
+                    "maps_search",
+                    START_FEE_USD + len(items) * PLACE_USD,
+                    searches=len(targets),
+                    places=len(items),
+                    status="ok",
+                )
             tracked = True
+            cache.delete(RUN_CACHE_KEY)  # consumida
+        except _CorridaPerdida:
+            cache.delete(RUN_CACHE_KEY)  # terminó mal o se abortó: la próxima arranca otra
+            raise
         finally:
             if not tracked:
                 costs.track(PROVIDER, "maps_search", estimate, searches=len(targets), status="failed")
