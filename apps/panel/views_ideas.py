@@ -18,7 +18,7 @@ def ideas_ctx(filtro: str = "", **extra) -> dict:
     qs = Idea.objects.all()
     if filtro:
         qs = qs.filter(etiqueta=filtro)
-    etiquetas = sorted(Idea.objects.exclude(etiqueta="").values_list("etiqueta", flat=True).distinct())
+    etiquetas = sorted(Idea.objects.exclude(etiqueta="").order_by().values_list("etiqueta", flat=True).distinct())
     return {"ideas": list(qs[:200]), "etiquetas": etiquetas, "filtro": filtro, "form": IdeaRapidaForm(), **extra}
 
 

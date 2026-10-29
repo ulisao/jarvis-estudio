@@ -50,7 +50,7 @@ def leads(request):
     ctx = {
         "vista": vista,
         "filtros": filtros,
-        "rubros": sorted(Lead.objects.exclude(rubro="").values_list("rubro", flat=True).distinct()),
+        "rubros": sorted(Lead.objects.exclude(rubro="").order_by().values_list("rubro", flat=True).distinct()),
         "servicios": SERVICIOS,
         "estados": [(s, STATUS_LABELS[s]) for s in STATUS],
     }

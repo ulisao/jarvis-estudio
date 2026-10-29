@@ -105,3 +105,14 @@ def test_acciones_requieren_staff(client, leads):
     assert client.post(reverse("panel:lead_descartar", args=[a.pk])).status_code == 302
     a.refresh_from_db()
     assert a.status == "sugerido"
+
+
+def test_rubros_del_filtro_sin_repetidos(staff_client):
+    # El orden por defecto (score, id) se metía en el DISTINCT y repetía rubros.
+    from apps.leads.models import Lead
+
+    Lead.objects.create(nombre="A", rubro="Ferretería", score=90)
+    Lead.objects.create(nombre="B", rubro="Ferretería", score=40)
+    Lead.objects.create(nombre="C", rubro="Bazar", score=70)
+    r = staff_client.get(reverse("panel:leads"))
+    assert r.context["rubros"] == ["Bazar", "Ferretería"]

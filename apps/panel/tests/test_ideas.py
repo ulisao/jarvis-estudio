@@ -46,3 +46,11 @@ def test_editar_y_borrar(staff_client):
     assert r.status_code == 302 and (i.titulo, i.etiqueta, i.notas) == ("B", "t", "n")
     r = staff_client.post(reverse("panel:idea_borrar", args=[i.pk]), **HX)
     assert not Idea.objects.exists() and r["HX-Redirect"] == reverse("panel:ideas")
+
+
+def test_etiquetas_del_filtro_sin_repetidas(staff_client):
+    Idea.objects.create(titulo="Uno", etiqueta="web")
+    Idea.objects.create(titulo="Dos", etiqueta="web")
+    Idea.objects.create(titulo="Tres", etiqueta="bot")
+    r = staff_client.get(reverse("panel:ideas"))
+    assert r.context["etiquetas"] == ["bot", "web"]
