@@ -33,9 +33,10 @@ def _fabrica_apagada(tarea: str) -> bool:
     return True
 
 
-@shared_task(name="apps.bot.tasks.daily_brief")
-def daily_brief() -> int | None:
-    """Manda el brief unificado a Ulises. Devuelve el `message_id` (o None si falló el envío)."""
+@shared_task(bind=True, name="apps.bot.tasks.daily_brief", max_retries=3, default_retry_delay=300)
+def daily_brief(self) -> int | None:
+    """Manda el brief unificado a Ulises. Devuelve el `message_id` (o None si falló el envío).
+    Si Telegram falla, el worker lo reintenta hasta 3 veces cada 5 minutos."""
     now = timezone.now()
     try:
         text, buttons = unified.build_unified_brief(now)
@@ -47,9 +48,12 @@ def daily_brief() -> int | None:
         buttons = None
     try:
         return registry.get_notifier().send(text, buttons).message_id
-    except Exception:
+    except Exception as exc:
         log.exception("daily_brief: no se pudo enviar el brief")
-        return None
+        # Llamada directa (tests, shell) o sin reintentos: como siempre, None.
+        if self.request.called_directly or self.request.retries >= self.max_retries:
+            return None
+        raise self.retry(exc=exc)
 
 
 @shared_task(name="apps.bot.tasks.remind_callback")

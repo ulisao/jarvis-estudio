@@ -76,6 +76,18 @@ def score_pending() -> str | None:
     except BudgetExceeded as exc:
         log.warning("score_pending: sin presupuesto, no se puntúan %d leads (%s)", len(leads), exc)
         return None
+    except Exception as exc:  # corre una vez por semana: si falla y nadie se entera, los leads esperan 7 días
+        from core.alertas import avisar
+        from core.notify import escape_md
+
+        log.exception("score_pending: no se pudo mandar el batch de %d leads", len(leads))
+        n = len(leads)
+        avisar(
+            "score_pending",
+            f"⚠️ No pude mandar a puntuar {n} lead{'s' if n != 1 else ''} "
+            f"({escape_md(type(exc).__name__)}). Quedan `nuevo` hasta la próxima corrida.",
+        )
+        return None
     ScoreBatch.objects.create(
         batch_id=batch_id, created_at=now, lead_ids=sorted({lead.id for lead in leads})
     )

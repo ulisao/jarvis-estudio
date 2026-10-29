@@ -116,6 +116,28 @@ def test_gasto_del_mes_solo_cuenta_este_mes(repo, settings):
     assert brief.budget_line(NOW) == "💰 Gasto del mes: USD 0,42 de 10,00"
 
 
+def test_el_brief_se_reintenta_si_telegram_falla(monkeypatch):
+    from apps.bot import tasks as bot_tasks
+    from core.contracts import registry
+    from core.contracts.fakes import FakeNotifier
+
+    class UnaVezRoto(FakeNotifier):
+        fallas = 0
+
+        def send(self, text, buttons=None):
+            if UnaVezRoto.fallas == 0:
+                UnaVezRoto.fallas += 1
+                raise RuntimeError("telegram caído")
+            return super().send(text, buttons)
+
+    monkeypatch.setattr(bot_tasks.unified, "build_unified_brief", lambda now: ("brief", None))
+    notifier = UnaVezRoto()
+    with registry.override("notifier", notifier):
+        # Como el worker: sin propagar la excepción (los tests propagan por defecto y eso salta el reintento).
+        result = bot_tasks.daily_brief.apply(throw=False)
+    assert result.get() == notifier.sent[0].message_id and len(notifier.sent) == 1
+
+
 @freeze_time(NOW)
 def test_budget_line_muestra_el_tope_de_apify_y_el_corte(settings):
     from core import costs

@@ -214,7 +214,13 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.consultas.tasks.reencolar_consultas_trabadas",
         "schedule": crontab(minute="*/10"),
     },
+    "ping_healthcheck": {
+        "task": "core.tasks.ping_healthcheck",
+        "schedule": crontab(minute="*/10"),
+    },
 }
+# Monitor externo (ej. healthchecks.io): `core.tasks.ping_healthcheck` lo avisa cada 10 min.
+HEALTHCHECK_PING_URL = env_or("HEALTHCHECK_PING_URL", "")
 
 # --- Claves externas (vacías por defecto; nunca commitear valores reales) -----
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
