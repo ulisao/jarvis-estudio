@@ -300,8 +300,8 @@ def test_lock_se_libera_si_la_corrida_falla(monkeypatch):
         raise RuntimeError("explotó")
 
     monkeypatch.setattr(tasks, "run_prospection", boom)
-    with pytest.raises(RuntimeError):
-        tasks.prospect_weekly()
+    # Ya no sube la excepción: la tarea manda el resumen con el error (R4) y libera el lock.
+    assert tasks.prospect_weekly()["fatal"] == "RuntimeError"
     assert cache.get(tasks.LOCK_KEY) is None
 
 

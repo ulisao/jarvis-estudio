@@ -370,6 +370,30 @@ def test_dry_run_no_escribe_pero_cuenta(notion):
     assert not PlanTrabajo.objects.exists()
 
 
+def test_textos_largos_se_recortan_al_largo_de_la_columna(notion):
+    # En Postgres un texto más largo que la columna tira toda la base (está en una transacción).
+    serve(notion, "Trabajo", [page(pid(1), Tarea=title("T" * 500), Lugar=select("L" * 300), Estado=status("Done"))])
+    out = run("--solo", "Trabajo")
+    t = Tarea.objects.get()
+    assert len(t.titulo) == 300 and len(t.lugar) == 120
+    assert "Trabajo: 1 leídas, 1 creadas" in out and "recortado" in out
+
+
+def test_una_fila_invalida_se_omite_con_aviso_en_dry_run_y_al_importar(notion):
+    # monto con más dígitos que la columna (max_digits=12): Postgres lo rechazaría
+    paginas = [
+        page(pid(1), Concepto=title("Bien"), Monto=number(10), Tipo=select("Gasto"), Fecha=date_prop("2026-10-01")),
+        page(pid(2), Concepto=title("Rota"), Monto=number(10**13), Tipo=select("Gasto"), Fecha=date_prop("2026-10-01")),
+    ]
+    serve(notion, "Finanzas", paginas)
+    out = run("--solo", "Finanzas", "--dry-run")
+    assert "Finanzas: 2 leídas, 1 creadas, 0 ya existían, 1 omitidas" in out
+    assert "Rota" in out and "monto" in out
+    assert not Movimiento.objects.exists()
+    out = run("--solo", "Finanzas")
+    assert [mv.concepto for mv in Movimiento.objects.all()] == ["Bien"]
+
+
 def test_dry_run_cuenta_lo_que_ya_existe(notion):
     serve(notion, "Ideas", [page(pid(1), Idea=title("Sorteo"))])
     run("--solo", "Ideas")

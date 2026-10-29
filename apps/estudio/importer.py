@@ -14,6 +14,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Callable
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from apps.consultas.models import Consulta
@@ -378,6 +379,36 @@ def page_key(page: dict) -> str:
     return (page.get("id") or "").replace("-", "").lower()
 
 
+def _referencia(data: dict) -> str:
+    for campo in ("titulo", "nombre", "concepto", "idea"):
+        if data.get(campo):
+            return str(data[campo])[:60]
+    return "(sin título)"
+
+
+def _ajustar_largos(model: Any, data: dict, ref: str, avisos: list[str]) -> None:
+    """Recorta los textos al `max_length` de su columna: en Postgres uno más largo tira toda la
+    base (va en una transacción). Deja un aviso por cada recorte."""
+    for campo, valor in list(data.items()):
+        try:
+            field_ = model._meta.get_field(campo)
+        except Exception:
+            continue
+        largo = getattr(field_, "max_length", None)
+        if largo and isinstance(valor, str) and len(valor) > largo:
+            data[campo] = valor[:largo]
+            avisos.append(f"«{ref}»: {campo} recortado a {largo} caracteres")
+
+
+def _errores(model: Any, key: str, data: dict) -> str:
+    """Lo que el modelo no aceptaría (`full_clean`), o "" si la fila está bien."""
+    try:
+        model(notion_page_id=key, **data).full_clean(validate_unique=False)
+    except ValidationError as exc:
+        return "; ".join(f"{campo}: {' '.join(msgs)}" for campo, msgs in exc.message_dict.items())
+    return ""
+
+
 def import_base(client: Any, spec: Spec, database_id: str, dry_run: bool = False) -> Result:
     pages = notion.query_all(client, database_id)
     existing = set(
@@ -398,6 +429,15 @@ def import_base(client: Any, spec: Spec, database_id: str, dry_run: bool = False
             data = spec.build(props)
             if data is None:
                 result.omitidas += 1
+                continue
+            ref = _referencia(data)
+            _ajustar_largos(spec.model, data, ref, result.avisos)
+            # Se valida igual que lo haría el modelo, también en --dry-run: una fila que la base
+            # rechazaría se omite con aviso en vez de cortar la importación de toda la base.
+            errores = _errores(spec.model, key, data)
+            if errores:
+                result.omitidas += 1
+                result.avisos.append(f"«{ref}» no se importa: {errores}")
                 continue
             result.creadas += 1
             existing.add(key)

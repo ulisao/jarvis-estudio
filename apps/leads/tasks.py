@@ -70,6 +70,7 @@ def _empty_summary() -> dict[str, Any]:
         "fuente": "places",
         "cortado": None,  # None | "cupo" | "no_configurado"
         "errores": [],
+        "salteados": 0,  # filas que no se pudieron leer o guardar (la corrida sigue igual)
     }
 
 
@@ -180,9 +181,14 @@ def run_prospection(
             logger.warning("prospect_weekly: falló la búsqueda %s: %s", target, exc)
             summary["errores"].append(f"búsqueda {target}: {exc}")
             continue
+        except Exception as exc:  # lo inesperado tampoco corta las demás búsquedas ni el resumen
+            logger.exception("prospect_weekly: error inesperado en la búsqueda %s", target)
+            summary["errores"].append(f"búsqueda {target}: {type(exc).__name__}")
+            continue
         summary["busquedas"] += 1
         touched.update(lead.id for lead in leads)
     summary["leads_nuevos"] = Lead.objects.filter(id__gt=max_id_before).count()
+    summary["salteados"] += getattr(client, "last_salteados", 0)
 
     # 2. Refresco de leads viejos por place_id.
     stale = repo.stale(REFRESH_DAYS, now=now)
@@ -206,6 +212,10 @@ def run_prospection(
             except places.PlacesError as exc:
                 logger.warning("prospect_weekly: falló el refresco de %s: %s", lead.place_id, exc)
                 summary["errores"].append(f"refresco {lead.place_id}: {exc}")
+                continue
+            except Exception as exc:
+                logger.exception("prospect_weekly: error inesperado refrescando %s", lead.place_id)
+                summary["errores"].append(f"refresco {lead.place_id}: {type(exc).__name__}")
                 continue
             if refreshed is None:
                 _forget_place(lead.id, repo)
@@ -258,9 +268,13 @@ def _run_prospection_apify(apify_client: maps_apify.ApifyMapsClient | None, **we
         except maps_apify.ApifyMapsError as exc:
             logger.warning("prospect_weekly: falló la corrida de Apify: %s", exc)
             summary["errores"].append(f"apify: {exc}")
+        except Exception as exc:  # lo inesperado queda en errores y el resumen sale igual
+            logger.exception("prospect_weekly: error inesperado en la corrida de Apify")
+            summary["errores"].append(f"apify: {type(exc).__name__}")
         else:
             summary["busquedas"] = len(targets)
             summary["descartados_fuera_de_zona"] = getattr(apify_client, "last_descartados", 0)
+            summary["salteados"] = getattr(apify_client, "last_salteados", 0)
             touched.update(lead.id for lead in leads)
     summary["leads_nuevos"] = Lead.objects.filter(id__gt=max_id_before).count()
 
@@ -271,6 +285,11 @@ def _run_prospection_apify(apify_client: maps_apify.ApifyMapsClient | None, **we
 
 def format_summary(summary: dict[str, Any]) -> str:
     """Texto corto para Telegram."""
+    if summary.get("fatal"):
+        return (
+            f"🔎 Prospección semanal: se cortó por un error ({summary['fatal']}). "
+            "Mirá los logs del worker; lo que se guardó antes del error queda."
+        )
     apify = summary.get("fuente") == "apify"
     if summary.get("cortado") == "no_configurado":
         falta = "APIFY_TOKEN" if apify else "GOOGLE_PLACES_KEY"
@@ -284,6 +303,8 @@ def format_summary(summary: dict[str, Any]) -> str:
         ]
         if summary.get("descartados_fuera_de_zona"):
             lines.append(f"Descartados fuera de zona: {summary['descartados_fuera_de_zona']}")
+        if summary.get("salteados"):
+            lines.append(f"Salteados (datos rotos): {summary['salteados']}")
         if summary["cortado"] == "cupo":
             lines.append("⚠️ No corrió: el presupuesto del mes no alcanza (core.costs).")
         if summary["errores"]:
@@ -300,6 +321,8 @@ def format_summary(summary: dict[str, Any]) -> str:
     ]
     if summary["refresco_pendiente"]:
         lines.append(f"Refrescos pendientes: {summary['refresco_pendiente']}")
+    if summary.get("salteados"):
+        lines.append(f"Salteados (datos rotos): {summary['salteados']}")
     if summary["cortado"] == "cupo":
         lines.append("⚠️ Se cortó por cupo de Places o presupuesto del mes.")
     if summary["errores"]:
@@ -327,6 +350,9 @@ def prospect_weekly() -> dict[str, Any]:
         return {"skipped": "lock"}
     try:
         summary = run_prospection()
+    except Exception as exc:  # el resumen sale igual: si no, Ulises no se entera de que falló
+        logger.exception("prospect_weekly: la corrida se cortó")
+        summary = {**_empty_summary(), "fuente": leads_source(), "fatal": type(exc).__name__}
     finally:
         if cache.get(LOCK_KEY) == token:
             cache.delete(LOCK_KEY)

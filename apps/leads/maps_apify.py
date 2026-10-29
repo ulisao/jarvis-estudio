@@ -179,6 +179,7 @@ class ApifyMapsClient:
         )
         self.sleep = sleep
         self.last_descartados = 0  # items fuera de zona de la última `search` (10.D2)
+        self.last_salteados = 0  # items ilegibles o filas que no se pudieron guardar (última corrida)
 
     # -- HTTP --
 
@@ -267,6 +268,7 @@ class ApifyMapsClient:
                 costs.track(PROVIDER, "maps_search", estimate, searches=len(targets), status="failed")
         out: dict[str, ct.PlaceData] = {}
         self.last_descartados = 0
+        self.last_salteados = 0
         for raw in items:
             try:
                 place = _parse_item(raw, by_search)
@@ -275,6 +277,7 @@ class ApifyMapsClient:
                 continue
             except Exception:  # un item raro no tira una corrida ya paga
                 logger.exception("Apify Maps: item ilegible; se saltea")
+                self.last_salteados += 1
                 continue
             if place is not None:
                 out.setdefault(place.place_id, place)
@@ -305,6 +308,7 @@ def run_targets(targets: Iterable[Any], *, client: ApifyMapsClient | None = None
             leads.append(repo.upsert_from_place(place))
         except Exception:
             logger.exception("Apify Maps: no se pudo guardar %s; se sigue con el resto", place.place_id)
+            client.last_salteados = getattr(client, "last_salteados", 0) + 1
     now = timezone.now()
     for target in targets:
         if getattr(target, "pk", None):

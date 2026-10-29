@@ -112,6 +112,62 @@ def test_run_fallido_queda_en_errores(apify):
     assert summary["busquedas"] == 0
 
 
+def test_un_error_inesperado_queda_en_errores_y_sigue_el_resumen(apify, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("se rompió algo")
+
+    monkeypatch.setattr(maps_apify, "run_targets", boom)
+    summary = tasks.run_prospection(apify_client=_client())
+    assert summary["errores"] == ["apify: RuntimeError"]
+    assert "Errores: 1" in tasks.format_summary(summary)
+
+
+def test_cuenta_las_filas_salteadas_en_el_resumen(apify, monkeypatch):
+    apify.items.mock(return_value=httpx.Response(200, json=[_item("ChIJRota_X1"), _item("ChIJBuena_B2")]))
+    real = tasks.DjangoLeadRepository.upsert_from_place
+
+    def upsert(self, place):
+        if place.place_id == "ChIJRota_X1":
+            raise ValueError("fila rota")
+        return real(self, place)
+
+    monkeypatch.setattr(tasks.DjangoLeadRepository, "upsert_from_place", upsert)
+    summary = tasks.run_prospection(apify_client=_client())
+    assert summary["leads_nuevos"] == 1 and summary["salteados"] == 1
+    assert "Salteados (datos rotos): 1" in tasks.format_summary(summary)
+
+
+def test_la_tarea_avisa_aunque_la_corrida_reviente(setup, monkeypatch):
+    def boom(**k):
+        raise RuntimeError("se cayó la base")
+
+    monkeypatch.setattr(tasks, "run_prospection", boom)
+    summary = tasks.prospect_weekly()
+    assert summary["fatal"] == "RuntimeError"
+    assert "se cortó por un error (RuntimeError)" in setup.last.text
+    assert cache.get(tasks.LOCK_KEY) is None  # el lock se libera igual
+
+
+def test_con_places_un_error_inesperado_en_una_busqueda_no_corta_las_demas(settings, monkeypatch):
+    from apps.leads import places
+
+    settings.LEADS_SOURCE = "places"
+    SearchTarget.objects.filter(rubro="ropa").update(activo=True)
+    llamadas = []
+
+    def run_search(target, **k):
+        llamadas.append(target.rubro)
+        if len(llamadas) == 1:
+            raise RuntimeError("raro")
+        return []
+
+    monkeypatch.setattr(places, "run_search", run_search)
+    monkeypatch.setattr(places, "remaining_requests", lambda: 900)
+    summary = tasks.run_prospection(client=object())
+    assert len(llamadas) == SearchTarget.objects.filter(activo=True).count() >= 2
+    assert summary["errores"][0].endswith("RuntimeError")
+
+
 def test_resumen_apify_no_habla_de_requests_de_places(apify):
     text = tasks.format_summary(tasks.run_prospection(apify_client=_client()))
     assert "Requests de Places" not in text

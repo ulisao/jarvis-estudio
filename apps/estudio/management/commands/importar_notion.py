@@ -47,5 +47,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"{spec.base}: ERROR {type(exc).__name__}: {exc}")
                 continue
             self.stdout.write(result.line(spec.base))
+            for aviso in result.avisos:
+                self.stdout.write(f"  · {aviso}")
         if failed:
             raise CommandError(f"Falló la importación de: {', '.join(failed)}.")
