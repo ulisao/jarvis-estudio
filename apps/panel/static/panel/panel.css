@@ -275,3 +275,16 @@ form.card > .btn { align-self:flex-start; margin-top:8px; }
 .form-grid > .field--check { align-self:end; min-height:44px; }
 .form-grid textarea.input { min-height:72px; }
 @media (max-width:560px) { .form-grid { grid-template-columns:1fr; } }
+
+/* Instagram del lead (leads-ig): perfil, bio y grilla 3×2 de las fotos más nuevas. */
+.ig__perfil { display:flex; align-items:center; gap:14px; }
+.ig__avatar { width:64px; height:64px; border-radius:50%; object-fit:cover; border:1px solid var(--line-2); background:var(--ink-3); flex:none; }
+.ig__quien { min-width:0; }
+.ig__usuario { font-weight:600; word-break:break-all; }
+.ig__bio { margin:14px 0; color:var(--bone); }
+.ig-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:14px 0 6px; }
+.ig-grid a { display:block; }
+.ig-grid__foto { display:block; width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:10px; background:var(--ink-3); border:1px solid var(--line); }
+.chip--ig-confirmado { background:rgba(134,227,169,.12); color:var(--live); border-color:rgba(134,227,169,.3); }
+.chip--ig-dudoso { background:rgba(255,207,122,.1); color:var(--warn); border-color:rgba(255,207,122,.3); }
+.chip--ig-no_encontrado { background:rgba(255,140,198,.1); color:var(--rose); border-color:rgba(255,140,198,.3); }

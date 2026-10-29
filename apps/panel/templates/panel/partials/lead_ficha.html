@@ -23,6 +23,8 @@
       </div>
     </section>
 
+    {% include "panel/partials/lead_instagram.html" %}
+
     <section class="card">
       <h3 class="card__title">Historial</h3>
       <form hx-post="{% url 'panel:lead_nota' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML" class="stack stack--sm">

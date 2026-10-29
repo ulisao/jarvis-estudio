@@ -116,3 +116,102 @@ def test_rubros_del_filtro_sin_repetidos(staff_client):
     Lead.objects.create(nombre="C", rubro="Bazar", score=70)
     r = staff_client.get(reverse("panel:leads"))
     assert r.context["rubros"] == ["Bazar", "Ferretería"]
+
+
+# --- Instagram (leads-ig) ------------------------------------------------------------------
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 16
+
+
+@pytest.fixture
+def con_instagram(settings, tmp_path):
+    """Un lead con su Instagram confirmado: foto de perfil y 6 posts guardados en MEDIA_ROOT."""
+    settings.MEDIA_ROOT = tmp_path
+    lead = Lead.objects.create(nombre="Panadería La Espiga", instagram="laespiga.mj", instagram_estado="confirmado")
+    (tmp_path / "instagram" / "perfiles").mkdir(parents=True)
+    (tmp_path / "instagram" / "perfiles" / f"{lead.pk}.png").write_bytes(PNG)
+    (tmp_path / "instagram" / str(lead.pk)).mkdir()
+    posts = []
+    for i in range(6):
+        (tmp_path / "instagram" / str(lead.pk) / f"{i:02d}.png").write_bytes(PNG)
+        posts.append(f"instagram/{lead.pk}/{i:02d}.png")
+    lead.instagram_perfil = {
+        "usuario": "laespiga.mj", "nombre": "Panadería La Espiga", "bio": "Pan artesanal\nMarcos Juárez",
+        "web": "https://laespiga.com.ar/", "categoria": "Bakery", "seguidores": 1520, "privada": False,
+        "foto_perfil": f"instagram/perfiles/{lead.pk}.png", "posts": posts, "fuente": "google", "puntos": 85,
+        "senales": ["nombre 1.00", "localidad"], "descartados": [], "actualizado": "2026-10-29T05:00:00+00:00",
+    }
+    lead.save()
+    return lead
+
+
+def foto_url(lead, archivo):
+    return reverse("panel:lead_instagram_foto", args=[lead.pk, archivo])
+
+
+def test_ficha_muestra_el_instagram_con_la_grilla(staff_client, con_instagram):
+    html = staff_client.get(reverse("panel:lead_detalle", args=[con_instagram.pk])).content.decode()
+    assert 'href="https://www.instagram.com/laespiga.mj/"' in html and "Confirmado" in html
+    assert "Pan artesanal<br>Marcos Juárez" in html and "Bakery" in html and "1520 seguidores" in html
+    assert 'href="https://laespiga.com.ar/"' in html
+    assert foto_url(con_instagram, "perfil") in html
+    assert html.count('class="ig-grid__foto"') == 6
+    assert all(foto_url(con_instagram, f"{i:02d}.png") in html for i in range(6))
+    assert "Google" in html and "85 puntos" in html
+
+
+def test_ficha_dudoso_dice_como_corregirlo(staff_client, con_instagram):
+    Lead.objects.filter(pk=con_instagram.pk).update(instagram_estado="dudoso")
+    html = staff_client.get(reverse("panel:lead_detalle", args=[con_instagram.pk])).content.decode()
+    assert "Dudoso" in html and f"/ig {con_instagram.pk} @usuario" in html
+
+
+def test_ficha_no_encontrado_y_sin_buscar(staff_client):
+    nada = Lead.objects.create(
+        nombre="Gamma", instagram_estado="no_encontrado",
+        instagram_perfil={"fuente": "google", "motivo": "Google no trajo ningún perfil",
+                          "descartados": [{"usuario": "otra.cuenta", "puntos": 30}], "actualizado": "x"},
+    )
+    html = staff_client.get(reverse("panel:lead_detalle", args=[nada.pk])).content.decode()
+    assert "No encontrado" in html and "Google no trajo ningún perfil" in html and "@otra.cuenta (30)" in html
+    assert 'class="ig-grid' not in html
+    pendiente = Lead.objects.create(nombre="Delta")
+    html = staff_client.get(reverse("panel:lead_detalle", args=[pendiente.pk])).content.decode()
+    assert "Sin buscar" in html and f"/ig {pendiente.pk}" in html
+
+
+def test_la_web_del_perfil_solo_se_enlaza_si_es_http(staff_client, con_instagram):
+    perfil = {**con_instagram.instagram_perfil, "web": "javascript:alert(1)"}
+    Lead.objects.filter(pk=con_instagram.pk).update(instagram_perfil=perfil)
+    html = staff_client.get(reverse("panel:lead_detalle", args=[con_instagram.pk])).content.decode()
+    assert "javascript:alert" not in html
+
+
+def test_las_fotos_no_se_sirven_sin_login(client, con_instagram):
+    assert client.get(foto_url(con_instagram, "00.png")).status_code == 302
+
+
+def test_las_fotos_no_se_sirven_a_quien_no_es_staff(user_client, con_instagram):
+    assert user_client.get(foto_url(con_instagram, "00.png")).status_code == 302
+
+
+def test_las_fotos_se_sirven_a_staff(staff_client, con_instagram):
+    r = staff_client.get(foto_url(con_instagram, "00.png"))
+    assert r.status_code == 200 and r["Content-Type"] == "image/png"
+    assert b"".join(r.streaming_content) == PNG
+    assert staff_client.get(foto_url(con_instagram, "perfil")).status_code == 200
+
+
+def test_solo_las_fotos_del_perfil_guardado(staff_client, con_instagram, tmp_path):
+    (tmp_path / "instagram" / str(con_instagram.pk) / "07.png").write_bytes(PNG)  # huérfana: no está en el perfil
+    assert staff_client.get(foto_url(con_instagram, "07.png")).status_code == 404
+    assert staff_client.get(foto_url(con_instagram, "secreto.txt")).status_code == 404
+    otro = Lead.objects.create(nombre="Otro")
+    assert staff_client.get(foto_url(otro, "perfil")).status_code == 404
+
+
+def test_una_ruta_trucada_en_el_perfil_no_sale_de_media(staff_client, con_instagram, tmp_path):
+    (tmp_path / "secreto.png").write_bytes(b"no")
+    perfil = {**con_instagram.instagram_perfil, "foto_perfil": "instagram/../secreto.png"}
+    Lead.objects.filter(pk=con_instagram.pk).update(instagram_perfil=perfil)
+    assert staff_client.get(foto_url(con_instagram, "perfil")).status_code == 404

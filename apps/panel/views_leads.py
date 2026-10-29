@@ -1,12 +1,23 @@
-"""Leads en el panel (11.P2): tablero por estado, tabla filtrable, ficha y acciones HTMX."""
+"""Leads en el panel (11.P2): tablero por estado, tabla filtrable, ficha y acciones HTMX.
+
+La ficha muestra el Instagram del lead (leads-ig): estado, foto de perfil, bio, web del perfil y
+la grilla de las 6 fotos más nuevas. Las fotos se sirven con `lead_instagram_foto` (solo staff y
+solo las que figuran en `Lead.instagram_perfil`): `MEDIA_ROOT` no se publica.
+"""
 
 from __future__ import annotations
 
-from django.contrib.admin.views.decorators import staff_member_required
-from django.http import HttpResponse, HttpResponseBadRequest
-from django.shortcuts import get_object_or_404, render
-from django.views.decorators.http import require_POST
+import re
+from pathlib import Path
+from urllib.parse import urlsplit
 
+from django.contrib.admin.views.decorators import staff_member_required
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_POST
+
+from apps.leads.instagram_photos import DjangoInstagramPhotoStore
 from apps.leads.models import Interaction, Lead
 from core.contracts import types as ct
 
@@ -67,6 +78,64 @@ def leads(request):
     return render_panel(request, "panel/leads.html", "leads", **ctx)
 
 
+IG_FUENTES = {
+    "web": "la web del comercio",
+    "maps": "su ficha de Google Maps",
+    "google": "Google",
+    "manual": "cargado a mano",
+}
+_IG_FOTO = re.compile(r"^\d{2}\.(?:jpg|png|webp)$")
+_IG_TIPOS = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
+
+def _web_segura(url: str) -> str:
+    try:
+        return url if urlsplit(url).scheme.lower() in ("http", "https") else ""
+    except ValueError:
+        return ""
+
+
+def _instagram_ctx(lead: Lead) -> dict:
+    """Lo que muestra la tarjeta de Instagram (todo sale de `Lead.instagram_perfil`)."""
+    perfil = lead.instagram_perfil or {}
+    estado = lead.instagram_estado or ""
+    ctx = {
+        "estado": estado or "pendiente",
+        "estado_label": Lead.IGEstado(estado).label if estado in Lead.IGEstado.values else estado,
+        "usuario": lead.instagram,
+        "url": f"https://www.instagram.com/{lead.instagram}/" if lead.instagram else "",
+        "nombre": perfil.get("nombre") or "",
+        "bio": perfil.get("bio") or "",
+        "web": _web_segura(str(perfil.get("web") or "")),
+        "categoria": perfil.get("categoria") or "",
+        "seguidores": perfil.get("seguidores"),
+        "privada": bool(perfil.get("privada")),
+        "foto": reverse("panel:lead_instagram_foto", args=[lead.pk, "perfil"]) if perfil.get("foto_perfil") else "",
+        "posts": [
+            reverse("panel:lead_instagram_foto", args=[lead.pk, str(p).rsplit("/", 1)[-1]])
+            for p in perfil.get("posts") or []
+        ],
+        "motivo": perfil.get("motivo") or "",
+        "descartados": [
+            f"@{d.get('usuario')}" + (f" ({d['puntos']})" if d.get("puntos") is not None else f" ({d.get('motivo', '')})")
+            for d in perfil.get("descartados") or [] if d.get("usuario")
+        ],
+    }
+    fuente = IG_FUENTES.get(perfil.get("fuente") or "", "")
+    if lead.instagram and fuente:
+        detalle = f"Encontrado por {fuente}"
+        if perfil.get("puntos") is not None:
+            detalle += f" · {perfil['puntos']} puntos ({', '.join(perfil.get('senales') or [])})"
+        ctx["detalle"] = detalle
+    if estado == Lead.IGEstado.DUDOSO:
+        ctx["ayuda"] = f"¿No es el suyo? Por Telegram: /ig {lead.pk} @usuario lo corrige."
+    elif estado == Lead.IGEstado.NO_ENCONTRADO:
+        ctx["ayuda"] = f"Si lo conocés, por Telegram: /ig {lead.pk} @usuario."
+    elif not estado:
+        ctx["ayuda"] = f"Todavía no se buscó. Por Telegram: /ig {lead.pk} lo busca."
+    return ctx
+
+
 def _ficha_ctx(lead: Lead) -> dict:
     return {
         "lead": lead,
@@ -74,7 +143,32 @@ def _ficha_ctx(lead: Lead) -> dict:
         "estados": [(s, STATUS_LABELS[s]) for s in STATUS],
         "estado_label": STATUS_LABELS.get(lead.status, lead.status),
         "web_check": lead.web_check or {},
+        "ig": _instagram_ctx(lead),
     }
+
+
+@staff_member_required
+@require_GET
+def lead_instagram_foto(request, pk: int, archivo: str):
+    """Una foto guardada del Instagram del lead: `perfil` o `NN.<ext>` de la grilla. Solo las que
+    figuran en su `instagram_perfil` y solo dentro de `MEDIA_ROOT/instagram/`."""
+    lead = get_object_or_404(Lead, pk=pk)
+    perfil = lead.instagram_perfil or {}
+    if archivo == "perfil":
+        relativa = str(perfil.get("foto_perfil") or "")
+    elif _IG_FOTO.match(archivo):
+        relativa = next((str(p) for p in perfil.get("posts") or [] if str(p).rsplit("/", 1)[-1] == archivo), "")
+    else:
+        relativa = ""
+    if not relativa:
+        raise Http404("Sin esa foto")
+    raiz = Path(DjangoInstagramPhotoStore().root)
+    ruta = (raiz / relativa).resolve()
+    if (raiz / "instagram").resolve() not in ruta.parents or ruta.suffix.lower() not in _IG_TIPOS or not ruta.is_file():
+        raise Http404("Sin esa foto")
+    respuesta = FileResponse(ruta.open("rb"), content_type=_IG_TIPOS[ruta.suffix.lower()])
+    respuesta["Cache-Control"] = "private, max-age=86400"
+    return respuesta
 
 
 @staff_member_required
