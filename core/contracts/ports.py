@@ -106,7 +106,8 @@ class LeadRepository(Protocol):
 
     def upsert_from_place(self, place: PlaceData) -> Lead:
         """Crea o actualiza por `place_id`. Actualiza datos de Places y `refreshed_at`;
-        nunca pisa `status`, `score`, `motivo` ni `servicio_sugerido`."""
+        nunca pisa `status`, `score`, `motivo` ni `servicio_sugerido`. Si el lugar viene sin web
+        no borra la que el lead ya tenía (puede haber salido de su Instagram)."""
         ...
 
     def create_manual(

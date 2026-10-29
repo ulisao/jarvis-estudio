@@ -31,6 +31,14 @@ def test_devuelve_dataclasses_y_copias(repo):
     assert repo.get(lead.id).nombre == "Ferretería El Tornillo"
 
 
+def test_upsert_sin_web_no_borra_la_que_ya_tenia(repo):
+    # leads-ig: la web puede venir del Instagram; volver a scrapear el lugar sin web no la borra.
+    lead = repo.upsert_from_place(conformance.make_place(web="https://tornillo.com.ar/"))
+    assert repo.upsert_from_place(conformance.make_place(web="")).web == "https://tornillo.com.ar/"
+    assert repo.upsert_from_place(conformance.make_place(web="https://nueva.com.ar")).web == "https://nueva.com.ar"
+    assert repo.get(lead.id).web == "https://nueva.com.ar"
+
+
 def test_search_y_brief_con_n_cero(repo):
     repo.upsert_from_place(conformance.make_place())
     assert repo.search("   ") == []

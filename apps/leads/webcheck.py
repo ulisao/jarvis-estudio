@@ -302,6 +302,14 @@ def _social(url: str) -> str | None:
     return None
 
 
+def red_social(url: str) -> str | None:
+    """`"instagram"`, `"whatsapp"`, `"facebook"`... si la URL (con esquema) es de una red social, o `None`."""
+    try:
+        return _social(url)
+    except ValueError:
+        return None
+
+
 def _fetch(client: httpx.Client, url: str, max_bytes: int, deadline: float) -> dict[str, Any]:
     """Un GET con límite de bytes y de tiempo total. Lanza httpx.HTTPError si no hubo respuesta."""
     start = time.perf_counter()

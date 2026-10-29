@@ -18,25 +18,36 @@ Orden de la corrida (`run_prospection`):
 
 Idempotente: correrla dos veces no duplica leads ni pisa estados; la segunda no
 refresca ni chequea de nuevo (todo quedó al día), solo repite las búsquedas.
+
+Instagram automático (leads-ig): después del resumen, `prospect_weekly` encadena una tarea
+`enriquecer_instagram` por cada lead tocado que no esté descartado ni buscado antes (de a una: el
+otro worker queda libre para las consultas) y al final `resumen_instagram`, que manda por Telegram
+cuántos quedaron confirmados, dudosos, no encontrados y con error, y lo que gastó Apify.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import uuid
+from collections import Counter
 from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from celery import shared_task
+from celery import chain, shared_task
 from django.conf import settings
 from django.core.cache import cache
 from django.db.models import F, Max
 from django.utils import timezone
 
+from core import costs
 from core.contracts import types as ct
-from core.contracts.ports import BudgetExceeded
+from core.contracts.ports import BudgetExceeded, InstagramError
 
-from . import maps_apify, places, webcheck
+from . import ig_enriquecer, maps_apify, places, webcheck
+from .google_apify import GoogleSearchError, GoogleSearchNotConfigured
+from .instagram import InstagramNotConfigured
 from .models import Lead, SearchTarget
 from .repository import DjangoLeadRepository
 
@@ -261,6 +272,7 @@ def run_prospection(
     _webcheck(touched, now, summary, webcheck_kwargs)
 
     summary["places_restantes"] = places.remaining_requests()
+    summary["tocados"] = sorted(touched)  # para el Instagram automático; `prospect_weekly` lo saca
     return summary
 
 
@@ -313,6 +325,7 @@ def _run_prospection_apify(apify_client: maps_apify.ApifyMapsClient | None, **we
 
     # No se refrescan leads viejos: re-scrapear cuesta plata.
     _webcheck(touched, now, summary, webcheck_kwargs)
+    summary["tocados"] = sorted(touched)  # para el Instagram automático; `prospect_weekly` lo saca
     return summary
 
 
@@ -341,6 +354,7 @@ def format_summary(summary: dict[str, Any]) -> str:
             lines.append(f"Descartados fuera de zona: {summary['descartados_fuera_de_zona']}")
         if summary.get("salteados"):
             lines.append(f"Salteados (datos rotos): {summary['salteados']}")
+        lines += _lineas_instagram(summary)
         if summary["cortado"] == "cupo":
             lines.append("⚠️ No corrió: el presupuesto del mes no alcanza (core.costs).")
         if summary["errores"]:
@@ -359,6 +373,7 @@ def format_summary(summary: dict[str, Any]) -> str:
         lines.append(f"Refrescos pendientes: {summary['refresco_pendiente']}")
     if summary.get("salteados"):
         lines.append(f"Salteados (datos rotos): {summary['salteados']}")
+    lines += _lineas_instagram(summary)
     if summary["cortado"] == "cupo":
         lines.append("⚠️ Se cortó por cupo de Places o presupuesto del mes.")
     if summary["errores"]:
@@ -366,13 +381,26 @@ def format_summary(summary: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _notify(summary: dict[str, Any]) -> None:
+def _lineas_instagram(summary: dict[str, Any]) -> list[str]:
+    ig = summary.get("instagram") or {}
+    if ig.get("en_cola"):
+        return [f"📸 Instagram: lo busco en {ig['en_cola']} leads; te aviso cuando termine."]
+    if ig.get("no_configurado"):
+        return ["📸 Instagram: no lo busco, falta APIFY_TOKEN en .env."]
+    return []
+
+
+def _send(text: str) -> None:
     from core.contracts.registry import get_notifier
 
     try:
-        get_notifier().send(format_summary(summary))
+        get_notifier().send(text)
     except Exception:
-        logger.exception("prospect_weekly: no se pudo mandar el resumen")
+        logger.exception("leads: no se pudo mandar el aviso por Telegram")
+
+
+def _notify(summary: dict[str, Any]) -> None:
+    _send(format_summary(summary))
 
 
 # Apify (hasta APIFY_MAPS_TIMEOUT_S, 20 min) + chequeo de webs (hasta 25 s cada una): por debajo
@@ -384,6 +412,7 @@ def prospect_weekly() -> dict[str, Any]:
     if not cache.add(LOCK_KEY, token, timeout=LOCK_TIMEOUT_S):
         logger.warning("prospect_weekly: ya hay una corrida en curso (lock); se sale")
         return {"skipped": "lock"}
+    inicio = timezone.now()
     try:
         summary = run_prospection()
     except Exception as exc:  # el resumen sale igual: si no, Ulises no se entera de que falló
@@ -392,6 +421,233 @@ def prospect_weekly() -> dict[str, Any]:
     finally:
         if cache.get(LOCK_KEY) == token:
             cache.delete(LOCK_KEY)
+    tocados = summary.pop("tocados", [])
+    try:
+        para_instagram = _leads_para_instagram(tocados)
+    except Exception:  # el resumen de la prospección sale igual
+        logger.exception("prospect_weekly: no se pudo armar la lista del Instagram automático")
+        para_instagram = []
+    con_token = bool(getattr(settings, "APIFY_TOKEN", ""))
+    if para_instagram:
+        summary["instagram"] = {"en_cola" if con_token else "no_configurado": len(para_instagram)}
     logger.info("prospect_weekly: %s", summary)
     _notify(summary)
+    if para_instagram and con_token:
+        _encolar_instagram(para_instagram, inicio)
     return summary
+
+
+# --- Instagram automático (leads-ig) ----------------------------------------------
+
+IG_TASK_NAME = "apps.leads.tasks.enriquecer_instagram"
+IG_RESUMEN_TASK_NAME = "apps.leads.tasks.resumen_instagram"
+IG_LOCK_KEY = "leads:ig:lock:{lead_id}"
+IG_LOCK_TIMEOUT_S = 15 * 60
+IG_CORRIDA_KEY = "leads:ig:corrida:{corrida}:{lead_id}"
+IG_CORRIDA_TTL_S = 3 * 24 * 60 * 60
+# Estados que no son error en el resumen; cualquier otro (o un lead sin resultado) cuenta como error.
+_IG_CONOCIDOS = ("confirmado", "dudoso", "no_encontrado", "sin_presupuesto", "no_configurado", "salteado", "en_curso")
+
+
+def _leads_para_instagram(tocados: list[int]) -> list[int]:
+    """Los leads tocados que no están descartados ni se buscaron antes, por id."""
+    if not tocados or not getattr(settings, "IG_AUTO_ACTIVO", True):
+        return []
+    qs = Lead.objects.filter(pk__in=tocados).exclude(status=ct.LeadStatus.DESCARTADO.value).order_by("id")
+    return [lead.pk for lead in qs.only("pk", "instagram_perfil") if not ig_enriquecer.ya_enriquecido(lead)]
+
+
+def _encadenar(firmas: list[Any]) -> None:
+    chain(*firmas).apply_async()
+
+
+def _encolar_instagram(lead_ids: list[int], inicio: datetime) -> None:
+    """Una tarea por lead, encadenadas (de a una: el otro worker sigue libre para las consultas) y el
+    resumen al final. Cada tarea atrapa sus errores, así uno que falla no corta la cadena."""
+    corrida = uuid.uuid4().hex[:12]
+    firmas = [enriquecer_instagram.si(lead_id, corrida=corrida) for lead_id in lead_ids]
+    firmas.append(resumen_instagram.si(lead_ids, corrida, inicio.isoformat()))
+    try:
+        _encadenar(firmas)
+    except Exception:
+        logger.exception("prospect_weekly: no se pudo encolar el Instagram automático")
+        _send("⚠️ No pude encolar la búsqueda de Instagram de los leads de la semana (¿Redis/worker?). Mirá los logs.")
+
+
+def _md(texto: Any) -> str:
+    """Escapa lo que rompe el Markdown de Telegram (usuarios y nombres con `_` o `*`)."""
+    return re.sub(r"([_*`\[])", r"\\\1", str(texto or ""))
+
+
+def _usd(valor: Any) -> str:
+    """`3.456` -> `"3,46"` (como `/gasto`)."""
+    v = Decimal(str(valor or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _nombre_lead(lead_id: int) -> str:
+    try:
+        return Lead.objects.filter(pk=lead_id).values_list("nombre", flat=True).first() or ""
+    except Exception:
+        return ""
+
+
+def _panel_url(lead_id: Any) -> str:
+    base = str(getattr(settings, "PANEL_BASE_URL", "") or "").rstrip("/")
+    return f"{base}/panel/leads/{lead_id}/" if base.startswith("http") else ""
+
+
+def _enriquecer_un_lead(lead_id: int, usuario: str, forzar: bool) -> dict[str, Any]:
+    lock = IG_LOCK_KEY.format(lead_id=lead_id)
+    if not cache.add(lock, 1, IG_LOCK_TIMEOUT_S):  # la corrida y un /ig a la vez no pagan dos veces
+        return {"lead_id": lead_id, "nombre": _nombre_lead(lead_id), "estado": "en_curso"}
+    try:
+        return ig_enriquecer.enriquecer(lead_id, usuario=usuario, forzar=forzar).as_dict()
+    except BudgetExceeded:
+        logger.warning("enriquecer_instagram(%s): sin presupuesto de Apify", lead_id)
+        estado = "sin_presupuesto"
+    except (InstagramNotConfigured, GoogleSearchNotConfigured):
+        logger.warning("enriquecer_instagram(%s): falta APIFY_TOKEN", lead_id)
+        estado = "no_configurado"
+    except (InstagramError, GoogleSearchError) as exc:  # mensajes propios: sin token ni URLs
+        logger.warning("enriquecer_instagram(%s): %s", lead_id, exc)
+        estado = "error"
+    except Exception:  # incluye SoftTimeLimitExceeded: un lead no frena a los demás
+        logger.exception("enriquecer_instagram(%s): error inesperado", lead_id)
+        estado = "error"
+    finally:
+        cache.delete(lock)
+    return {"lead_id": lead_id, "nombre": _nombre_lead(lead_id), "estado": estado}
+
+
+# Por lead: Google (≤ 120 s) + un perfil (≤ 120 s) + 7 imágenes (≤ 15 s c/u) + el chequeo de una web
+# nueva (≤ 25 s), dos veces si lo que enlaza la web no sirve: bajo el límite.
+@shared_task(name=IG_TASK_NAME, soft_time_limit=600, time_limit=660)
+def enriquecer_instagram(
+    lead_id: int, usuario: str = "", forzar: bool = False, avisar: bool = False, corrida: str = ""
+) -> dict[str, Any]:
+    """Instagram automático de un lead (`ig_enriquecer.enriquecer`). Nunca lanza: lo que falla queda
+    como `error`, `sin_presupuesto` o `no_configurado`. `corrida`: guarda el resultado para
+    `resumen_instagram`; `avisar`: se lo manda a Ulises (lo usa `/ig`, que la encola por nombre)."""
+    resultado = _enriquecer_un_lead(lead_id, usuario, forzar)
+    if corrida:
+        try:
+            cache.set(IG_CORRIDA_KEY.format(corrida=corrida, lead_id=lead_id), resultado, IG_CORRIDA_TTL_S)
+        except Exception:
+            logger.exception("enriquecer_instagram(%s): no se pudo guardar el resultado para el resumen", lead_id)
+    if avisar:
+        _send(texto_instagram(resultado))
+    return resultado
+
+
+def texto_instagram(r: dict[str, Any]) -> str:
+    """El resultado de un lead para Telegram (`/ig`)."""
+    lead_id = r.get("lead_id")
+    nombre = _md(r.get("nombre") or f"#{lead_id}")
+    usuario = _md(r.get("usuario") or "")
+    estado = r.get("estado")
+    if estado == "confirmado":
+        lineas = [f"📸 Instagram de {nombre}: ✅ @{usuario}"]
+        if r.get("privada"):
+            lineas.append("🔒 Es una cuenta privada: no se ven sus fotos.")
+        if r.get("web_nueva"):
+            lineas.append(f"🌐 Tenía web en el perfil y quedó como la web del lead: {r['web_nueva']}")
+    elif estado == "dudoso":
+        lineas = [
+            f"📸 Instagram de {nombre}: 🤔 @{usuario}, no estoy seguro de que sea el suyo. "
+            f"Miralo en el panel; si no es, /ig {lead_id} @usuario."
+        ]
+    elif estado == "no_encontrado":
+        return f"🤷 No encontré el Instagram de {nombre}. Si lo conocés: /ig {lead_id} @usuario"
+    elif estado == "sin_presupuesto":
+        return f"💸 Sin presupuesto de Apify este mes: no busqué el Instagram de {nombre}."
+    elif estado == "no_configurado":
+        return "⚠️ Falta APIFY_TOKEN en .env: no puedo buscar en Instagram."
+    elif estado == "en_curso":
+        return f"⏳ Ya estoy buscando el Instagram de {nombre}."
+    elif estado == "no_existe":
+        return f"No existe el lead #{lead_id}."
+    else:
+        return f"⚠️ No pude buscar el Instagram de {nombre} ahora (mirá los logs). Probá de nuevo en un rato."
+    panel = _panel_url(lead_id)
+    if panel:
+        lineas.append(f"Ver en el panel: {panel}")
+    return "\n".join(lineas)
+
+
+def _gasto_apify_desde(inicio: str) -> dict[str, Any]:
+    """Lo que registró Apify desde `inicio` (Maps aparte) y en el mes, contra su tope propio."""
+    from core.costs.models import ApiCost
+
+    try:
+        filas = list(
+            ApiCost.objects.filter(proveedor="apify", fecha__gte=datetime.fromisoformat(inicio)).values_list(
+                "concepto", "usd"
+            )
+        )
+        maps = sum((usd for concepto, usd in filas if concepto == "maps_search"), Decimal(0))  # `maps_apify`
+        total = sum((usd for _, usd in filas), Decimal(0))
+        tope = costs.provider_cap("apify")
+        return {
+            "usd_corrida": float(total),
+            "usd_maps": float(maps),
+            "usd_instagram": float(total - maps),
+            "usd_mes": float(costs.month_by_provider()["apify"]),
+            "usd_tope": float(tope) if tope is not None else None,
+        }
+    except Exception:
+        logger.exception("resumen_instagram: no se pudo calcular el gasto de Apify")
+        return {}
+
+
+def format_resumen_instagram(r: dict[str, Any]) -> str:
+    lineas = [f"📸 Instagram de la prospección ({r['leads']} leads)"]
+    if r.get("no_configurado"):
+        lineas.append(f"⚠️ Falta APIFY_TOKEN en .env: {r['no_configurado']} sin buscar.")
+    lineas += [
+        f"✅ Confirmados: {r['confirmado']}",
+        f"🤔 Dudosos: {r['dudoso']}" + (" (revisalos en el panel)" if r["dudoso"] else ""),
+        f"❌ No encontrados: {r['no_encontrado']}",
+    ]
+    if r.get("errores"):
+        lineas.append(f"⚠️ Errores: {r['errores']} (ver logs)")
+    if r.get("sin_presupuesto"):
+        lineas.append(f"💸 Sin presupuesto: {r['sin_presupuesto']} (quedan para la próxima)")
+    if r.get("salteado"):
+        lineas.append(f"⏭️ Ya buscados: {r['salteado']}")
+    if "usd_corrida" in r:
+        linea = (
+            f"💵 Apify en esta corrida: USD {_usd(r['usd_corrida'])} "
+            f"(Maps {_usd(r['usd_maps'])} + Instagram {_usd(r['usd_instagram'])})"
+        )
+        if r.get("usd_tope") is not None:
+            linea += f" · mes: USD {_usd(r['usd_mes'])} de {_usd(r['usd_tope'])}"
+        lineas.append(linea)
+    return "\n".join(lineas)
+
+
+@shared_task(name=IG_RESUMEN_TASK_NAME)
+def resumen_instagram(lead_ids: list[int], corrida: str, inicio: str) -> dict[str, Any]:
+    """Último eslabón de la cadena: cuenta el resultado de cada lead (uno sin resultado, p. ej. una
+    tarea que murió, cuenta como error), suma lo que gastó Apify desde `inicio` (ISO) y avisa."""
+    claves = [IG_CORRIDA_KEY.format(corrida=corrida, lead_id=lead_id) for lead_id in lead_ids]
+    try:
+        guardados = cache.get_many(claves)
+    except Exception:
+        logger.exception("resumen_instagram: no se pudieron leer los resultados")
+        guardados = {}
+    conteo = Counter(str((r or {}).get("estado") or "") for r in guardados.values() if isinstance(r, dict))
+    resumen: dict[str, Any] = {
+        "leads": len(lead_ids),
+        "confirmado": conteo["confirmado"],
+        "dudoso": conteo["dudoso"],
+        "no_encontrado": conteo["no_encontrado"],
+        "sin_presupuesto": conteo["sin_presupuesto"],
+        "no_configurado": conteo["no_configurado"],
+        "salteado": conteo["salteado"] + conteo["en_curso"],
+    }
+    resumen["errores"] = len(lead_ids) - sum(conteo[e] for e in _IG_CONOCIDOS)
+    resumen.update(_gasto_apify_desde(inicio))
+    logger.info("resumen_instagram: %s", resumen)
+    _send(format_resumen_instagram(resumen))
+    return resumen

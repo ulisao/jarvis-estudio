@@ -67,10 +67,13 @@ class DjangoLeadRepository:
                     **data,
                 )
             else:
+                web_anterior = lead.web
                 for key, value in data.items():
                     setattr(lead, key, value)
                 lead.rubro = rubro or lead.rubro
                 lead.localidad = localidad or lead.localidad
+                # Sin web en Maps no se borra la que ya tenía (puede venir de su Instagram, leads-ig).
+                lead.web = data["web"] or web_anterior
             lead.save()
         return lead.to_contract()
 

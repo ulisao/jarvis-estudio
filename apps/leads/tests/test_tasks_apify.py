@@ -71,6 +71,7 @@ def test_prospeccion_con_apify_crea_leads_y_chequea_web(apify):
     assert summary["busquedas"] == 1
     assert summary["chequeados"] == 1
     assert apify.start.call_count == 1
+    assert summary["tocados"] == [Lead.objects.get().pk]  # para el Instagram automático
 
 
 def test_con_apify_no_refresca_leads_viejos(apify):

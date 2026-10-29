@@ -460,3 +460,6 @@ def test_admin_muestra_instagram():
     admin = site._registry[Lead]
     assert "instagram" in admin.list_display and "instagram" in admin.search_fields
     assert "brand_profile" in admin.readonly_fields
+    # leads-ig: el estado se ve y se filtra; el perfil visto es de solo lectura.
+    assert "instagram_estado" in admin.list_display and "instagram_estado" in admin.list_filter
+    assert "instagram_perfil" in admin.readonly_fields

@@ -97,10 +97,12 @@ class FakeLeadRepository:
         )
         for lead in self.leads.values():
             if lead.place_id == place.place_id:
+                web_anterior = lead.web
                 for key, value in data.items():
                     setattr(lead, key, value)
                 lead.rubro = place.rubro or lead.rubro
                 lead.localidad = place.localidad or lead.localidad
+                lead.web = place.web or web_anterior
                 return self._touch(lead)
         lead = Lead(
             id=next(self._ids),

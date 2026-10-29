@@ -275,6 +275,11 @@ APIFY_MAPS_MAX_PER_SEARCH = int(env_or("APIFY_MAPS_MAX_PER_SEARCH", "5"))
 # Lugares por corrida con Apify: corren las búsquedas que hace más que no corren (rotan entre las
 # activas) hasta juntar esto, p. ej. 70 / 5 por búsqueda = 14 búsquedas (~USD 0,36). 0 = no busca.
 PROSPECCION_LUGARES_SEMANALES = int(env_or("PROSPECCION_LUGARES_SEMANALES", "70"))
+# Instagram automático de los leads de cada corrida (leads-ig): el que enlaza su web (gratis) o
+# Google + el perfil vía Apify (hasta ~USD 0,0085 por lead), validado contra el lead. false = solo /ig.
+IG_AUTO_ACTIVO = env_bool("IG_AUTO_ACTIVO", True)
+# Perfiles que se leen por lead buscando el suyo (USD 0,003 cada uno). Con 2, el peor mes pasa el tope de Apify.
+IG_CANDIDATOS_MAX = int(env_or("IG_CANDIDATOS_MAX", "1"))
 APIFY_MAPS_POLL_INTERVAL = int(env_or("APIFY_MAPS_POLL_INTERVAL", "10"))
 APIFY_MAPS_TIMEOUT_S = int(env_or("APIFY_MAPS_TIMEOUT_S", "1200"))
 
