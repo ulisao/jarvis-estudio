@@ -30,11 +30,22 @@ x-app: &app
   restart: unless-stopped
 
 services:
+  # Migraciones una sola vez y antes que nada: el worker y la beat no arrancan sobre tablas viejas.
+  migrate:
+    <<: *app
+    command: python manage.py migrate --noinput
+    restart: "no"
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   web:
     <<: *app
     # El logger enmascara /tg/llamar/<teléfono> y la ruta vieja del webhook en el access log.
     # Los argumentos de gunicorn van en UNA línea: el `>` deja los saltos de las líneas más
-    # indentadas y `sh` los toma como fin de comando.
+    # indentadas y `sh` los toma como fin de comando. El `migrate` de acá ya no hace nada (lo hizo
+    # el servicio `migrate`); queda para `docker compose up web` a secas.
     command: >
       sh -c "python manage.py migrate --noinput &&
              exec gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 60 --access-logfile - --logger-class core.gunicorn_logger.MaskedLogger"
@@ -42,6 +53,8 @@ services:
       - "127.0.0.1:${WEB_PORT:-8000}:8000"
     networks: [edge, backend, default]
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -55,16 +68,25 @@ services:
     stop_grace_period: 5m
     networks: [backend, default]
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
 
+  # El estado de la beat (última corrida de cada entrada) en un volumen: en /tmp se perdía con
+  # cada recreación del contenedor.
   beat:
     <<: *app
-    command: celery -A core beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    command: celery -A core beat --loglevel=info --schedule /var/lib/celerybeat/schedule
+    volumes:
+      - .:/app
+      - beatdata:/var/lib/celerybeat
     networks: [backend]
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 
@@ -129,3 +151,4 @@ networks:
 volumes:
   pgdata:
   redisdata:
+  beatdata:

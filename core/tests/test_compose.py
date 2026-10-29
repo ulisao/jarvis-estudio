@@ -58,6 +58,23 @@ def test_redis_pide_contraseña_y_la_app_la_usa():
     assert "${REDIS_PASSWORD" in app_env["REDIS_URL"]
 
 
+def test_migrate_corre_una_vez_antes_que_web_worker_y_beat():
+    services = compose()["services"]
+    migrate = services["migrate"]
+    assert "manage.py migrate" in migrate["command"] and migrate["restart"] == "no"
+    for name in ("web", "worker", "beat"):
+        assert services[name]["depends_on"]["migrate"] == {"condition": "service_completed_successfully"}, name
+
+
+def test_el_estado_de_beat_vive_en_un_volumen():
+    beat = compose()["services"]["beat"]
+    assert "/tmp/" not in beat["command"]
+    assert "--schedule /var/lib/celerybeat/schedule" in beat["command"]
+    assert "beatdata:/var/lib/celerybeat" in beat["volumes"]
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "/var/lib/celerybeat" in dockerfile  # dueño jarvis: el volumen nuevo lo hereda
+
+
 def test_gunicorn_espera_60_segundos():
     assert "--timeout 60" in compose()["services"]["web"]["command"]
 
