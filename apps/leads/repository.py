@@ -173,8 +173,9 @@ class DjangoLeadRepository:
     def set_instagram(self, lead_id: int, usuario: str) -> ct.Lead:
         """Guarda el usuario normalizado (`InvalidInstagramUsername` si no vale).
 
-        Si cambia a una cuenta distinta, `brand_profile` se limpia: describía otra cuenta.
-        Con el mismo usuario no se toca.
+        Lo carga Ulises (`/ig <lead> @usuario`): queda `instagram_estado = confirmado` (leads-ig).
+        Si cambia a una cuenta distinta, `brand_profile` e `instagram_perfil` se limpian: describían
+        otra cuenta. Con el mismo usuario no se tocan.
         """
         normalizado = normalize_instagram_username(usuario)
         with transaction.atomic():
@@ -182,12 +183,16 @@ class DjangoLeadRepository:
                 lead = Lead.objects.select_for_update().get(pk=lead_id)
             except Lead.DoesNotExist:
                 raise LeadNotFound(lead_id) from None
-            fields = ["instagram", "updated_at"]
+            fields = ["instagram", "instagram_estado", "updated_at"]
             if lead.instagram != normalizado:
                 if lead.instagram:
                     lead.brand_profile = {}
                     fields.append("brand_profile")
+                lead.instagram_perfil = {}
+                fields.append("instagram_perfil")
                 lead.instagram = normalizado
+            if lead.instagram_estado != Lead.IGEstado.CONFIRMADO or "instagram_perfil" in fields:
+                lead.instagram_estado = Lead.IGEstado.CONFIRMADO
                 lead.save(update_fields=fields)
         return lead.to_contract()
 

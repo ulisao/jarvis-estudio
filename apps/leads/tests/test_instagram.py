@@ -437,6 +437,20 @@ def test_set_instagram_no_toca_brand_profile(repo):
     assert repo.get(lead.id).brand_profile["paleta"] == ["#112233"]
 
 
+def test_set_instagram_es_manual_y_queda_confirmado(repo):
+    # leads-ig: lo carga Ulises (`/ig <lead> @usuario`); si cambia de cuenta, lo visto de la otra se borra.
+    lead = repo.upsert_from_place(conformance.make_place())
+    Lead.objects.filter(pk=lead.id).update(
+        instagram="otra", instagram_estado="dudoso", instagram_perfil={"usuario": "otra", "actualizado": "x"}
+    )
+    repo.set_instagram(lead.id, "@Ferre")
+    row = Lead.objects.get(pk=lead.id)
+    assert (row.instagram, row.instagram_estado, row.instagram_perfil) == ("ferre", "confirmado", {})
+    Lead.objects.filter(pk=lead.id).update(instagram_perfil={"usuario": "ferre", "actualizado": "x"})
+    repo.set_instagram(lead.id, "ferre")  # el mismo usuario: lo visto se conserva
+    assert Lead.objects.get(pk=lead.id).instagram_perfil["actualizado"] == "x"
+
+
 def test_cambiar_de_usuario_limpia_brand_profile(repo):
     lead = repo.upsert_from_place(conformance.make_place())
     repo.set_instagram(lead.id, "uno")

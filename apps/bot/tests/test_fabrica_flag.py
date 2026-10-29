@@ -1,4 +1,7 @@
-"""9.T1: con FABRICA_ACTIVA=False /armar e /ig no existen; con True andan como siempre."""
+"""9.T1: con FABRICA_ACTIVA=False /armar no existe; con True anda como siempre.
+
+/ig ya no es de la Fábrica (leads-ig): existe siempre; lo que depende de la Fábrica es el análisis de
+estética de `/ig <lead> @usuario` (ver `test_commands_ig_auto.py`)."""
 
 import pytest
 
@@ -46,14 +49,14 @@ def test_apagada_las_tareas_encoladas_no_arman_nada(settings):
     assert len(notifier.sent) == 2 and all("Fábrica está apagada" in m.text for m in notifier.sent)
 
 
-@pytest.mark.parametrize("text", ["/armar landing 1", "/ig 1 @ferre"])
+@pytest.mark.parametrize("text", ["/armar landing 1"])
 def test_apagada_comandos_son_desconocidos(settings, text):
     settings.FABRICA_ACTIVA = False
     bot = run(command_update(text))
     assert bot.sent[-1]["text"].startswith("No conozco /")
 
 
-@pytest.mark.parametrize("data", ["armar:ok:landing:1", "armar:no", "ig:ok:1:ferre", "ig:no"])
+@pytest.mark.parametrize("data", ["armar:ok:landing:1", "armar:no"])
 def test_apagada_callbacks_viejos_responden_sin_romper(settings, data):
     settings.FABRICA_ACTIVA = False
     bot = run(callback_update(data))
@@ -61,7 +64,7 @@ def test_apagada_callbacks_viejos_responden_sin_romper(settings, data):
     assert not bot.edited and not bot.sent
 
 
-@pytest.mark.parametrize("name", ["/armar", "/ig"])
+@pytest.mark.parametrize("name", ["/armar"])
 def test_apagada_no_aparecen_en_help(settings, name):
     settings.FABRICA_ACTIVA = False
     help_text = run(command_update("/help")).sent[-1]["text"]

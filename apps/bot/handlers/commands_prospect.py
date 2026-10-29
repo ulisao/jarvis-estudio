@@ -29,6 +29,9 @@ CANCEL = "prospect:cancel"
 # Precio de `apps.leads.maps_apify.estimate_usd` (un test los mantiene iguales; el bot no importa apps.leads).
 APIFY_START_USD = Decimal("0.007")
 APIFY_PLACE_USD = Decimal("0.005")
+# Instagram automático (leads-ig): `google_apify.ESTIMATE_USD` y `instagram.ESTIMATE_USD` (otro test).
+IG_GOOGLE_USD = Decimal("0.0055")
+IG_PERFIL_USD = Decimal("0.003")
 
 
 def busquedas_por_corrida(activos: int, tope: int, lugares: int) -> int:
@@ -50,6 +53,10 @@ def _apify_lines() -> list[str]:
     if activos > targets:
         detalle += f", rotan entre {activos} activas"
     lines = [f"💵 Cuesta hasta USD {format_usd(estimado)} ({detalle}) y sale del tope de Apify"]
+    if getattr(settings, "IG_AUTO_ACTIVO", True) and targets:
+        perfiles = max(1, int(getattr(settings, "IG_CANDIDATOS_MAX", 1)))
+        ig = targets * tope_busqueda * (IG_GOOGLE_USD + perfiles * IG_PERFIL_USD)
+        lines.append(f"📸 Después busco el Instagram de esos leads: hasta USD {format_usd(ig)} más (Google + perfil).")
     cap = costs.provider_cap("apify")
     if cap is not None:
         gastado = costs.month_by_provider()["apify"]

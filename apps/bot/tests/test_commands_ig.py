@@ -95,10 +95,10 @@ def datas(buttons):
 # --- parseo ----------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("args", ["", "@ferre.lopez", "12"])
+@pytest.mark.parametrize("args", ["", "@ferre.lopez"])
 def test_faltan_argumentos(env, bot, args, source):
     cmd(f"/ig {args}", bot)
-    assert bot.sent[-1]["text"].startswith("Uso: /ig <lead> @usuario")
+    assert bot.sent[-1]["text"].startswith("Uso: /ig <lead> [@usuario]")
     assert source.calls == []
 
 

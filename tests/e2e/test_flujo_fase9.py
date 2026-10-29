@@ -318,17 +318,17 @@ def test_instagram_invalido_no_rechaza_la_consulta(mundo, fake_llm, telegram, pa
 # --- Fábrica apagada ---------------------------------------------------------------------------
 
 
-def test_fabrica_apagada_armar_e_ig_son_comandos_desconocidos(real_ports, telegram, client):
+def test_fabrica_apagada_armar_es_comando_desconocido(real_ports, telegram, client):
     real_ports.FABRICA_ACTIVA = False
-    for texto in ("/armar landing 1", "/ig 1 @ferre"):
-        assert post_webhook(client, owner_command(texto)).status_code == 200
-        assert telegram.of("sendMessage")[-1]["text"].startswith("No conozco /")
+    assert post_webhook(client, owner_command("/armar landing 1")).status_code == 200
+    assert telegram.of("sendMessage")[-1]["text"].startswith("No conozco /")
     assert post_webhook(client, owner_command("/help")).status_code == 200
     ayuda = telegram.of("sendMessage")[-1]["text"]
-    assert "/armar " not in ayuda and "/ig " not in ayuda
+    # /ig ya no es de la Fábrica (leads-ig): busca el Instagram de un lead aunque esté apagada.
+    assert "/armar " not in ayuda and "/ig " in ayuda
 
 
-@pytest.mark.parametrize("data", ["armar:ok:landing:1", "armar:no", "ig:ok:1:ferre", "ig:no"])
+@pytest.mark.parametrize("data", ["armar:ok:landing:1", "armar:no"])
 def test_fabrica_apagada_callbacks_viejos_responden_el_toast(real_ports, telegram, client, data):
     real_ports.FABRICA_ACTIVA = False
     message = {"message_id": 700, "date": 1790000200, "text": "¿Armo la landing?"}

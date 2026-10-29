@@ -1,17 +1,25 @@
-"""/ig (5.T1): carga el Instagram de un lead y encola el análisis de su estética.
+"""/ig (5.T1; leads-ig): el Instagram de un lead.
 
-    /ig <lead> @usuario        <lead> = id (12, #12) o texto de búsqueda; el usuario puede
-                               ser @usuario o la URL de instagram.com (último token)
+    /ig <lead>              lo busca solo: encola por nombre `apps.leads.tasks.enriquecer_instagram`
+                            (`send_task`, sin importar `apps.leads`), que lo valida contra el lead,
+                            guarda bio y fotos y le avisa a Ulises.
+    /ig <lead> @usuario     lo carga a mano (queda confirmado). Con la Fábrica prendida, además
+                            analiza su estética como siempre (`apps.bot.tasks.analyze_instagram`);
+                            apagada, la tarea de leads baja su perfil y sus fotos.
 
-Botones (prefijo `ig:`): `ig:pick:<lead_id>:<usuario>` elegir entre varios leads
-(encola directo, es el único paso), `ig:no` cancelar. El análisis corre en
-`apps.bot.tasks.analyze_instagram`; un lock evita cobrar dos veces por doble toque.
+<lead> = id (12, #12) o texto de búsqueda; el usuario puede ser @usuario o la URL de instagram.com
+(último token). Ya no depende de la Fábrica: es parte de los leads.
+
+Botones (prefijo `ig:`): `ig:auto:<lead_id>` y `ig:pick:<lead_id>:<usuario>` para elegir entre varios
+leads (encolan directo, es el único paso), `ig:no` cancelar. Un lock evita cobrar dos veces por
+doble toque.
 """
 
 from __future__ import annotations
 
 import logging
 
+from celery import current_app
 from django.core.cache import cache
 
 from apps.bot import ig_text as it
@@ -24,7 +32,9 @@ from core.contracts.types import Button, ButtonRows, Lead
 log = logging.getLogger(__name__)
 
 MAX_CHOICES = 8
-LOCK_TIMEOUT = 15 * 60  # segundos
+LOCK_TIMEOUT = 15 * 60  # segundos (análisis de la Fábrica)
+DEDUPE_S = 60  # doble toque; mientras corre, la tarea de leads tiene su propio lock por lead
+ENRIQUECER_TASK = "apps.leads.tasks.enriquecer_instagram"
 md = it.md
 
 
@@ -40,8 +50,45 @@ def _say(ctx: Context, edit: bool, text: str) -> None:
         ctx.reply(text)
 
 
-def _start(ctx: Context, lead: Lead, user: str, edit: bool) -> None:
-    """Guarda el usuario, avisa y encola. `edit`: viene de un botón (edita el mensaje)."""
+def _start(ctx: Context, lead: Lead, user: str | None, edit: bool) -> None:
+    """`user` None = búsqueda automática. `edit`: viene de un botón (edita el mensaje)."""
+    if user is not None and fabrica_activa():
+        _start_fabrica(ctx, lead, user, edit)
+    else:
+        _encolar_leads(ctx, lead, user, edit)
+
+
+def _encolar_leads(ctx: Context, lead: Lead, user: str | None, edit: bool) -> None:
+    key = it.auto_lock_key(lead.id) if user is None else it.lock_key(lead.id, user)
+    if not cache.add(key, 1, DEDUPE_S):
+        if edit:
+            ctx.answer("Ya lo estoy buscando")
+        else:
+            ctx.reply(f"Ya lo estoy buscando para {md(lead.nombre)}: te aviso cuando esté.")
+        return
+    kwargs = {"forzar": True, "avisar": True} if user is None else {"usuario": user, "forzar": True, "avisar": True}
+    try:
+        current_app.send_task(ENRIQUECER_TASK, args=[lead.id], kwargs=kwargs)
+    except Exception:
+        log.exception("/ig: no se pudo encolar %s", ENRIQUECER_TASK)
+        cache.delete(key)
+        if edit:
+            ctx.answer("No pude empezar")
+        _say(ctx, edit, it.ENCOLAR_FALLO)
+        return
+    text = it.auto_working_text(lead.nombre) if user is None else it.manual_working_text(user, lead.nombre)
+    if edit:
+        ctx.answer("Buscando…")
+        try:
+            ctx.edit(text)  # sin botones: no se dispara dos veces
+        except Exception:
+            log.exception("/ig: no se pudo editar el mensaje de selección")
+    else:
+        ctx.reply(text)
+
+
+def _start_fabrica(ctx: Context, lead: Lead, user: str, edit: bool) -> None:
+    """Fábrica prendida: guarda el usuario, avisa y encola el análisis de estética."""
     key = it.lock_key(lead.id, user)
     if not cache.add(key, 1, LOCK_TIMEOUT):
         if edit:
@@ -75,18 +122,26 @@ def _start(ctx: Context, lead: Lead, user: str, edit: bool) -> None:
         ctx.reply("⚠️ No pude encolar el análisis (¿está Redis/worker?). El usuario quedó guardado; probá de nuevo.")
 
 
-@router.command("ig", "Analizar el Instagram de un lead: /ig <lead> @usuario", enabled=fabrica_activa)
+def _boton(lead: Lead, user: str | None) -> list[Button]:
+    extra = f" ({lead.localidad})" if lead.localidad else ""
+    data = it.cb_auto(lead.id) if user is None else it.cb("pick", lead.id, user)
+    return [Button(clip(f"{lead.nombre}{extra} · #{lead.id}", 60), callback_data=data)]
+
+
+@router.command("ig", "Instagram de un lead: /ig <lead> [@usuario]")
 def ig(ctx: Context) -> None:
     parsed = it.parse_args(ctx.args)
     if parsed is None:
         ctx.reply(it.USAGE)
         return
     query, raw_user = parsed
-    try:
-        user = it.username(raw_user)
-    except InvalidInstagramUsername:
-        ctx.reply(it.bad_username_text(raw_user))
-        return
+    user = None
+    if raw_user is not None:
+        try:
+            user = it.username(raw_user)
+        except InvalidInstagramUsername:
+            ctx.reply(it.bad_username_text(raw_user))
+            return
     repo = registry.get_lead_repository()
     lead_id = _lookup_id(query)
     if lead_id is not None:
@@ -104,22 +159,20 @@ def ig(ctx: Context) -> None:
         _start(ctx, results[0], user, edit=False)
         return
     shown = results[:MAX_CHOICES]
-    lines = [f"Encontré {len(results)} leads con «{md(clip(query, 100))}». ¿De cuál es @{md(user)}?"]
+    pregunta = f"¿De cuál es @{md(user)}?" if user else "¿De cuál busco el Instagram?"
+    lines = [f"Encontré {len(results)} leads con «{md(clip(query, 100))}». {pregunta}"]
     if len(results) > len(shown):
         lines.append(f"(muestro {len(shown)}; afiná la búsqueda para ver el resto)")
-    buttons: ButtonRows = []
-    for lead in shown:
-        extra = f" ({lead.localidad})" if lead.localidad else ""
-        buttons.append([Button(clip(f"{lead.nombre}{extra} · #{lead.id}", 60), callback_data=it.cb("pick", lead.id, user))])
+    buttons: ButtonRows = [_boton(lead, user) for lead in shown]
     buttons.append([Button("✖️ Cancelar", callback_data=it.CANCEL)])
     ctx.reply("\n".join(lines), buttons)
 
 
-@router.callback(it.PREFIX, enabled=fabrica_activa)
+@router.callback(it.PREFIX)
 def ig_button(ctx: Context) -> None:
     if ctx.callback_data == it.CANCEL:
         ctx.answer("Cancelado")
-        ctx.edit("Análisis cancelado. No se gastó nada.")
+        ctx.edit("Listo, cancelado. No se gastó nada.")
         return
     parsed = it.parse_cb(ctx.callback_data)
     if parsed is None:
