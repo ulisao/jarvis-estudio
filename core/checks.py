@@ -53,3 +53,19 @@ def check_panel_base_url(app_configs, **kwargs):
 @register(deploy=True)
 def check_panel_base_url_deploy(app_configs, **kwargs):
     return [Error(_PANEL_MSG, hint=_PANEL_HINT, id="jarvis.E001")] if _panel_en_host_publico() else []
+
+
+# --- R7: la web del estudio necesita CORS para mandar consultas ---------------------------------
+
+
+@register(deploy=True)
+def check_consultas_origins(app_configs, **kwargs):
+    if getattr(settings, "CONSULTAS_ORIGINS", []):
+        return []
+    return [
+        Warning(
+            "CONSULTAS_ORIGINS está vacío: la web del estudio no puede mandar consultas (el chat cae a WhatsApp).",
+            hint="Poné CONSULTAS_ORIGINS=https://estudiobaretta.com.ar,https://www.estudiobaretta.com.ar en .env.",
+            id="jarvis.W003",
+        )
+    ]

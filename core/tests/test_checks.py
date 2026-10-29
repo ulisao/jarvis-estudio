@@ -26,6 +26,14 @@ def test_panel_en_su_host_no_avisa(settings):
     assert checks.check_panel_base_url(None) == []
 
 
+def test_sin_origenes_de_consultas_avisa_en_deploy(settings):
+    # Sin CORS la web del estudio no puede mandar consultas: el chat cae siempre a WhatsApp.
+    settings.CONSULTAS_ORIGINS = []
+    assert ids(checks.check_consultas_origins(None)) == ["jarvis.W003"]
+    settings.CONSULTAS_ORIGINS = ["https://estudiobaretta.com.ar"]
+    assert checks.check_consultas_origins(None) == []
+
+
 def test_con_notion_el_panel_no_importa(settings):
     settings.PERSONAL_BACKEND = "notion"
     settings.PUBLIC_BASE_URL = settings.PANEL_BASE_URL = "https://jarvis.ejemplo.com"
