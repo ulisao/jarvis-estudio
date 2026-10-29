@@ -291,6 +291,75 @@ def test_la_anonimizacion_esta_en_beat(settings):
     assert entry["task"] == "apps.consultas.tasks.anonimizar_consultas_viejas"
 
 
+def test_una_consulta_tomada_por_otro_worker_no_se_procesa_de_nuevo(notifier, llm, writer):
+    # Reentrega de la misma tarea (o dos workers): el reclamo NUEVA -> PROCESANDO es atómico.
+    c = crear(estado="procesando")
+    procesar_consulta(c.id)
+    assert notifier.sent == [] and llm.calls == [] and writer.published == []
+
+
+def test_el_plan_pagado_queda_guardado_aunque_falle_la_publicacion(notifier, llm, writer):
+    llm.work_plans = [WorkPlan(markdown="# Plan\n\nCaro", titulo="Plan — Sol — web", usd=0.31)]
+
+    def boom(*a, **k):
+        raise RuntimeError("notion caído")
+
+    writer.publish = boom
+    c = crear()
+    procesar_consulta(c.id)
+    c.refresh_from_db()
+    assert c.estado == "plan_fallido" and c.procesando_desde is None
+    assert c.plan_markdown == "# Plan\n\nCaro" and c.plan_titulo == "Plan — Sol — web"
+    assert c.plan_usd == Decimal("0.31")
+
+
+def test_publicar_el_plan_guardado_no_vuelve_a_pagar(notifier, llm, writer):
+    c = crear(estado="plan_fallido", plan_markdown="# Plan\n\nGuardado", plan_titulo="Plan — Sol — web")
+    procesar_consulta(c.id, regenerar=True, publicar_guardado=True)
+    c.refresh_from_db()
+    assert llm.calls == []
+    assert writer.published[0]["markdown"] == "# Plan\n\nGuardado"
+    assert c.estado == "plan_listo" and c.plan_url == "https://notion.so/fake-1"
+
+
+def test_reencola_las_consultas_trabadas_sin_volver_a_avisarlas(notifier, llm, writer):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.consultas.tasks import reencolar_consultas_trabadas
+
+    trabada = crear(estado="procesando")
+    Consulta.objects.filter(pk=trabada.pk).update(procesando_desde=timezone.now() - timedelta(minutes=40))
+    reciente = crear(estado="procesando")
+    Consulta.objects.filter(pk=reciente.pk).update(procesando_desde=timezone.now() - timedelta(minutes=5))
+    assert reencolar_consultas_trabadas() == 1  # eager: se procesa en el acto
+    trabada.refresh_from_db(), reciente.refresh_from_db()
+    assert trabada.estado == "plan_listo" and trabada.intentos == 1
+    assert reciente.estado == "procesando"
+    assert not any("Consulta nueva" in m.text for m in notifier.sent)
+
+
+def test_una_consulta_que_se_traba_dos_veces_queda_fallida_y_avisa(notifier, llm, writer):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.consultas.tasks import reencolar_consultas_trabadas
+
+    c = crear(estado="procesando", intentos=2)
+    Consulta.objects.filter(pk=c.pk).update(procesando_desde=timezone.now() - timedelta(hours=2))
+    assert reencolar_consultas_trabadas() == 0
+    c.refresh_from_db()
+    assert c.estado == "plan_fallido" and "trabó" in c.plan_error
+    assert llm.calls == [] and "se trabó" in notifier.sent[-1].text
+
+
+def test_el_reencolado_esta_en_beat(settings):
+    entry = settings.CELERY_BEAT_SCHEDULE["reencolar_consultas"]
+    assert entry["task"] == "apps.consultas.tasks.reencolar_consultas_trabadas"
+
+
 def test_concepto_del_plan_es_el_que_registra_llm():
     from apps.llm.workplan import WORK_PLAN_CONCEPTO
 

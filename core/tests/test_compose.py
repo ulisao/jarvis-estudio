@@ -58,6 +58,11 @@ def test_redis_pide_contraseña_y_la_app_la_usa():
     assert "${REDIS_PASSWORD" in app_env["REDIS_URL"]
 
 
+def test_worker_termina_lo_que_estaba_haciendo_antes_de_cortar():
+    # docker compose stop/up --build: el worker tiene 5 minutos para el apagado tibio.
+    assert compose()["services"]["worker"]["stop_grace_period"] == "5m"
+
+
 def test_postgres_sin_escalada():
     # Postgres arranca como root para ajustar permisos y baja con gosu: sin cap_drop.
     assert "no-new-privileges:true" in compose()["services"]["postgres"]["security_opt"]

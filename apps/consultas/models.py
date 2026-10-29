@@ -11,6 +11,7 @@ class Necesidad(models.TextChoices):
 
 class Estado(models.TextChoices):
     NUEVA = "nueva", "Nueva"
+    PROCESANDO = "procesando", "Procesando"  # una tarea la tomó y está armando el plan
     PLAN_LISTO = "plan_listo", "Plan listo"
     PLAN_FALLIDO = "plan_fallido", "Plan fallido"
     CONTACTADA = "contactada", "Contactada"
@@ -47,6 +48,12 @@ class Consulta(models.Model):
     plan_usd = models.DecimalField(max_digits=8, decimal_places=4, default=0)
     plan_generado = models.DateTimeField(null=True, blank=True)
     plan_error = models.TextField(blank=True)
+    # El plan que devolvió Sonnet se guarda antes de publicarlo: si Notion falla, no se pierde lo pagado.
+    plan_titulo = models.CharField(max_length=300, blank=True)
+    plan_markdown = models.TextField(blank=True)
+    # Desde cuándo la tiene una tarea (estado `procesando`) y cuántas veces se reencoló por trabada.
+    procesando_desde = models.DateTimeField(null=True, blank=True)
+    intentos = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["-recibida", "-id"]

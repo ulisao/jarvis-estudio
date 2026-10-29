@@ -174,6 +174,12 @@ CELERY_TASK_SOFT_TIME_LIMIT = 300
 CELERY_TASK_TIME_LIMIT = 360
 # Ningún código de producción hace `.get()` de una tarea: no se guardan resultados en Redis.
 CELERY_TASK_IGNORE_RESULT = True
+# Redis reentrega lo que un worker reservó y no confirmó pasado este tiempo. Tiene que superar la
+# cuenta regresiva más larga (remind_callback: 7200 s) o el recordatorio sale dos veces.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 10800}
+# Sin acks_late global: casi todas las tareas pagan (Sonnet, Apify) y una reentrega cobraría dos
+# veces. Las consultas se recuperan con `reencolar_consultas_trabadas`; el resto, con el apagado
+# tibio (`stop_grace_period` del worker en compose).
 # Horarios en hora de Córdoba (CELERY_TIMEZONE). Lo edita solo el Despachante.
 CELERY_BEAT_SCHEDULE: dict = {
     "daily_brief": {
@@ -203,6 +209,10 @@ CELERY_BEAT_SCHEDULE: dict = {
     "anonimizar_consultas": {
         "task": "apps.consultas.tasks.anonimizar_consultas_viejas",
         "schedule": crontab(hour=3, minute=50),
+    },
+    "reencolar_consultas": {
+        "task": "apps.consultas.tasks.reencolar_consultas_trabadas",
+        "schedule": crontab(minute="*/10"),
     },
 }
 

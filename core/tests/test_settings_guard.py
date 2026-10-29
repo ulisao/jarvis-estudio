@@ -115,6 +115,11 @@ def test_dev_usa_las_contraseñas_de_desarrollo():
     assert redis_url == broker == "redis://:jarvis@redis:6379/0"
 
 
+def test_redis_no_reentrega_las_tareas_programadas_antes_de_tiempo(settings):
+    # remind_callback sale a las 2 h (countdown 7200): el visibility_timeout tiene que ser mayor.
+    assert settings.CELERY_BROKER_TRANSPORT_OPTIONS["visibility_timeout"] > 7200
+
+
 def test_celery_no_guarda_resultados_por_defecto(settings):
     # Nadie hace `.get()` en producción: los resultados (resúmenes, ids) no se guardan en Redis.
     assert settings.CELERY_TASK_IGNORE_RESULT is True

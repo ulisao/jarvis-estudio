@@ -50,6 +50,9 @@ services:
   worker:
     <<: *app
     command: celery -A core worker --loglevel=info --concurrency=2
+    # `docker compose stop`/`up --build`: SIGTERM = apagado tibio (termina lo que está haciendo,
+    # devuelve a la cola lo reservado). 5 min alcanza para un plan de Sonnet; después, SIGKILL.
+    stop_grace_period: 5m
     networks: [backend, default]
     depends_on:
       postgres:

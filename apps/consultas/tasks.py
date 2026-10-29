@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from core import costs
 from core.contracts import BudgetExceeded, registry
+from core.contracts.types import AVISO_PLAN_REVISAR, AVISO_PLAN_TRUNCADO, WorkPlan
 from core.costs.models import ApiCost
 
 from .instagram import instagram_url
@@ -120,52 +121,78 @@ def anonimizar_consultas_viejas() -> int:
     return n
 
 
+# Estados en los que la tarea puede dejar el resultado del plan (los de Ulises no se pisan).
+_ESTADOS_DEL_PLAN = (Estado.NUEVA, Estado.PROCESANDO, Estado.PLAN_LISTO, Estado.PLAN_FALLIDO)
+
+
 def _fallar(c: Consulta, motivo: str, aviso: str, *, regenerar: bool, avisar: bool = True) -> None:
     c.plan_error = motivo[:500]
-    if c.estado in (Estado.NUEVA, Estado.PLAN_LISTO, Estado.PLAN_FALLIDO):
+    if c.estado in _ESTADOS_DEL_PLAN:
         c.estado = Estado.PLAN_FALLIDO
-    c.save(update_fields=["plan_error", "estado"])
+    c.procesando_desde = None
+    c.save(update_fields=["plan_error", "estado", "procesando_desde"])
     if avisar:
         _enviar(aviso)
 
 
+def _plan_guardado(c: Consulta) -> WorkPlan:
+    """El plan que ya se pagó (guardado en la consulta), para publicarlo sin volver a llamar a Sonnet."""
+    return WorkPlan(
+        markdown=c.plan_markdown,
+        titulo=c.plan_titulo or f"Plan — {c.negocio or c.nombre}",
+        usd=float(c.plan_usd or 0),
+        truncado=c.plan_markdown.rstrip().endswith(AVISO_PLAN_TRUNCADO),
+        revisar=AVISO_PLAN_REVISAR in c.plan_markdown,
+    )
+
+
 # Sonnet con 16000 tokens sin streaming puede tardar varios minutos: el límite global (300 s) lo cortaría.
 @shared_task(name="apps.consultas.tasks.procesar_consulta", soft_time_limit=900, time_limit=960)
-def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
-    """Avisa la consulta y genera el plan. Idempotente: solo procesa consultas `nueva`
-    (salvo `regenerar=True`, que rehace el plan sin volver a avisar la consulta)."""
+def procesar_consulta(consulta_id: int, regenerar: bool = False, publicar_guardado: bool = False) -> None:
+    """Avisa la consulta y genera el plan. Idempotente: una consulta `nueva` se toma con un update
+    atómico a `procesando` (dos entregas de la misma tarea no avisan ni pagan dos veces);
+    `regenerar=True` rehace el plan sin volver a avisar la consulta y `publicar_guardado=True`
+    publica el plan ya pagado (`plan_markdown`) sin llamar a Sonnet."""
+    if not regenerar:
+        tomada = Consulta.objects.filter(pk=consulta_id, estado=Estado.NUEVA).update(
+            estado=Estado.PROCESANDO, procesando_desde=timezone.now()
+        )
+        if not tomada:
+            if not Consulta.objects.filter(pk=consulta_id).exists():
+                log.warning("procesar_consulta: la consulta %s no existe", consulta_id)
+            return
     try:
         c = Consulta.objects.get(pk=consulta_id)
     except Consulta.DoesNotExist:
         log.warning("procesar_consulta: la consulta %s no existe", consulta_id)
         return
     if not regenerar:
-        if c.estado != Estado.NUEVA:
-            return
         _enviar(resumen_nueva(c))
 
     ref = f"{esc(c.nombre)}" + (f" ({esc(c.negocio)})" if c.negocio else "")
-    # Topes antes de gastar: el endpoint es público. `regenerar` lo pide Ulises: siempre avisa.
-    tope_mes = costs.to_usd(settings.PLANES_TOPE_MENSUAL_USD)
-    if costs.month_total_for(CONCEPTO_PLAN) >= tope_mes:
-        _fallar(
-            c,
-            "Tope mensual de planes alcanzado",
-            f"⏸️ Tope mensual de planes (US$ {tope_mes:.2f}) alcanzado: no generé el plan de {ref}.",
-            regenerar=regenerar,
-            avisar=regenerar or _primer_aviso_del_dia("tope_mensual"),
-        )
-        return
-    if not _reservar_plan_del_dia():
-        _fallar(
-            c,
-            "Tope diario de planes alcanzado",
-            f"⏸️ Tope diario de planes ({settings.PLANES_MAX_POR_DIA}) alcanzado: "
-            f"no generé el plan de {ref}.",
-            regenerar=regenerar,
-            avisar=regenerar or _primer_aviso_del_dia("tope_diario"),
-        )
-        return
+    reusar = publicar_guardado and bool(c.plan_markdown)
+    if not reusar:
+        # Topes antes de gastar: el endpoint es público. `regenerar` lo pide Ulises: siempre avisa.
+        tope_mes = costs.to_usd(settings.PLANES_TOPE_MENSUAL_USD)
+        if costs.month_total_for(CONCEPTO_PLAN) >= tope_mes:
+            _fallar(
+                c,
+                "Tope mensual de planes alcanzado",
+                f"⏸️ Tope mensual de planes (US$ {tope_mes:.2f}) alcanzado: no generé el plan de {ref}.",
+                regenerar=regenerar,
+                avisar=regenerar or _primer_aviso_del_dia("tope_mensual"),
+            )
+            return
+        if not _reservar_plan_del_dia():
+            _fallar(
+                c,
+                "Tope diario de planes alcanzado",
+                f"⏸️ Tope diario de planes ({settings.PLANES_MAX_POR_DIA}) alcanzado: "
+                f"no generé el plan de {ref}.",
+                regenerar=regenerar,
+                avisar=regenerar or _primer_aviso_del_dia("tope_diario"),
+            )
+            return
 
     consulta = {
         "nombre": c.nombre,
@@ -180,7 +207,14 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
         "creado": c.creado_cliente.isoformat() if c.creado_cliente else "",
     }
     try:
-        plan = registry.get_llm_client().generate_work_plan(consulta)
+        if reusar:
+            plan = _plan_guardado(c)
+        else:
+            plan = registry.get_llm_client().generate_work_plan(consulta)
+            # Lo pagado se guarda antes de publicar: si Notion falla, se publica después sin pagar de nuevo.
+            c.plan_titulo, c.plan_markdown = plan.titulo[:300], plan.markdown
+            c.plan_usd = Decimal(str(plan.usd or 0))
+            c.save(update_fields=["plan_titulo", "plan_markdown", "plan_usd"])
         url = registry.get_work_plan_writer().publish(
             plan.titulo,
             plan.markdown,
@@ -204,10 +238,11 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
         return
     except Exception as exc:
         log.exception("procesar_consulta: falló el plan de la consulta %s", c.pk)
+        guardado = ' (quedó guardado: "Publicar el plan guardado" en el admin)' if c.plan_markdown else ""
         _fallar(
             c,
             f"{type(exc).__name__}: {exc}",
-            f"⚠️ No pude generar el plan de {ref}: {esc(type(exc).__name__)}.",
+            f"⚠️ No pude generar el plan de {ref}: {esc(type(exc).__name__)}.{guardado}",
             regenerar=regenerar,
         )
         return
@@ -216,11 +251,45 @@ def procesar_consulta(consulta_id: int, regenerar: bool = False) -> None:
     c.plan_usd = Decimal(str(plan.usd or 0))
     c.plan_generado = timezone.now()
     c.plan_error = ""
-    if c.estado in (Estado.NUEVA, Estado.PLAN_LISTO, Estado.PLAN_FALLIDO):
+    c.procesando_desde = None
+    if c.estado in _ESTADOS_DEL_PLAN:
         c.estado = Estado.PLAN_LISTO
-    c.save(update_fields=["plan_url", "plan_usd", "plan_generado", "plan_error", "estado"])
+    c.save(update_fields=["plan_url", "plan_usd", "plan_generado", "plan_error", "estado", "procesando_desde"])
     cabecera = "⚠️ plan incompleto (se cortó por largo; regeneralo desde el admin)" if plan.truncado else "✅ Plan listo"
     lineas = [f"{cabecera}: {esc(plan.titulo)}", url, f"💵 US$ {c.plan_usd}"]
     if plan.revisar:
         lineas.append("⚠️ Revisá los prompts antes de copiarlos: traen comandos, instalaciones o links.")
     _enviar("\n".join(lineas))
+
+
+TRABADA_MIN = 30  # `procesando` hace más que esto: el worker murió o se reinició en el medio
+TRABADA_MAX_INTENTOS = 2
+
+
+@shared_task(name="apps.consultas.tasks.reencolar_consultas_trabadas")
+def reencolar_consultas_trabadas() -> int:
+    """Beat cada 10 min: las consultas `procesando` hace más de `TRABADA_MIN` minutos se vuelven
+    a encolar con `regenerar=True` (sin repetir el aviso de consulta nueva) y `publicar_guardado`
+    (si el plan ya estaba pagado, no se vuelve a llamar a Sonnet). Después de
+    `TRABADA_MAX_INTENTOS` quedan fallidas con aviso. Devuelve cuántas reencoló."""
+    limite = timezone.now() - timedelta(minutes=TRABADA_MIN)
+    reencoladas = 0
+    for c in Consulta.objects.filter(estado=Estado.PROCESANDO, procesando_desde__lt=limite):
+        if c.intentos >= TRABADA_MAX_INTENTOS:
+            ref = f"{esc(c.nombre)}" + (f" ({esc(c.negocio)})" if c.negocio else "")
+            _fallar(
+                c,
+                f"El plan se trabó {c.intentos} veces (el worker se cortó)",
+                f"⚠️ El plan de {ref} se trabó {c.intentos} veces: regeneralo desde el admin.",
+                regenerar=True,
+            )
+            continue
+        # Reclamo atómico: un beat lento o dos beats no la encolan dos veces.
+        tomada = Consulta.objects.filter(
+            pk=c.pk, estado=Estado.PROCESANDO, procesando_desde=c.procesando_desde
+        ).update(procesando_desde=timezone.now(), intentos=c.intentos + 1)
+        if tomada:
+            log.warning("consultas: la consulta %s estaba trabada; se reencola", c.pk)
+            procesar_consulta.delay(c.pk, regenerar=True, publicar_guardado=True)
+            reencoladas += 1
+    return reencoladas
