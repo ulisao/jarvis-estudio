@@ -169,7 +169,8 @@ CELERY_TASK_ALWAYS_EAGER = False
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # Ninguna tarea cuelga un worker (son 2): a los 300 s salta SoftTimeLimitExceeded (las tareas
 # lo atrapan como cualquier error y avisan) y a los 360 s se mata. Las largas tienen su propio
-# límite en el decorador (procesar_consulta, prospect_weekly, analyze_instagram, Fábrica).
+# límite en el decorador (procesar_consulta, prospect_weekly, analyze_instagram, enriquecer_instagram,
+# Fábrica).
 CELERY_TASK_SOFT_TIME_LIMIT = 300
 CELERY_TASK_TIME_LIMIT = 360
 # Ningún código de producción hace `.get()` de una tarea: no se guardan resultados en Redis.
