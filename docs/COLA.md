@@ -246,3 +246,71 @@ Commit recién cuando Ulises revise el panel en local.
 | 11.P3 Agenda, tareas, proyectos, ideas y contactos | Panel | 11.P1 | hecha | fase11/panel | formularios de la agenda corregidos tras la revisión de Ulises. Spec: CRUD con HTMX para Tarea, Compromiso, Idea, Proyecto (tablero por estado) y Contacto (ligado a lead/consulta); Agenda semanal (tareas + compromisos + Google Calendar si está). Tests |
 | 11.P4 Finanzas y Contenido | Panel | 11.P1 | hecha | fase11/panel | ARS y USD nunca se mezclan; página Estrategia con el PDF de Instagram. Spec: Finanzas: alta rápida, totales por mes y moneda, barras SVG ingresos vs gastos (6 meses), por categoría. Contenido: calendario mensual, tablero por estado, banco por pilar, ficha completa y página "Estrategia" con lo del PDF de Instagram. Tests |
 | 11.Q Integración Fase 11 | QA | 11.E2, 11.E3, 11.P2, 11.P3, 11.P4 | hecha | fase11/panel | 13 e2e; suite 1746 passed, 5 skipped (Docker). Spec: e2e `tests/e2e/test_flujo_fase11.py`: con `PERSONAL_BACKEND=db`, el bot crea una idea → aparece en el panel; consulta → `PlanTrabajo` → URL del panel en el aviso; brief con tareas de la base; importador con respx; `/panel` 404 por túnel. Suite completa en verde |
+
+### Fase 12 — Agente de marketing (reels y carruseles del Instagram del estudio)
+
+Decidido con Ulises el 2026-10-29 (ver `docs/IDEAS.md` → "Agente de marketing" y `docs/CONTEXTO.md`). Esta
+sección es la spec. Ulisao toma una `PiezaContenido` con `formato` reel o carrusel en `estado=idea`, **Sonnet
+escribe un guion JSON** (nunca código) validado contra un schema, un servicio de **Remotion** lo renderiza con
+componentes de marca fijos (MP4 1080×1920 o PNG 1080×1350) y la pieza pasa a `borrador` con el archivo. Ulises
+aprueba o rechaza en el panel y **sube él a mano**. Nada se publica solo, nada responde mensajes, las historias
+quedan afuera.
+
+Reglas que no cambian: el playbook (`Plan_Instagram_Estudio_Baretta_2026.pdf`) manda sobre el prompt: 4 pilares,
+voz sí/no (sin frases grandilocuentes ni promesas de resultados), guion de reel 0–3 / 3–8 / 8–22 / 22–30 s,
+carrusel portada → 2–4 placas → recomendación → CTA de baja presión; **nunca inventar clientes, casos ni
+métricas** (si `es_demo`, la pieza lo dice en pantalla); nada de robots ni hologramas. Estética del canvas de
+historias: fondo `#24213A`, resplandores radiales violeta `rgba(118,94,196,.38)` y ámbar `rgba(150,100,50,.3)`,
+Geist 600 enorme y apretado (`letter-spacing -0.05em`, `line-height .86`), Geist Mono para etiquetas
+(`[ Proyectos ]`, `01 / 03`) y textos, texto `#DDD8D0` / `#F1EEE8`, orbe `conic-gradient(#E59AD9, #FF94C0,
+#FFB47E, #CFDDA2, #8FE6F2, #9CB8FF, #A88CFF)` con glow y firma "Baretta"; logos de `marca/`. Sin audio en el
+render (Ulises le pone el audio en Instagram si quiere); los subtítulos son el texto del guion quemado en
+pantalla, sin transcripción. Todo gasto por `core.costs` (`anthropic:sonnet`, concepto `marketing_guion`) y con
+tope propio `MARKETING_TOPE_MENSUAL_USD`. `MARKETING_ACTIVO=false` por defecto: **no se prende hasta decidir el
+techo general** (abajo). Cero llamadas reales en tests. Remotion: licencia gratis para una persona.
+
+**Guion** (`guion.schema.json`, un solo archivo que leen Node con ajv y Python con `jsonschema`):
+`{version: 1, formato: "reel"|"carrusel", es_demo: bool, escenas: [...]}`. Cada escena tiene `componente` ∈
+`portada | placa | celular | captura | cierre` y sus campos (largos máximos por campo para que el texto entre):
+- `portada`: `etiqueta` (≤ 24, ej. "Proyectos"), `titulo` (≤ 32, 1–3 líneas), `contador` opcional ("01 / 03").
+- `placa`: `titulo` (≤ 48), `texto` (≤ 160) o `items` (2–5, ≤ 60 c/u, numerados `01`…).
+- `celular`: `imagen` (ruta de un asset permitido) y `texto` (≤ 80): mockup de celular con captura adentro.
+- `captura`: `imagen` o `video` (asset permitido), `zoom` opcional `{x, y, escala}` (0–1, 1–2,5) y `texto`.
+- `cierre`: `cta` (≤ 80), firma con orbe y logo; sin `cta` muestra `estudiobaretta.com.ar`.
+- Reel: cada escena con `duracion_s` (1–12) y `subtitulo` (≤ 70, el texto que se quema abajo); total 15–30 s.
+- Carrusel: 3–8 escenas, una por placa; sin duraciones.
+- `es_demo: true` → chip "demo" visible en las escenas `celular` y `captura` (lo pone el componente, no el modelo).
+- Assets: solo de `assets/` del proyecto Remotion (capturas de `sitio/img/trabajos/`, logos) o la grabación
+  subida para esa pieza (12.M3). Cualquier otra ruta es error de schema.
+
+**Contrato** (12.0 lo agrega; el resto lo usa igual):
+- `core.contracts.types.GuionPieza` (dataclass): `data: dict` (el guion validado), `model: str` ("sonnet"),
+  `usd: float = 0.0`.
+- `LLMClient.generate_guion(pieza: dict, contexto: dict, *, feedback: str | None = None, previous_error: str |
+  None = None) -> GuionPieza`. `pieza`: idea, pilar, formato, objetivo, rubro, texto, cta, es_demo. `contexto`:
+  servicios y trabajos reales del estudio y la lista de assets permitidos. `feedback`: motivo del último rechazo.
+  Sin presupuesto lanza `BudgetExceeded`. Fake con `guiones=[...]`, `guion_usd`, `guion_budget_exceeded`.
+- Puerto nuevo `PiezaRenderer` (`pieza_renderer` en `PORTS`/`JARVIS_PORTS`): `render(guion: dict, destino: str)
+  -> list[str]` (rutas relativas a `MEDIA_ROOT` de los archivos generados, en orden); error → `RenderError`. Fake
+  que escribe archivos vacíos con los nombres esperados.
+- Settings (`env_*` en `core/settings/base.py` y `.env.example`): `MARKETING_ACTIVO` (bool, default `false`),
+  `MARKETING_TOPE_MENSUAL_USD` (default `3`), `MARKETING_RENDER_URL` (default `http://render:3000`),
+  `MARKETING_RENDER_TIMEOUT_S` (default `600`).
+
+**Techo general (decidido por Ulises el 2026-10-29):** los proveedores con tope propio (`apify`, 5) **dejan de
+sumar al techo general**, que pasa a medir solo Anthropic (planes ≤ 3 + marketing ≤ 3 + Haiku ~1–2 ≈ 8 < 10).
+
+| Tarea | Agente | Depende de | Estado | Rama | Nota |
+| --- | --- | --- | --- | --- | --- |
+| 12.M1 Prototipo de componentes en Remotion | Marketing | — | hecha | fase12/marketing/12.M1 | 65bf9d7 + c37586b, merge 451fadb; 23 tests node; revisión Gentle AI aprobada; reel 26 s + carrusel 6 PNG; logos de `marca/` fuera (PNG sin alpha: la marca se dibuja en código); estética aprobada por Ulises el 2026-10-30. **Primera tarea, sin tocar Django ni el panel.** Spec: proyecto Node en `apps/marketing/remotion/` (Remotion 4, React, TypeScript, versiones fijadas, `package-lock.json`). Fuentes Geist y Geist Mono vendorizadas (woff2 OFL, licencia en `LICENCIAS.md`), sin pedidos a Google en el render. `src/marca/`: tokens (colores, glow, tipografías de arriba) y los 6 componentes: **Portada**, **Placa** (título + texto o lista numerada), **Celular** (mockup con captura y chip demo), **Captura** (imagen o video con zoom animado a una zona), **Subtitulos** (texto del guion abajo, entra y sale por escena, legible sobre cualquier fondo) y **Cierre** (orbe, firma "Baretta", logo de `marca/`, CTA). Animaciones sobrias (entradas de 8–12 frames con `spring`, nada de rebotes). Composiciones `Reel` (1080×1920, 30 fps, duración = suma de `duracion_s`) y `Carrusel` (1080×1350, una `Still` por placa) que leen un guion por `inputProps`. `guion.schema.json` (formato de arriba) + validación con ajv antes de renderizar. Dos guiones a mano en `ejemplos/`: un reel de demo (~25 s, "¿Respondés las mismas preguntas todos los días?", `es_demo: true`, captura de `sitio/img/trabajos/`) y un carrusel educativo de 6 placas ("5 señales de que tu negocio podría necesitar una web"). Script `npm run render:ejemplos` (MP4 + PNG en `out/`, ignorado en git). Tests `node --test`: los ejemplos validan; guiones inválidos (componente desconocido, texto largo, ruta fuera de assets, total > 30 s) se rechazan; duración calculada. **Parte humana:** Ulises mira el MP4 y los PNG y aprueba la estética; sin eso no arranca 12.0 |
+| 12.0 Contrato, settings, app y techo | Arquitecto | 12.M1 aprobada | en_curso | fase12/arquitecto/12.0 | Spec: lo de "Contrato" de arriba en `core/contracts/` (types, ports, registry, fakes, conformance) y `docs/CONTRATOS.md`; stub en `AnthropicLLMClient.generate_guion` + xfail strict que saca 12.I1 (como 8.0/9.0); los 4 settings; esqueleto de `apps/marketing/` (`name="apps.marketing"`, `label="marketing"`) en `INSTALLED_APPS`; fila "Marketing → `apps/marketing/` → 12.M*" en la tabla de `CLAUDE.md`. `core.costs` según el techo decidido arriba, con tests: `apify` no suma al techo general y sí a su tope; `month_totals` sigue mostrando todo |
+| 12.R1 Servicio de render | Marketing (+ Arquitecto puntual en `docker-compose.yml`) | 12.0 | pendiente | fase12/marketing/12.R1 | Spec: `apps/marketing/remotion/server.mjs`: `POST /render` con `{guion, destino}` → valida el schema (400 si no) → renderiza con `@remotion/renderer` a `/media/<destino>/` (`reel.mp4` o `01.png`…) → `200 {archivos: [...]}`; un render a la vez (cola en memoria, 429 con más de 3 esperando); `GET /healthz`. `Dockerfile` propio (Node LTS bookworm, dependencias de Chromium, **multi-arch con arm64**), usuario sin root. Servicio `render` en compose: red interna, sin puertos publicados, volumen de media compartido con `worker`, límite de memoria (~2 GB). **Verificar primero que Remotion renderiza en linux/arm64** (`docker buildx --platform linux/arm64` + render de un ejemplo); si no, anotarlo como bloqueo antes de seguir. Implementar `PiezaRenderer` en `apps/marketing/renderer.py` (HTTP con timeout, error → `RenderError`) y registrarlo. Tests: node del server (schema, cola) y pytest con respx |
+| 12.I1 Prompt y llamada `guion` | IA | 12.0 | pendiente | fase12/ia/12.I1 | Spec: implementar `generate_guion` en `apps/llm`. Prompt `apps/llm/prompts/guion_pieza.md` (system, cacheado, versionado) con lo del playbook: pilares, voz sí/no con los ejemplos del PDF, estructura de reel y de carrusel, checklist ("¿se entiende en 3 segundos?", "¿suena a Ulises?"), CTA de baja presión, **nunca inventar clientes, casos, plazos ni métricas**, solo trabajos y servicios de `contexto`, solo assets de la lista. La pieza va dentro de `<pieza>` como dato. Salida por tool use con el schema como `input_schema`; además se valida con `jsonschema` contra `guion.schema.json` (la misma copia que usa Node); inválido → 1 reintento con `previous_error`; si vuelve a fallar → error. `feedback` entra como "Lo que Ulises rechazó de la versión anterior". Sonnet; `costs.allow("anthropic:sonnet", estimado)` antes y `costs.track` con concepto `marketing_guion`. Tests con el SDK mockeado: pieza aislada, schema aplicado, reintento, feedback, costo, BudgetExceeded |
+| 12.M2 Pipeline en Celery | Marketing | 12.R1, 12.I1 | pendiente | fase12/marketing/12.M2 | Spec en `apps/marketing/`: modelo `RenderPieza` (pieza FK, `version`, `guion` JSON, `estado` ∈ `pendiente/renderizando/listo/fallido/aprobado/rechazado`, `archivos` JSON, `usd`, `error`, `motivo_rechazo`, creado/actualizado) + migración 0001 + admin. `contexto_estudio.json` mantenido a mano (servicios y planes de la web, trabajos de `sitio/` con su asset, anonimato de Humo Burger). Tarea `generar_pieza(pieza_id)`: `MARKETING_ACTIVO`, formato reel/carrusel, lock por pieza, **tope mensual** (`costs.month_total_for("marketing_guion") >= MARKETING_TOPE_MENSUAL_USD` → fallido + aviso una vez por día, como Consultas) → `generate_guion` (con el `motivo_rechazo` de la versión anterior como `feedback`) → `PiezaRenderer.render` a `marketing/<pieza>/<version>/` → `listo` y pieza a `borrador` → aviso por Telegram con el costo. `BudgetExceeded`/`RenderError` → `fallido` + aviso, la pieza no cambia. `aprobar(render)` y `rechazar(render, motivo)` (rechazar devuelve la pieza a `idea`). Comando `python manage.py generar_pieza <id>`. Limpieza en beat de renders rechazados o fallidos de más de 30 días. Tests con fakes, freezegun, Celery eager |
+| 12.P1 Ficha de la pieza con el render | Panel | 12.M2 | pendiente | fase12/panel/12.P1 | Spec en `apps/panel/` (ficha de `views_contenido.py`): con formato reel/carrusel, botón "Generar" (o "Rehacer") que encola `generar_pieza`; estado del último render con polling HTMX mientras está `pendiente`/`renderizando`; `<video controls>` para el reel o galería de placas para el carrusel; descargar (MP4 o ZIP de PNG); **Aprobar** y **Rechazar** con motivo; historial de versiones con costo; en Contenido, gasto del mes de marketing vs `MARKETING_TOPE_MENSUAL_USD`. Archivos servidos por una vista `@staff_member_required` (nunca un `MEDIA_URL` público). Con `MARKETING_ACTIVO=false` el botón no aparece. Tests de vistas |
+| 12.M3 Reel de demo real (grabación de Ulises) | Marketing (+ Panel puntual) | 12.P1 | pendiente | fase12/marketing/12.M3 | Spec: en la ficha, subir una grabación de pantalla cruda (mp4/mov, ≤ 60 MB, ≤ 40 s) guardada en `marketing/<pieza>/grabacion.<ext>`; si existe, entra en la lista de assets de `contexto` y el prompt la usa en una escena `captura` con zoom; el render recorta a `duracion_s` y descarta el audio. Tests con un video chico de fixture |
+| 12.Q Integración Fase 12 | QA | 12.P1, 12.M3 | pendiente | fase12/qa/12.Q | Spec: e2e `tests/e2e/test_flujo_fase12.py` con fakes de LLM y renderer: idea reel → Generar → guion validado → render → pieza en `borrador` → aprobar; rechazar → vuelve a `idea` → rehacer con feedback; tope mensual; `BudgetExceeded`; `MARKETING_ACTIVO=false` no muestra nada; guion inválido dos veces → fallido. Suite completa en verde |
+
+Orden: 12.M1 → (Ulises aprueba la estética) → 12.0 → 12.R1 y 12.I1 en paralelo → 12.M2 → 12.P1 → 12.M3 → 12.Q.
+**Fase 2** (scrapear el perfil con Apify y aprender qué funciona) queda afuera: no hace falta tocar el modelo
+ahora; el cruce usa `PiezaContenido.link`, `pilar`, `formato` y `objetivo`, que ya existen.
