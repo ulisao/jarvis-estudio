@@ -14,6 +14,16 @@ function anchoCaracter(c: string): number {
   return 0.57;
 }
 
+/**
+ * The orb dot is a period: it replaces a trailing "." and is never added after
+ * "?", "!" or any other character.
+ */
+export function puntoOrbe(titulo: string): { texto: string; orbe: boolean } {
+  const t = titulo.trimEnd();
+  if (t.endsWith(".")) return { texto: t.slice(0, -1), orbe: true };
+  return { texto: t, orbe: false };
+}
+
 export function anchoEm(texto: string, tracking: number): number {
   let w = 0;
   for (const c of texto) w += anchoCaracter(c) + tracking;

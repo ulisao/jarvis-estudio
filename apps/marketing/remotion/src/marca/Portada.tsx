@@ -4,14 +4,15 @@ import { useEscena } from "./contexto";
 import { BrillosExtra } from "./Fondo";
 import { Contenido, FilaEtiquetas, Firma, contadorAuto } from "./Marco";
 import { OrbePunto } from "./Orbe";
-import { ajustarTitulo } from "./texto";
+import { ajustarTitulo, puntoOrbe } from "./texto";
 import { COLOR, FUENTE } from "./tokens";
 import type { Portada as PortadaT } from "../guion/tipos";
 
 export const Portada: React.FC<{ e: PortadaT }> = ({ e }) => {
   const { layout, esReel, indice, total } = useEscena();
   const ancho = layout.ancho - 2 * layout.margen;
-  const t = ajustarTitulo(e.titulo.replace(/\.$/, ""), {
+  const { texto: tituloTexto, orbe } = puntoOrbe(e.titulo);
+  const t = ajustarTitulo(tituloTexto, {
     anchoPx: ancho - 60,
     tracking: -0.05,
     maxLineas: 3,
@@ -40,7 +41,7 @@ export const Portada: React.FC<{ e: PortadaT }> = ({ e }) => {
           {t.lineas.map((linea, i) => (
             <Entra key={i} retraso={3 + i * 4} distancia={30}>
               {linea}
-              {i === ultima ? <OrbePunto /> : null}
+              {i === ultima && orbe ? <OrbePunto /> : null}
             </Entra>
           ))}
         </div>

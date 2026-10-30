@@ -122,7 +122,7 @@ export function validarGuion(guion, opciones = {}) {
         const valor = e[campo];
         if (typeof valor !== "string") continue;
         if (esReservado(valor)) continue;
-        if (!/^assets\/(trabajos|marca)\//.test(valor)) continue; // schema already complained
+        if (!/^assets\/trabajos\//.test(valor)) continue; // schema already complained
         if (!existsSync(join(publicDir, valor)))
           errores.push(`escena ${i + 1}: el asset "${valor}" no existe en public/`);
       }

@@ -17,17 +17,18 @@ const Flecha: React.FC = () => (
 );
 
 /** Signature: ring orb + "Baretta", optional left-hand text (with arrow). */
-export const Firma: React.FC<{ izquierda?: string; flecha?: boolean }> = ({
+export const Firma: React.FC<{ izquierda?: string; flecha?: boolean; enReel?: boolean }> = ({
   izquierda,
   flecha,
+  enReel,
 }) => {
-  const { layout, esReel, indice } = useEscena();
-  // In a reel the signature stays put after the first scene (no re-entry flicker).
-  const quieta = esReel && indice > 0;
+  const { layout, esReel } = useEscena();
+  // In a reel one persistent signature is drawn by Reel itself (no per-scene flicker).
+  if (esReel && !enReel) return null;
   return (
     <Entra
-      retraso={quieta ? -30 : 6}
-      distancia={quieta ? 0 : 12}
+      retraso={6}
+      distancia={12}
       style={{
         position: "absolute",
         left: layout.margen,

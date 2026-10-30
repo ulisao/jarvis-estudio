@@ -31,7 +31,7 @@
   "$defs": {
     "asset": {
       "type": "string",
-      "pattern": "^(assets/(trabajos|marca)/[A-Za-z0-9._-]+\\.(webp|png|jpg|mp4)|grabacion\\.(mp4|mov))$"
+      "pattern": "^(assets/trabajos/[A-Za-z0-9._-]+\\.(webp|png|jpg|mp4)|grabacion\\.(mp4|mov))$"
     },
     "duracion_s": { "type": "number", "minimum": 1, "maximum": 12 },
     "subtitulo": { "type": "string", "minLength": 1, "maxLength": 70 },

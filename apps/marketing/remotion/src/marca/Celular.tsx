@@ -23,7 +23,9 @@ export const Celular: React.FC<{ e: CelularT }> = ({ e }) => {
   const anchoExterior = horizontal ? layout.anchoMedia - 40 : layout.esHistoria ? 480 : 400;
   const anchoPantalla = anchoExterior - 2 * BISEL;
   const altoPantalla = horizontal
-    ? Math.round(anchoPantalla / (dim ? dim.w / dim.h : 1.5))
+    ? // Screen a bit taller than the screenshot: `cover` crops ~13% per side, which
+      // removes the page margins around the captured panel (no inner bars).
+      Math.round(anchoPantalla / Math.max(1.2, (dim ? dim.w / dim.h : 1.5) * 0.74))
     : Math.round((anchoPantalla * 16) / 9);
   const radio = horizontal ? 54 : 64;
 
@@ -68,7 +70,7 @@ export const Celular: React.FC<{ e: CelularT }> = ({ e }) => {
                     width: "100%",
                     height: "100%",
                     objectFit: "cover",
-                    objectPosition: "top",
+                    objectPosition: horizontal ? "center" : "top",
                     display: "block",
                   }}
                 />

@@ -16,7 +16,6 @@ export type Layout = {
   esHistoria: boolean;
   anchoMedia: number;
   altoMedia: number;
-  anchoLogo: number;
 };
 
 /** Story/reel 1080x1920 respects Instagram's UI: label row at 250, signature at 1610. */
@@ -35,7 +34,6 @@ export function layoutPara(ancho: number, alto: number): Layout {
       esHistoria,
       anchoMedia: ancho - 2 * MARGEN,
       altoMedia: 700,
-      anchoLogo: ancho - 2 * MARGEN,
     };
   }
   // Carousel 1080x1350: re-proportioned, tighter top/bottom bands.
@@ -51,6 +49,5 @@ export function layoutPara(ancho: number, alto: number): Layout {
     esHistoria,
     anchoMedia: ancho - 2 * MARGEN,
     altoMedia: 560,
-    anchoLogo: ancho - 2 * MARGEN,
   };
 }

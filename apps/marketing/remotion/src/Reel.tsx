@@ -1,32 +1,49 @@
 import React from "react";
 import { AbsoluteFill, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { Escena } from "./Escena";
-import { limitesEscenas } from "./guion/duracion.mjs";
+import { framesDelReel, limitesEscenas } from "./guion/duracion.mjs";
 import type { Guion } from "./guion/tipos";
-import { ProveedorEscena } from "./marca/contexto";
+import { ProveedorEscena, type ContextoEscena } from "./marca/contexto";
 import { Fondo } from "./marca/Fondo";
 import { layoutPara } from "./marca/layout";
+import { Firma } from "./marca/Marco";
 
 /**
- * Frames a scene lingers into the next one while fading out. The incoming
- * scene needs no fade of its own: every element enters with its own spring,
- * so the two never compete as full-strength titles.
+ * Frames of the scene change. The outgoing scene fades out over its last
+ * SOLAPE frames; the incoming one only starts entering after that window, so
+ * two big titles are never on screen together.
  */
 export const SOLAPE = 6;
 
-const Fundido: React.FC<{
+const Saliente: React.FC<{
   duracion: number;
   ultima: boolean;
   children: React.ReactNode;
 }> = ({ duracion, ultima, children }) => {
   const frame = useCurrentFrame();
-  const sale = ultima
+  const opacidad = ultima
     ? 1
-    : interpolate(frame, [duracion, duracion + SOLAPE], [1, 0], {
+    : interpolate(frame, [duracion - SOLAPE, duracion], [1, 0], {
         extrapolateLeft: "clamp",
         extrapolateRight: "clamp",
       });
-  return <AbsoluteFill style={{ opacity: sale }}>{children}</AbsoluteFill>;
+  return <AbsoluteFill style={{ opacity: opacidad }}>{children}</AbsoluteFill>;
+};
+
+/** The signature persists across scenes and leaves just before the closing. */
+const FirmaReel: React.FC<{ hasta: number; sale: boolean }> = ({ hasta, sale }) => {
+  const frame = useCurrentFrame();
+  const opacidad = sale
+    ? interpolate(frame, [hasta - SOLAPE, hasta], [1, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    : 1;
+  return (
+    <AbsoluteFill style={{ opacity: opacidad }}>
+      <Firma enReel />
+    </AbsoluteFill>
+  );
 };
 
 export const Reel: React.FC<Guion> = (guion) => {
@@ -35,6 +52,19 @@ export const Reel: React.FC<Guion> = (guion) => {
   const limites = limitesEscenas(guion);
   const etiquetaGlobal =
     guion.escenas.find((e) => e.componente === "portada")?.etiqueta ?? "Baretta";
+  const total = framesDelReel(guion);
+  const idxCierre = guion.escenas.findIndex((e) => e.componente === "cierre");
+  const finFirma = idxCierre >= 0 ? limites[idxCierre].desde : total;
+
+  const base = (i: number, duracionFrames: number): ContextoEscena => ({
+    layout,
+    esReel: true,
+    esDemo: guion.es_demo,
+    indice: i,
+    total: guion.escenas.length,
+    duracionFrames,
+    etiquetaGlobal,
+  });
 
   return (
     <AbsoluteFill>
@@ -42,31 +72,26 @@ export const Reel: React.FC<Guion> = (guion) => {
       {guion.escenas.map((e, i) => {
         const ultima = i === guion.escenas.length - 1;
         const { desde, duracion } = limites[i];
+        const entrada = i === 0 ? 0 : SOLAPE;
         return (
-          <Sequence
-            key={i}
-            from={desde}
-            durationInFrames={duracion + (ultima ? 0 : SOLAPE)}
-            name={`${i + 1} ${e.componente}`}
-          >
-            <ProveedorEscena
-              valor={{
-                layout,
-                esReel: true,
-                esDemo: guion.es_demo,
-                indice: i,
-                total: guion.escenas.length,
-                duracionFrames: duracion,
-                etiquetaGlobal,
-              }}
-            >
-              <Fundido duracion={duracion} ultima={ultima}>
-                <Escena e={e} />
-              </Fundido>
+          <Sequence key={i} from={desde} durationInFrames={duracion} name={`${i + 1} ${e.componente}`}>
+            <ProveedorEscena valor={base(i, duracion - entrada - (ultima ? 0 : SOLAPE))}>
+              <Saliente duracion={duracion} ultima={ultima}>
+                <Sequence from={entrada} layout="none">
+                  <Escena e={e} />
+                </Sequence>
+              </Saliente>
             </ProveedorEscena>
           </Sequence>
         );
       })}
+      {finFirma > 0 ? (
+        <Sequence from={0} durationInFrames={finFirma} name="firma">
+          <ProveedorEscena valor={base(0, finFirma)}>
+            <FirmaReel hasta={finFirma} sale={idxCierre >= 0} />
+          </ProveedorEscena>
+        </Sequence>
+      ) : null}
     </AbsoluteFill>
   );
 };

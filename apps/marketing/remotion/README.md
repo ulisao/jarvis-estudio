@@ -68,7 +68,7 @@ español a propósito. Resumen:
 Solo en reels, en **todas** las escenas: `duracion_s` (1-12) y `subtitulo` (<=70).
 Un carrusel **no** puede tenerlos.
 
-Assets: `assets/(trabajos|marca)/<archivo>.(webp|png|jpg|mp4)` (deben existir en
+Assets: `assets/trabajos/<archivo>.(webp|png|jpg|mp4)` (deben existir en
 `public/`) o `grabacion.mp4|mov` (reservado para una tarea posterior; no se
 chequea su existencia).
 
@@ -94,5 +94,15 @@ subtítulos justo arriba de la firma) y re-proporciona todo para el carrusel.
 
 Geist y Geist Mono están vendorizadas en `public/fonts/` (woff2, subset latin) y se
 cargan con `@remotion/fonts`; no hay pedidos a Google en el render. Licencia OFL en
-`LICENCIAS.md`. Los logos y capturas de `public/assets/` se copiaron de `marca/` y
-`sitio/img/trabajos/`.
+`LICENCIAS.md`. Las capturas de `public/assets/trabajos/` se copiaron de
+`sitio/img/trabajos/`. La marca (anillo orbe + "Baretta") se dibuja en código: los PNG
+de logo no se usan en el render y no están en el repo.
+
+## Reglas de contenido
+
+- Capturas de trabajos de clientes solo con permiso del cliente, y nunca presentadas
+  como demo de otra cosa (ej.: el panel de un local no puede mostrarse como si lo
+  alimentara el asistente).
+- Una demo se rotula como demo (`es_demo: true`) y solo muestra lo que la captura
+  realmente muestra.
+- No inventar clientes, casos ni métricas; no prometer resultados.

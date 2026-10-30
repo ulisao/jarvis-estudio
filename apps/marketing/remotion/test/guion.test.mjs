@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validarGuion } from "../src/guion/validar.mjs";
 import { framesDelReel, limitesEscenas } from "../src/guion/duracion.mjs";
+import { puntoOrbe } from "../src/marca/texto.ts";
 
 const leer = (n) =>
   JSON.parse(readFileSync(new URL(`../ejemplos/${n}`, import.meta.url), "utf8"));
@@ -133,6 +134,20 @@ test("rechaza campos no previstos", () => {
   const g = reel();
   g.extra = true;
   rechaza(g, "campo no permitido");
+});
+
+test("rechaza assets/marca (los logos ya no se usan en el render)", () => {
+  const g = reel();
+  g.escenas[2].imagen = "assets/marca/logo-baretta.png";
+  rechaza(g, "imagen");
+});
+
+test("punto orbe: solo reemplaza un punto final, nunca tras ? o !", () => {
+  assert.deepEqual(puntoOrbe("Guardalo para después."), { texto: "Guardalo para después", orbe: true });
+  assert.deepEqual(puntoOrbe("¿Qué te gustaría simplificar?"), { texto: "¿Qué te gustaría simplificar?", orbe: false });
+  assert.deepEqual(puntoOrbe("¡Escribinos!"), { texto: "¡Escribinos!", orbe: false });
+  assert.deepEqual(puntoOrbe("La misma pregunta"), { texto: "La misma pregunta", orbe: false });
+  assert.deepEqual(puntoOrbe("Hola..."), { texto: "Hola..", orbe: true });
 });
 
 test("frames del reel = round(suma de duracion_s x 30)", () => {

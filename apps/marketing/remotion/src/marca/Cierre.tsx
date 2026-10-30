@@ -1,53 +1,57 @@
 import React from "react";
-import { Img, staticFile } from "remotion";
 import { Entra } from "./animacion";
 import { useEscena } from "./contexto";
 import { BrillosExtra } from "./Fondo";
 import { Contenido, FilaAuto } from "./Marco";
-import { OrbePunto } from "./Orbe";
-import { ajustarTitulo } from "./texto";
+import { OrbeAnillo, OrbePunto } from "./Orbe";
+import { ajustarTitulo, puntoOrbe } from "./texto";
 import { COLOR, FUENTE, URL_ESTUDIO } from "./tokens";
 import type { Cierre as CierreT } from "../guion/tipos";
 
-/** Closing: logo lockup, call to action (or the web address) and the orb. */
+/** Closing: the mark drawn in code (ring orb + "Baretta"), the call to action and the web address. */
 export const Cierre: React.FC<{ e: CierreT }> = ({ e }) => {
   const { layout } = useEscena();
   const cta = e.cta ?? URL_ESTUDIO;
-  // The orb dot replaces a final period.
-  const t = ajustarTitulo(cta.replace(/\.$/, ""), {
+  // The orb dot replaces a final period; after "?" or "!" there is no dot.
+  const { texto, orbe } = puntoOrbe(cta);
+  const t = ajustarTitulo(texto, {
     anchoPx: layout.ancho - 2 * layout.margen - 40,
     tracking: -0.04,
     maxLineas: 3,
     maxSize: layout.esHistoria ? 104 : 92,
     minSize: 60,
   });
-  const altoLogo = Math.round((layout.anchoLogo * 1107) / 2000);
+  const anillo = layout.esHistoria ? 200 : 170;
+  const marca = layout.esHistoria ? 176 : 150;
 
   return (
     <>
       <BrillosExtra />
       <FilaAuto />
       <Contenido>
-        <Entra retraso={2} distancia={30}>
-          <div
+        <Entra
+          retraso={2}
+          distancia={30}
+          style={{ display: "flex", alignItems: "center", gap: marca * 0.2 }}
+        >
+          <OrbeAnillo tamano={anillo} />
+          <span
             style={{
-              width: layout.anchoLogo,
-              height: altoLogo,
-              borderRadius: 40,
-              overflow: "hidden",
-              border: "2px solid rgba(255,255,255,0.16)",
-              boxShadow: "0 0 90px rgba(170,140,255,0.28)",
+              fontFamily: FUENTE.sans,
+              fontWeight: 600,
+              fontSize: marca,
+              letterSpacing: "-0.03em",
+              lineHeight: 1,
+              color: COLOR.enfasis,
+              textShadow: "0 0 40px rgba(190,170,255,0.4)",
             }}
           >
-            <Img
-              src={staticFile("assets/marca/logo-baretta-horizontal.png")}
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-            />
-          </div>
+            Baretta
+          </span>
         </Entra>
         <div
           style={{
-            marginTop: layout.esHistoria ? 72 : 52,
+            marginTop: layout.esHistoria ? 110 : 80,
             fontFamily: FUENTE.sans,
             fontWeight: 600,
             fontSize: t.size,
@@ -59,7 +63,7 @@ export const Cierre: React.FC<{ e: CierreT }> = ({ e }) => {
           {t.lineas.map((linea, i) => (
             <Entra key={i} retraso={9 + i * 4} distancia={24}>
               {linea}
-              {i === t.lineas.length - 1 ? <OrbePunto /> : null}
+              {i === t.lineas.length - 1 && orbe ? <OrbePunto /> : null}
             </Entra>
           ))}
         </div>

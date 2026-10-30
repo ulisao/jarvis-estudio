@@ -21,17 +21,17 @@
     {
       "componente": "celular",
       "imagen": "assets/trabajos/ulisao.webp",
-      "texto": "Un asistente conversa con el cliente y arma el pedido.",
+      "texto": "Un asistente que conversa y pregunta qué necesitás.",
       "duracion_s": 6,
-      "subtitulo": "Demo: un asistente que conversa y toma pedidos."
+      "subtitulo": "Demo: un asistente que conversa con quien escribe."
     },
     {
       "componente": "captura",
-      "imagen": "assets/trabajos/humo-burger.webp",
-      "zoom": { "x": 0.3, "y": 0.45, "escala": 1.5 },
-      "texto": "El pedido llega ordenado, listo para preparar.",
+      "imagen": "assets/trabajos/ulisao.webp",
+      "zoom": { "x": 0.36, "y": 0.62, "escala": 1.6 },
+      "texto": "Pregunta qué se necesita y sigue la conversación.",
       "duracion_s": 6,
-      "subtitulo": "Y le llega ordenado al local, en un panel."
+      "subtitulo": "Demo: pregunta qué se necesita y sigue la charla."
     },
     {
       "componente": "placa",
