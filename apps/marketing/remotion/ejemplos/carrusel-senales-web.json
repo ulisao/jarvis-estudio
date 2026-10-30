@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "formato": "carrusel",
+  "es_demo": false,
+  "escenas": [
+    {
+      "componente": "portada",
+      "etiqueta": "Para tu negocio",
+      "titulo": "¿Necesitás una web? 5 señales",
+      "contador": "01 / 06",
+      "texto": "Cinco señales de que tu negocio podría necesitar una web propia."
+    },
+    {
+      "componente": "placa",
+      "titulo": "Las primeras tres",
+      "items": [
+        "La información está dispersa",
+        "No hay un catálogo para mirar",
+        "Respondés siempre lo mismo"
+      ]
+    },
+    {
+      "componente": "placa",
+      "titulo": "Y dos más",
+      "items": [
+        "No hay un lugar claro para consultar",
+        "Te buscan y no te encuentran"
+      ]
+    },
+    {
+      "componente": "placa",
+      "titulo": "Si te pasan varias",
+      "texto": "No hace falta algo enorme. Con un lugar claro donde mostrar lo que hacés y cómo contactarte, ya se ordena bastante."
+    },
+    {
+      "componente": "placa",
+      "titulo": "Empezá por lo simple",
+      "texto": "Anotá qué te preguntan más seguido. Esa lista es el mejor punto de partida para decidir qué necesita tu web."
+    },
+    {
+      "componente": "cierre",
+      "cta": "Guardalo para revisarlo después."
+    }
+  ]
+}

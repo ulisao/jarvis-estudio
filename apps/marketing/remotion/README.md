@@ -1,0 +1,108 @@
+# Marketing: componentes de marca en Remotion (12.M1)
+
+Prototipo de los componentes visuales del estudio (Remotion 4 + React + TypeScript)
+y de los "guiones" JSON que los alimentan. Un guion produce **un reel** (MP4
+1080x1920, 30 fps) **o un carrusel** (PNG 1080x1350, uno por placa).
+
+Proyecto Node independiente: no depende de Django ni de Docker.
+
+## Requisitos
+
+Node 22+ y npm. La primera vez que se renderiza Remotion descarga Chrome Headless
+Shell (~120 MB).
+
+```bash
+cd apps/marketing/remotion
+npm ci
+```
+
+## Previsualizar
+
+```bash
+npm run dev        # Remotion Studio (composiciones Reel y Carrusel, con los ejemplos)
+```
+
+En el Studio se puede editar el guion en el panel de props. En `Carrusel` el
+**frame N es la placa N** (0-based): se mueve el cursor para recorrer las placas.
+
+## Renderizar
+
+```bash
+npm run render:ejemplos                       # valida y renderiza los dos ejemplos
+node scripts/render.mjs ruta/a/guion.json     # cualquier guion (reel -> MP4, carrusel -> PNGs)
+node scripts/stills.mjs ejemplos/reel-demo-whatsapp.json 45 300 590   # frames sueltos a out/frames/
+```
+
+Salida en `out/` (ignorado por git):
+
+- `out/reel-demo-whatsapp.mp4` (h264, yuv420p, 1080x1920)
+- `out/carrusel-senales-web/01.png ... 06.png`
+
+El render **valida el guion antes de tocar Chrome**; si es inválido aborta y
+lista los errores.
+
+## Tests
+
+```bash
+npm test             # node --test: validación de guiones y duración
+npm run typecheck    # tsc --noEmit
+```
+
+## El contrato: `guion.schema.json`
+
+JSON Schema 2020-12, `additionalProperties: false` en todos lados. Campos en
+español a propósito. Resumen:
+
+```
+{ version: 1, formato: "reel" | "carrusel", es_demo: boolean, escenas: [...] }
+```
+
+| componente | campos |
+| --- | --- |
+| `portada` | `etiqueta` (<=24), `titulo` (<=32), `contador?` ("01 / 03"), `texto?` (<=120) |
+| `placa` | `titulo` (<=48) + exactamente uno de `texto` (<=160) o `items` (2-5, <=60 c/u) |
+| `celular` | `imagen`, `texto` (<=80) |
+| `captura` | exactamente uno de `imagen` o `video`; `zoom?` `{x, y, escala}` (x,y 0-1; escala 1-2.5); `texto` (<=80) |
+| `cierre` | `cta?` (<=80; si falta se muestra `estudiobaretta.com.ar`) |
+
+Solo en reels, en **todas** las escenas: `duracion_s` (1-12) y `subtitulo` (<=70).
+Un carrusel **no** puede tenerlos.
+
+Assets: `assets/trabajos/<archivo>.(webp|png|jpg|mp4)` (deben existir en
+`public/`) o `grabacion.mp4|mov` (reservado para una tarea posterior; no se
+chequea su existencia).
+
+Reglas que el schema no expresa y aplica `validarGuion()`
+(`src/guion/validar.mjs`, devuelve `{ ok, errores: string[] }`):
+
+- reel: duración total entre 15 y 30 s; `duracion_s` y `subtitulo` obligatorios.
+- carrusel: 3 a 8 escenas; sin `duracion_s` ni `subtitulo`.
+- los assets referenciados existen en `public/`.
+
+Duración del reel: `frames = round(sum(duracion_s) * 30)` (`src/guion/duracion.mjs`).
+`es_demo: true` hace que `Celular` y `Captura` muestren el chip "demo".
+
+## Componentes (`src/marca/`)
+
+`Portada`, `Placa`, `Celular`, `Captura`, `Subtitulos`, `Cierre`, más `Fondo`
+(lienzo + brillos), `Orbe` (punto y anillo), `Marco` (firma, fila de etiquetas) y
+`tokens.ts` (colores, fuentes, brillos, orbe). El layout (`layout.ts`) respeta las
+zonas seguras de Instagram en el reel (etiquetas en y=250, firma en y=1610,
+subtítulos justo arriba de la firma) y re-proporciona todo para el carrusel.
+
+## Fuentes y licencias
+
+Geist y Geist Mono están vendorizadas en `public/fonts/` (woff2, subset latin) y se
+cargan con `@remotion/fonts`; no hay pedidos a Google en el render. Licencia OFL en
+`LICENCIAS.md`. Las capturas de `public/assets/trabajos/` se copiaron de
+`sitio/img/trabajos/`. La marca (anillo orbe + "Baretta") se dibuja en código: los PNG
+de logo no se usan en el render y no están en el repo.
+
+## Reglas de contenido
+
+- Capturas de trabajos de clientes solo con permiso del cliente, y nunca presentadas
+  como demo de otra cosa (ej.: el panel de un local no puede mostrarse como si lo
+  alimentara el asistente).
+- Una demo se rotula como demo (`es_demo: true`) y solo muestra lo que la captura
+  realmente muestra.
+- No inventar clientes, casos ni métricas; no prometer resultados.
