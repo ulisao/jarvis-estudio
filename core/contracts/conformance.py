@@ -42,6 +42,7 @@ from .ports import (
     Notifier,
     PersonalContext,
     PersonalWriter,
+    PiezaRenderer,
     ServiceBuilder,
     WorkPlanWriter,
 )
@@ -54,6 +55,7 @@ from .types import (
     DeliverableStatus,
     GeneratedContent,
     GeneratedHtml,
+    GuionPieza,
     InteractionKind,
     Item,
     LeadScore,
@@ -410,6 +412,21 @@ def check_llm_generate_work_plan(llm: LLMClient) -> None:
 LLM_CLIENT_CHECKS.append(check_llm_generate_work_plan)
 
 
+def check_llm_generate_guion(llm: LLMClient) -> None:
+    pieza = {
+        "idea": "Cinco señales de que necesitás una web", "pilar": "educativo", "formato": "carrusel",
+        "objetivo": "guardados", "rubro": "gastronomía", "texto": "", "cta": "Guardalo", "es_demo": False,
+    }
+    contexto = {"servicios": ["Landing"], "trabajos": [], "assets": []}
+    out = llm.generate_guion(pieza, contexto)
+    assert isinstance(out, GuionPieza)
+    assert out.model == "sonnet" and out.usd >= 0
+    assert isinstance(out.data, dict) and out.data.get("formato") in ("reel", "carrusel")
+
+
+LLM_CLIENT_CHECKS.append(check_llm_generate_guion)
+
+
 # --- InstagramSource ------------------------------------------------------------
 
 
@@ -576,6 +593,21 @@ def check_work_plan_writer_publish(writer: WorkPlanWriter) -> None:
 
 
 WORK_PLAN_WRITER_CHECKS: list[Check] = [check_work_plan_writer_publish]
+
+
+# --- PiezaRenderer --------------------------------------------------------------
+
+
+def check_pieza_renderer_render(renderer: PiezaRenderer) -> None:
+    from .fakes import minimal_guion
+
+    assert isinstance(renderer, PiezaRenderer)
+    guion = minimal_guion()
+    rutas = renderer.render(guion, "marketing/piezas/conf-1")
+    assert rutas == [f"marketing/piezas/conf-1/{i:02d}.png" for i in (1, 2, 3)]
+
+
+PIEZA_RENDERER_CHECKS: list[Check] = [check_pieza_renderer_render]
 
 
 # --- CallLog --------------------------------------------------------------------

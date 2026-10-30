@@ -18,6 +18,7 @@ from .types import (
     Deliverable,
     GeneratedContent,
     GeneratedHtml,
+    GuionPieza,
     InstagramProfile,
     Interaction,
     InteractionKind,
@@ -57,6 +58,10 @@ class BatchNotReady(ContractError):
 class LLMUnavailable(ContractError):
     """El proveedor del LLM no respondió por algo pasajero (red, timeout, sobrecarga, rate limit):
     conviene reintentar en unos minutos en vez de dar la tarea por fallida."""
+
+
+class RenderError(ContractError):
+    """El servicio de render (Remotion) no pudo generar los archivos de la pieza."""
 
 
 class InstagramError(ContractError):
@@ -252,6 +257,21 @@ class LLMClient(Protocol):
         es dato no confiable. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae a Haiku)."""
         ...
 
+    def generate_guion(
+        self,
+        pieza: dict[str, Any],
+        contexto: dict[str, Any],
+        *,
+        feedback: str | None = None,
+        previous_error: str | None = None,
+    ) -> GuionPieza:
+        """Guion JSON de un reel o carrusel (Fase 12). `pieza`: `idea, pilar, formato, objetivo,
+        rubro, texto, cta, es_demo`. `contexto`: servicios y trabajos reales del estudio y la lista
+        de assets permitidos. `feedback`: motivo del último rechazo. `previous_error`: errores de
+        validación del intento anterior. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae
+        a Haiku). No valida el guion: lo hace quien llama con `core.contracts.guion.validar_guion`."""
+        ...
+
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """Deduce la identidad de marca a partir de fotos (bytes de imagen, ya
         descargadas) y datos del lead (`lead_context`: nombre, rubro, bio, captions...).
@@ -375,6 +395,16 @@ class WorkPlanWriter(Protocol):
     def publish(self, titulo: str, markdown: str, *, propiedades: dict[str, Any] | None = None) -> str:
         """Crea la página y devuelve su URL. Solo creación. Si falla lanza el error de escritura
         de Notion de `apps.personal` (`NotionWriteError`)."""
+        ...
+
+
+@runtime_checkable
+class PiezaRenderer(Protocol):
+    """Convierte un guion validado en archivos (MP4 o PNGs). Implementa: Marketing (12.R1)."""
+
+    def render(self, guion: dict[str, Any], destino: str) -> list[str]:
+        """Renderiza `guion` en `MEDIA_ROOT/<destino>/` y devuelve las rutas relativas a
+        `MEDIA_ROOT`, en orden (`reel.mp4` o `01.png`..`NN.png`). Si falla lanza `RenderError`."""
         ...
 
 

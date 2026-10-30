@@ -14,7 +14,7 @@ from core.costs.models import ApiCost
 
 pytestmark = pytest.mark.django_db
 
-NO_HAIKU = ["anthropic:sonnet", "anthropic", "google_places", "vapi", "apify"]
+NO_HAIKU = ["anthropic:sonnet", "anthropic", "google_places", "vapi"]  # apify: solo su tope propio
 MID_MONTH = "2026-09-15 12:00:00-03:00"
 
 
@@ -35,10 +35,10 @@ def gastar(total):
 @pytest.mark.parametrize(
     "gastado, permitidos",
     [
-        ("8.99", {"anthropic:haiku", *NO_HAIKU}),
-        ("9.00", {"anthropic:haiku"}),
-        ("9.99", {"anthropic:haiku"}),
-        ("10.00", set()),
+        ("8.99", {"anthropic:haiku", "apify", *NO_HAIKU}),
+        ("9.00", {"anthropic:haiku", "apify"}),
+        ("9.99", {"anthropic:haiku", "apify"}),
+        ("10.00", {"apify"}),
     ],
 )
 def test_escenarios_de_degradacion(gastado, permitidos):
@@ -159,10 +159,32 @@ def test_tope_de_apify_configurable(settings):
 
 
 @freeze_time(MID_MONTH)
-def test_el_corte_general_sigue_mandando_sobre_el_tope_de_apify(settings):
+def test_apify_no_reduce_el_margen_de_anthropic(settings):
     settings.APIFY_TOPE_MENSUAL_USD = 5
-    costs.track("anthropic:sonnet", "x", "8.99")
-    assert not costs.allow("apify", "0.02")  # total 9,01: el último dólar es de Haiku
+    costs.track("apify", "maps_search", "4.99")
+    assert costs.month_total() == Decimal("4.99")  # se sigue informando
+    assert costs.month_total_general() == Decimal("0")
+    assert costs.allow("anthropic:sonnet", "8.99")  # los 9 enteros siguen siendo de Anthropic
+    assert not costs.allow("anthropic:sonnet", "9")
+
+
+@freeze_time(MID_MONTH)
+def test_anthropic_agotado_no_frena_a_apify_bajo_su_tope(settings):
+    settings.APIFY_TOPE_MENSUAL_USD = 5
+    costs.track("anthropic:sonnet", "x", "9.99")
+    assert not costs.allow("anthropic:sonnet", "0.02")
+    assert costs.allow("apify", "0.5")
+    costs.track("apify", "maps_search", "4.9")
+    assert not costs.allow("apify", "0.2")  # su propio tope sigue mandando
+
+
+@freeze_time(MID_MONTH)
+def test_month_total_general_suma_todo_menos_los_proveedores_con_tope():
+    costs.track("anthropic:haiku", "x", "1")
+    costs.track("vapi", "x", "0.5")
+    costs.track("apify", "x", "3")
+    assert costs.month_total() == Decimal("4.5")
+    assert costs.month_total_general() == Decimal("1.5")
 
 
 @freeze_time(MID_MONTH)

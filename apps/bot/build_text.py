@@ -78,7 +78,7 @@ def budget_mode(est: Decimal) -> str:
 def spent_line() -> str:
     budget = format_usd(Decimal(str(settings.MONTHLY_BUDGET_USD)))
     try:
-        return f"gasto del mes USD {format_usd(costs.month_total())} de {budget}"
+        return f"gasto del mes USD {format_usd(costs.month_total_general())} de {budget}"
     except Exception:
         log.exception("/armar: no se pudo calcular el gasto del mes")
         return f"gasto del mes no disponible (presupuesto USD {budget})"

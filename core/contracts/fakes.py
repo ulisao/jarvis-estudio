@@ -12,6 +12,7 @@ import itertools
 from dataclasses import replace
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -22,6 +23,7 @@ from .ports import (
     InstagramPrivate,
     LeadNotFound,
     ModelAlias,
+    RenderError,
     normalize_instagram_username,
 )
 from .types import (
@@ -32,6 +34,7 @@ from .types import (
     Deliverable,
     GeneratedContent,
     GeneratedHtml,
+    GuionPieza,
     InstagramProfile,
     Interaction,
     InteractionKind,
@@ -330,7 +333,13 @@ class FakeLLMClient:
         work_plans: list[WorkPlan] | None = None,
         work_plan_budget_exceeded: bool = False,
         work_plan_truncado: bool = False,
+        guiones: list[dict[str, Any]] | None = None,
+        guion_usd: float = 0.0,
+        guion_budget_exceeded: bool = False,
     ) -> None:
+        self.guiones = list(guiones or [])
+        self.guion_usd = guion_usd
+        self.guion_budget_exceeded = guion_budget_exceeded
         self.work_plan_truncado = work_plan_truncado
         self.work_plans = list(work_plans or [])
         self.work_plan_budget_exceeded = work_plan_budget_exceeded
@@ -438,6 +447,33 @@ class FakeLLMClient:
         else:
             html = minimal_landing_html([src for src, _ in fotos], str(lead_context.get("nombre", "")))
         return GeneratedHtml(html=html, model="sonnet", usd=self.landing_usd)
+
+    def generate_guion(
+        self,
+        pieza: dict[str, Any],
+        contexto: dict[str, Any],
+        *,
+        feedback: str | None = None,
+        previous_error: str | None = None,
+    ) -> GuionPieza:
+        self._check_budget()
+        if self.guion_budget_exceeded:
+            raise BudgetExceeded("fake: presupuesto de Sonnet agotado")
+        self.calls.append((
+            "generate_guion",
+            {
+                "pieza": copy.deepcopy(pieza),
+                "contexto": copy.deepcopy(contexto),
+                "feedback": feedback,
+                "previous_error": previous_error,
+                "model": "sonnet",
+            },
+        ))
+        if self.guiones:
+            data = self.guiones.pop(0) if len(self.guiones) > 1 else self.guiones[0]
+        else:
+            data = minimal_guion()
+        return GuionPieza(data=copy.deepcopy(data), model="sonnet", usd=self.guion_usd)
 
     def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
         self._check_budget()
@@ -739,6 +775,54 @@ class FakeInstagramPhotoStore:
 
 
 # --- WorkPlanWriter ---------------------------------------------------------------
+
+
+def minimal_guion() -> dict[str, Any]:
+    """Guion válido mínimo (carrusel de 3 escenas) que pasa `core.contracts.guion.validar_guion`."""
+    return {
+        "version": 1,
+        "formato": "carrusel",
+        "es_demo": False,
+        "escenas": [
+            {"componente": "portada", "etiqueta": "Estudio Baretta", "titulo": "Una web simple"},
+            {"componente": "placa", "titulo": "Lo esencial", "texto": "Un lugar claro donde mostrar lo que hacés."},
+            {"componente": "cierre", "cta": "Escribinos."},
+        ],
+    }
+
+
+class FakePiezaRenderer:
+    """`PiezaRenderer` en memoria: escribe archivos vacíos en `<media_root>/<destino>/` (`reel.mp4`
+    o `01.png`..`NN.png`) y devuelve sus rutas relativas. `fail=True` lanza `RenderError`.
+    `media_root` por defecto: `settings.MEDIA_ROOT`. `calls` guarda `(guion, destino)`."""
+
+    def __init__(self, media_root: Any = None, fail: bool = False) -> None:
+        self.media_root = media_root
+        self.fail = fail
+        self.calls: list[tuple[dict[str, Any], str]] = []
+
+    def _root(self) -> Path:
+        if self.media_root is not None:
+            return Path(self.media_root)
+        from django.conf import settings
+
+        return Path(settings.MEDIA_ROOT)
+
+    def render(self, guion: dict[str, Any], destino: str) -> list[str]:
+        self.calls.append((copy.deepcopy(guion), destino))
+        if self.fail:
+            raise RenderError("fake: el render falló")
+        if guion.get("formato") == "reel":
+            nombres = ["reel.mp4"]
+        else:
+            nombres = [f"{i:02d}.png" for i in range(1, len(guion.get("escenas") or []) + 1)]
+        carpeta = self._root() / destino
+        carpeta.mkdir(parents=True, exist_ok=True)
+        rutas = []
+        for nombre in nombres:
+            (carpeta / nombre).write_bytes(b"")
+            rutas.append(f"{destino.strip('/')}/{nombre}")
+        return rutas
 
 
 class FakeWorkPlanWriter:

@@ -144,8 +144,8 @@ def test_budget_line_muestra_el_tope_de_apify_y_el_corte(settings):
 
     settings.APIFY_TOPE_MENSUAL_USD = 5
     costs.track("apify", "maps_search", "1.2")
-    assert brief.budget_line(NOW) == "💰 Gasto del mes: USD 1,20 de 10,00 · Apify USD 1,20 de 5,00"
-    costs.track("anthropic:sonnet", "x", "7.9")
+    assert brief.budget_line(NOW) == "💰 Gasto del mes: USD 0,00 de 10,00 · Apify USD 1,20 de 5,00"
+    costs.track("anthropic:sonnet", "x", "9.1")
     assert brief.budget_line(NOW).endswith("· ⚠️ pasó los USD 9,00: solo sigue Haiku")
 
 
@@ -153,7 +153,7 @@ def test_gasto_no_disponible_no_revienta(monkeypatch):
     def boom(now=None):
         raise RuntimeError("db caída")
 
-    monkeypatch.setattr(costs, "month_total", boom)
+    monkeypatch.setattr(costs, "month_total_general", boom)
     assert "no disponible" in brief.budget_line(NOW)
 
 

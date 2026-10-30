@@ -94,6 +94,7 @@ INSTALLED_APPS = [
     "apps.consultas",
     "apps.estudio",
     "apps.panel",
+    "apps.marketing",
 ]
 
 MIDDLEWARE = [
@@ -266,6 +267,12 @@ BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
 # Tope propio de Apify (lo que gasta él solo): la prospección no se come lo de Anthropic.
 APIFY_TOPE_MENSUAL_USD = float(env_or("APIFY_TOPE_MENSUAL_USD", "5"))
 
+# Marketing (Fase 12): piezas de Instagram (reel/carrusel) con guion de Sonnet y render en Remotion.
+MARKETING_ACTIVO = env_bool("MARKETING_ACTIVO", False)
+MARKETING_TOPE_MENSUAL_USD = float(env_or("MARKETING_TOPE_MENSUAL_USD", "3"))
+MARKETING_RENDER_URL = env_or("MARKETING_RENDER_URL", "http://render:3000")
+MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "600"))
+
 # Places: tope propio de requests por mes (margen bajo las 1.000 gratis) y páginas por búsqueda.
 PLACES_MONTHLY_REQUEST_LIMIT = int(env_or("PLACES_MONTHLY_REQUEST_LIMIT", "900"))
 PLACES_MAX_PAGES = int(env_or("PLACES_MAX_PAGES", "1"))
@@ -323,6 +330,7 @@ JARVIS_PORTS: dict[str, str] = {
     "instagram_source": "apps.leads.instagram.ApifyInstagramSource",
     "instagram_photo_store": "apps.leads.instagram_photos.DjangoInstagramPhotoStore",
     "work_plan_writer": "apps.personal.notion_plan.NotionWorkPlanWriter",
+    "pieza_renderer": "apps.marketing.renderer.HttpPiezaRenderer",
 }
 
 # --- Panel Ulisao (Fase 11) -----------------------------------------------------

@@ -65,7 +65,7 @@ def _leads_por_semana(hoy, semanas: int = 8) -> list[int]:
 @staff_member_required
 def inicio(request):
     hoy = timezone.localdate()
-    gasto = costs.month_total()
+    gasto = costs.month_total_general()  # sin Apify (tope propio)
     tope = costs.limit_for("anthropic:haiku")
     por_dia = _consultas_por_dia(hoy)
     por_semana = _leads_por_semana(hoy)

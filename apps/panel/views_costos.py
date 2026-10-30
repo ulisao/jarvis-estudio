@@ -18,10 +18,11 @@ def costos(request):
     por_proveedor = costs.month_by_provider()
     filas = []
     for proveedor in costs.BASE_PROVIDERS:
-        gasto, limite = por_proveedor[proveedor], costs.limit_for(proveedor)
+        gasto = por_proveedor[proveedor]
+        limite = costs.provider_cap(proveedor) or costs.limit_for(proveedor)
         filas.append({"proveedor": proveedor, "nombre": NOMBRES[proveedor], "gasto": gasto, "limite": limite,
                       "pct": charts.percent(gasto, limite)})
-    total, tope = costs.month_total(), costs.limit_for("anthropic:haiku")
+    total, tope = costs.month_total_general(), costs.limit_for("anthropic:haiku")
     inicio, fin = costs.month_bounds()
     return render_panel(
         request, "panel/costos.html", "costos",
