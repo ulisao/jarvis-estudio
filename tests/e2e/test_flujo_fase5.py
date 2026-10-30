@@ -316,11 +316,12 @@ def test_usuario_invalido_no_llama_a_nadie_ni_cuesta(world, telegram, client):
 def test_apify_sin_presupuesto_no_hace_la_request(world, telegram, client, settings):
     sim = Sim(world)
     lead_id = make_panaderia()
-    costs.track("anthropic", "relleno", float(settings.MONTHLY_BUDGET_USD) + 1)  # techo del mes pasado
+    # Apify se rige solo por su tope propio (12.0): agotarlo corta la request.
+    costs.track("apify", "relleno", float(settings.APIFY_TOPE_MENSUAL_USD) + 1)
     ig(client, lead_id)
     assert "Sin presupuesto este mes" in last_sent(telegram)["text"]
     assert sim.apify_route.call_count == 0 and sim.anthropic.call_count == 0
-    assert not ApiCost.objects.filter(proveedor="apify").exists()
+    assert ApiCost.objects.filter(proveedor="apify").count() == 1  # solo el relleno
     assert registry.get_lead_repository().get(lead_id).instagram == USUARIO  # quedó guardado
 
 

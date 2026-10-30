@@ -33,6 +33,7 @@ apps/<app>/           apps Django: name="apps.<app>", label="<app>"; tests en ap
 templates_repo/       plantillas de la Fábrica
 web_widget/           widget de voz para la web del estudio
 apps/consultas/       consultas de la web del estudio (Ulisao): endpoint, modelo y plan de trabajo
+apps/marketing/       piezas de Instagram (reel/carrusel): guion de Sonnet + render Remotion (remotion/)
 sitio/                web del estudio (estática, Cloudflare Pages)
 tests/e2e/            tests de integración (QA)
 docs/                 fases/, CONTRATOS.md, COLA.md, decisiones.md
@@ -53,6 +54,7 @@ Cada agente edita **solo** su carpeta. Cambios fuera de ella se piden al Despach
 | Fábrica | `apps/factory/`, `templates_repo/` | 3.F* |
 | Personal | `apps/personal/` | 4.P* |
 | Consultas | `apps/consultas/` | 9.C* |
+| Marketing | `apps/marketing/` | 12.M*, 12.R* |
 | Sitio | `sitio/` | 9.W* |
 | Estudio | `apps/estudio/` | 11.E* |
 | Panel | `apps/panel/` | 11.P* |

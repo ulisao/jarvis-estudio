@@ -26,6 +26,7 @@ from .ports import (
     LLMClient,
     Notifier,
     PersonalContext,
+    PiezaRenderer,
     PersonalWriter,
     ServiceBuilder,
     WorkPlanWriter,
@@ -43,6 +44,7 @@ PORTS: dict[str, type] = {
     "instagram_source": InstagramSource,
     "instagram_photo_store": InstagramPhotoStore,
     "work_plan_writer": WorkPlanWriter,
+    "pieza_renderer": PiezaRenderer,
 }
 
 
@@ -67,6 +69,7 @@ FALLBACKS: dict[str, Callable[[], Any]] = {
     "instagram_source": fakes.FakeInstagramSource,
     "instagram_photo_store": fakes.FakeInstagramPhotoStore,
     "work_plan_writer": fakes.FakeWorkPlanWriter,
+    "pieza_renderer": fakes.FakePiezaRenderer,
 }
 
 _instances: dict[str, Any] = {}
@@ -176,3 +179,7 @@ def get_instagram_photo_store() -> InstagramPhotoStore:
 
 def get_work_plan_writer() -> WorkPlanWriter:
     return get("work_plan_writer")
+
+
+def get_pieza_renderer() -> PiezaRenderer:
+    return get("pieza_renderer")

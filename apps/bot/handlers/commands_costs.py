@@ -66,7 +66,7 @@ def budget_status(total: Decimal, budget: Decimal, hard_stop: Decimal) -> str:
         return "⛔ Llegaste al presupuesto: está todo apagado (IA, Places y voz) hasta el mes que viene."
     if total >= hard_stop:
         return (
-            f"⚠️ Pasaste el corte de USD {format_usd(hard_stop)}: apagados voz (Vapi), Sonnet, Apify y Places. "
+            f"⚠️ Pasaste el corte de USD {format_usd(hard_stop)}: apagados voz (Vapi), Sonnet y Places. "
             f"Solo sigue Haiku hasta USD {format_usd(budget)}."
         )
     return f"✅ Todo prendido. Quedan USD {format_usd(hard_stop - total)} hasta el corte de USD {format_usd(hard_stop)}."
@@ -74,7 +74,7 @@ def budget_status(total: Decimal, budget: Decimal, hard_stop: Decimal) -> str:
 
 def render_gasto(now: datetime) -> str:
     by_provider = costs.month_by_provider(now)
-    total = costs.month_total(now)
+    total = costs.month_total_general(now)  # sin Apify: tiene su tope propio
     budget = _usd(settings.MONTHLY_BUDGET_USD)
     hard_stop = _usd(settings.BUDGET_HARD_STOP_USD)
     local = now.astimezone(local_tz())
@@ -99,7 +99,7 @@ def render_gasto(now: datetime) -> str:
         if cap is not None and amount:
             lines.append(f"   · tope propio USD {format_usd(cap)} (quedan USD {format_usd(max(cap - amount, 0))})")
     pct = int(total * 100 / budget) if budget else 0
-    lines += ["", f"*Total: USD {format_usd(total)} de {format_usd(budget)}* ({pct}%)", budget_status(total, budget, hard_stop)]
+    lines += ["", f"*Total sin Apify: USD {format_usd(total)} de {format_usd(budget)}* ({pct}%)", budget_status(total, budget, hard_stop)]
     return "\n".join(lines)
 
 

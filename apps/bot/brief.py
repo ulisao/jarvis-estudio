@@ -91,7 +91,7 @@ def budget_line(now: datetime | None = None) -> str:
 
     budget = format_usd(Decimal(str(settings.MONTHLY_BUDGET_USD)))
     try:
-        total = costs.month_total(now)
+        total = costs.month_total_general(now)  # sin Apify: tiene su tope propio
         by_provider = costs.month_by_provider(now)
     except Exception:  # DB caída, etc.: el brief sale igual
         log.exception("no se pudo calcular el gasto del mes")

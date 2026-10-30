@@ -335,6 +335,17 @@ class WorkPlan:
 
 
 @dataclass
+class GuionPieza:
+    """Salida de `LLMClient.generate_guion` (12.0): guion JSON de un reel o carrusel.
+
+    `data` ya viene como dict; lo valida quien llama con `core.contracts.guion.validar_guion`."""
+
+    data: dict[str, Any]
+    model: str = "sonnet"
+    usd: float = 0.0  # costo real trackeado
+
+
+@dataclass
 class Deliverable:
     """Un borrador armado por la Fábrica (3.F4)."""
 

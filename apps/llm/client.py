@@ -45,6 +45,7 @@ from core.contracts.types import (
     BrandProfile,
     GeneratedContent,
     GeneratedHtml,
+    GuionPieza,
     Lead,
     LeadScore,
     ServiceKind,
@@ -458,6 +459,17 @@ class AnthropicLLMClient:
             truncado=truncado,
             revisar=bool(hallazgos),
         )
+
+    def generate_guion(
+        self,
+        pieza: dict[str, Any],
+        contexto: dict[str, Any],
+        *,
+        feedback: str | None = None,
+        previous_error: str | None = None,
+    ) -> GuionPieza:
+        """Guion JSON de un reel o carrusel (Fase 12). Stub de 12.0: lo implementa 12.I1."""
+        raise NotImplementedError("generate_guion: pendiente de 12.I1")
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """`BrandProfile` del comercio desde sus fotos (hasta 9) y los datos de

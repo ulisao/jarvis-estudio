@@ -279,6 +279,29 @@ plan = get_llm_client().generate_work_plan(consulta)
 url = get_work_plan_writer().publish(plan.titulo, plan.markdown, propiedades={"Estado": "nuevo"})
 ```
 
+### Fase 12 (12.0) — marketing
+
+`LLMClient.generate_guion(pieza: dict, contexto: dict, *, feedback=None, previous_error=None) -> GuionPieza`
+(`data: dict`, `model="sonnet"`, `usd=0.0`). `pieza`: `idea, pilar, formato, objetivo, rubro, texto, cta,
+es_demo`. `contexto`: servicios y trabajos reales del estudio + assets permitidos. `feedback`: motivo del
+último rechazo. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae a Haiku). No valida:
+quien llama usa `core.contracts.guion.validar_guion(data, assets_dir=None) -> list[str]` (schema
+`apps/marketing/remotion/guion.schema.json` + las reglas de `validar.mjs`; `[]` = válido; con
+`assets_dir` también exige que existan los `assets/trabajos/...`).
+`FakeLLMClient(guiones=[...], guion_usd=0.0, guion_budget_exceeded=False)` devuelve los guiones en
+orden y repite el último (default `fakes.minimal_guion()`, carrusel de 3 escenas válido); `calls`
+registra `("generate_guion", {pieza, contexto, feedback, previous_error, model})`.
+
+Puerto `pieza_renderer` (`registry.get_pieza_renderer()`): `PiezaRenderer.render(guion, destino) ->
+list[str]` renderiza en `MEDIA_ROOT/<destino>/` y devuelve las rutas relativas a `MEDIA_ROOT`, en orden
+(`reel.mp4` o `01.png`..`NN.png`); si falla lanza `RenderError`. `FakePiezaRenderer(media_root=None,
+fail=False)` escribe archivos vacíos. `JARVIS_PORTS["pieza_renderer"]` apunta a
+`apps.marketing.renderer.HttpPiezaRenderer` (stub que lanza `RenderError` hasta 12.R1). Chequeos:
+`conformance.check_llm_generate_guion` (en `LLM_CLIENT_CHECKS`) y `conformance.PIEZA_RENDERER_CHECKS`.
+
+Settings: `MARKETING_ACTIVO` (bool, `false`), `MARKETING_TOPE_MENSUAL_USD` (float, 3),
+`MARKETING_RENDER_URL` (`http://render:3000`), `MARKETING_RENDER_TIMEOUT_S` (int, 600).
+
 ### Settings de la Fase 9 (9.0)
 
 `FABRICA_ACTIVA` (bool, default `false`; la lee 9.T1), `CONSULTAS_ORIGINS` (lista separada por
@@ -298,14 +321,18 @@ calendario en `America/Argentina/Cordoba`.
 | `anthropic` | `anthropic` (sin modelo; se trata como Sonnet) | `BUDGET_HARD_STOP_USD` (9) |
 | `google_places` | `google_places` | `BUDGET_HARD_STOP_USD` (9) |
 | `vapi` | `vapi` | `BUDGET_HARD_STOP_USD` (9) |
-| `apify` | `apify` | `BUDGET_HARD_STOP_USD` (9) |
+| `apify` | `apify` | solo su tope propio `APIFY_TOPE_MENSUAL_USD` (5); el techo general no le aplica (12.0) |
 
-- `allow(clave, estimado_usd=0) -> bool`: `True` si `month_total() + estimado < techo`.
+- `allow(clave, estimado_usd=0) -> bool`: `True` si `month_total_general() + estimado < techo`
+  (`month_total_general` = gasto de los proveedores sin tope propio; `apify` ni cuenta ni se frena
+  por el techo general: solo por su tope propio).
   Con USD 9 gastados en el mes se apagan voz, Sonnet y Places; queda solo Haiku hasta USD 10.
 - `track(clave, concepto, usd, **metadata) -> ApiCost`: registra el gasto (aunque se pase del
   techo: ya ocurrió). `metadata` tiene que ser JSON-serializable (tokens, `vapi_call_id`, ...).
 - `month_total(now=None) -> Decimal` y `month_by_provider(now=None) -> dict[str, Decimal]`
   (siempre con `anthropic`, `google_places`, `vapi`, `apify`).
+- `month_total_general(now=None)`: lo que mide el techo general (sin `apify`). Paneles, brief y
+  `/gasto` muestran este total contra el techo (12.0).
 - Extras: `limit_for(clave)`, `month_bounds(now)`, `to_usd(valor)`, `PROVIDER_KEYS`.
 - Clave desconocida → `ValueError`. El modelo `ApiCost` (app `costs`) se ve en el Admin,
   solo lectura.

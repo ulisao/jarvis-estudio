@@ -227,7 +227,9 @@ def test_error_http_no_registra_costo(db, api):
 
 # --- conformidad -------------------------------------------------------------
 
-_PENDIENTES: dict[str, str] = {}
+_PENDIENTES: dict[str, str] = {
+    "check_llm_generate_guion": "generate_guion es un stub hasta 12.I1",
+}
 
 
 @pytest.mark.parametrize(
