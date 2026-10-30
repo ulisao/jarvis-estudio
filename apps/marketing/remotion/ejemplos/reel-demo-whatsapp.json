@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "formato": "reel",
+  "es_demo": true,
+  "escenas": [
+    {
+      "componente": "portada",
+      "etiqueta": "Atención al cliente",
+      "titulo": "La misma pregunta, otra vez",
+      "texto": "Horarios, precios, cómo pedir.",
+      "duracion_s": 3,
+      "subtitulo": "¿Te preguntan lo mismo por WhatsApp todos los días?"
+    },
+    {
+      "componente": "placa",
+      "titulo": "Se lleva tu tiempo",
+      "texto": "Cada mensaje se contesta a mano y a cualquier hora, mientras el resto del negocio espera.",
+      "duracion_s": 5,
+      "subtitulo": "Contestás a mano, a cualquier hora."
+    },
+    {
+      "componente": "celular",
+      "imagen": "assets/trabajos/ulisao.webp",
+      "texto": "Un asistente conversa con el cliente y arma el pedido.",
+      "duracion_s": 6,
+      "subtitulo": "Demo: un asistente que conversa y toma pedidos."
+    },
+    {
+      "componente": "captura",
+      "imagen": "assets/trabajos/humo-burger.webp",
+      "zoom": { "x": 0.3, "y": 0.45, "escala": 1.5 },
+      "texto": "El pedido llega ordenado, listo para preparar.",
+      "duracion_s": 6,
+      "subtitulo": "Y le llega ordenado al local, en un panel."
+    },
+    {
+      "componente": "placa",
+      "titulo": "Menos mensajes repetidos",
+      "texto": "Pensado para negocios que reciben muchas consultas parecidas: comercios, gastronomía y servicios.",
+      "duracion_s": 3,
+      "subtitulo": "Pensado para negocios con consultas repetidas."
+    },
+    {
+      "componente": "cierre",
+      "cta": "¿Qué te gustaría simplificar de tu negocio?",
+      "duracion_s": 3,
+      "subtitulo": "Contanos y lo vemos juntos, sin apuro."
+    }
+  ]
+}
