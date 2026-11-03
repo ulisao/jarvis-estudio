@@ -80,6 +80,7 @@ texto).
   del lead en el panel muestra todo; `/ig <lead>` lo busca a mano y `/ig <lead> @usuario` lo corrige (ya no
   depende de la Fábrica). Apify esperado ~USD 3,5/mes (tope 5). Pasos: `PENDIENTES_ULISES.md` → "Leads: 70 por
   semana + Instagram automático".
+- **2026-10-29: agente de marketing charlado y aprobado para construir** (sin plan todavía): reels y carruseles generados desde las ideas del panel (Remotion + guion JSON con Sonnet, estética del canvas de historias), aprobados en el panel y subidos a mano por Ulises. Todo en `docs/IDEAS.md` → "Agente de marketing". Costo estimado ~USD 1–4/mes; ojo con el techo general de USD 10 (suma Apify). Plata real hoy: solo Anthropic (~USD 1,5–5/mes; con marketing ~3–9); Oracle, Cloudflare y Apify (dentro de sus USD 5 gratis) no cobran.
 - **Próxima sesión:** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
   ruta del túnel, Pages con dominio propio, `CONSULTAS_ORIGINS`), primer plan real y ajuste del
   prompt `apps/llm/prompts/work_plan.md`. Cuando Ulises compre el dominio: cambiar el endpoint en
@@ -112,6 +113,8 @@ texto).
 | 2026-10-21 | **Servidor: Oracle Cloud Always Free** (Ampere A1 ARM, 2 OCPU / 12 GB, Ubuntu 24.04, región São Paulo), en vez de un VPS pago. Reemplaza la fila del 2026-10-14 | Costo del servidor USD 0; el presupuesto queda solo en las APIs. Cuenta en Pay As You Go para que Oracle no recupere la máquina por inactividad, con budget de USD 1 como alarma. Todas las imágenes de Docker del repo tienen versión arm64. Paso a paso: `docs/guia/05-oracle-cloud.md` |
 | 2026-10-27 | **Panel Ulisao (Fase 11): lo del negocio sale de Notion** a modelos propios (`apps/estudio`) y a un panel en `/panel/` (Django templates + HTMX, estética de dashboard oscuro). Entran Trabajo, Compromisos, Ideas, Planes, Contactos, Finanzas, Proyectos personales y Contenido; Académico, Rutina, Fitness, Ocio y Lecturas siguen en Notion | `PERSONAL_BACKEND=db` en el `.env` lo activa; `importar_notion` trae lo de Notion sin duplicar. Notion queda de solo lectura dos semanas como respaldo. Pasos en `PENDIENTES_ULISES.md` [11] |
 | 2026-10-29 | **Prospección de ~70 lugares por semana** (rotan las búsquedas) e **Instagram automático** de los leads de cada corrida, validado contra el lead; sin capturas de pantalla (se ve en el panel) | `PROSPECCION_LUGARES_SEMANALES`, `IG_AUTO_ACTIVO`, `IG_CANDIDATOS_MAX`; Apify esperado ~USD 3,5/mes dentro de su tope de 5. `/ig` pasa a ser de leads |
+| 2026-10-29 | **Agente de marketing (Fase 12)**: reels y carruseles con Remotion desde un guion JSON de Sonnet, render en un contenedor aparte en Oracle, aprobados en el panel y subidos a mano. Tope propio `MARKETING_TOPE_MENSUAL_USD` (3), apagado con `MARKETING_ACTIVO=false` | Plan en `docs/COLA.md` → Fase 12. Primero el prototipo de componentes (12.M1) y Ulises aprueba la estética |
+| 2026-10-29 | **El techo general de USD 10 de `core.costs` mide solo Anthropic**: los proveedores con tope propio (Apify, 5) dejan de sumar | Anthropic: planes ≤ 3 + marketing ≤ 3 + Haiku ~1–2. Peor caso de plata real USD 15 solo si Apify pasa a cobrar. Lo implementa 12.0 |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)

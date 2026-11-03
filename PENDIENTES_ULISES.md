@@ -44,12 +44,12 @@ Rama `seguridad/blindaje` (sin mergear ni pushear). Detalle de cada cambio en `d
    `https://jarvis.friese.com.ar/healthz?deep=1` → `{"status": "ok", "db": "ok", "cache": "ok"}`.
 
 ### C. Después del deploy
-7. **Rotar el secreto del webhook de Telegram** (el viejo iba en la URL y quedó en el access log):
+7. ✅ (hecho) **Rotar el secreto del webhook de Telegram** (el viejo iba en la URL y quedó en el access log):
    `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `TELEGRAM_WEBHOOK_SECRET=<nuevo>` en `.env` →
    `docker compose up -d` → `docker compose run --rm web python manage.py set_telegram_webhook` (ahora registra
    `/tg/webhook/`, con el secreto solo en el header) → probar `/start`. La ruta vieja `/tg/<secreto>` sigue
    andando hasta este paso; después se puede borrar de `apps/bot/urls.py`.
-8. **Rotar el token del túnel**: en esta sesión un `docker compose config` lo imprimió en la terminal local (no
+8. ✅ (hecho) **Rotar el token del túnel**: en esta sesión un `docker compose config` lo imprimió en la terminal local (no
    quedó en git). Cloudflare Zero Trust → Networks → Tunnels → `jarvis` → *Refresh token* → nuevo
    `CLOUDFLARE_TUNNEL_TOKEN` en el `.env` → `docker compose --profile tunnel up -d cloudflared` → `/healthz`
    desde el celular.

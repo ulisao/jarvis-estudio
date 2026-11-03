@@ -87,3 +87,67 @@ Ordenadas por valor/costo. Ninguna gasta API salvo las marcadas con 💲 (pasan 
 15. **Tablero de prospección:** conversión por rubro y localidad, costo por lead (Apify + Haiku).
 16. **Historial de cambios** por registro (quién/cuándo cambió estado o montos).
 17. Modo claro.
+
+## Agente de marketing: reels y carruseles para el Instagram del estudio (anotado el 2026-10-29)
+Charlado y con el visto bueno de Ulises para construirlo. Todavía sin plan ni tareas en `docs/COLA.md`.
+
+- **Qué:** Ulisao toma las piezas del panel (Contenido, `PiezaContenido`) que tienen `formato` reel o
+  carrusel y están en `estado=idea`. Arma el guion y renderiza el video MP4 (o los PNG del carrusel)
+  con la estética de la marca. Las pasa a `borrador` con el archivo adjunto. Ulises las aprueba o
+  rechaza en el panel y **las sube él a mano**. Nada se publica solo y nada responde mensajes.
+- **Las historias quedan afuera:** las hace Ulises (fotos y videos suyos, encuestas).
+- **Fuentes:**
+  - El playbook `Plan_Instagram_Estudio_Baretta_2026.pdf`, en la raíz del repo y sin trackear. Fija
+    los 4 pilares, la voz (lista de sí y no), los guiones de reel de 0–30 s y de carrusel, el
+    checklist y la regla de no inventar casos, clientes ni métricas (una demo se marca como demo).
+  - Las ideas del banco de Contenido del panel.
+  - Los proyectos y la web (`sitio/`).
+  - Los logos de `marca/`.
+- **Estética:** la de las historias que Claude diseñó en el canvas
+  https://claude.ai/artifact/FkPmvDgb5WiNaezLLWaoE3 (`WebsStory`, `QuienSoy`, etc.).
+  - Fondo `#24213A` y resplandores radiales violeta y ámbar.
+  - Geist (títulos de 600, enormes y apretados) y Geist Mono (etiquetas `[ Proyectos ]`, textos).
+  - Texto `#DDD8D0` y `#F1EEE8`.
+  - El orbe con `conic-gradient` (`#E59AD9 → #FF94C0 → #FFB47E → #CFDDA2 → #8FE6F2 → #9CB8FF → #A88CFF`)
+    con glow, y la firma "Baretta".
+  - Nada de robots ni hologramas (lo prohíbe el playbook).
+- **Cómo (decidido en la charla):**
+  - Video desde código con **Remotion** (React → MP4), renderizado en el servidor de Oracle
+    (Chromium + ffmpeg en ARM; los 12 GB alcanzan).
+  - **Componentes de marca fijos:** portada, placa de texto, mockup de celular, captura con zoom,
+    subtítulos y cierre con logo.
+  - **Sonnet solo escribe un guion JSON** (escenas, textos, duración y qué componente va en cada una)
+    validado con un schema. No escribe código libre: es la lección de las landings, donde el
+    resultado libre salía inconsistente.
+  - Los carruseles salen del mismo pipeline como PNG de 1080×1350.
+  - Los skills de Claude Code (`remotion`, `brag`) **no** corren dentro de Jarvis: sirven para
+    prototipar los componentes, no en producción.
+- **Reels de demo real (híbrido):** Ulises sube una grabación de pantalla cruda de unos 20 s y el
+  agente le agrega la intro, los subtítulos y el cierre con la marca.
+- **Descartado:** IA generativa de video (Veo, Sora y similares), por cara, genérica y contraria al
+  playbook. También la publicación automática con la Graph API de Meta: es frágil (tokens que vencen
+  a los 60 días, app de Meta) y Ulises quiere subir él.
+- **Costos estimados:**
+  - Guion con Sonnet 5.5 (USD 2/10 por M tokens): ~USD 0,05–0,30 por pieza.
+  - Con 4 reels y 4 carruseles por mes, más rehechos: ~USD 1–4 por mes. El render es gratis.
+  - **Tope propio** como `PLANES_TOPE_MENSUAL_USD` (p. ej. `MARKETING_TOPE_MENSUAL_USD=3`).
+  - Ojo con el techo general de USD 10 de `core.costs`: suma Apify (~3,5–4,8, que es gratis en
+    plata real porque entra en sus USD 5 de regalo) más Anthropic. Con marketing, un mes cargado
+    llega al techo y empieza a cortar los planes de consultas. Decidir antes de prenderlo si el
+    techo cuenta a Apify o si se sube a USD 20 (permitido "si es muy necesario").
+- **Fase 2 (cuando el contenido convenza):**
+  - Con Apify (`apify~instagram-profile-scraper`, ~USD 0,003 por perfil), scrapear una vez por
+    semana el perfil del estudio para ver a qué posts les va mejor.
+  - **Apify solo ve likes, comentarios y reproducciones.** Guardados, compartidos, alcance y
+    consultas iniciadas están solo en Insights: Ulises los anota a mano en `resultado` (o en un
+    campo nuevo) durante el ritual mensual.
+  - El cruce se hace por `PiezaContenido.link` (la URL del post) contra `pilar`, `formato` y
+    `objetivo`. Se aprende **en qué terreno apuntar**, nunca a copiar textos.
+  - **Antisaturación en código, no en el prompt:**
+    - ~70% de lo nuevo va hacia lo que funciona y ~30% explora.
+    - Nunca más de 2 piezas seguidas del mismo tema.
+    - Se bloquea la similitud alta con los últimos N posts.
+  - No sacar conclusiones antes de ~8 semanas de datos (lo dice el playbook).
+- **Dueños probables:** una app nueva (`apps/marketing/`, con el proyecto Remotion adentro o en
+  `templates_repo/`). El panel (`apps/panel/`) muestra el video y los botones de aprobar y rechazar.
+  IA (`apps/llm/`) pone el prompt del guion.
