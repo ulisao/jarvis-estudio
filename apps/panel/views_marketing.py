@@ -135,7 +135,7 @@ def pieza_generar(request, pk: int):
     if not settings.MARKETING_ACTIVO:
         return HttpResponseForbidden("El agente de marketing está apagado (MARKETING_ACTIVO).")
     if pieza.formato not in pipeline.FORMATOS_SOPORTADOS:
-        return HttpResponseBadRequest("La pieza necesita formato reel, carrusel o historia.")
+        return HttpResponseBadRequest("El agente solo genera carrusel o historia (los reels se hacen a mano).")
     if RenderPieza.objects.filter(pieza=pieza, estado__in=EN_CURSO).exists():
         return _bloque(request, pieza, error="Ya hay una generación en curso para esta pieza.")
     if not cache.add(f"marketing:encolado:pieza:{pieza.pk}", 1, timeout=30):

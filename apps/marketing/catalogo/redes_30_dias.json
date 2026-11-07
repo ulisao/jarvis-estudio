@@ -28,20 +28,6 @@
     "semana": "s1"
   },
   {
-    "clave": "redes-R1",
-    "formato": "reel",
-    "pilar": "educacion",
-    "objetivo": "utilidad",
-    "tema": "chatbot WhatsApp",
-    "idea": "Qué es un chatbot de WhatsApp",
-    "texto": "¿Qué hace un chatbot de WhatsApp?\nEs una herramienta que puede responder mensajes y hacer preguntas iniciales siguiendo un flujo definido para tu negocio.\nPor ejemplo, puede informar un horario o pedir los datos necesarios para una consulta.\nCuando hace falta, una persona puede seguir la conversación. No tiene que resolver todo solo.\nSi recibís consultas repetidas, escribime por DM y contame cuáles son.\n\n---\n¿Te preguntan siempre lo mismo por WhatsApp?\n\nUn chatbot puede ocuparse de algunas respuestas iniciales. La conversación puede seguir con vos cuando haga falta.\n\nEscribime por DM y contame qué te consultan.\n\n#MarcosJuárez #Córdoba #ChatbotWhatsApp #Automatización #Pymes #AtenciónAlCliente #ComerciosLocales #WhatsAppParaNegocios #EstudioBaretta",
-    "cta": "Si recibís consultas repetidas, escribime por DM y contame cuáles son.",
-    "es_demo": true,
-    "fecha": null,
-    "dia": 3,
-    "semana": "s1"
-  },
-  {
     "clave": "redes-S1",
     "formato": "historia",
     "pilar": "educacion",
@@ -84,20 +70,6 @@
     "semana": "s1"
   },
   {
-    "clave": "redes-R2",
-    "formato": "reel",
-    "pilar": "demostracion",
-    "objetivo": "utilidad",
-    "tema": "pedido manual vs ordenado",
-    "idea": "Pedido manual versus organizado",
-    "texto": "¿Tus pedidos están en todos lados?\nEjemplo ilustrativo: un comercio anota un pedido en el chat, otro en papel y después pasa datos a una planilla.\nUna alternativa es usar un flujo que pida los datos necesarios y los deje ordenados para revisarlos.\nAsí, la persona puede seguir el pedido desde un lugar definido, según cómo se diseñe el proceso.\n¿Querés revisar cómo entran tus pedidos? Escribime por DM y contame cómo lo hacés hoy.\n\n---\nUn pedido en WhatsApp. Otro en papel.\n\nEste ejemplo es ilustrativo: ordenar la entrada de datos puede ser un primer paso antes de pensar en un sistema más grande.\n\nEscribime por DM y contame tu proceso.\n\n#MarcosJuárez #Córdoba #PedidosPorWhatsApp #Automatización #ComerciosLocales #GestiónDePedidos #Pymes #SoftwareAMedida #EstudioBaretta",
-    "cta": "¿Querés revisar cómo entran tus pedidos? Escribime por DM y contame cómo lo hacés hoy.",
-    "es_demo": true,
-    "fecha": null,
-    "dia": 7,
-    "semana": "s1"
-  },
-  {
     "clave": "redes-C3",
     "formato": "carrusel",
     "pilar": "educacion",
@@ -123,20 +95,6 @@
     "es_demo": false,
     "fecha": null,
     "dia": 9,
-    "semana": "s2"
-  },
-  {
-    "clave": "redes-R3",
-    "formato": "reel",
-    "pilar": "persona",
-    "objetivo": "confianza",
-    "tema": "agentes de IA",
-    "idea": "Cómo trabajo con agentes de IA",
-    "texto": "¿Quién trabaja en tu proyecto?\nSoy Ulises y estoy detrás de Estudio Baretta. Hablás conmigo para contarme lo que necesitás.\nPara tareas como prototipado, pruebas y documentación, uso agentes de inteligencia artificial como apoyo.\nYo decido cómo desarrollar la solución y reviso cada entrega. La herramienta no reemplaza esa responsabilidad.\nSi tenés una idea o una tarea para ordenar, escribime por DM y la conversamos.\n\n---\nUn estudio de una persona, con apoyo de IA.\n\nUso agentes para acelerar tareas de desarrollo. La conversación y la revisión de la entrega pasan por mí.\n\n¿Tenés una idea? Escribime por DM.\n\n#MarcosJuárez #Córdoba #InteligenciaArtificial #DesarrolloDeSoftware #DetrásDeEscena #Pymes #SoftwareAMedida #Tecnología #EstudioBaretta",
-    "cta": "Si tenés una idea o una tarea para ordenar, escribime por DM y la conversamos.",
-    "es_demo": false,
-    "fecha": null,
-    "dia": 10,
     "semana": "s2"
   },
   {
@@ -168,20 +126,6 @@
     "semana": "s2"
   },
   {
-    "clave": "redes-R4",
-    "formato": "reel",
-    "pilar": "confianza",
-    "objetivo": "descubrimiento",
-    "tema": "tecnología zona",
-    "idea": "Tecnología para negocios de la zona",
-    "texto": "¿Tenés un negocio en Marcos Juárez o la zona?\nTal vez recibís consultas por WhatsApp, pasás datos a mano o necesitás mostrar mejor tus servicios.\nUna web, una automatización o un sistema pueden ser opciones, según el problema que quieras resolver.\nSoy Ulises, desarrollador en Marcos Juárez. La idea es empezar por tu forma de trabajar, no por la herramienta.\nSi querés conversarlo, escribime por DM y contame a qué te dedicás.\n\n---\nTecnología pensada para tu negocio, acá en la zona.\n\nSoy Ulises y trabajo desde Marcos Juárez con comercios, pymes y profesionales que quieren ordenar o mostrar mejor lo que hacen.\n\nEscribime por DM y contame a qué te dedicás.\n\n#MarcosJuárez #Córdoba #NegociosLocales #ComerciosLocales #Pymes #Profesionales #DesarrolloWeb #SoftwareAMedida #EstudioBaretta",
-    "cta": "Si querés conversarlo, escribime por DM y contame a qué te dedicás.",
-    "es_demo": false,
-    "fecha": null,
-    "dia": 14,
-    "semana": "s2"
-  },
-  {
     "clave": "redes-C5",
     "formato": "carrusel",
     "pilar": "persona",
@@ -207,20 +151,6 @@
     "es_demo": false,
     "fecha": null,
     "dia": 16,
-    "semana": "s3"
-  },
-  {
-    "clave": "redes-R5",
-    "formato": "reel",
-    "pilar": "educacion",
-    "objetivo": "utilidad",
-    "tema": "cuándo una web",
-    "idea": "¿Cuándo conviene una web?",
-    "texto": "¿Cómo sabés si necesitás una web?\nSi querés explicar qué hacés y facilitar que alguien te contacte, una página puede ayudarte a reunir esa información.\nPuede ser una landing, un sitio institucional o una tienda online, según lo que necesites.\nAntes de elegir, conviene definir qué querés mostrar y qué debería poder hacer quien la visite.\nEntrá a estudiobaretta.com.ar y contame tu idea por la web.\n\n---\nUna web no tiene que ser complicada para ser útil.\n\nPrimero definí qué querés mostrar y cómo querés que te contacten. Después vemos qué tipo de sitio encaja.\n\nEntrá a estudiobaretta.com.ar y contame tu idea.\n\n#MarcosJuárez #Córdoba #DesarrolloWeb #SitioWeb #LandingPage #TiendaOnline #Profesionales #Pymes #EstudioBaretta",
-    "cta": "Entrá a estudiobaretta.com.ar y contame tu idea por la web.",
-    "es_demo": false,
-    "fecha": null,
-    "dia": 17,
     "semana": "s3"
   },
   {
@@ -252,20 +182,6 @@
     "semana": "s3"
   },
   {
-    "clave": "redes-R6",
-    "formato": "reel",
-    "pilar": "persona",
-    "objetivo": "confianza",
-    "tema": "Ulisao",
-    "idea": "Conocé a Ulisao",
-    "texto": "¿Ya conocés a Ulisao?\nEs el asistente virtual de Estudio Baretta y está en mi página web.\nPodés contarle qué necesitás y te ayuda con las primeras preguntas sobre tu proyecto.\nEs una forma de empezar la conversación. Después podemos seguir charlando sobre lo que necesita tu negocio.\nEntrá a estudiobaretta.com.ar, buscá a Ulisao y contale tu idea.\n\n---\nUlisao te recibe en la web.\n\nEs el asistente virtual del estudio. Podés probarlo y contarle qué necesitás para empezar la conversación.\n\nEntrá a estudiobaretta.com.ar.\n\n#MarcosJuárez #Córdoba #Ulisao #AsistenteVirtual #InteligenciaArtificial #Pymes #Automatización #TecnologíaLocal #EstudioBaretta",
-    "cta": "Entrá a estudiobaretta.com.ar, buscá a Ulisao y contale tu idea.",
-    "es_demo": false,
-    "fecha": null,
-    "dia": 21,
-    "semana": "s3"
-  },
-  {
     "clave": "redes-C7",
     "formato": "carrusel",
     "pilar": "confianza",
@@ -294,20 +210,6 @@
     "semana": "s4"
   },
   {
-    "clave": "redes-R7",
-    "formato": "reel",
-    "pilar": "confianza",
-    "objetivo": "negocio",
-    "tema": "tres servicios",
-    "idea": "Tres servicios, tres necesidades",
-    "texto": "¿Querés digitalizar algo y no sabés por dónde empezar?\nSi necesitás mostrar tus servicios o vender online, podemos conversar sobre una web o tienda.\nSi repetís respuestas o tareas, una automatización o chatbot de WhatsApp puede ser una opción.\nY si las planillas ya no alcanzan, podemos evaluar un sistema pensado para tu proceso.\nNo hace falta que elijas ahora. Escribime por DM y contame qué querés resolver.\n\n---\nWeb, WhatsApp o software a medida.\n\nLa herramienta depende del problema. Si no sabés cuál necesitás, empezamos por conversar sobre tu trabajo.\n\nEscribime por DM.\n\n#MarcosJuárez #Córdoba #DesarrolloWeb #ChatbotWhatsApp #SoftwareAMedida #Automatización #Pymes #ComerciosLocales #EstudioBaretta",
-    "cta": "No hace falta que elijas ahora. Escribime por DM y contame qué querés resolver.",
-    "es_demo": true,
-    "fecha": null,
-    "dia": 24,
-    "semana": "s4"
-  },
-  {
     "clave": "redes-S4",
     "formato": "historia",
     "pilar": "confianza",
@@ -333,20 +235,6 @@
     "es_demo": false,
     "fecha": null,
     "dia": 26,
-    "semana": "s4"
-  },
-  {
-    "clave": "redes-R8",
-    "formato": "reel",
-    "pilar": "persona",
-    "objetivo": "confianza",
-    "tema": "charla a entrega",
-    "idea": "Un proyecto: de la charla a la entrega",
-    "texto": "¿Tenés una idea, pero no sabés cómo explicarla?\nEmpezamos por lo que hacés hoy y el problema que te gustaría resolver. No necesitás un documento técnico.\nCon esa información conversamos sobre una posible solución y preparo una propuesta para tu caso.\nSi avanzamos, desarrollo la solución con apoyo de IA y reviso la entrega antes de que la uses.\nPara empezar, entrá a estudiobaretta.com.ar y contame tu idea.\n\n---\nUna idea suelta ya es un punto de partida.\n\nContame qué querés mejorar. Después podemos revisar juntos qué solución tiene sentido.\n\nEntrá a estudiobaretta.com.ar y empezá la charla.\n\n#MarcosJuárez #Córdoba #DesarrolloDeSoftware #SoftwareAMedida #DesarrolloWeb #Automatización #Pymes #ProyectosDigitales #EstudioBaretta",
-    "cta": "Para empezar, entrá a estudiobaretta.com.ar y contame tu idea.",
-    "es_demo": true,
-    "fecha": null,
-    "dia": 28,
     "semana": "s4"
   },
   {

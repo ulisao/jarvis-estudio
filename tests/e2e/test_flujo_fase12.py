@@ -70,8 +70,8 @@ def panel(db):
     return c
 
 
-def idea(texto="Reel: respondés lo mismo todos los días", **kw) -> PiezaContenido:
-    datos = dict(estado="idea", formato="reel", pilar="demostracion", objetivo="utilidad", tema="repeticion")
+def idea(texto="Carrusel: respondés lo mismo todos los días", **kw) -> PiezaContenido:
+    datos = dict(estado="idea", formato="carrusel", pilar="demostracion", objetivo="utilidad", tema="repeticion")
     datos.update(kw)
     return PiezaContenido.objects.create(idea=texto, **datos)
 
@@ -88,26 +88,27 @@ def ficha(panel, p) -> str:
     return r.content.decode()
 
 
-# --- reel: idea -> generar -> borrador -> aprobar / rechazar -> rehacer -----------------------
+# --- carrusel: idea -> generar -> borrador -> aprobar / rechazar -> rehacer -----------------------
 
 
-def test_reel_de_la_idea_a_la_pieza_aprobada(mkt, panel):
-    mkt.llm.guiones = [ejemplo("reel-demo-whatsapp")]
+def test_carrusel_de_la_idea_a_la_pieza_aprobada(mkt, panel):
+    mkt.llm.guiones = [ejemplo("carrusel-senales-web")]
     mkt.llm.guion_usd = 0.2
     p = idea()
     assert 'data-accion="generar"' in ficha(panel, p)
 
     r = generar(panel, p)
     p.refresh_from_db()
-    assert r.estado == R.LISTO and r.version == 1 and r.archivos == [f"marketing/{p.pk}/1/reel.mp4"]
+    n = len(ejemplo("carrusel-senales-web")["escenas"])
+    assert r.estado == R.LISTO and r.version == 1 and r.archivos == [f"marketing/{p.pk}/1/{i:02d}.png" for i in range(1, n + 1)]
     assert p.estado == "borrador"
     assert mkt.llm.calls[0][0] == "generate_guion" and mkt.llm.calls[0][1]["feedback"] is None
     assert mkt.renderer.calls[0][1] == f"marketing/{p.pk}/1"
     assert any("Pieza lista" in m.text for m in mkt.notifier.sent)
     html = ficha(panel, p)
-    assert "<video controls" in html and "Rehacer" in html
+    assert html.count('class="placa"') == n and "Rehacer" in html
 
-    assert panel.get(reverse("panel:pieza_archivo", args=[p.pk, 1, "reel.mp4"])).status_code == 200
+    assert panel.get(reverse("panel:pieza_archivo", args=[p.pk, 1, "01.png"])).status_code == 200
     assert panel.get(reverse("panel:pieza_descargar", args=[p.pk, 1])).status_code == 200
 
     assert panel.post(reverse("panel:render_aprobar", args=[r.pk])).status_code == 302
@@ -117,7 +118,7 @@ def test_reel_de_la_idea_a_la_pieza_aprobada(mkt, panel):
 
 
 def test_rechazar_vuelve_a_idea_y_rehacer_manda_el_feedback(mkt, panel):
-    mkt.llm.guiones = [ejemplo("reel-demo-whatsapp")]
+    mkt.llm.guiones = [ejemplo("carrusel-senales-web")]
     p = idea()
     r1 = generar(panel, p)
     panel.post(reverse("panel:render_rechazar", args=[r1.pk]), {"motivo": "muy largo el gancho"})
@@ -132,7 +133,7 @@ def test_rechazar_vuelve_a_idea_y_rehacer_manda_el_feedback(mkt, panel):
 
 
 def test_rechazar_sin_motivo_no_cambia_nada(mkt, panel):
-    mkt.llm.guiones = [ejemplo("reel-demo-whatsapp")]
+    mkt.llm.guiones = [ejemplo("carrusel-senales-web")]
     p = idea()
     r = generar(panel, p)
     panel.post(reverse("panel:render_rechazar", args=[r.pk]), {"motivo": "  "})
@@ -212,17 +213,17 @@ def cargar_metricas(panel, p, **valores):
 
 
 def mk(texto, tema, **kw):
-    d = dict(idea=texto, pilar="educacion", formato="reel", objetivo="utilidad", tema=tema, por_que="cubre un hueco")
+    d = dict(idea=texto, pilar="educacion", formato="carrusel", objetivo="utilidad", tema=tema, por_que="cubre un hueco")
     d.update(kw)
     return d
 
 
 def test_catalogo_metricas_e_ideas_semanales_sin_repetir(mkt, panel):
     call_command("cargar_catalogo")
-    assert PiezaContenido.objects.count() == 48
+    assert PiezaContenido.objects.count() == 36
     assert set(PiezaContenido.objects.values_list("estado", flat=True)) == {"programado"}
     call_command("cargar_catalogo")  # idempotente
-    assert PiezaContenido.objects.count() == 48
+    assert PiezaContenido.objects.count() == 36
 
     # Métricas a mano por el formulario del panel.
     primera = PiezaContenido.objects.exclude(fecha=None).order_by("fecha", "id").first()

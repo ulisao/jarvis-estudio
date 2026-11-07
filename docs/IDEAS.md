@@ -89,6 +89,7 @@ Ordenadas por valor/costo. Ninguna gasta API salvo las marcadas con 💲 (pasan 
 17. Modo claro.
 
 ## Agente de marketing: reels y carruseles para el Instagram del estudio (anotado el 2026-10-29)
+> **Actualización 2026-11-07:** Ulises no quiere que la app genere reels (los hace a mano y no se toman en cuenta). El agente quedó solo con carrusel e historia; las menciones a reels de abajo son el diseño original.
 Charlado y con el visto bueno de Ulises para construirlo. Todavía sin plan ni tareas en `docs/COLA.md`.
 
 - **Qué:** Ulisao toma las piezas del panel (Contenido, `PiezaContenido`) que tienen `formato` reel o

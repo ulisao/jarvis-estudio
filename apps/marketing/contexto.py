@@ -17,6 +17,7 @@ from django.conf import settings
 from apps.estudio.models import PiezaContenido
 
 CONTEXTO_JSON = Path(__file__).resolve().parent / "contexto_estudio.json"
+FORMATO_EXCLUIDO = "reel"  # hechos a mano por Ulises: el agente no los genera ni los cuenta
 PIEZAS_MAX = 80  # piezas existentes que viajan al modelo (las más recientes)
 
 # 12.M3: grabación de pantalla cruda subida a una pieza (`MEDIA_ROOT/marketing/<pieza>/grabacion.<ext>`).
@@ -44,7 +45,7 @@ def contexto_estudio() -> dict[str, Any]:
 
 def piezas_existentes(excluir_id: int | None = None, cap: int = PIEZAS_MAX) -> list[dict[str, str]]:
     """Resumen `{idea, tema, formato}` de las `cap` piezas más recientes, sin la `excluir_id`."""
-    qs = PiezaContenido.objects.all()
+    qs = PiezaContenido.objects.exclude(formato=FORMATO_EXCLUIDO)  # los reels no se tienen en cuenta
     if excluir_id is not None:
         qs = qs.exclude(pk=excluir_id)
     return [

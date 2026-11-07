@@ -10,7 +10,8 @@ from __future__ import annotations
 from typing import Any
 
 PILARES = ("educacion", "demostracion", "persona", "confianza")
-FORMATOS = ("reel", "carrusel", "historia")
+# El agente no genera ni propone reels (los hace Ulises a mano): solo carrusel e historia.
+FORMATOS = ("carrusel", "historia")
 OBJETIVOS = ("descubrimiento", "utilidad", "confianza", "negocio")
 MAX_IDEA = 120
 MAX_TEMA = 40

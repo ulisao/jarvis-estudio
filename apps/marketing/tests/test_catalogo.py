@@ -47,7 +47,7 @@ def test_json_valido(nombre):
 
 def test_conteos_y_fechas():
     plan, redes = (_datos(n) for n in ARCHIVOS)
-    assert (len(plan), len(redes)) == (21, 27)
+    assert (len(plan), len(redes)) == (17, 19)
     assert all(e["fecha"] and e["dia"] is None for e in plan)
     assert min(e["fecha"] for e in plan) == "2026-11-09"
     assert max(e["fecha"] for e in plan) == "2026-12-05"
@@ -58,9 +58,9 @@ def test_conteos_y_fechas():
 @pytest.mark.django_db
 def test_crea_todas_las_piezas_programadas():
     salida = _cargar()
-    assert P.objects.count() == _total() == 48
-    assert P.objects.filter(estado="programado").count() == 48
-    assert "48 creadas" in salida
+    assert P.objects.count() == _total() == 36
+    assert P.objects.filter(estado="programado").count() == 36
+    assert "36 creadas" in salida
     assert P.objects.get(clave_catalogo="redes-C2").semana == "s1"
     assert P.objects.get(clave_catalogo="redes-S5").semana == "s4"
     p = P.objects.get(clave_catalogo="plan-2026-11-17-carrusel-5-senales-web")
@@ -75,16 +75,16 @@ def test_rerun_idempotente_y_preserva_metricas_y_estado():
     p.tema, p.idea = "cambiado", "editada"
     p.save()
     salida = _cargar()
-    assert P.objects.count() == 48
+    assert P.objects.count() == 36
     assert "0 creadas, 1 actualizadas" in salida
     p.refresh_from_db()
     assert (p.likes, p.alcance, p.estado) == (7, 300, "publicado")
     original = next(e for e in _datos("redes_30_dias.json") if e["clave"] == "redes-C2")
     assert (p.idea, p.tema) == (original["idea"], original["tema"])
-    assert "0 creadas, 0 actualizadas, 48 sin cambios" in _cargar()
+    assert "0 creadas, 0 actualizadas, 36 sin cambios" in _cargar()
 
 
 @pytest.mark.django_db
 def test_archivo_unico():
     call_command("cargar_catalogo", archivo=[str(DIR / "redes_30_dias.json")], stdout=io.StringIO())
-    assert P.objects.count() == 27
+    assert P.objects.count() == 19

@@ -30,7 +30,6 @@ def correr(pieza_id):
 @pytest.mark.parametrize(
     "formato,ejemplo_nombre,archivos",
     [
-        ("reel", "reel-demo-whatsapp", ["reel.mp4"]),
         ("carrusel", "carrusel-senales-web", None),
         ("historia", "historia-repetis-tareas", None),
     ],
@@ -59,11 +58,11 @@ def test_camino_feliz_por_formato(activo, llm, renderer, notifier, formato, ejem
 
 
 def test_contexto_trae_piezas_existentes_sin_la_actual(activo, llm, renderer, notifier):
-    otra = crear_pieza("Otra idea distinta", tema="otro", formato="reel", estado="programado")
+    otra = crear_pieza("Otra idea distinta", tema="otro", formato="historia", estado="programado")
     p = crear_pieza("Esta pieza")
     correr(p.id)
     existentes = llm.calls[0][1]["contexto"]["piezas_existentes"]
-    assert existentes == [{"idea": otra.idea, "tema": "otro", "formato": "reel"}]
+    assert existentes == [{"idea": otra.idea, "tema": "otro", "formato": "historia"}]
 
 
 def test_version_siguiente_y_feedback_del_rechazo_anterior(activo, llm, renderer, notifier):
@@ -175,7 +174,7 @@ def test_guion_invalido_falla(activo, llm, renderer, notifier):
 
 
 def test_guion_de_otro_formato_falla(activo, llm, renderer, notifier):
-    llm.guiones = [ejemplo("reel-demo-whatsapp")]
+    llm.guiones = [ejemplo("historia-repetis-tareas")]
     p = crear_pieza(formato="carrusel")
     r = correr(p.id)
     assert r.estado == R.FALLIDO and renderer.calls == []

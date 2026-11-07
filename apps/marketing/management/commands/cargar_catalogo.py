@@ -12,6 +12,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.estudio.models import PiezaContenido
+from apps.marketing.contexto import FORMATO_EXCLUIDO
 
 CATALOGO_DIR = Path(__file__).resolve().parents[2] / "catalogo"
 ARCHIVOS_DEFAULT = ("plan_nov_dic_2026.json", "redes_30_dias.json")
@@ -33,13 +34,16 @@ class Command(BaseCommand):
         archivos = [Path(a) for a in opts["archivo"]] if opts["archivo"] else [
             CATALOGO_DIR / n for n in ARCHIVOS_DEFAULT
         ]
-        creadas = actualizadas = sin_cambios = 0
+        creadas = actualizadas = sin_cambios = omitidas = 0
         for archivo in archivos:
             try:
                 entradas = json.loads(archivo.read_text(encoding="utf-8"))
             except (OSError, ValueError) as exc:
                 raise CommandError(f"No se pudo leer {archivo}: {exc}") from exc
             for e in entradas:
+                if e.get("formato") == FORMATO_EXCLUIDO:  # el agente no trabaja con reels
+                    omitidas += 1
+                    continue
                 pieza = PiezaContenido.objects.filter(clave_catalogo=e["clave"]).first()
                 if pieza is None:
                     datos = {c: e[c] for c in (*CAMPOS_TEXTO, *CAMPOS_CREACION)}
@@ -58,4 +62,5 @@ class Command(BaseCommand):
                     sin_cambios += 1
         self.stdout.write(
             f"Catálogo cargado: {creadas} creadas, {actualizadas} actualizadas, {sin_cambios} sin cambios."
+            + (f" {omitidas} omitidas (reels)." if omitidas else "")
         )

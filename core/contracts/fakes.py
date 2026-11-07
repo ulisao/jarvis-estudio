@@ -812,13 +812,13 @@ def minimal_guion() -> dict[str, Any]:
 def minimal_ideas(cantidad: int = 5) -> list[dict[str, Any]]:
     """`cantidad` ideas válidas y distintas (pasan `core.contracts.ideas.validar_idea`)."""
     pilares = ("educacion", "demostracion", "persona", "confianza")
-    formatos = ("carrusel", "reel", "historia")
+    formatos = ("carrusel", "historia")
     objetivos = ("utilidad", "descubrimiento", "confianza", "negocio")
     return [
         {
             "idea": f"Idea de prueba {i + 1}",
             "pilar": pilares[i % 4],
-            "formato": formatos[i % 3],
+            "formato": formatos[i % 2],
             "objetivo": objetivos[i % 4],
             "tema": f"tema-{i + 1}",
             "por_que": "explorar: tema todavía no usado" if i % 2 else "explotar: lo que mejor rinde",

@@ -125,17 +125,17 @@ def test_ffprobe_mide_un_video_chico_real(activo, tmp_path):
         contexto.guardar_grabacion(p, subida(datos=largo.read_bytes()))
 
 
-def _guion_reel_con_grabacion(nombre="grabacion.mp4"):
-    g = ejemplo("reel-demo-whatsapp")
-    g["escenas"][3] = {"componente": "captura", "video": nombre, "texto": "Demo", "duracion_s": 6, "subtitulo": "Demo"}
+def _guion_con_grabacion(nombre="grabacion.mp4"):
+    g = ejemplo("carrusel-senales-web")
+    g["escenas"][1] = {"componente": "captura", "imagen": nombre, "texto": "Demo"}
     return g
 
 
 def test_guion_que_usa_la_grabacion_sin_haberla_subido_falla(activo, llm, renderer, notifier):
     from apps.marketing import pipeline
 
-    llm.guiones = [_guion_reel_con_grabacion()]
-    p = crear_pieza(formato="reel")
+    llm.guiones = [_guion_con_grabacion()]
+    p = crear_pieza(formato="carrusel")
     r = pipeline.generar(p.pk)
     assert r.estado == RenderPieza.Estado.FALLIDO and "grabacion.mp4" in r.error
     assert renderer.calls == []
@@ -144,19 +144,19 @@ def test_guion_que_usa_la_grabacion_sin_haberla_subido_falla(activo, llm, render
 def test_guion_que_usa_la_grabacion_subida_se_renderiza(activo, llm, renderer, notifier):
     from apps.marketing import pipeline
 
-    llm.guiones = [_guion_reel_con_grabacion()]
-    p = crear_pieza(formato="reel")
+    llm.guiones = [_guion_con_grabacion()]
+    p = crear_pieza(formato="carrusel")
     contexto.guardar_grabacion(p, subida())
     r = pipeline.generar(p.pk)
     assert r.estado == RenderPieza.Estado.LISTO
-    assert renderer.calls[0][0]["escenas"][3]["video"] == "grabacion.mp4"
+    assert renderer.calls[0][0]["escenas"][1]["imagen"] == "grabacion.mp4"
 
 
 def test_guion_con_extension_que_no_es_la_subida_falla(activo, llm, renderer, notifier):
     from apps.marketing import pipeline
 
-    llm.guiones = [_guion_reel_con_grabacion("grabacion.mov")]
-    p = crear_pieza(formato="reel")
+    llm.guiones = [_guion_con_grabacion("grabacion.mov")]
+    p = crear_pieza(formato="carrusel")
     contexto.guardar_grabacion(p, subida("a.mp4"))
     r = pipeline.generar(p.pk)
     assert r.estado == RenderPieza.Estado.FALLIDO and "grabacion.mov" in r.error
