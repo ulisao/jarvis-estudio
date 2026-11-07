@@ -8,7 +8,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from apps.estudio.models import Contacto
+from django.db.models import Sum
+
+from apps.estudio.models import Contacto, Movimiento, Proyecto
 
 from . import crud
 from .forms import ContactoForm, ContactoRapidoForm
@@ -49,7 +51,11 @@ def contacto_detalle(request, pk: int):
     if request.method == "POST" and form.is_valid():
         form.save()
         return redirect("panel:contacto_detalle", pk=pk)
-    return render_panel(request, "panel/contacto_detalle.html", "contactos", contacto=contacto, form=form)
+    cobrado = (Movimiento.objects.filter(tipo="ingreso").filter(Q(cliente=contacto) | Q(proyecto__cliente=contacto))
+               .values("moneda").annotate(t=Sum("monto")).order_by("moneda"))
+    return render_panel(request, "panel/contacto_detalle.html", "contactos", contacto=contacto, form=form,
+                        proyectos=list(Proyecto.objects.filter(cliente=contacto)),
+                        cobrado=[{"moneda": r["moneda"], "total": r["t"]} for r in cobrado])
 
 
 @staff_member_required

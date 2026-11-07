@@ -19,6 +19,8 @@ from apps.estudio.models import Compromiso, Contacto, Idea, Movimiento, PiezaCon
 from apps.leads.models import Lead
 from core import costs
 
+from apps.estudio import hoy as hoy_srv
+
 from . import charts
 
 MIN_BUSQUEDA = 2
@@ -84,6 +86,7 @@ def inicio(request):
         "consultas_total_14d": sum(por_dia),
         "leads_total_8s": sum(por_semana),
         "hoy": hoy,
+        "resumen": hoy_srv.resumen_hoy(),
         "tareas_hoy": Tarea.objects.filter(fecha=hoy).exclude(estado="hecha"),
         "compromisos_hoy": Compromiso.objects.filter(inicio__date=hoy),
         "tareas_por_vencer": Tarea.objects.filter(

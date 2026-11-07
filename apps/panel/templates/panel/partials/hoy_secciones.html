@@ -1,0 +1,46 @@
+<div class="grid grid--2">
+  <section class="card card--glow">
+    <h3 class="card__title">Qué publicar</h3>
+    <ul class="rows">
+      {% for p in resumen.publicar %}
+      <li><span><a href="{{ p.url }}">{{ p.titulo }}</a></span>
+        <span class="chips"><small class="mono muted">{{ p.hora|date:"H:i" }}</small>
+          <span class="chip {% if p.tiene_archivos %}chip--up{% else %}chip--down{% endif %}">{% if p.tiene_archivos %}con archivos{% else %}sin archivos{% endif %}</span>
+          <span class="chip {% if p.tiene_caption %}chip--up{% else %}chip--down{% endif %}">{% if p.tiene_caption %}con caption{% else %}sin caption{% endif %}</span>
+          {% if p.enviada %}<span class="chip chip--violet">enviada</span>{% endif %}</span></li>
+      {% empty %}<li class="muted">Nada programado para hoy.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h3 class="card__title">A quién responder</h3>
+    <ul class="rows">
+      {% for r in resumen.responder %}
+      <li><span><a href="{{ r.url }}">{{ r.titulo }}</a>{% if r.detalle %}<small class="muted block">{{ r.detalle }}</small>{% endif %}</span>
+        <span class="chips"><span class="chip">{{ r.tipo }}</span><small class="mono muted">{{ r.edad_horas }} h</small></span></li>
+      {% empty %}<li class="muted">Nadie esperando respuesta.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h3 class="card__title">Tareas</h3>
+    <ul class="rows">
+      {% for t in resumen.tareas %}
+      <li><span><a href="{{ t.url }}">{{ t.titulo }}</a></span>
+        <span class="chips">{% if t.vencida %}<span class="chip chip--down">vencida · {{ t.fecha|date:"d/m" }}</span>{% endif %}
+          {% if t.tipo == "compromiso" %}<span class="chip">compromiso</span>{% endif %}
+          {% if t.hora %}<small class="mono muted">{{ t.hora|date:"H:i" }}</small>{% endif %}</span></li>
+      {% empty %}<li class="muted">Sin tareas ni compromisos para hoy.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h3 class="card__title">Qué cobrar</h3>
+    <ul class="rows">
+      {% for c in resumen.cobrar %}
+      <li><span><a href="{{ c.url }}">{{ c.titulo }}</a>{% if c.detalle %}<small class="muted block">{{ c.detalle }}</small>{% endif %}</span>
+        {% if c.vencido %}<span class="chip chip--down">vencido</span>{% endif %}</li>
+      {% empty %}<li class="muted">Sin cobros pendientes.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+<p class="muted small">Esta semana: {{ resumen.numeros.leads_semana }} leads · {{ resumen.numeros.consultas_semana }} consultas ·
+  ingresos del mes: {% for m, t in resumen.numeros.ingresos_mes.items %}{{ t|floatformat:"0g" }} {{ m }}{% if not forloop.last %} · {% endif %}{% endfor %}
+  · <a href="{% url 'panel:embudo' %}">ver embudo</a></p>

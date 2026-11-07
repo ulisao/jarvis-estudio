@@ -185,6 +185,17 @@ def header(now: datetime) -> str:
     return f"☀️ *Brief de leads y agenda* — {WEEKDAYS[local.weekday()]} {local:%d/%m}"
 
 
+def _seccion_hoy(now: datetime) -> str:
+    """Publicar + responder (`hoy_text`, que lee `apps.estudio.hoy`); no sale si no hay nada. Nunca lanza."""
+    try:
+        from .hoy_text import seccion_brief
+
+        return seccion_brief(now)
+    except Exception:
+        log.exception("brief unificado: no se pudo leer publicar/responder")
+        return ""
+
+
 def _render(
     data: BriefData, now: datetime, summary: str | None, done_ids: Iterable[int], spend_now: datetime | None, limit: int
 ) -> tuple[str, ButtonRows | None]:
@@ -193,6 +204,9 @@ def _render(
         parts.append(SUMMARY_MARK + escape_md(summary))
     parts.append(items_section(TODAY_TITLE, data.today, EMPTY_TODAY, "Notion ni el calendario", False, limit))
     parts.append(items_section(WEEK_TITLE, data.week, EMPTY_WEEK, "los vencimientos", True, limit))
+    hoy = _seccion_hoy(now)
+    if hoy:
+        parts.append(hoy)
     buttons: ButtonRows | None = None
     if not data.leads_ok:
         parts.append(f"{LEADS_TITLE}\n{UNAVAILABLE.format(what='los leads')}")

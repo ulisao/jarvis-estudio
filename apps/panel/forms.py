@@ -76,7 +76,12 @@ class IdeaRapidaForm(IdeaForm):
 class ProyectoForm(PanelForm):
     class Meta:
         model = Proyecto
-        fields = ["nombre", "area", "estado", "proximo_paso", "notas"]
+        fields = ["nombre", "area", "estado", "cliente", "proximo_paso", "notas"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "cliente" in self.fields:
+            self.fields["cliente"].queryset = Contacto.objects.only("id", "nombre").order_by("nombre")
 
 
 class ProyectoRapidoForm(ProyectoForm):
@@ -108,12 +113,14 @@ class ContactoRapidoForm(ContactoForm):
 class MovimientoForm(PanelForm):
     class Meta:
         model = Movimiento
-        fields = ["concepto", "tipo", "monto", "moneda", "categoria", "fecha", "proyecto", "notas"]
+        fields = ["concepto", "tipo", "monto", "moneda", "categoria", "fecha", "proyecto", "cliente", "notas"]
         widgets = {"fecha": FECHA}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["monto"].widget.attrs.update({"step": "0.01", "min": "0"})
+        if "cliente" in self.fields:
+            self.fields["cliente"].queryset = Contacto.objects.only("id", "nombre").order_by("nombre")
 
 
 class MovimientoRapidoForm(MovimientoForm):

@@ -75,6 +75,10 @@ class Proyecto(models.Model):
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.IDEA)
     proximo_paso = models.CharField("próximo paso", max_length=300, blank=True)
     notas = models.TextField(blank=True)
+    # Para quién es el proyecto (S4). Al borrar el contacto el proyecto queda sin cliente.
+    cliente = models.ForeignKey(
+        "Contacto", null=True, blank=True, on_delete=models.SET_NULL, related_name="proyectos"
+    )
     actualizado = models.DateTimeField(auto_now=True)
     notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
 
@@ -122,11 +126,23 @@ class Movimiento(models.Model):
     categoria = models.CharField("categoría", max_length=120, blank=True)
     fecha = models.DateField()
     proyecto = models.ForeignKey(Proyecto, null=True, blank=True, on_delete=models.SET_NULL)
+    # De qué cliente es el movimiento (S4); si no se indica y hay proyecto con cliente, lo hereda al guardar.
+    cliente = models.ForeignKey(
+        Contacto, null=True, blank=True, on_delete=models.SET_NULL, related_name="movimientos"
+    )
     notas = models.TextField(blank=True)
     notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
 
     class Meta:
         ordering = ["-fecha", "-id"]
+
+    def save(self, *args, **kwargs):
+        if self.cliente_id is None and self.proyecto_id:
+            self.cliente_id = Proyecto.objects.filter(pk=self.proyecto_id).values_list("cliente_id", flat=True).first()
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "cliente"}
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"{self.concepto} ({self.tipo} {self.monto} {self.moneda})"

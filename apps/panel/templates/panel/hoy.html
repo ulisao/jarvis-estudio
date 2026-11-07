@@ -1,0 +1,6 @@
+{% extends "panel/base.html" %}
+{% block title %}Hoy{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">{{ resumen.fecha|date:"l j \d\e F" }}</span><h1>Hoy</h1></div></div>
+{% include "panel/partials/hoy_secciones.html" %}
+{% endblock %}

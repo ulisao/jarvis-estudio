@@ -6,14 +6,14 @@ from collections import defaultdict
 from decimal import Decimal
 
 from django.contrib.admin.views.decorators import staff_member_required
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.estudio.models import Movimiento
+from apps.estudio.models import Contacto, Movimiento
 
 from . import charts, crud
 from .forms import MovimientoForm, MovimientoRapidoForm
@@ -48,9 +48,16 @@ def _grafico_ars(primero):
     return charts.bars([(MESES[m.month - 1], por_mes[m]["ingreso"], por_mes[m]["gasto"]) for m in meses])
 
 
-def finanzas_ctx(primero, **extra) -> dict:
+def _cliente(valor):
+    """Contacto elegido en el filtro `?cliente=<id>` de finanzas (None si no hay o es inválido)."""
+    return Contacto.objects.filter(pk=int(valor)).first() if str(valor or "").isdigit() else None
+
+
+def finanzas_ctx(primero, cliente=None, **extra) -> dict:
     fin = crud.mes_siguiente(primero)
     qs = Movimiento.objects.filter(fecha__gte=primero, fecha__lt=fin)
+    if cliente is not None:
+        qs = qs.filter(Q(cliente=cliente) | Q(proyecto__cliente=cliente))
     sumas = _sumas(qs)
     totales = []
     for moneda in MONEDAS:
@@ -69,6 +76,7 @@ def finanzas_ctx(primero, **extra) -> dict:
     return {
         "mes": crud.mes_str(primero), "primero": primero,
         "anterior": crud.mes_str(crud.mes_anterior(primero)), "siguiente": crud.mes_str(fin),
+        "cliente": cliente, "clientes": Contacto.objects.filter(movimientos__isnull=False).distinct().order_by("nombre"),
         "totales": totales, "categorias": categorias, "grafico": _grafico_ars(primero),
         "movimientos": list(qs.select_related("proyecto")[:300]),
         "form": MovimientoRapidoForm(initial={"fecha": timezone.localdate()}),
@@ -82,7 +90,7 @@ def _primero(valor):
 
 @staff_member_required
 def finanzas(request):
-    return render_panel(request, "panel/finanzas.html", "finanzas", **finanzas_ctx(_primero(request.GET.get("mes"))))
+    return render_panel(request, "panel/finanzas.html", "finanzas", **finanzas_ctx(_primero(request.GET.get("mes")), _cliente(request.GET.get("cliente"))))
 
 
 @staff_member_required

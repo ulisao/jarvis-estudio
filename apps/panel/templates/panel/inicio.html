@@ -6,6 +6,8 @@
   <div><span class="label">{{ hoy|date:"l j \d\e F" }}</span><h1>Buen día, <em>Ulises</em></h1></div>
 </div>
 
+{% include "panel/partials/hoy_secciones.html" %}
+
 <div class="grid grid--4">
   <a class="card kpi" href="{% url 'panel:leads' %}">
     <span class="label">Leads sugeridos</span>

@@ -278,3 +278,9 @@ docker compose exec web python manage.py shell -c "from core import costs; print
 ```
 
 Para prospectar ya, en Telegram usá `/buscar ahora` (es lo mismo que la tarea del domingo).
+
+## Hoy y embudo
+
+- **Panel → Hoy** (también arriba del Inicio) y **`/hoy`** en Telegram: qué publicar hoy (con si tiene archivos/caption y si ya se mandó), a quién responder (leads en `contactar` o `mas_tarde` vencido, y consultas nuevas/con plan sin responder hace más de 2 h, la más vieja primero), tareas vencidas o de hoy + compromisos, y qué cobrar (se llena con los cobros de T6).
+- **Panel → Embudo**: leads → consultas → proyectos (con cliente) → cobrado, últimos 30/90/365 días, con % entre etapas y la mayor caída resaltada.
+- Para que un proyecto cuente en el embudo, elegí su **cliente** (un contacto) en la ficha del proyecto; los movimientos de ese proyecto heredan el cliente. La ficha del contacto muestra sus proyectos y lo cobrado en ARS/USD, y Finanzas filtra por cliente.

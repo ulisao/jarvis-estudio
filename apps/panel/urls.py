@@ -9,6 +9,7 @@ from . import (
     views_contenido,
     views_costos,
     views_finanzas,
+    views_hoy,
     views_ideas,
     views_leads,
     views_marketing,
@@ -24,6 +25,9 @@ PROXIMAMENTE: dict[str, str] = {}
 urlpatterns = [
     path("", views.inicio, name="inicio"),
     path("buscar/", views.buscar, name="buscar"),
+    # Hoy y embudo (S4)
+    path("hoy/", views_hoy.hoy, name="hoy"),
+    path("embudo/", views_hoy.embudo, name="embudo"),
     # Agenda, tareas y compromisos (11.P3)
     path("agenda/", views_agenda.agenda, name="agenda"),
     path("agenda/tareas/nueva/", views_agenda.tarea_crear, name="tarea_crear"),

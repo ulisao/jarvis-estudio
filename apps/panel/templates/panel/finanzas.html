@@ -7,7 +7,9 @@
       <a class="seg__item" href="?mes={{ anterior }}">← Anterior</a>
       <a class="seg__item" href="?mes={{ siguiente }}">Siguiente →</a>
     </div>
-    <form method="get" class="inline-form"><input class="input" type="month" name="mes" value="{{ mes }}" aria-label="Elegir mes" onchange="this.form.submit()"></form>
+    <form method="get" class="inline-form"><input class="input" type="month" name="mes" value="{{ mes }}" aria-label="Elegir mes" onchange="this.form.submit()">
+      <select class="input" name="cliente" aria-label="Filtrar por cliente" onchange="this.form.submit()"><option value="">Todos los clientes</option>
+        {% for c in clientes %}<option value="{{ c.pk }}"{% if cliente and cliente.pk == c.pk %} selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select></form>
   </div>
 </div>
 <div id="finanzas-cuerpo" class="stack">{% include "panel/partials/finanzas_cuerpo.html" %}</div>

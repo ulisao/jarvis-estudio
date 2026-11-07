@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-head"><div><a class="muted small" href="{% url 'panel:proyectos' %}">← Proyectos</a><h1>{{ proyecto.nombre }}</h1></div>
   <span class="chip chip--violet">{{ proyecto.get_estado_display }}</span></div>
+{% if proyecto.cliente %}<p class="muted">Cliente: <a href="{% url 'panel:contacto_detalle' proyecto.cliente.pk %}">{{ proyecto.cliente.nombre }}</a></p>{% endif %}
 <div class="grid grid--detail">
   <div class="stack">
     <section class="card card--glow"><span class="label">Próximo paso</span>

@@ -18,6 +18,12 @@
       <dt>Lead</dt><dd>{% if contacto.lead %}<a href="{% url 'panel:lead_detalle' contacto.lead.pk %}">{{ contacto.lead.nombre }}</a>{% else %}—{% endif %}</dd>
       <dt>Consulta</dt><dd>{% if contacto.consulta %}<a href="{% url 'panel:consulta_detalle' contacto.consulta.pk %}">{{ contacto.consulta.nombre }} · {{ contacto.consulta.negocio }}</a>{% else %}—{% endif %}</dd>
     </dl>
+    <h3 class="card__title">Proyectos y cobrado</h3>
+    <ul class="rows">{% for p in proyectos %}<li><a href="{% url 'panel:proyecto_detalle' p.pk %}">{{ p.nombre }}</a><span class="chip">{{ p.get_estado_display }}</span></li>
+      {% empty %}<li class="muted">Sin proyectos.</li>{% endfor %}</ul>
+    <p><span class="label">Cobrado</span>
+      {% for c in cobrado %}<span class="mono up" data-total="{{ c.moneda }}:{{ c.total|stringformat:'s' }}">{{ c.total|floatformat:"-2g" }} {{ c.moneda }}</span>{% if not forloop.last %} · {% endif %}{% empty %}<span class="muted">nada todavía</span>{% endfor %}
+      · <a href="{% url 'panel:finanzas' %}?cliente={{ contacto.pk }}">ver movimientos</a></p>
     <div class="actions"><button type="button" class="btn btn--danger" hx-post="{% url 'panel:contacto_borrar' contacto.pk %}" hx-swap="none"
       hx-confirm="¿Borrar este contacto?">Borrar contacto</button></div>
   </aside>

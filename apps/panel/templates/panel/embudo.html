@@ -1,0 +1,20 @@
+{% extends "panel/base.html" %}
+{% block title %}Embudo{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Dónde se caen los clientes</span><h1>Embudo</h1></div>
+  <form method="get" class="inline-form"><select class="input" name="dias" aria-label="Período" onchange="this.form.submit()">
+    {% for p in periodos %}<option value="{{ p }}"{% if p == embudo.dias %} selected{% endif %}>Últimos {{ p }} días</option>{% endfor %}
+  </select></form>
+</div>
+<section class="card funnel">
+  {% for e in embudo.etapas %}
+  <div class="funnel__step{% if e.mayor_caida %} is-drop{% endif %}">
+    <div class="funnel__head"><strong>{{ e.label }}</strong><span class="mono">{{ e.total }}</span>
+      {% if e.conversion is not None %}<span class="chip {% if e.mayor_caida %}chip--down{% else %}chip--up{% endif %}">{{ e.conversion }}%</span>{% endif %}
+      {% if e.mayor_caida %}<span class="chip chip--down">mayor caída</span>{% endif %}</div>
+    <div class="bar"><i style="width:{{ e.ancho }}%"></i></div>
+  </div>
+  {% endfor %}
+  <p class="muted small">Leads y consultas son orígenes distintos; proyectos son los que tienen cliente; cobrado = con al menos un ingreso.</p>
+</section>
+{% endblock %}
