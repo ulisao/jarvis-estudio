@@ -5,8 +5,12 @@
 FROM node:22-bookworm-slim
 
 # Dependencias de Chromium en Linux (https://www.remotion.dev/docs/miscellaneous/linux-dependencies).
-# Reintentos e IPv4: en Oracle la descarga de deb.debian.org a veces se corta a mitad del build.
-RUN printf 'Acquire::Retries "5";\nAcquire::ForceIPv4 "true";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/80reintentos \
+# En Oracle (São Paulo) el build no logra bajar los .deb del CDN de deb.debian.org aunque el índice baja
+# bien: se usa una lista de mirrors (Brasil primero, deb.debian.org de respaldo) con reintentos e IPv4.
+RUN printf 'http://ftp.br.debian.org/debian\nhttp://deb.debian.org/debian\n' > /etc/apt/mirrors-debian.txt \
+ && printf 'http://security.debian.org/debian-security\nhttp://deb.debian.org/debian-security\n' > /etc/apt/mirrors-security.txt \
+ && printf 'Types: deb\nURIs: mirror+file:///etc/apt/mirrors-debian.txt\nSuites: bookworm bookworm-updates\nComponents: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n\nTypes: deb\nURIs: mirror+file:///etc/apt/mirrors-security.txt\nSuites: bookworm-security\nComponents: main\nSigned-By: /usr/share/keyrings/debian-archive-keyring.gpg\n' > /etc/apt/sources.list.d/debian.sources \
+ && printf 'Acquire::Retries "5";\nAcquire::ForceIPv4 "true";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/80reintentos \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libasound2 libxrandr2 \
