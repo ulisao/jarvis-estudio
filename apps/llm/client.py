@@ -46,6 +46,7 @@ from core.contracts.types import (
     GeneratedContent,
     GeneratedHtml,
     GuionPieza,
+    IdeasPropuestas,
     Lead,
     LeadScore,
     ServiceKind,
@@ -53,7 +54,7 @@ from core.contracts.types import (
     comandos_a_revisar,
 )
 
-from . import brand, content, landing, scoring, workplan
+from . import brand, content, landing, marketing, scoring, workplan
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
 from .tokens import estimate_cost_usd
 
@@ -460,6 +461,40 @@ class AnthropicLLMClient:
             revisar=bool(hallazgos),
         )
 
+    def _tool_call(
+        self,
+        alias: ModelAlias,
+        system: str,
+        user: str,
+        tool: dict[str, Any],
+        *,
+        max_tokens: int,
+        estimate: Decimal,
+        concepto: str,
+        **extra: Any,
+    ) -> tuple[dict[str, Any] | None, Decimal]:
+        """Una llamada con tool use forzado: `(input de la tool o None, usd)`. Antes pide
+        presupuesto (`BudgetExceeded`, sin tocar el SDK) y después registra el costo real."""
+        sdk = self.sdk
+        if not costs.allow(budget_key(alias), estimate):
+            raise BudgetExceeded(f"sin presupuesto para {alias.capitalize()} (estimado USD {estimate})")
+        try:
+            message = sdk.messages.create(
+                **self.message_params(alias, user, max_tokens=max_tokens, system=system),
+                tools=[tool],
+                tool_choice={"type": "tool", "name": tool["name"]},
+            )
+        except Exception as exc:
+            if _pasajero(exc):
+                raise LLMUnavailable(f"Anthropic no respondió ({type(exc).__name__})") from exc
+            raise
+        usd = self.track_usage(alias, concepto, message.usage, **extra)
+        for block in getattr(message, "content", None) or []:
+            if getattr(block, "type", None) == "tool_use" and getattr(block, "name", None) == tool["name"]:
+                data = getattr(block, "input", None)
+                return (data if isinstance(data, dict) else None), usd
+        return None, usd
+
     def generate_guion(
         self,
         pieza: dict[str, Any],
@@ -468,8 +503,67 @@ class AnthropicLLMClient:
         feedback: str | None = None,
         previous_error: str | None = None,
     ) -> GuionPieza:
-        """Guion JSON de un reel o carrusel (Fase 12). Stub de 12.0: lo implementa 12.I1."""
-        raise NotImplementedError("generate_guion: pendiente de 12.I1")
+        """Guion JSON de un reel, carrusel o historia (12.I1). Solo Sonnet: sin presupuesto lanza
+        `BudgetExceeded` (no cae a Haiku). La pieza va como dato en `<pieza>`; la salida llega por
+        tool use con `guion.schema.json` de `input_schema` y se valida con `validar_guion`. Inválido:
+        un reintento con los errores; si vuelve a fallar, `marketing.InvalidGuion`. Ver `apps.llm.marketing`."""
+        from core.contracts.guion import validar_guion
+
+        self.sdk  # sin clave falla antes de tocar el presupuesto
+        prompt = marketing.load_guion_prompt()
+        tool = marketing.guion_tool()
+        total = Decimal("0")
+        error = previous_error
+        for attempt in (1, 2):
+            user = marketing.guion_user_message(pieza, contexto, feedback=feedback, previous_error=error)
+            extra: dict[str, Any] = {"prompt_version": prompt.version, "formato": str((pieza or {}).get("formato", ""))}
+            if error:
+                extra["reintento"] = True
+            data, usd = self._tool_call(
+                "sonnet", prompt.text, user, tool,
+                max_tokens=marketing.GUION_MAX_TOKENS,
+                estimate=marketing.guion_estimate(user, prompt.text, tool),
+                concepto=marketing.GUION_CONCEPTO,
+                **extra,
+            )
+            total += usd
+            errores = ["no devolvió el guion por la herramienta"] if data is None else validar_guion(data)
+            if not errores:
+                return GuionPieza(data=data, model="sonnet", usd=float(total))
+            error = "\n".join(f"- {e}" for e in errores[: marketing.ERRORES_MAX])
+            logger.warning("generate_guion: guion inválido (intento %d): %s", attempt, error)
+        raise marketing.InvalidGuion(f"el guion no pasó la validación dos veces:\n{error}")
+
+    def proponer_ideas(self, contexto: dict[str, Any], *, cantidad: int = 5) -> IdeasPropuestas:
+        """Ideas de piezas para el banco (agente de marketing). Solo Haiku (`BudgetExceeded` sin
+        presupuesto). Tool use `{ideas: [...]}`; cada idea se valida con `validar_idea` y se descartan
+        las de tema repetido (contra `piezas_existentes` y `temas_recientes`). Sin ninguna válida:
+        un reintento con los motivos; si sigue igual, `marketing.InvalidIdeas`."""
+        self.sdk
+        cantidad = max(int(cantidad), 1)
+        prompt = marketing.load_ideas_prompt()
+        tool = marketing.ideas_tool(cantidad)
+        total = Decimal("0")
+        error: str | None = None
+        for attempt in (1, 2):
+            user = marketing.ideas_user_message(contexto, cantidad, previous_error=error)
+            extra: dict[str, Any] = {"prompt_version": prompt.version, "cantidad": cantidad}
+            if error:
+                extra["reintento"] = True
+            data, usd = self._tool_call(
+                "haiku", prompt.text, user, tool,
+                max_tokens=marketing.IDEAS_MAX_TOKENS,
+                estimate=marketing.ideas_estimate(user, prompt.text, tool),
+                concepto=marketing.IDEAS_CONCEPTO,
+                **extra,
+            )
+            total += usd
+            ideas, motivos = marketing.filtrar_ideas((data or {}).get("ideas"), contexto, cantidad)
+            if ideas:
+                return IdeasPropuestas(ideas=ideas, model="haiku", usd=float(total))
+            error = "\n".join(f"- {m}" for m in motivos) or "no devolvió ideas por la herramienta"
+            logger.warning("proponer_ideas: sin ideas válidas (intento %d): %s", attempt, error)
+        raise marketing.InvalidIdeas(f"ninguna idea válida dos veces:\n{error}")
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
         """`BrandProfile` del comercio desde sus fotos (hasta 9) y los datos de
