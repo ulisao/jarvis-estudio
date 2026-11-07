@@ -23,7 +23,8 @@ Global rules (CLAUDE.md): zero real API calls in tests, every spend via `core.co
 | T4 Data: metric fields on `PiezaContenido` + migration; catalog of both zips (`apps/marketing/catalogo/*.json`) + `cargar_catalogo` command | S2, S4 | worker | 52e2953 |
 | T5 Pipeline: `RenderPieza`, `generar_pieza`, aprobar/rechazar, cleanup; `estrategia.py` (ranking 70/30, antisaturation, similarity); weekly `proponer_ideas` task | S1, S2, S4, S5 | worker | 471a993 |
 | T6 Panel: metrics form, Generar/Rehacer, status polling, preview, download, Aprobar/Rechazar, history, monthly spend, recording upload; ideas view | S1, S4, S5 | worker | 7bd55c9 |
-| T7 E2E `tests/e2e/test_flujo_fase12.py` + docs (COLA, CONTEXTO, decisiones, CLAUDE.md, IDEAS) | all | inline/worker | |
+| T8 Verifier fixes: guion near-duplicate check, enforce 70/30 in code, render destino under marketing/, generar double-click lock | S2, S4, S1 | worker | 814f58f |
+| T7 E2E `tests/e2e/test_flujo_fase12.py` + docs (COLA, CONTEXTO, decisiones, CLAUDE.md, IDEAS) | all | inline/worker | f65f6bc |
 
 ## Log
 
@@ -32,3 +33,5 @@ Global rules (CLAUDE.md): zero real API calls in tests, every spend via `core.co
 - **L3** Evidence: 12.R1/12.I1 worktrees have no useful work (start fresh). Zip renders were made with HTML + headless Chrome (`.tmp-mkt/redes/src/render.py`, `reels.py`), not Remotion; Remotion 12.M1 components approved 2026-10-30. Server is Oracle Ampere ARM (arm64). Untracked WIP `apps/marketing/remotion/src/piezas/ulisao3am/` + modified `Root.tsx`/`LICENCIAS.md` belong to Ulises: do not commit or revert them.
 - **L4** T1–T4 done; full pytest EXIT=0, node 34/34. Arm64 render verified only under QEMU (pending real Ampere). RED not observed in T1–T4 (tests written after code).
 - **L5** T5 471a993. Slice note: the runtime slice counter measures since origin/main (includes all unpushed integracion history); feature slices are one commit per task (T1–T5 each < ~1k lines incl. catalog JSON/tests).
+- **L6** Independent verify (security escalation item 2): no blockers; S2 partial (generated guiones not checked for near-duplicates), S4 70/30 only advisory to Haiku; lows: render destino accepts any /media path, generar double-click race, recording 40 s not enforced without ffprobe, upload size checked after receipt. T7 f65f6bc. T8 opened for the S2/S4 gaps + destino + race.
+- **L7** T8 814f58f: pytest EXIT=0, node 41/41. Open: arm64 real hardware, recording 40 s not enforced without ffprobe, upload size checked after receipt.
