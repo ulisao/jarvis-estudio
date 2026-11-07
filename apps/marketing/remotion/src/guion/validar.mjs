@@ -66,6 +66,37 @@ function esReservado(ruta) {
 }
 
 /**
+ * Names of the per-pieza screen recordings (`grabacion.mp4|mov`, 12.M3) a guion references.
+ * The file lives in the pieza folder (`<MEDIA_ROOT>/marketing/<pieza>/`), one level above the
+ * render folder (`.../<pieza>/<version>/`).
+ * @param {unknown} guion
+ * @returns {string[]}
+ */
+export function grabacionesReferidas(guion) {
+  const nombres = new Set();
+  const escenas = guion && typeof guion === "object" && Array.isArray(guion.escenas) ? guion.escenas : [];
+  for (const e of escenas) {
+    if (!e || typeof e !== "object") continue;
+    for (const campo of ["imagen", "video"]) {
+      if (typeof e[campo] === "string" && esReservado(e[campo])) nombres.add(e[campo]);
+    }
+  }
+  return [...nombres];
+}
+
+/**
+ * Error message when the guion references a screen recording the pieza folder doesn't have
+ * (`carpeta` = `<media>/marketing/<pieza>/<version>`; the recording is one level up), else null.
+ */
+export function errorGrabacion(guion, carpeta) {
+  for (const nombre of grabacionesReferidas(guion)) {
+    if (!existsSync(join(dirname(carpeta), nombre)))
+      return `el asset "${nombre}" no existe: subí la grabación de esta pieza antes de generar`;
+  }
+  return null;
+}
+
+/**
  * Validates a guion against the JSON Schema plus the cross-field rules.
  * @param {unknown} guion
  * @param {{ publicDir?: string }} [opciones]

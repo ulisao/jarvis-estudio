@@ -1,9 +1,10 @@
 // Shared render logic for the CLI (scripts/render.mjs) and the render service (server.mjs).
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import { grabacionesReferidas } from "../src/guion/validar.mjs";
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -33,12 +34,45 @@ export function textoStickers(guion) {
 }
 
 /**
+ * Makes the recordings of the pieza visible to the bundle: copies `<pieza>/grabacion.ext` into
+ * `<serveUrl>/public/grabaciones/<id>/` and points the guion at that copy (served by staticFile).
+ * Returns the rewritten guion (the input is untouched) and a `limpiar()` to remove the copies.
+ */
+export function prepararGrabaciones(guion, { serveUrl, carpeta }) {
+  const nombres = grabacionesReferidas(guion);
+  if (nombres.length === 0) return { guion, limpiar: () => {} };
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const destino = join(serveUrl, "public", "grabaciones", id);
+  mkdirSync(destino, { recursive: true });
+  for (const n of nombres) copyFileSync(join(dirname(carpeta), n), join(destino, n));
+  const mapa = (v) => (nombres.includes(v) ? `grabaciones/${id}/${v}` : v);
+  const nuevo = {
+    ...guion,
+    escenas: guion.escenas.map((e) => ({
+      ...e,
+      ...(typeof e.imagen === "string" ? { imagen: mapa(e.imagen) } : {}),
+      ...(typeof e.video === "string" ? { video: mapa(e.video) } : {}),
+    })),
+  };
+  return { guion: nuevo, limpiar: () => rmSync(destino, { recursive: true, force: true }) };
+}
+
+/**
  * Renders a validated guion into `carpeta` (created if missing).
  * reel -> reel.mp4; carrusel/historia -> 01.png…; historia also stickers.txt (last).
  * Returns the file names relative to `carpeta`.
  */
-export async function renderizarGuion({ guion, serveUrl, carpeta, onProgreso, concurrency }) {
+export async function renderizarGuion({ guion: guionOriginal, serveUrl, carpeta, onProgreso, concurrency }) {
   mkdirSync(carpeta, { recursive: true });
+  const { guion, limpiar } = prepararGrabaciones(guionOriginal, { serveUrl, carpeta });
+  try {
+    return await renderizarGuionPreparado({ guion, serveUrl, carpeta, onProgreso, concurrency });
+  } finally {
+    limpiar();
+  }
+}
+
+async function renderizarGuionPreparado({ guion, serveUrl, carpeta, onProgreso, concurrency }) {
   if (guion.formato === "reel") {
     const comp = await selectComposition({ serveUrl, id: "Reel", inputProps: guion });
     await renderMedia({

@@ -73,7 +73,12 @@ export const Captura: React.FC<{ e: CapturaT }> = ({ e }) => {
             }}
           >
             {e.video ? (
-              <OffthreadVideo src={staticFile(e.video)} style={estilo} muted />
+              <OffthreadVideo
+                src={staticFile(e.video)}
+                style={estilo}
+                muted
+                endAt={duracionFrames || undefined}
+              />
             ) : (
               <Img src={staticFile(e.imagen ?? "")} style={estilo} />
             )}

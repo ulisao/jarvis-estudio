@@ -132,6 +132,13 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
     errores = validar_guion(resultado.data, assets_dir=contexto.public_dir())
     if not errores and resultado.data.get("formato") != pieza.formato:
         errores = [f'el guion es de formato "{resultado.data.get("formato")}" y la pieza es "{pieza.formato}"']
+    if not errores:
+        subida = contexto.grabacion(pieza)
+        errores = [
+            f'el asset "{n}" no existe: la grabación de esta pieza no está subida'
+            for n in contexto.grabaciones_referidas(resultado.data)
+            if subida is None or subida.name != n
+        ]
     if errores:
         return _fallar(render, pieza, "Guion inválido: " + "; ".join(errores[:8]))
 

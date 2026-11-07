@@ -1,0 +1,55 @@
+<section id="render-pieza" class="card"{% if polling %} hx-get="{% url 'panel:pieza_render' pieza.pk %}{% if cola %}?cola={{ cola }}{% endif %}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  <div class="card__head"><h3 class="card__title">Render</h3>
+    {% if ultimo %}<span class="chip chip--{{ ultimo.estado }}">{{ ultimo.get_estado_display }} · v{{ ultimo.version }}</span>{% endif %}</div>
+  {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+  {% if mensaje %}<p class="muted" role="status">{{ mensaje }}</p>{% endif %}
+
+  {% if en_cola %}<p class="muted" role="status">Generación en cola… (se actualiza sola)</p>{% endif %}
+  {% if ultimo.estado == 'pendiente' or ultimo.estado == 'renderizando' %}<p class="muted" role="status">{{ ultimo.get_estado_display }}… (se actualiza sola)</p>{% endif %}
+  {% if ultimo.estado == 'fallido' %}<p class="form-error">No se pudo generar: {{ ultimo.error|default:"error desconocido" }}</p>{% endif %}
+  {% if ultimo.estado == 'rechazado' and ultimo.motivo_rechazo %}<p class="muted">Rechazado: {{ ultimo.motivo_rechazo }}</p>{% endif %}
+  {% if not ultimo and not en_cola %}<p class="muted">Todavía no se generó nada para esta pieza.</p>{% endif %}
+
+  {% if video %}
+  <video controls preload="metadata" src="{% url 'panel:pieza_archivo' pieza.pk ultimo.version video %}" style="max-width:100%;max-height:70vh"></video>
+  {% endif %}
+  {% if placas %}
+  <div class="gallery" style="display:flex;flex-wrap:wrap;gap:1rem">
+    {% for p in placas %}
+    <figure class="placa" style="margin:0;max-width:220px">
+      <img class="placa__img" src="{% url 'panel:pieza_archivo' pieza.pk ultimo.version p.nombre %}" alt="Placa {{ p.n }}" loading="lazy" style="width:100%;height:auto">
+      {% if pieza.formato == 'historia' %}<figcaption class="small muted">{% if p.sticker %}Sticker: {{ p.sticker }}{% else %}Sin sticker sugerido{% endif %}</figcaption>{% endif %}
+    </figure>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="actions">
+    {% if puede_generar and ultimo.estado != 'pendiente' and ultimo.estado != 'renderizando' and not en_cola %}
+    <form method="post" action="{% url 'panel:pieza_generar' pieza.pk %}" hx-post="{% url 'panel:pieza_generar' pieza.pk %}" hx-target="#render-pieza" hx-swap="outerHTML">{% csrf_token %}
+      <button class="btn btn--primary" type="submit" data-accion="generar">{% if ultimo %}Rehacer{% else %}Generar{% endif %}</button></form>
+    {% endif %}
+    {% if hay_archivos %}<a class="btn btn--ghost" href="{% url 'panel:pieza_descargar' pieza.pk ultimo.version %}">Descargar {% if pieza.formato == 'reel' %}MP4{% else %}ZIP{% endif %}</a>{% endif %}
+    {% if ultimo.estado == 'listo' %}
+    <form method="post" action="{% url 'panel:render_aprobar' ultimo.pk %}" hx-post="{% url 'panel:render_aprobar' ultimo.pk %}" hx-target="#render-pieza" hx-swap="outerHTML">{% csrf_token %}
+      <button class="btn btn--primary" type="submit" data-accion="aprobar">Aprobar</button></form>
+    {% endif %}
+  </div>
+  {% if ultimo.estado == 'listo' or ultimo.estado == 'aprobado' %}
+  <form class="inline-form" method="post" action="{% url 'panel:render_rechazar' ultimo.pk %}" hx-post="{% url 'panel:render_rechazar' ultimo.pk %}" hx-target="#render-pieza" hx-swap="outerHTML">{% csrf_token %}
+    <input class="input" type="text" name="motivo" placeholder="Motivo del rechazo (guía la próxima versión)" aria-label="Motivo del rechazo" required>
+    <button class="btn btn--danger" type="submit" data-accion="rechazar">Rechazar</button>
+  </form>
+  {% endif %}
+
+  {% if renders %}
+  <h4 class="card__title">Historial de versiones</h4>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Versión</th><th>Estado</th><th>Costo</th><th>Fecha</th><th>Nota</th></tr></thead><tbody>
+    {% for r in renders %}
+    <tr><td class="mono">v{{ r.version }}</td><td>{{ r.get_estado_display }}</td><td class="mono">US$ {{ r.usd|floatformat:"4u" }}</td>
+      <td class="mono">{{ r.creado|date:"d/m/Y H:i" }}</td>
+      <td class="small">{% if r.motivo_rechazo %}{{ r.motivo_rechazo }}{% elif r.error %}{{ r.error|truncatechars:120 }}{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% endif %}
+</section>

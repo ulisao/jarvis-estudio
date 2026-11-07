@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validarGuion } from "../src/guion/validar.mjs";
+import { grabacionesReferidas, validarGuion } from "../src/guion/validar.mjs";
 import { framesDelReel, limitesEscenas } from "../src/guion/duracion.mjs";
 import { puntoOrbe } from "../src/marca/texto.ts";
 
@@ -195,4 +195,20 @@ test("historia rechaza 5 escenas, sticker largo, duracion_s y sticker en otros f
   const c = carrusel();
   c.escenas[0].sticker = "Encuesta: x";
   rechaza(c, 'un carrusel no admite "sticker"');
+});
+
+test("grabacionesReferidas: lista las grabaciones de la pieza y nada más", () => {
+  const g = reel();
+  assert.deepEqual(grabacionesReferidas(g), []);
+  g.escenas[3] = { componente: "captura", video: "grabacion.mov", texto: "Demo", duracion_s: 6, subtitulo: "Demo" };
+  assert.deepEqual(grabacionesReferidas(g), ["grabacion.mov"]);
+  assert.deepEqual(grabacionesReferidas(null), []);
+});
+
+test("rechaza rutas tipo grabacion que no son la reservada", () => {
+  for (const ruta of ["../grabacion.mp4", "x/grabacion.mp4", "grabacion.avi", "media:marketing/1/grabacion.mp4"]) {
+    const g = reel();
+    g.escenas[3] = { componente: "captura", video: ruta, texto: "Demo", duracion_s: 6, subtitulo: "Demo" };
+    assert.ok(!validarGuion(g).ok, ruta);
+  }
 });

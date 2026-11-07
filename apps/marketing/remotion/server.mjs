@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
-import { validarGuion } from "./src/guion/validar.mjs";
+import { errorGrabacion, validarGuion } from "./src/guion/validar.mjs";
 
 const MAX_BODY = 1024 * 1024;
 const DESTINO_OK = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
@@ -99,6 +99,9 @@ export function crearServidor({ mediaRoot, renderizar, listo = () => true, colaM
 
       const v = validar(cuerpo.guion);
       if (!v.ok) return responder(res, 400, { errores: v.errores });
+
+      const errGrabacion = errorGrabacion(cuerpo.guion, carpeta);
+      if (errGrabacion) return responder(res, 400, { errores: [errGrabacion] });
 
       if (!listo()) return responder(res, 503, { error: "el servicio todavía está iniciando" });
       if (activo && esperando.length >= colaMax)

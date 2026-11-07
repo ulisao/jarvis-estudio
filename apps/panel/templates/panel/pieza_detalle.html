@@ -3,6 +3,9 @@
 {% block content %}
 <div class="page-head"><div><a class="muted small" href="{% url 'panel:contenido' %}">← Contenido</a><h1>{{ pieza.idea }}</h1></div>
   <span class="chip chip--violet">{{ pieza.get_estado_display }}</span></div>
+{% if parecidas %}<p class="card card--sm form-error" role="alert">Se parece a:
+  {% for otra, similitud in parecidas %}<a href="{% url 'panel:pieza_detalle' otra.pk %}">{{ otra.idea }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+  Revisá que no repita algo ya publicado.</p>{% endif %}
 <div class="grid grid--detail">
   <section class="card"><h3 class="card__title">Ficha de la pieza</h3>
     <form method="post" class="stack">{% csrf_token %}
@@ -22,5 +25,25 @@
     <div class="actions"><button type="button" class="btn btn--danger" hx-post="{% url 'panel:pieza_borrar' pieza.pk %}" hx-swap="none"
       hx-confirm="¿Borrar esta pieza?">Borrar pieza</button></div>
   </aside>
+</div>
+
+{% if pieza.formato == 'reel' or pieza.formato == 'carrusel' or pieza.formato == 'historia' %}
+{% include "panel/partials/render_pieza.html" %}
+{% endif %}
+
+<div class="grid grid--2">
+  <section class="card" id="metricas"><h3 class="card__title">Métricas</h3>
+    <p class="muted small">Cargalas a mano desde Instagram. {% if puntaje is not None %}<strong>Puntaje: {{ puntaje|floatformat:"1u" }}</strong>{% if pieza.metricas_actualizadas %} · actualizado {{ pieza.metricas_actualizadas|date:"d/m/Y" }}{% endif %}{% else %}Sin métricas cargadas todavía.{% endif %}</p>
+    <form method="post" action="{% url 'panel:pieza_metricas' pieza.pk %}" class="stack">{% csrf_token %}
+      <div class="form-grid">{% include "panel/partials/campos.html" with form=metricas_form %}</div>
+      <div class="actions"><button class="btn btn--primary" type="submit">Guardar métricas</button></div>
+    </form></section>
+  <section class="card" id="grabacion"><h3 class="card__title">Grabación de pantalla</h3>
+    {% if grabacion %}<p class="small">Subida: <span class="mono">{{ grabacion.name }}</span> ({{ grabacion_mb }} MB). El guion puede usarla en una escena <em>captura</em> como <span class="mono">{{ grabacion.name }}</span>.</p>
+    {% else %}<p class="muted small">Opcional: subí una grabación cruda para que el reel la use en una escena de captura (se recorta a la duración de la escena y se quita el audio).</p>{% endif %}
+    <form method="post" action="{% url 'panel:pieza_grabacion' pieza.pk %}" enctype="multipart/form-data" class="stack">{% csrf_token %}
+      <div class="form-grid">{% include "panel/partials/campos.html" with form=grabacion_form %}</div>
+      <div class="actions"><button class="btn btn--ghost" type="submit">{% if grabacion %}Reemplazar{% else %}Subir{% endif %} grabación</button></div>
+    </form></section>
 </div>
 {% endblock %}

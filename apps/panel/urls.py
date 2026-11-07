@@ -10,6 +10,7 @@ from . import (
     views_finanzas,
     views_ideas,
     views_leads,
+    views_marketing,
     views_proyectos,
 )
 
@@ -59,6 +60,16 @@ urlpatterns = [
     path("contenido/<int:pk>/", views_contenido.pieza_detalle, name="pieza_detalle"),
     path("contenido/<int:pk>/estado/", views_contenido.pieza_estado, name="pieza_estado"),
     path("contenido/<int:pk>/borrar/", views_contenido.pieza_borrar, name="pieza_borrar"),
+    # Agente de marketing: render, descarga, métricas, grabación, ideas (12.P1, 12.M3)
+    path("contenido/<int:pk>/generar/", views_marketing.pieza_generar, name="pieza_generar"),
+    path("contenido/<int:pk>/render/", views_marketing.pieza_render, name="pieza_render"),
+    path("contenido/<int:pk>/archivo/<int:version>/<str:nombre>", views_marketing.pieza_archivo, name="pieza_archivo"),
+    path("contenido/<int:pk>/descargar/<int:version>/", views_marketing.pieza_descargar, name="pieza_descargar"),
+    path("contenido/<int:pk>/metricas/", views_marketing.pieza_metricas, name="pieza_metricas"),
+    path("contenido/<int:pk>/grabacion/", views_marketing.pieza_grabacion, name="pieza_grabacion"),
+    path("contenido/render/<int:pk>/aprobar/", views_marketing.render_aprobar, name="render_aprobar"),
+    path("contenido/render/<int:pk>/rechazar/", views_marketing.render_rechazar, name="render_rechazar"),
+    path("contenido/estrategia/ideas/", views_marketing.estrategia_ideas, name="estrategia_ideas"),
     # Costos (11.P4)
     path("costos/", views_costos.costos, name="costos"),
     # Leads (11.P2)

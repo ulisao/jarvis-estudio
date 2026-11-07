@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crearServidor, errorDestino } from "../server.mjs";
+import { prepararGrabaciones } from "../scripts/renderizar.mjs";
 
 const leer = (n) => JSON.parse(readFileSync(new URL(`../ejemplos/${n}`, import.meta.url), "utf8"));
 const historia = () => leer("historia-repetis-tareas.json");
@@ -133,4 +134,69 @@ test("error del render: 500 y la cola sigue viva", async () => {
   } finally {
     await s.cerrar();
   }
+});
+
+const reelConGrabacion = (nombre = "grabacion.mp4") => {
+  const g = leer("reel-demo-whatsapp.json");
+  g.escenas[3] = { componente: "captura", video: nombre, texto: "Demo", duracion_s: 6, subtitulo: "Demo" };
+  return g;
+};
+
+test("grabación referida y no subida: 400 sin renderizar", async () => {
+  let llamadas = 0;
+  const s = await levantar({ renderizar: async () => (llamadas++, []) });
+  try {
+    const r = await s.post({ guion: reelConGrabacion(), destino: "marketing/5/1" });
+    assert.equal(r.status, 400);
+    assert.ok((await r.json()).errores.some((e) => e.includes("grabacion.mp4")));
+    assert.equal(llamadas, 0);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test("grabación subida en la carpeta de la pieza: se renderiza", async () => {
+  const s = await levantar({ renderizar: async () => ["reel.mp4"] });
+  try {
+    mkdirSync(join(s.media, "marketing", "5"), { recursive: true });
+    writeFileSync(join(s.media, "marketing", "5", "grabacion.mp4"), "x");
+    const r = await s.post({ guion: reelConGrabacion(), destino: "marketing/5/1" });
+    assert.equal(r.status, 200);
+    // La grabación es de otra pieza: no sirve.
+    assert.equal((await s.post({ guion: reelConGrabacion(), destino: "marketing/6/1" })).status, 400);
+    // Otra extensión que la subida: tampoco.
+    assert.equal((await s.post({ guion: reelConGrabacion("grabacion.mov"), destino: "marketing/5/1" })).status, 400);
+  } finally {
+    await s.cerrar();
+  }
+});
+
+test("prepararGrabaciones: copia al bundle, reescribe el guion y limpia", () => {
+  const media = mkdtempSync(join(tmpdir(), "grab-"));
+  const bundle = mkdtempSync(join(tmpdir(), "bundle-"));
+  try {
+    mkdirSync(join(media, "marketing", "5", "2"), { recursive: true });
+    writeFileSync(join(media, "marketing", "5", "grabacion.mp4"), "video");
+    const original = reelConGrabacion();
+    const { guion, limpiar } = prepararGrabaciones(original, {
+      serveUrl: bundle,
+      carpeta: join(media, "marketing", "5", "2"),
+    });
+    const ruta = guion.escenas[3].video;
+    assert.match(ruta, /^grabaciones\/[^/]+\/grabacion\.mp4$/);
+    assert.equal(readFileSync(join(bundle, "public", ruta), "utf8"), "video");
+    assert.equal(original.escenas[3].video, "grabacion.mp4");
+    assert.equal(guion.escenas[0].componente, original.escenas[0].componente);
+    limpiar();
+    assert.ok(!existsSync(join(bundle, "public", ruta)));
+  } finally {
+    rmSync(media, { recursive: true, force: true });
+    rmSync(bundle, { recursive: true, force: true });
+  }
+});
+
+test("prepararGrabaciones: sin grabación devuelve el mismo guion", () => {
+  const g = leer("reel-demo-whatsapp.json");
+  const r = prepararGrabaciones(g, { serveUrl: "/no/existe", carpeta: "/no/existe/1/1" });
+  assert.equal(r.guion, g);
 });
