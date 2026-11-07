@@ -5,7 +5,9 @@
 FROM node:22-bookworm-slim
 
 # Dependencias de Chromium en Linux (https://www.remotion.dev/docs/miscellaneous/linux-dependencies).
-RUN apt-get update \
+# Reintentos e IPv4: en Oracle la descarga de deb.debian.org a veces se corta a mitad del build.
+RUN printf 'Acquire::Retries "5";\nAcquire::ForceIPv4 "true";\nAcquire::http::Timeout "30";\n' > /etc/apt/apt.conf.d/80reintentos \
+ && apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libasound2 libxrandr2 \
       libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 \
