@@ -31,6 +31,14 @@ def media(settings, tmp_path):
     return tmp_path / "media"
 
 
+@pytest.fixture(autouse=True)
+def _cache_limpia():
+    from django.core.cache import cache
+    cache.clear()
+    yield
+    cache.clear()
+
+
 @pytest.fixture
 def nostaff_client(db):
     """Un cliente aparte (no comparte sesión con `staff_client`) con un usuario sin `is_staff`."""
@@ -628,3 +636,51 @@ def test_subida_disponible_aunque_marketing_este_apagado(staff_client, media, se
     settings.MARKETING_ACTIVO = False
     p = pieza()
     assert staff_client.post(reverse("panel:pieza_grabacion", args=[p.pk]), {"archivo": subida()}).status_code == 302
+
+
+# --- T8: doble click y regresiones de seguridad ---------------------------------------
+
+
+def test_generar_doble_click_encola_una_sola_vez(staff_client, media, encolado):
+    from django.core.cache import cache
+    cache.clear()
+    p = pieza()
+    url = reverse("panel:pieza_generar", args=[p.pk])
+    r1 = staff_client.post(url, **HX)
+    r2 = staff_client.post(url, **HX)
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert [e[0] for e in encolado] == ["generar"]
+    assert "en curso" in r2.content.decode()
+
+
+def test_archivos_con_traversal_en_el_render_da_404(staff_client, media, tmp_path):
+    p = pieza()
+    (media / "marketing").mkdir(parents=True, exist_ok=True)
+    (media / "secreto.txt").write_text("secreto")
+    RenderPieza.objects.create(pieza=p, version=1, estado=R.LISTO, archivos=["../../../secreto.txt"])
+    assert staff_client.get(reverse("panel:pieza_archivo", args=[p.pk, 1, "secreto.txt"])).status_code == 404
+    assert staff_client.get(reverse("panel:pieza_descargar", args=[p.pk, 1])).status_code == 404
+
+
+def test_symlink_01_png_fuera_de_marketing_da_404_en_archivo_y_descargar(staff_client, media, tmp_path):
+    p = pieza(formato="carrusel")
+    carpeta = media / "marketing" / str(p.pk) / "1"
+    carpeta.mkdir(parents=True)
+    externo = media / "externo.png"
+    externo.write_bytes(b"secreto")
+    try:
+        (carpeta / "01.png").symlink_to(externo)
+    except (OSError, NotImplementedError):
+        pytest.skip("sin symlinks")
+    RenderPieza.objects.create(pieza=p, version=1, estado=R.LISTO, archivos=[f"marketing/{p.pk}/1/01.png"])
+    assert staff_client.get(reverse("panel:pieza_archivo", args=[p.pk, 1, "01.png"])).status_code == 404
+    assert staff_client.get(reverse("panel:pieza_descargar", args=[p.pk, 1])).status_code == 404
+
+
+def test_archivo_por_el_tunel_sin_admin_hosts_da_404(staff_client, media, settings):
+    settings.ADMIN_HOSTS = []
+    p = pieza()
+    render(p, media=media)
+    url = reverse("panel:pieza_archivo", args=[p.pk, 1, "reel.mp4"])
+    assert staff_client.get(url, HTTP_CF_RAY="abc").status_code == 404
+    assert staff_client.get(url).status_code == 200

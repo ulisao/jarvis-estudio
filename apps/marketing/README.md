@@ -41,9 +41,21 @@ entonces el mix es todo explorar.
 - Cada **lunes 08:00** Haiku propone `MARKETING_IDEAS_POR_SEMANA` (5) ideas que van al banco
   (`estado=idea`, `semana=banco`) con su «Por qué:» en el texto, y avisa por Telegram.
   También se puede disparar a mano desde Contenido → Estrategia.
-- Con datos suficientes el mix es ~70 % explotar / ~30 % explorar (5 → 3 y 2).
+- Con datos suficientes el mix es ~70 % explotar / ~30 % explorar (5 → 3 y 2) y **se aplica en el
+  código**: una idea es *explotar* si su pilar o su formato está en la mitad mejor del ranking
+  (promedio de puntaje), si no *explorar*, y `filtrar_ideas` acepta como mucho `mix(n)` de cada
+  grupo. Antes de ~8 semanas de datos no hay tope (mix equilibrado).
 - Se descartan las ideas casi iguales a algo ya existente (similitud ≥ 0,75) y las que harían
   más de 2 piezas seguidas con el mismo tema.
+
+## Guion repetido y seguridad del render
+
+- Tras validar el guion se compara su texto visible (título de portada + título de la primera
+  placa + tema de la pieza) con las demás piezas (misma similitud, ≥ 0,75): si se repite, el render
+  queda `fallido` («Guion repetido… pieza X»), con aviso, sin tocar la pieza. Al **Rehacer**, la
+  próxima versión recibe como feedback «Repetía «<idea>»…».
+- El render service solo acepta `destino` = `marketing/<pieza>/<version>` (400 si no).
+- Generar: un doble click no encola dos veces (`cache.add` de 30 s por pieza).
 
 ## Costos
 

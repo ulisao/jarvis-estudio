@@ -96,6 +96,27 @@ def generar(pieza_id: int) -> RenderPieza | None:
         cache.delete(clave)
 
 
+def _texto_visible(guion: dict[str, Any], pieza: PiezaContenido) -> str:
+    """Título de portada + título de la primera placa del guion (lo que se ve primero)."""
+    escenas = guion.get("escenas") or []
+    portada = next((e for e in escenas if e.get("componente") == "portada"), {})
+    placa = next((e for e in escenas if e.get("componente") == "placa"), {})
+    return " ".join(str(t) for t in (portada.get("titulo"), placa.get("titulo")) if t)
+
+
+def _guion_repetido(guion: dict[str, Any], pieza: PiezaContenido) -> tuple[PiezaContenido, float] | None:
+    """La pieza existente más parecida (≥ `UMBRAL_SIMILITUD`) al texto visible del guion, o None."""
+    texto = _texto_visible(guion, pieza)
+    if not texto:
+        return None
+    mejor = None
+    for otra in PiezaContenido.objects.exclude(pk=pieza.pk):
+        s = estrategia.similitud(texto, pieza.tema, otra.idea, otra.tema)
+        if s >= estrategia.UMBRAL_SIMILITUD and (mejor is None or s > mejor[1]):
+            mejor = (otra, s)
+    return mejor
+
+
 def _generar(pieza: PiezaContenido) -> RenderPieza:
     version = _siguiente_version(pieza)
     previo = RenderPieza.objects.filter(pieza=pieza, version=version - 1).first()
@@ -141,6 +162,12 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
         ]
     if errores:
         return _fallar(render, pieza, "Guion inválido: " + "; ".join(errores[:8]))
+
+    repetida = _guion_repetido(resultado.data, pieza)
+    if repetida is not None:
+        otra, _ = repetida
+        render.motivo_rechazo = f"Repetía «{otra.idea}»: escribí un guion con otro ángulo y otro título."
+        return _fallar(render, pieza, f"Guion repetido: se parece a la pieza «{otra.idea}» (id {otra.pk})")
 
     destino = f"marketing/{pieza.pk}/{version}"
     try:

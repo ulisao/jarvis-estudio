@@ -198,3 +198,41 @@ def test_antisaturacion_cuenta_las_ideas_aceptadas_del_lote():
     c = idea("Tercera propuesta: errores comunes al cobrar cuotas", tema="pagos")
     aceptadas, descartadas = estrategia.filtrar_ideas([a, b, c], cantidad=5)
     assert aceptadas == [a, b] and "consecutiv" in descartadas[0][1]
+
+
+# --- mix 70/30 aplicado en el código ------------------------------------------------
+
+
+def _con_datos_suficientes():
+    """Top: pilar educacion / formato reel (puntaje alto). Peor: pilar persona / formato historia."""
+    publicada(date(2026, 1, 5), likes=100, pilar="educacion", formato="reel")
+    publicada(date(2026, 3, 5), likes=100, pilar="educacion", formato="reel")
+    publicada(date(2026, 1, 6), likes=1, pilar="persona", formato="historia")
+    publicada(date(2026, 3, 6), likes=1, pilar="persona", formato="historia")
+    assert estrategia.datos_suficientes()
+
+
+def _ideas_distintas(n, **kw):
+    nombres = ["zanahoria cuantica", "balcon ruidoso", "tintero naranja", "puente de cristal", "ventilador lento"]
+    return [idea(nombres[i], tema=f"tema-{nombres[i]}", **kw) for i in range(n)]
+
+
+def test_con_datos_las_ideas_del_peor_grupo_se_topean_en_explorar():
+    _con_datos_suficientes()
+    ideas = _ideas_distintas(5, pilar="persona", formato="historia")
+    aceptadas, descartadas = estrategia.filtrar_ideas(ideas, 5)
+    assert len(aceptadas) == estrategia.mix(5)["explorar"] == 2
+    assert len(descartadas) == 3
+
+
+def test_con_datos_las_ideas_del_mejor_grupo_se_topean_en_explotar():
+    _con_datos_suficientes()
+    ideas = _ideas_distintas(5, pilar="educacion", formato="reel")
+    aceptadas, _ = estrategia.filtrar_ideas(ideas, 5)
+    assert len(aceptadas) == estrategia.mix(5)["explotar"] == 3
+
+
+def test_sin_datos_suficientes_no_hay_tope_por_grupo():
+    ideas = _ideas_distintas(5, pilar="persona", formato="historia")
+    aceptadas, _ = estrategia.filtrar_ideas(ideas, 5)
+    assert len(aceptadas) == 5

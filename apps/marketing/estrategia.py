@@ -145,6 +145,21 @@ def temas_recientes(n: int = TEMAS_RECIENTES) -> list[str]:
     return [p.tema for p in _ultimas_con_fecha(n) if p.tema]
 
 
+def _mejores_valores() -> set[str]:
+    """Valores de pilar/formato en la mitad superior (por promedio) de su ranking."""
+    mejores: set[str] = set()
+    rk = ranking()
+    for dim in ("pilar", "formato"):
+        orden = sorted(rk[dim].items(), key=lambda kv: -kv[1]["promedio"])
+        mejores.update(v for v, _ in orden[: (len(orden) + 1) // 2])
+    return mejores
+
+
+def _grupo(idea: dict[str, Any], mejores: set[str]) -> str:
+    """explotar si su pilar o su formato está entre los mejores del ranking; si no, explorar."""
+    return "explotar" if idea.get("pilar") in mejores or idea.get("formato") in mejores else "explorar"
+
+
 def filtrar_ideas(ideas: list[dict[str, Any]], cantidad: int | None = None) -> tuple[list[dict[str, Any]], list[tuple[dict[str, Any], str]]]:
     """(aceptadas, descartadas con su motivo). Descarta ideas parecidas a una pieza existente o a una
     aceptada antes en el lote, y las que harían 3 piezas seguidas con el mismo tema."""
@@ -153,6 +168,9 @@ def filtrar_ideas(ideas: list[dict[str, Any]], cantidad: int | None = None) -> t
     aceptadas: list[dict[str, Any]] = []
     descartadas: list[tuple[dict[str, Any], str]] = []
     lote: list[tuple[str, str]] = []
+    topes = mix(cantidad if cantidad is not None else len(ideas)) if datos_suficientes() else None
+    mejores = _mejores_valores() if topes else {}
+    cuenta = {"explotar": 0, "explorar": 0}
     for idea in ideas:
         if cantidad is not None and len(aceptadas) >= cantidad:
             break
@@ -168,6 +186,12 @@ def filtrar_ideas(ideas: list[dict[str, Any]], cantidad: int | None = None) -> t
         if clave and len(ultimas) == MAX_CONSECUTIVOS and all(t == clave for t in ultimas):
             descartadas.append((idea, f"más de {MAX_CONSECUTIVOS} piezas consecutivas con el tema «{tema}»"))
             continue
+        if topes is not None:
+            grupo = _grupo(idea, mejores)
+            if cuenta[grupo] >= topes[grupo]:
+                descartadas.append((idea, f"ya se llegó al tope de ideas para {grupo} de esta tanda"))
+                continue
+            cuenta[grupo] += 1
         aceptadas.append(idea)
         lote.append((texto, tema))
         secuencia.append(clave)

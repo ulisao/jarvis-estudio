@@ -10,6 +10,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.cache import cache
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -136,6 +137,8 @@ def pieza_generar(request, pk: int):
     if pieza.formato not in pipeline.FORMATOS_SOPORTADOS:
         return HttpResponseBadRequest("La pieza necesita formato reel, carrusel o historia.")
     if RenderPieza.objects.filter(pieza=pieza, estado__in=EN_CURSO).exists():
+        return _bloque(request, pieza, error="Ya hay una generación en curso para esta pieza.")
+    if not cache.add(f"marketing:encolado:pieza:{pieza.pk}", 1, timeout=30):
         return _bloque(request, pieza, error="Ya hay una generación en curso para esta pieza.")
     tasks.generar_pieza.delay(pieza.pk)
     return _bloque(request, pieza, cola=int(time.time()))

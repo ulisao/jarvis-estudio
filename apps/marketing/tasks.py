@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from celery import shared_task
+from django.core.cache import cache
 
 from . import pipeline
 
@@ -10,7 +11,10 @@ from . import pipeline
 @shared_task(name="apps.marketing.tasks.generar_pieza")
 def generar_pieza(pieza_id: int) -> int | None:
     """Genera una versión nueva de la pieza. Devuelve el id del `RenderPieza` (None: nada que hacer)."""
-    render = pipeline.generar(pieza_id)
+    try:
+        render = pipeline.generar(pieza_id)
+    finally:
+        cache.delete(f"marketing:encolado:pieza:{pieza_id}")  # el panel deja de frenar el doble click
     return render.pk if render else None
 
 

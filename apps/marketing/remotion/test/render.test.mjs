@@ -28,23 +28,23 @@ test("historia y carrusel reales vía POST /render", { skip: omitir, timeout: 60
     const url = `http://127.0.0.1:${srv.address().port}/render`;
     const pedir = (guion, destino) => fetch(url, { method: "POST", body: JSON.stringify({ guion, destino }) });
 
-    const r = await pedir(ejemplo("historia-repetis-tareas.json"), "piezas/9");
+    const r = await pedir(ejemplo("historia-repetis-tareas.json"), "marketing/9/1");
     const cuerpo = await r.json();
     assert.equal(r.status, 200, JSON.stringify(cuerpo));
-    assert.deepEqual(cuerpo.archivos, ["piezas/9/01.png", "piezas/9/02.png", "piezas/9/03.png", "piezas/9/stickers.txt"]);
+    assert.deepEqual(cuerpo.archivos, ["marketing/9/1/01.png", "marketing/9/1/02.png", "marketing/9/1/03.png", "marketing/9/1/stickers.txt"]);
     for (const a of cuerpo.archivos.slice(0, 3)) {
       assert.deepEqual(dimensiones(join(media, a)), { w: 1080, h: 1920 });
     }
-    const st = readFileSync(join(media, "piezas/9/stickers.txt"), "utf8");
+    const st = readFileSync(join(media, "marketing/9/1/stickers.txt"), "utf8");
     assert.match(st, /Pantalla 1 de 3 \(01\.png\): Encuesta/);
     assert.match(st, /Pantalla 3 de 3 \(03\.png\): sin sticker/);
 
-    const r2 = await pedir(ejemplo("carrusel-senales-web.json"), "piezas/10");
+    const r2 = await pedir(ejemplo("carrusel-senales-web.json"), "marketing/10/1");
     const c2 = await r2.json();
     assert.equal(r2.status, 200, JSON.stringify(c2));
     assert.equal(c2.archivos.length, 6);
     assert.deepEqual(dimensiones(join(media, c2.archivos[0])), { w: 1080, h: 1350 });
-    assert.equal(existsSync(join(media, "piezas/10/stickers.txt")), false);
+    assert.equal(existsSync(join(media, "marketing/10/1/stickers.txt")), false);
   } finally {
     if (srv) {
       srv.closeAllConnections?.();

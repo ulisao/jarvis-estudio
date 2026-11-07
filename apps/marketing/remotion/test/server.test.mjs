@@ -44,7 +44,7 @@ test("guion inválido: 400 con errores y sin renderizar", async () => {
   try {
     const g = historia();
     g.escenas[0].duracion_s = 5;
-    const r = await s.post({ guion: g, destino: "p/1" });
+    const r = await s.post({ guion: g, destino: "marketing/1/1" });
     assert.equal(r.status, 400);
     const { errores } = await r.json();
     assert.ok(errores.some((e) => e.includes("duracion_s")), JSON.stringify(errores));
@@ -65,7 +65,7 @@ test("destino con .. o absoluto: 400", async () => {
       assert.ok((await r.json()).errores[0].startsWith("destino"));
     }
     assert.equal(llamadas, 0);
-    assert.equal(errorDestino("piezas/12/v1"), null);
+    assert.equal(errorDestino("marketing/12/1"), null);
   } finally {
     await s.cerrar();
   }
@@ -88,10 +88,10 @@ test("cola: uno a la vez, 3 esperando, el siguiente recibe 429", async () => {
   try {
     const pend = [];
     for (let i = 0; i < 4; i++) {
-      pend.push(s.post({ guion: historia(), destino: `p/${i}` }));
+      pend.push(s.post({ guion: historia(), destino: `marketing/${i}/1` }));
       await new Promise((r) => setTimeout(r, 60));
     }
-    const r5 = await s.post({ guion: historia(), destino: "p/5" });
+    const r5 = await s.post({ guion: historia(), destino: "marketing/5/1" });
     assert.equal(r5.status, 429);
     assert.match((await r5.json()).error, /cola llena/);
     for (let i = 0; i < 4; i++) {
@@ -110,9 +110,9 @@ test("cola: uno a la vez, 3 esperando, el siguiente recibe 429", async () => {
 test("200: archivos relativos a MEDIA_ROOT", async () => {
   const s = await levantar({ renderizar: async () => ["01.png", "stickers.txt"] });
   try {
-    const r = await s.post({ guion: historia(), destino: "piezas/7" });
+    const r = await s.post({ guion: historia(), destino: "marketing/7/1" });
     assert.equal(r.status, 200);
-    assert.deepEqual((await r.json()).archivos, ["piezas/7/01.png", "piezas/7/stickers.txt"]);
+    assert.deepEqual((await r.json()).archivos, ["marketing/7/1/01.png", "marketing/7/1/stickers.txt"]);
   } finally {
     await s.cerrar();
   }
@@ -127,10 +127,10 @@ test("error del render: 500 y la cola sigue viva", async () => {
     },
   });
   try {
-    const r1 = await s.post({ guion: historia(), destino: "p/1" });
+    const r1 = await s.post({ guion: historia(), destino: "marketing/1/1" });
     assert.equal(r1.status, 500);
     assert.match((await r1.json()).error, /chrome murió/);
-    assert.equal((await s.post({ guion: historia(), destino: "p/1" })).status, 200);
+    assert.equal((await s.post({ guion: historia(), destino: "marketing/1/1" })).status, 200);
   } finally {
     await s.cerrar();
   }
@@ -199,4 +199,20 @@ test("prepararGrabaciones: sin grabación devuelve el mismo guion", () => {
   const g = leer("reel-demo-whatsapp.json");
   const r = prepararGrabaciones(g, { serveUrl: "/no/existe", carpeta: "/no/existe/1/1" });
   assert.equal(r.guion, g);
+});
+
+test("destino fuera de marketing/<pieza>/<version>: 400", async () => {
+  let llamadas = 0;
+  const s = await levantar({ renderizar: async () => (llamadas++, []) });
+  try {
+    for (const destino of ["leads/x", "marketing/x/1", "marketing/1", "marketing/1/1/2", "marketing/1/v1", "otro/1/1"]) {
+      const r = await s.post({ guion: historia(), destino });
+      assert.equal(r.status, 400, `destino ${JSON.stringify(destino)}`);
+      assert.ok((await r.json()).errores[0].startsWith("destino"));
+    }
+    assert.equal(llamadas, 0);
+    assert.equal(errorDestino("marketing/12/3"), null);
+  } finally {
+    await s.cerrar();
+  }
 });

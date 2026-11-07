@@ -299,3 +299,26 @@ def test_beat_declarado(settings):
     assert "apps.marketing.tasks.proponer_ideas_semanales" in sched
     ideas = next(v for v in settings.CELERY_BEAT_SCHEDULE.values() if v["task"].endswith("proponer_ideas_semanales"))
     assert ideas["schedule"].day_of_week == {1} and ideas["schedule"].hour == {8}
+
+
+def test_guion_repetido_de_otra_pieza_falla_con_aviso_y_deja_la_pieza(activo, llm, renderer, notifier):
+    guion = minimal_guion()
+    otra = crear_pieza("Una web simple Lo esencial", estado="programado", tema="tema x")
+    llm.guiones = [guion]
+    p = crear_pieza("Idea completamente distinta")
+    r = correr(p.id)
+    p.refresh_from_db()
+    assert r.estado == R.FALLIDO and "repetido" in r.error and otra.idea in r.error
+    assert renderer.calls == [] and p.estado == "idea"
+    assert len(notifier.sent) == 1 and "repetido" in notifier.sent[0].text
+
+
+def test_rehacer_tras_repeticion_pasa_la_idea_repetida_como_feedback(activo, llm, renderer, notifier):
+    otra = crear_pieza("Una web simple Lo esencial", estado="programado", tema="tema x")
+    llm.guiones = [minimal_guion()]
+    p = crear_pieza("Idea completamente distinta")
+    correr(p.id)
+    otra.delete()
+    r2 = correr(p.id)
+    assert r2.version == 2
+    assert "Repetía" in llm.calls[1][1]["feedback"] and "Una web simple Lo esencial" in llm.calls[1][1]["feedback"]

@@ -249,11 +249,13 @@ def test_catalogo_metricas_e_ideas_semanales_sin_repetir(mkt, panel):
     antes = PiezaContenido.objects.count()
     ids = proponer_ideas_semanales.delay().get()
 
-    assert len(ids) == 3 and PiezaContenido.objects.count() == antes + 3
+    # Con datos, el mix se aplica en código: las 3 ideas válidas caen en un mismo grupo y el tope
+    # de ese grupo (explorar = 2) deja pasar solo las dos primeras.
+    assert len(ids) == 2 and PiezaContenido.objects.count() == antes + 2
     nuevas = PiezaContenido.objects.filter(pk__in=ids)
     assert {n.estado for n in nuevas} == {"idea"} and {n.semana for n in nuevas} == {"banco"}
     assert all(n.texto.startswith("Por qué:") for n in nuevas)
-    assert {n.tema for n in nuevas} == {"turnos", "web que vende", "presupuesto"}
+    assert {n.tema for n in nuevas} == {"turnos", "web que vende"}
 
     ctx = mkt.llm.calls[0][1]["contexto"]
     assert ctx["mix"] == {"explotar": 3, "explorar": 2}

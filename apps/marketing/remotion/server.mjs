@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { errorGrabacion, validarGuion } from "./src/guion/validar.mjs";
 
 const MAX_BODY = 1024 * 1024;
+const DESTINO_PIEZA = /^marketing\/\d+\/\d+$/;
 const DESTINO_OK = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
 
 /** Returns an error message, or null when `destino` is a safe relative path. */
@@ -17,6 +18,7 @@ export function errorDestino(destino) {
   if (destino.split(/[\/]/).some((p) => p === ".." || p === "." || p === ""))
     return 'destino: no puede contener ".." ni segmentos vacíos';
   if (!DESTINO_OK.test(destino)) return "destino: solo letras, números, '.', '_', '-' y '/'";
+  if (!DESTINO_PIEZA.test(destino)) return "destino: debe ser marketing/<pieza>/<version>";
   return null;
 }
 
