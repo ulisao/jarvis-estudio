@@ -3,7 +3,6 @@
 import pytest
 
 from core.contracts import (
-    BrandLLMClient,
     BrandProfile,
     BudgetExceeded,
     ContractError,
@@ -142,10 +141,9 @@ def test_errores_de_instagram():
 def test_fakes_cumplen_protocols():
     assert isinstance(FakeInstagramSource(), InstagramSource)
     assert isinstance(FakeLLMClient(), LLMClient)
-    assert isinstance(FakeLLMClient(), BrandLLMClient)
     assert isinstance(FakeLeadRepository(), InstagramLeadRepository)
-    # Los nombres de la extensión de Fase 5 son alias de la base.
-    assert BrandLLMClient is LLMClient and InstagramLeadRepository is LeadRepository
+    # El nombre de la extensión de Fase 5 es alias de la base.
+    assert InstagramLeadRepository is LeadRepository
 
 
 # --- LeadRepository (fake) -----------------------------------------------------------------
@@ -163,26 +161,6 @@ def test_fake_repo_devuelve_copia_del_brand_profile():
 def test_fake_repo_save_brand_profile_lead_inexistente():
     with pytest.raises(LeadNotFound):
         FakeLeadRepository().save_brand_profile(99, BrandProfile([], "", "", [], []))
-
-
-# --- LLMClient.analyze_brand (fake) ------------------------------------------------------------
-
-
-def test_fake_llm_analyze_brand_determinista_y_registra():
-    llm = FakeLLMClient()
-    ctx = {"nombre": "Ferretería", "rubro": "ferretería"}
-    a = llm.analyze_brand(ctx, [b"1", b"2"])
-    b = llm.analyze_brand(ctx, [b"1", b"2"])
-    assert a == b
-    assert llm.calls[-1][0] == "analyze_brand"
-    assert llm.calls[-1][1]["n_imagenes"] == 2 and llm.calls[-1][1]["lead_context"] == ctx
-
-
-def test_fake_llm_analyze_brand_presupuesto_y_preset():
-    with pytest.raises(BudgetExceeded):
-        FakeLLMClient(budget_exceeded=True).analyze_brand({}, [])
-    preset = BrandProfile(["#123456"], "x", "y", ["z"], ["k"])
-    assert FakeLLMClient(brand=preset).analyze_brand({}, [b"1"]) == preset
 
 
 # --- InstagramSource (fake) --------------------------------------------------------------------------

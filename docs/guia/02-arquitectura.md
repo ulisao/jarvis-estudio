@@ -1,5 +1,7 @@
 # Arquitectura de Jarvis del Estudio
 
+> **Actualización 2026-11-08:** se eliminaron del proyecto la **voz** (Vapi, widget, `/voice/`, `/llamadas`, "Lo llamo después", voz local Whisper/Piper) y la **Fábrica** (`/armar`, `apps/factory`, `templates_repo/`, builder, Cloudflare Pages de previews). Las secciones marcadas *(eliminado)* quedan como nota histórica; las menciones sueltas a esas piezas en el resto de la guía están obsoletas. Ver `docs/CONTEXTO.md`.
+
 Referencia para entender cómo funciona el sistema y qué hace **cada archivo** del repo.
 Está escrita para alguien que sabe programar pero no escribió este código (lo escribieron
 agentes). Si algo se rompe, acá tenés el mapa para encontrar dónde mirar.
@@ -364,93 +366,13 @@ Notas:
    el CRM (`apply_action`; "Más tarde" pone `next_action_at` a 7 días) y dejan una
    `Interaction`. **Nunca se manda nada al comercio**; contactar es a mano.
 
-### 3.2 Llamada de un cliente por la web → webhook → `Call` → alerta en Telegram
+### 3.2 Llamada de un cliente por la web → webhook → `Call` → alerta en Telegram *(eliminado)*
 
-1. **El widget.** En la web del estudio va el `<script>` de `jarvis-voice.js` (servido por
-   `GET /voice/widget/jarvis-voice.js`, `apps/voice/views.py::widget_file`). El script hace
-   `GET /voice/status` (`voice_status()`), que devuelve `enabled`, `public_key` y
-   `assistant_id` solo si: hay `VAPI_PUBLIC_KEY`, hay un asistente (el último `VapiAssistant`
-   sincronizado o `VAPI_ASSISTANT_ID`) y `costs.allow("vapi", 0.60)`. Si no, `enabled=false` y
-   un `reason` (`sin_configurar` o `presupuesto`) y el widget muestra el link de WhatsApp
-   (`VOICE_WHATSAPP_URL`). CORS: solo los orígenes de `VOICE_WIDGET_ORIGINS`.
-2. Cuando la persona toca el botón, el widget carga el Vapi Web SDK desde jsDelivr
-   (`SDK_VERSION` en el JS) y hace `vapi.start(assistant_id)`. **Desde acá la conversación
-   va directo navegador ↔ Vapi**; Jarvis no ve el audio.
-3. El asistente (definido en `apps/voice/assistant.json` + `prompts/assistant_system.md`, subido
-   a Vapi con `sync_vapi_assistant`) tiene 3 tools que Vapi ejecuta llamando al **Server URL**
-   `PUBLIC_BASE_URL/voice/webhook` con el header `X-Vapi-Secret` (`VAPI_WEBHOOK_SECRET`).
-4. `views.webhook` valida el secreto (sin secreto configurado no acepta nada: 403) y llama
-   `webhook.dispatch(message)`, que busca en `HANDLERS` por `message.type`:
-   - **`tool-calls`** → `handle_tool_calls`: si `budget_ok()` es falso responde `NO_SERVICE` a
-     todas las tools. Si no, ejecuta cada una con `run_tool_call` (`apps/voice/tools.py`):
-     - `check_availability`: devuelve horarios libres (recorre de a 30 min hasta 14 días con
-       `calendar.is_available`).
-     - `request_human_now(nombre, negocio, telefono)`: `get_notifier().send_urgent(...)` →
-       **aviso urgente en Telegram** (suena), con botones Llamar / WhatsApp / "Lo llamo después".
-     - `schedule_callback(nombre, telefono, cuando)`: si la hora no está libre devuelve
-       `NO_DISPONIBLE` con alternativas; si sí, crea el evento "Llamar a ..." en el calendario
-       (si falla, sigue sin calendario y lo avisa), busca el lead por teléfono
-       (`find_by_phone`) o crea uno (`create_manual`, origen `voz`, estado `contactar`), agrega una
-       `Interaction` `callback` y manda un aviso silencioso a Telegram.
-     Después de cada tool, `report.capture_tool_call` crea o completa un `Call` **provisional**
-     (`reportado=False`) con nombre/teléfono/negocio.
-   - **`status-update`**: solo registra un warning si la llamada empieza con el presupuesto de
-     voz cortado (con el widget web no se puede rechazar la llamada desde acá; la primera tool ya
-     dice que no hay servicio).
-   - **`assistant-request`**: solo llega con número telefónico (no se usa).
-   - **`end-of-call-report`** → `report.handle_report`: idempotente por `call.id` (Vapi
-     reintenta). Completa el `Call` (duración, costo, resumen, transcripción, `resultado`:
-     `derivado_ahora`, `callback_agendado`, `sin_datos` o `abandono`), asocia o crea el lead
-     (`_associate_lead`), registra el costo real con `costs.track("vapi", "llamada", ...)` y
-     encola `apps.bot.tasks.notify_call_summary` por nombre.
-5. `notify_call_summary` (`apps/bot/tasks.py` → `voice_alerts.notify_call_summary`) manda el
-   **resumen de la llamada** a Telegram, con link al lead en el admin.
-6. **"⏰ Lo llamo después"** (`handlers/voice.py::call_later`): registra la `Interaction`,
-   encola `mark_callback_pending` (marca `Call.callback_pendiente`) y programa
-   `remind_callback` a 2 horas. Las llamadas con callback pendiente aparecen en "Para devolver"
-   de `/llamadas` y del brief. `/llamadas` lee el puerto `call_log` (`DjangoCallLog`).
-7. Todos los días 03:30 `purge_transcripts` vacía `transcript`, `transcript_url` y
-   `recording_url` de llamadas de más de 30 días (el resto del registro queda).
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
-### 3.3 `/armar` → generación de contenido → build → preview en Cloudflare Pages
+### 3.3 `/armar` → generación de contenido → build → preview en Cloudflare Pages *(eliminado)*
 
-1. En Telegram: `/armar landing|bot|recepcionista <lead>` (`handlers/commands_build.py::armar`).
-   `<lead>` es un id (`12`, `#12`) o texto de búsqueda; con varios resultados muestra botones
-   `armar:pick:...`. También hay un botón "Armar ..." en la ficha de `/lead` (`armar:ask:...`).
-2. `_confirmation` muestra el **costo estimado** (`service_builder.estimate_usd`), el gasto del
-   mes y qué modelo se va a usar (`build_text.budget_mode`: Sonnet, Haiku "económico" o ninguno;
-   sin presupuesto no aparece el botón de armar).
-3. "Sí, armar" (`armar:ok:...`): toma un lock en caché (`bot:armar:lock:<msg>`, 15 min) contra el
-   doble tap, edita el mensaje a "⏳ Armando…" y encola `apps.bot.tasks.build_and_report`.
-   Si no puede encolar (Redis caído) avisa "¿está Redis/worker?".
-4. `build_and_report` (worker) llama `registry.get_service_builder().build(kind, lead_id)` →
-   `TemplateServiceBuilder.build` (`apps/factory/builder.py`):
-   1. Lee el lead y sus interacciones (`lead_context`) y el `schema.json` de la plantilla
-      (`templates_repo/<kind>/schema.json`).
-   2. `llm.generate_content(kind, ctx, schema)` (`apps/llm/content.py`, prompt
-      `prompts/content_<kind>.md`): Sonnet, o Haiku si Sonnet no tiene presupuesto. El contenido
-      pasa un postproceso **anti-invención** (premios, certificaciones, etc. que no estén en la
-      ficha se reemplazan por `"[COMPLETAR]"`; los campos requeridos omitidos también).
-   3. Valida con `jsonschema`. Si falla, **un** reintento pasando el error (`previous_error`). Si
-      vuelve a fallar, deja el `Deliverable` en `borrador` con `error` y sin preview (no lanza).
-   4. Copia la plantilla a `builds/<lead>-<fecha>/` (sin `node_modules`, `.next`, `out`, `dist`),
-      escribe `content.json`.
-   5. **Compila** (`apps/factory/compile.py::default_compile`): si `FACTORY_BUILDER_URL` está
-      vacío y hay `npm` en el PATH, corre `npm ci` + `npm run <script>` local; si no (caso
-      normal dentro de Docker, donde no hay Node) hace `POST http://builder:8787/build` al
-      servicio `builder`, que monta el mismo repo en `/app` y corre lo mismo.
-   6. Solo la **landing**: `add_noindex` (`_headers` con `X-Robots-Tag`, `robots.txt`, meta
-      robots) y `_publish`: `PagesClient.ensure_project("jv-<slug>-<lead>-<deliverable>")` →
-      `deploy` (Direct Upload por API: upload-token, check-missing, upload, upsert-hashes,
-      deployment) → `preview_url`. **Bot y recepcionista** no suben nada: el resultado es el
-      JSON renderizado (`dist/flow.json` o `dist/assistant.json`) en `build_path`, que bajás
-      desde el Admin.
-5. Todo problema posterior a crear el registro (validación, compilación, Cloudflare, credenciales
-   faltantes) queda en `Deliverable.error`; solo `LeadNotFound`, `BudgetExceeded` y `ValueError`
-   (`ninguno`) se lanzan, y `build_and_report` los convierte en un mensaje claro.
-6. Telegram recibe el link del preview (o la ruta del JSON), los campos `[COMPLETAR]` que
-   quedaron y "Revisalo antes de mandarlo". Nada se manda al cliente.
-7. Todos los días 03:45 `purge_old_previews` borra de Cloudflare los proyectos de más de 60 días.
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ### 3.4 Mensaje libre por Telegram → intención → Notion / CRM
 
@@ -625,43 +547,13 @@ No tiene modelos ni migraciones (`models.py` y `admin.py` están vacíos).
 | `prompts/content_landing.md`, `content_bot_whatsapp.md`, `content_recepcionista.md` | Prompts para generar el contenido de cada plantilla | Cambiar el tono o las reglas del contenido |
 | `tests/` | Cliente con SDK falso, precios, scoring, contenido (fixtures grabadas a mano), tareas | — |
 
-### 4.6 `apps/voice/` — Vapi
+### 4.6 `apps/voice/` — Vapi *(eliminado)*
 
-| Archivo | Qué hace | Cuándo lo tocarías |
-| --- | --- | --- |
-| `urls.py` | `webhook`, `status`, `widget/<name>` | Nunca |
-| `views.py` | `webhook` (secreto `X-Vapi-Secret`), `voice_status()` + `/voice/status` (con CORS), `widget_file` (sirve `web_widget/`, lista cerrada de archivos) | Si el widget no aparece o no conecta |
-| `webhook.py` | `dispatch` por tipo de mensaje de Vapi; `handle_tool_calls`, `handle_end_of_call_report`, etc.; `budget_ok()` (estimado USD 0,60 por llamada) | Si Vapi cambia el formato |
-| `tools.py` | Las 3 tools: `check_availability`, `request_human_now`, `schedule_callback`; cálculo de horarios libres | Cambiar qué puede hacer el asistente |
-| `report.py` | Registro de llamadas: `capture_tool_call` (Call provisional) y `handle_report` (idempotente; costo, lead, resultado, aviso) | Cambiar cómo se clasifican las llamadas |
-| `call_log.py` | `DjangoCallLog` (puerto `call_log`); solo lista llamadas con reporte | Casi nunca |
-| `assistant.py` | Construye la config del asistente resolviendo `${PUBLIC_BASE_URL}`, `${VAPI_WEBHOOK_SECRET}`, `${SYSTEM_PROMPT}`; hash para detectar cambios | Casi nunca |
-| `assistant.json` | Definición del asistente de Vapi: nombre "Jarvis Estudio", modelo `claude-haiku-4-5`, transcripción Deepgram `nova-2`, voz Azure, tools con Server URL | Cambiar voz, límites, tools (después: `sync_vapi_assistant`) |
-| `prompts/assistant_system.md` | System prompt del asistente | **Cambiar qué dice y cómo se comporta** (después: `sync_vapi_assistant`) |
-| `vapi_api.py` | Cliente mínimo de la API de Vapi (listar/crear/editar asistentes), `VapiError` | Errores al sincronizar |
-| `management/commands/sync_vapi_assistant.py` | Sube `assistant.json` a Vapi (crea o actualiza, idempotente por hash). `--dry-run`, `--force` | Cada vez que cambies `assistant.json` o el prompt |
-| `tasks.py` | `purge_transcripts` (30 días) y `mark_callback_pending` | Cambiar la retención |
-| `models.py` | `VapiAssistant` (id sincronizado, hash) y `Call` (llamada de Vapi: duración, costo, resultado, resumen, `lead_id` entero sin FK, transcripción, `callback_pendiente`, `reportado`) | Casi nunca |
-| `admin.py` | `Call` y `VapiAssistant` en solo lectura | Nunca |
-| `apps.py` | Config (`label="voice"`) | Nunca |
-| `migrations/0001_initial.py`, `0002_call.py` | Tablas `VapiAssistant` y `Call` | Nunca |
-| `tests/` | Webhook con payloads grabados de Vapi, tools, callbacks, registro de llamadas, sync, `/voice/status`, archivos del widget | — |
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
-### 4.7 `apps/factory/` — Fábrica
+### 4.7 `apps/factory/` — Fábrica *(eliminado)*
 
-| Archivo | Qué hace | Cuándo lo tocarías |
-| --- | --- | --- |
-| `builder.py` | `TemplateServiceBuilder` (puerto `service_builder`): genera, valida, copia plantilla, compila, sube preview; `estimate_usd`, `project_name`, `add_noindex`, `purge_old_previews` | Cambiar el flujo de armado |
-| `compile.py` | Compilación de plantillas: `compile_local` (npm) o `compile_remote` (servicio `builder`); `SCRIPTS` por plantilla | Errores de compilación |
-| `pages.py` | `PagesClient`: Direct Upload a Cloudflare Pages (ensure_project, deploy, delete_project); `asset_hash` (**sha256, riesgo abierto: ver sección 6**) | Si Cloudflare rechaza la subida |
-| `tasks.py` | `build_deliverable` y `purge_old_previews` | Cambiar la retención de previews |
-| `models.py` | `Deliverable` (lead_id entero, `kind`, `estado`, `preview_url`, `build_path`, `pages_project`, `content`, `pendientes`, `modelo_economico`, `error`, `preview_borrado_at`) | Casi nunca |
-| `admin.py` | Lista de borradores con link al preview, acciones para marcar borrador/enviado/aprobado/descartado | Nunca |
-| `apps.py` | Config (`label="factory"`) | Nunca |
-| `migrations/0001_initial.py` | Tabla `Deliverable` | Nunca |
-| `compose.builder.yml` | Servicio `builder` (Node 22) con el repo montado en `/app` y volumen `factory_npm_cache` | Cambiar versión de Node o timeout |
-| `node_builder/server.mjs` | Servidor HTTP mínimo: `GET /health`, `POST /build {"kind","dir"}`; corre `npm ci` y `npm run build|render`; un build a la vez; solo dentro de `BUILDS_ROOT` | Si el builder no compila |
-| `tests/` | Builder completo con Cloudflare y compilación mockeados; validación de los `schema.json` de las 3 plantillas | — |
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ### 4.8 `apps/personal/` — Notion, Calendar y voz local
 
@@ -686,38 +578,13 @@ No tiene modelos ni migraciones (`models.py` y `admin.py` están vacíos).
 | `voice_local/tts/app.py`, `Dockerfile`, `requirements.txt` | FastAPI + Piper + ffmpeg: `POST /speak` (.ogg Opus), `GET /health` | Cambiar voz (`PIPER_VOICE`) |
 | `tests/` | Notion y Calendar con simuladores con estado sobre respx, escritura, voz local, integración con las tools de voz | — |
 
-### 4.9 `templates_repo/` — plantillas de la Fábrica
+### 4.9 `templates_repo/` — plantillas de la Fábrica *(eliminado)*
 
-Cada plantilla se parametriza con un `content.json` (validado contra su `schema.json`,
-Draft-07). El formato común está en `templates_repo/README.md`. Los archivos `package-lock.json`
-fijan las dependencias de Node.
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
-| Archivo | Qué hace | Cuándo lo tocarías |
-| --- | --- | --- |
-| `README.md` | Formato común de `content.json`, reglas (`[COMPLETAR]`, nada inventado) | Al cambiar el formato de contenido |
-| `landing/` (`package.json`, `next.config.mjs`) | Next.js con `output: "export"`: `npm run build` deja HTML estático en `out/` (corre `validate` antes) | Cambiar versión de Next |
-| `landing/app/page.js`, `layout.js`, `globals.css` | La página (hero, servicios, sobre nosotros, reseñas, ubicación, botón de WhatsApp), metadatos y estilos mobile-first | **Cambiar el diseño de la landing** |
-| `landing/lib/content.mjs`, `lib/view.mjs` | Carga/validación de `content.json` (Ajv) y helpers puros para armar la vista | Cambiar reglas de validación o de vista |
-| `landing/scripts/validate.mjs` | `npm run validate`: falla con el campo mal y lista los `[COMPLETAR]` | Nunca |
-| `landing/schema.json`, `content.example.json`, `README.md` | Schema, comercio ficticio de ejemplo, guía de la plantilla | Al agregar campos |
-| `landing/test/content.test.mjs` | Tests de schema y helpers (`node --test`) | — |
-| `bot_whatsapp/flow.template.json` | Flujo de **n8n** (webhook de Meta → armar respuesta → enviar → avisar por email si deriva) | Cambiar el flujo |
-| `bot_whatsapp/src/armar_respuesta.js`, `verificar_token.js` | Código de los nodos Code de n8n (intenciones por palabras clave; verificación del webhook) | Cambiar respuestas |
-| `bot_whatsapp/lib/render.mjs`, `scripts/render.mjs` | `npm run render`: valida y genera `dist/flow.json` (`--estricto` falla con `[COMPLETAR]`) | Nunca |
-| `bot_whatsapp/schema.json`, `content.example.json`, `README.md`, `n8n-test.compose.yml`, `package.json`, `test/flow.test.mjs` | Schema, ejemplo, guía (**solo API oficial de WhatsApp del cliente**), n8n local para probar el import, tests | Al agregar campos |
-| `recepcionista/assistant.template.json`, `prompt.template.md` | Asistente de Vapi del **cliente** (sin tools ni webhooks a Jarvis) y su prompt con `${...}` | Cambiar el asistente que se entrega |
-| `recepcionista/lib/render.mjs`, `scripts/render.mjs` | `npm run render`: valida y genera `dist/assistant.json` | Nunca |
-| `recepcionista/schema.json`, `content.example.json`, `README.md`, `package.json`, `tests/assistant.test.mjs` | Schema, ejemplo, guía, tests | Al agregar campos |
+### 4.10 `web_widget/` — widget de voz *(eliminado)*
 
-### 4.10 `web_widget/` — widget de voz
-
-| Archivo | Qué hace | Cuándo lo tocarías |
-| --- | --- | --- |
-| `jarvis-voice.js` | Botón flotante sin build ni framework: consulta `/voice/status`, y al tocar carga el Vapi Web SDK (`SDK_VERSION`, jsDelivr) y llama `vapi.start(assistant_id)`. Atributos `data-status-url`, `data-whatsapp-url`, `data-css`, `data-sdk-url` | Si el SDK de Vapi cambia de versión (`SDK_VERSION`) o querés otro texto |
-| `jarvis-voice.css` | Estilos bajo `.jv-*` (mobile first, sin estilos globales) | Cambiar el look |
-| `demo.html` | Página de prueba (`/voice/widget/demo.html`) | Para probar antes de poner el widget en la web |
-| `package.json`, `test/fake-dom.js`, `test/widget.test.js` | `npm test` con `node --test` y un DOM falso | — |
-| `README.md` | Cómo embeberlo | — |
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ### 4.11 `tests/` — integración
 

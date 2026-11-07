@@ -19,8 +19,8 @@ Todo se puede importar también desde `core.contracts` (`from core.contracts imp
 
 - **Tiempos:** todo `datetime` es *aware*. Los fakes lanzan `ValueError` con datetimes naive.
   Las franjas horarias se evalúan en `America/Argentina/Cordoba`.
-- **Dinero:** `Decimal` (ej. `Call.costo_usd`, `ServiceBuilder.estimate_usd`).
-- **Ids:** `Lead.id`, `Interaction.id`, `Call.id`, `Deliverable.id` son `int`; ids externos
+- **Dinero:** `Decimal` (ej. `core.costs`).
+- **Ids:** `Lead.id`, `Interaction.id` son `int`; ids externos
   (batch, evento de calendario, página de Notion) son `str`.
 - **Enums** son `StrEnum`: `LeadStatus("contactar") == "contactar"`. Guardar en DB el `.value`.
 - Los métodos devuelven **copias**: mutar un `Lead` devuelto no cambia el repositorio.
@@ -34,20 +34,16 @@ Todo se puede importar también desde `core.contracts` (`from core.contracts imp
 | --- | --- |
 | `LeadStatus` | `nuevo`, `sugerido`, `contactar`, `contactado`, `reunion`, `cliente`, `descartado`, `mas_tarde` |
 | `ServiceKind` | `landing`, `bot_whatsapp`, `recepcionista`, `ninguno` |
-| `InteractionKind` | `nota`, `llamada`, `callback`, `contacto`, `estado` |
-| `LeadSource` | `places`, `manual`, `voz` |
-| `DeliverableStatus` | `borrador`, `enviado`, `aprobado`, `descartado` |
+| `InteractionKind` | `nota`, `llamada`, `callback`, `contacto`, `estado` (`llamada` y `callback` son históricos: la voz se eliminó el 2026-11-08, quedan solo filas viejas) |
+| `LeadSource` | `places`, `manual`, `voz` (`voz` histórico: la voz se eliminó) |
 | `PlaceData` | `place_id`, `nombre`, `direccion`, `telefono`, `web`, `rating`, `user_rating_count`, `types`, `rubro`, `localidad` (estos dos los pone quien busca, desde el `SearchTarget`), `maps_url` |
 | `Lead` | `id`, `nombre`, `status`, `place_id` (None si es manual), `rubro`, `localidad`, `direccion`, `telefono`, `web`, `rating`, `user_rating_count`, `types`, `web_check` (dict), `score` (0–100 o None), `motivo`, `servicio_sugerido`, `next_action_at`, `source`, `created_at`, `updated_at`, `refreshed_at`, `instagram` (usuario normalizado, `""` si no hay; 5.0), `brand_profile` (dict de `BrandProfile.to_dict()`; `{}` = sin analizar; 5.0), `maps_url` |
 | `LeadScore` | `lead_id`, `score` (int 0–100, validado), `motivo`, `servicio_sugerido` |
 | `Interaction` | `id`, `lead_id`, `kind`, `text`, `created_at`, `extra` (dict JSON) |
 | `Button` | `text` + exactamente uno de `callback_data` (≤ 64 bytes) o `url` (`https://`, `tel:`, `wa.me`) |
 | `ButtonRows` | `list[list[Button]]`: cada lista interna es una fila del teclado inline |
-| `SentMessage` | `message_id`, `text`, `buttons`, `urgent`, `call_link` |
+| `SentMessage` | `message_id`, `text`, `buttons` |
 | `Item` | `titulo`, `base`, `fecha`, `todo_el_dia`, `estado`, `notas`, `url`, `id` |
-| `Call` | `id`, `vapi_call_id`, `duracion_seg`, `costo_usd` (Decimal), `resultado`, `resumen`, `lead_id`, `transcript_url`, `nombre`, `telefono`, `callback_pendiente`, `created_at` |
-| `GeneratedContent` | `content` (dict), `model` (`"sonnet"`/`"haiku"`), `economico` |
-| `Deliverable` | `id`, `lead_id`, `kind`, `estado`, `preview_url`, `content`, `campos_completar`, `modelo_economico`, `created_at`, `nota` (8.T1: aviso que no es error, ej. la landing a medida falló y se armó con la plantilla; default `""`) |
 | `InstagramPost` | `imagen_url`, `caption=""` |
 | `InstagramProfile` | `usuario`, `bio=""`, `seguidores` (int o None), `posts` (`list[InstagramPost]`) |
 | `BrandProfile` | `paleta` (`list[str]` de `#RRGGBB`, se normalizan a mayúsculas; `ValueError` si no cumplen), `estilo_fotos`, `tono`, `destacados`, `palabras_clave`, `fotos_utiles` (`list[int]`, 6.0: índices base 0 de las fotos de Instagram usables en una web —fotos reales del lugar, producto o gente; sin flyers ni gráficos con mucho texto—; default `[]`; se normaliza: sin repetidos, acepta `"2"`/`2.0`; `ValueError` si hay negativos, bool u otros tipos; los perfiles guardados sin la clave siguen andando); `to_dict()` / `BrandProfile.from_dict(d)` (ignora claves de más, tolera faltantes, valida igual) |
@@ -98,18 +94,15 @@ Instagram en `confirmado` (leads-ig; el estado no está en el dataclass `Lead`, 
 > Parte de `LeadRepository`. `InstagramLeadRepository` queda como alias de compatibilidad
 > (`InstagramLeadRepository = LeadRepository`). Chequeos: en `conformance.LEAD_REPOSITORY_CHECKS`.
 
-### `LLMClient` — Agente IA (1.I1, 1.I2, 3.I1) · puerto `llm_client`
+### `LLMClient` — Agente IA (1.I1, 1.I2) · puerto `llm_client`
 
 Claude con costos: todo pasa por `core.costs`; sin presupuesto ni para Haiku lanza
 `BudgetExceeded`, y `sonnet` sin presupuesto cae a `haiku`. `collect_batch` lanza
-`BatchNotReady` mientras el batch no terminó. `generate_content` devuelve
-`GeneratedContent` (con `economico=True` si usó Haiku).
+`BatchNotReady` mientras el batch no terminó.
 
 Métodos: `score_leads_batch(leads) -> batch_id`, `collect_batch(batch_id) -> list[LeadScore]`,
-`complete(prompt, model="haiku", max_tokens=1024, system=None) -> str`,
-`generate_content(kind, lead_context, schema, *, previous_error=None) -> GeneratedContent`. No valida: el llamador (3.F4) valida contra el schema y, si falla, reintenta una vez pasando los errores en `previous_error`. En `FakeLLMClient`, `contents[kind]` puede ser una lista de dicts que se devuelven en orden.
+`complete(prompt, model="haiku", max_tokens=1024, system=None) -> str`.
 
-**Fase 8 (8.0).** `generate_landing_html(lead_context, fotos: list[tuple[str, bytes]], referencias: list[bytes], *, previous_error=None) -> GeneratedHtml` (`html`, `model="sonnet"`, `usd=0.0`). `fotos` son `(src, bytes)` con el `src` relativo exacto que el HTML debe usar; `referencias` son capturas de estilo. Sin presupuesto de Sonnet lanza `BudgetExceeded` (no cae a Haiku). No valida: lo hace el llamador (8.F1). Fake: `FakeLLMClient(landing_htmls=[...], landing_usd=0.0, landing_budget_exceeded=False)`; `landing_htmls` se devuelven en orden y el último se repite; vacío -> `minimal_landing_html(srcs, nombre)` (válido: un `<img>` con alt por `src`, `noindex`, sin `[COMPLETAR]`). `budget_exceeded=True` también lo lanza. `calls` registra `("generate_landing_html", {lead_context, srcs, n_referencias, model, previous_error})`. Setting `LANDING_MODO` (`html`|`plantilla`, default `html`). Chequeo en `conformance.LLM_CLIENT_CHECKS`.
 
 **Fase 9 (9.0).** `generate_work_plan(consulta: dict) -> WorkPlan` (`markdown`, `titulo`, `model="sonnet"`, `usd=0.0`, `truncado=False`). `truncado=True` (9.I2) = el modelo se cortó por `max_tokens`; el `markdown` termina entonces con `types.AVISO_PLAN_TRUNCADO` (`> ⚠️ Este plan se cortó por largo: faltan secciones. Usá "Regenerar plan" en el admin.`). `consulta` trae `nombre, negocio, necesidad, detalle, contacto, horario, instagram, canal, pagina, creado` (`instagram` = usuario sin `@`, `""` si no hay; el modelo no ve el perfil, solo el usuario; 9.A1); su texto es dato no confiable. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae a Haiku). Fake: `FakeLLMClient(work_plans=[WorkPlan, ...], work_plan_budget_exceeded=False, work_plan_truncado=False)`; se devuelven en orden y el último se repite; vacío -> plan mínimo titulado `Plan — <negocio o nombre> — <necesidad>` (con `work_plan_truncado=True` sale `truncado=True` y con el aviso). `budget_exceeded=True` también lo lanza. `calls` registra `("generate_work_plan", {consulta, model})`. Chequeo en `conformance.LLM_CLIENT_CHECKS`.
 
@@ -174,28 +167,6 @@ for item in get_personal_context().today_items():
 get_personal_writer().add_item("Académico", "Entregar TP", fecha=jueves)
 ```
 
-### `CallLog` — Agente Voz (2.V3) · puerto `call_log`
-
-Registro de llamadas de Vapi, para que Telegram (`/llamadas`, brief) no lea modelos de
-`apps.voice`. `record` es idempotente por `vapi_call_id`.
-
-Métodos: `record(call) -> Call`, `recent(n=10) -> list[Call]` (más nueva primero),
-`pending_callbacks() -> list[Call]` (más vieja primero).
-
-```python
-from core.contracts.registry import get_call_log
-
-for call in get_call_log().recent(10):
-    print(call.created_at, call.duracion_seg, call.costo_usd, call.resultado)
-```
-
-#### Fase 5: `analyze_brand` en `LLMClient` — Agente IA (5.I1)
-
-`analyze_brand(lead_context: dict, imagenes: list[bytes]) -> BrandProfile`: deduce paleta, estilo
-de fotos, tono, destacados y palabras clave a partir de fotos ya descargadas y datos del lead.
-Usa Haiku. `BudgetExceeded` si no hay presupuesto. Parte de `LLMClient`; `BrandLLMClient` queda como
-alias de compatibilidad (`BrandLLMClient = LLMClient`). Chequeo en `conformance.LLM_CLIENT_CHECKS`.
-
 ### `InstagramSource` — Agente Datos (5.D1) · puerto `instagram_source`
 
 Perfil público de Instagram (Apify). Cada llamada paga pasa por `core.costs` con la clave `apify`.
@@ -208,7 +179,7 @@ Perfil público de Instagram (Apify). Cada llamada paga pasa por `core.costs` co
 
 ```python
 from core.contracts import BudgetExceeded, InstagramNotFound, InstagramPrivate
-from core.contracts.registry import get_instagram_source, get_lead_repository, get_llm_client
+from core.contracts.registry import get_instagram_source
 
 src = get_instagram_source()
 try:
@@ -216,8 +187,6 @@ try:
 except (InstagramNotFound, InstagramPrivate):
     ...  # avisar a Ulises
 imagenes = src.download_images(profile)
-perfil = get_llm_client().analyze_brand({"nombre": "Ferretería", "bio": profile.bio}, imagenes)
-get_lead_repository().save_brand_profile(lead_id, perfil)
 ```
 
 Sin entrada en `JARVIS_PORTS` usa `FakeInstagramSource`; 5.D1 la apunta a
@@ -227,7 +196,7 @@ público con 3+ posts) y `check_instagram_private(source, usuario)`.
 
 ### `InstagramPhotoStore` — Agente Datos (6.D*) · puerto `instagram_photo_store` (6.0)
 
-Fotos de Instagram de un lead guardadas en disco (para que la Fábrica las use en la web).
+Fotos de Instagram de un lead guardadas en disco (las usa el panel y la ficha del lead).
 Protocol **aparte** de `LeadRepository` (no lo amplía, para no romper la implementación existente).
 
 | Método | Contrato |
@@ -235,32 +204,11 @@ Protocol **aparte** de `LeadRepository` (no lo amplía, para no romper la implem
 | `save_instagram_photos(lead_id: int, images: list[bytes]) -> list[str]` | Guarda las imágenes en orden y **reemplaza** las anteriores de ese lead (`[]` las borra). Devuelve rutas **relativas** (a `MEDIA_ROOT`), mismo orden. |
 | `instagram_photos(lead_id: int) -> list[str]` | Rutas **absolutas**, en el orden guardado. `[]` si no hay o el lead no existe (no lanza `LeadNotFound`). |
 
-El índice de `BrandProfile.fotos_utiles` apunta a la posición en esta lista (y en la lista de
-bytes que recibió `analyze_brand`). Registro: `get_instagram_photo_store()`; sin entrada en
+Registro: `get_instagram_photo_store()`; sin entrada en
 `JARVIS_PORTS` usa `FakeInstagramPhotoStore(root="/fake-media")` (rutas relativas
 `instagram/<lead_id>/<n>.jpg`, atributo `photos`). Chequeos: `conformance.INSTAGRAM_PHOTO_STORE_CHECKS`
 (ida y vuelta y orden, reemplazo, aislamiento entre leads, vacío y lead desconocido) y
 `conformance.check_brand_profile_fotos_utiles()`.
-
-### `ServiceBuilder` — Agente Fábrica (3.F4) · puerto `service_builder`
-
-Arma un borrador con preview a partir de un lead. `estimate_usd` sirve para confirmar el
-costo en `/armar`. `build` lanza `LeadNotFound`, `BudgetExceeded` o `ValueError` con `ninguno`.
-
-```python
-from core.contracts import ServiceKind
-from core.contracts.registry import get_service_builder
-
-builder = get_service_builder()
-print("Costo estimado:", builder.estimate_usd(ServiceKind.LANDING))
-d = builder.build(ServiceKind.LANDING, lead_id=12)
-print(d.preview_url, d.campos_completar, d.error)
-builder.get(d.id)  # releer un borrador ya armado (None si no existe)
-```
-
-`build` solo lanza antes de crear el registro; los problemas posteriores (validación doble,
-compilación, Cloudflare, credenciales) quedan en `Deliverable.error` con estado `borrador` y
-`preview_url` vacío. `build_path`: carpeta del build (landing) o JSON renderizado (bot, recepcionista).
 
 ### `WorkPlanWriter` — Agente Personal (9.P1) · puerto `work_plan_writer` (9.0)
 
@@ -324,7 +272,7 @@ model})`. Chequeo: `conformance.check_llm_proponer_ideas`. `AnthropicLLMClient.p
 
 ### Settings de la Fase 9 (9.0)
 
-`FABRICA_ACTIVA` (bool, default `false`; la lee 9.T1), `CONSULTAS_ORIGINS` (lista separada por
+`CONSULTAS_ORIGINS` (lista separada por
 comas; vacío = sin CORS), `CONSULTAS_MAX_POR_IP_HORA` (int, 5), `PLANES_MAX_POR_DIA` (int, 10).
 
 ## Presupuesto (`core.costs`) — Arquitecto (0.2)
@@ -340,15 +288,15 @@ calendario en `America/Argentina/Cordoba`.
 | `anthropic:sonnet` | `anthropic` (+ `metadata["modelo"]="sonnet"`) | `BUDGET_HARD_STOP_USD` (9) |
 | `anthropic` | `anthropic` (sin modelo; se trata como Sonnet) | `BUDGET_HARD_STOP_USD` (9) |
 | `google_places` | `google_places` | `BUDGET_HARD_STOP_USD` (9) |
-| `vapi` | `vapi` | `BUDGET_HARD_STOP_USD` (9) |
+| `vapi` | `vapi` | `BUDGET_HARD_STOP_USD` (9). Histórico: la voz se eliminó (2026-11-08); la clave queda por las filas viejas |
 | `apify` | `apify` | solo su tope propio `APIFY_TOPE_MENSUAL_USD` (5); el techo general no le aplica (12.0) |
 
 - `allow(clave, estimado_usd=0) -> bool`: `True` si `month_total_general() + estimado < techo`
   (`month_total_general` = gasto de los proveedores sin tope propio; `apify` ni cuenta ni se frena
   por el techo general: solo por su tope propio).
-  Con USD 9 gastados en el mes se apagan voz, Sonnet y Places; queda solo Haiku hasta USD 10.
+  Con USD 9 gastados en el mes se apagan Sonnet y Places; queda solo Haiku hasta USD 10.
 - `track(clave, concepto, usd, **metadata) -> ApiCost`: registra el gasto (aunque se pase del
-  techo: ya ocurrió). `metadata` tiene que ser JSON-serializable (tokens, `vapi_call_id`, ...).
+  techo: ya ocurrió). `metadata` tiene que ser JSON-serializable (tokens, ...).
 - `month_total(now=None) -> Decimal` y `month_by_provider(now=None) -> dict[str, Decimal]`
   (siempre con `anthropic`, `google_places`, `vapi`, `apify`).
 - `month_total_general(now=None)`: lo que mide el techo general (sin `apify`). Paneles, brief y
@@ -371,15 +319,13 @@ if not costs.allow("anthropic:sonnet", est):
 # ... llamada real ...
 costs.track("anthropic:haiku", "score_leads", usd_real, input_tokens=1200, output_tokens=80)
 
-if not costs.allow("vapi", 0.60):                     # 2.V2: rechazar la llamada
-    ...
 print(costs.month_total(), costs.month_by_provider())
 ```
 
 ## Registro (`core.contracts.registry`)
 
 `get_lead_repository()`, `get_llm_client()`, `get_notifier()`, `get_calendar()`,
-`get_personal_context()`, `get_personal_writer()`, `get_call_log()`, `get_service_builder()`,
+`get_personal_context()`, `get_personal_writer()`,
 `get_instagram_source()` (puerto `instagram_source`, fake por defecto) y el genérico `get(puerto)`.
 
 - Qué implementación se usa lo decide `settings.JARVIS_PORTS` (en `core/settings/base.py`):
@@ -396,21 +342,18 @@ print(costs.month_total(), costs.month_by_provider())
 | Fake | Estado inspeccionable / perillas |
 | --- | --- |
 | `FakeLeadRepository(now=None)` | `leads` (dict id → Lead) |
-| `FakeLLMClient(scores, responses, contents, pending_polls, budget_exceeded, sonnet_blocked, brand)` | `calls` (incluye `analyze_brand`), `batches`; sin `scores` usa `default_score` (sin web = 85, web moderna = 20) |
+| `FakeLLMClient(scores, responses, pending_polls, budget_exceeded, sonnet_blocked, ...)` | `calls`, `batches`; sin `scores` usa `default_score` (sin web = 85, web moderna = 20) |
 | `FakeNotifier()` | `sent` (lista de `SentMessage`), `last` |
 | `FakeCalendar(weekdays, start, end, tz)` | `events` |
 | `FakePersonalContext(items, now, tz)` | `items`, `created` (implementa `PersonalContext` y `PersonalWriter`) |
-| `FakeCallLog()` | `calls` |
-| `FakeServiceBuilder(repo=None, llm=None)` | `built`; preview en `https://fake-preview.invalid/...` |
 | `FakeInstagramSource(profiles, private, budget_exceeded)` | `profiles` (usuario normalizado → `InstagramProfile`), `private` (set), `calls`; `download_images` devuelve `b"fake-image:<url>"` por post |
 | `FakeInstagramPhotoStore(root="/fake-media")` | `photos` (`lead_id` → `list[bytes]`) |
 
 ## Suite de conformidad (`core.contracts.conformance`)
 
 Listas de chequeos `check_xxx(impl)` que reciben una instancia vacía: `LEAD_REPOSITORY_CHECKS`,
-`LLM_CLIENT_CHECKS`, `NOTIFIER_CHECKS`, `CALENDAR_CHECKS`, `PERSONAL_CHECKS`, `CALL_LOG_CHECKS`,
-y `check_service_builder_roundtrip(builder, lead_id)`. Fase 5: `INSTAGRAM_SOURCE_CHECKS`
-(los chequeos de Instagram/marca ya están dentro de `LEAD_REPOSITORY_CHECKS` y `LLM_CLIENT_CHECKS`). Helper: `make_place(place_id, **campos)`.
+`LLM_CLIENT_CHECKS`, `NOTIFIER_CHECKS`, `CALENDAR_CHECKS`, `PERSONAL_CHECKS`. Fase 5: `INSTAGRAM_SOURCE_CHECKS`
+(los chequeos de Instagram/marca ya están dentro de `LEAD_REPOSITORY_CHECKS`). Helper: `make_place(place_id, **campos)`.
 
 ```python
 import pytest
@@ -426,3 +369,7 @@ def repo(request, db):
 def test_conformidad(repo, check):
     check(repo)
 ```
+
+## Baja de voz y Fábrica (2026-11-08)
+
+Se eliminaron los puertos `call_log` (`CallLog`, `Call`) y `service_builder` (`ServiceBuilder`, `Deliverable`, `DeliverableStatus`), `LLMClient.generate_content`, `generate_landing_html` y `analyze_brand` (con `GeneratedContent`, `GeneratedHtml`, `BrandLLMClient`) y `Notifier.send_urgent` (con `SentMessage.urgent`/`call_link`), junto con sus fakes, chequeos de conformidad y entradas de `JARVIS_PORTS`. Se conservan `BrandProfile` y `LeadRepository.save_brand_profile` (el campo `Lead.brand_profile` sigue con datos viejos) y los valores históricos de `InteractionKind`/`LeadSource`.

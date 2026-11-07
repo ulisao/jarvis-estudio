@@ -3,20 +3,20 @@
 Herramienta interna de un solo usuario (Ulises). Prospector de leads, asistente
 personal y consultas de clientes desde la web del estudio (`sitio/`), con plan de
 trabajo por consulta. De cara al usuario el asistente se llama **Ulisao**. La voz
-(Vapi) está en pausa y la fábrica de servicios está apagada (`FABRICA_ACTIVA`). Spec y tareas en
+(Vapi) y la fábrica de servicios se eliminaron el 2026-11-08. Spec y tareas en
 `docs/fases/` (solo lectura). Presupuesto de producción: **USD 10/mes**; todo gasto
 de API pasa por `core.costs`.
 
 **Antes de hacer nada, leé [`docs/CONTEXTO.md`](docs/CONTEXTO.md):** estado actual,
-decisiones tomadas en chats (voz en pausa, deploy en un VPS pago, presupuesto)
+decisiones tomadas en chats (voz y fábrica eliminadas, deploy en Oracle, presupuesto)
 y qué sigue. Las conversaciones previas no se conservan; si se decide algo nuevo,
 anotalo ahí y en `docs/decisiones.md`.
 
 ## Stack
 
 Django 5 (el Django Admin es el CRM; sin DRF) · Celery + Redis + beat · Postgres 16 ·
-Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en los planes de trabajo de Consultas y en la Fábrica, que está apagada) ·
-python-telegram-bot (webhook) · Notion API · Vapi Web SDK · pytest + pytest-django,
+Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en los planes de trabajo de Consultas y los guiones de marketing) ·
+python-telegram-bot (webhook) · Notion API · pytest + pytest-django,
 respx/responses para mockear HTTP, freezegun. Corre en un VPS con Docker Compose.
 
 ## Estructura
@@ -30,8 +30,6 @@ core/                 paquete del proyecto (Arquitecto en Fase 0; después solo 
   notify/             interfaz Notifier
   celery.py, urls.py, wsgi.py, asgi.py
 apps/<app>/           apps Django: name="apps.<app>", label="<app>"; tests en apps/<app>/tests/
-templates_repo/       plantillas de la Fábrica
-web_widget/           widget de voz para la web del estudio
 apps/consultas/       consultas de la web del estudio (Ulisao): endpoint, modelo y plan de trabajo
 apps/marketing/       piezas de Instagram (carrusel/historia; los reels son a mano y no cuentan): guion de Sonnet + render Remotion (remotion/), métricas a mano, estrategia 70/30 e ideas semanales (README.md)
 sitio/                web del estudio (estática, Cloudflare Pages)
@@ -50,8 +48,6 @@ Cada agente edita **solo** su carpeta. Cambios fuera de ella se piden al Despach
 | Datos | `apps/leads/` | 1.D* |
 | IA | `apps/llm/` | 1.I*, 3.I* |
 | Telegram | `apps/bot/` | 1.T*, 2.T*, 3.T*, 4.T* |
-| Voz | `apps/voice/`, `web_widget/` | 2.V* |
-| Fábrica | `apps/factory/`, `templates_repo/` | 3.F* |
 | Personal | `apps/personal/` | 4.P* |
 | Consultas | `apps/consultas/` | 9.C* |
 | Marketing | `apps/marketing/` | 12.M*, 12.R* |
@@ -102,7 +98,7 @@ docker compose down            # (-v borra también los datos)
 
 - **URL pública:** `PUBLIC_BASE_URL` en `.env` (placeholder: `https://jarvis.<tu-dominio>`).
   Su host se agrega solo a `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`. Webhooks:
-  Telegram en `${PUBLIC_BASE_URL}/tg/...`, Vapi en `${PUBLIC_BASE_URL}/voice/...`.
+  Telegram en `${PUBLIC_BASE_URL}/tg/...`.
 - **Healthcheck:** `GET /healthz` → `200 {"status": "ok"}`. Sin auth y sin DB.
 - **Servicio:** `cloudflared` (`cloudflare/cloudflared`, versión fijada) está en el
   profile `tunnel`, así `docker compose up` anda sin token. Para levantarlo:
@@ -111,7 +107,7 @@ docker compose down            # (-v borra también los datos)
   tunnel → Cloudflared → nombre `jarvis` → copiar el token (lo que sigue a
   `--token` en el comando que muestra) a `CLOUDFLARE_TUNNEL_TOKEN` en `.env`.
   En *Public Hostnames* agregar, con service `HTTP` → `web:8000`:
-  `jarvis.<dominio>` path `^/healthz$`, path `^/tg/.*` y path `^/voice/.*`.
+  `jarvis.<dominio>` path `^/healthz$`, y path `^/tg/.*` (y `^/api/ulisao/.*` para la web).
   **No publicar `/admin`** (ni un hostname sin path). Si se quiere el admin desde
   afuera: hostname aparte con Cloudflare Access (Zero Trust → Access → Applications) y
   ese hostname en `ADMIN_HOSTS` (`ADMIN_VIA_TUNNEL=true` solo ya no alcanza). Por

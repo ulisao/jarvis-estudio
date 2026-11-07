@@ -33,7 +33,7 @@ class LeadStatus(StrEnum):
 
 
 class ServiceKind(StrEnum):
-    """Servicio que ofrece el estudio (sugerido por la IA o armado por la Fábrica)."""
+    """Servicio que ofrece el estudio (sugerido por la IA al puntuar un lead)."""
 
     LANDING = "landing"
     BOT_WHATSAPP = "bot_whatsapp"
@@ -45,23 +45,16 @@ class InteractionKind(StrEnum):
     """Tipo de `Interaction` (historial de un lead)."""
 
     NOTA = "nota"  # nota manual (/nota, audio con intención nota_lead)
-    LLAMADA = "llamada"  # llamada de voz terminada (Vapi)
-    CALLBACK = "callback"  # pidió que lo llamen (schedule_callback)
+    LLAMADA = "llamada"  # histórico: llamada de voz (la voz se eliminó; quedan filas viejas)
+    CALLBACK = "callback"  # histórico: pedido de rellamada de la voz (se eliminó; quedan filas viejas)
     CONTACTO = "contacto"  # Ulises lo contactó por fuera (WhatsApp, visita, etc.)
     ESTADO = "estado"  # cambio de estado registrado por el sistema
-
-
-class DeliverableStatus(StrEnum):
-    BORRADOR = "borrador"
-    ENVIADO = "enviado"
-    APROBADO = "aprobado"
-    DESCARTADO = "descartado"
 
 
 class LeadSource(StrEnum):
     PLACES = "places"
     MANUAL = "manual"
-    VOZ = "voz"
+    VOZ = "voz"  # histórico: leads creados por la voz (se eliminó; quedan filas viejas)
 
 
 # --- Helpers --------------------------------------------------------------------
@@ -219,8 +212,6 @@ class SentMessage:
     message_id: int
     text: str
     buttons: ButtonRows | None = None
-    urgent: bool = False
-    call_link: str | None = None
 
 
 @dataclass
@@ -235,42 +226,6 @@ class Item:
     notas: str = ""
     url: str = ""
     id: str = ""
-
-
-@dataclass
-class Call:
-    """Una llamada de voz terminada (Vapi, 2.V3)."""
-
-    id: int
-    vapi_call_id: str
-    duracion_seg: int
-    costo_usd: Decimal
-    resultado: str = ""  # "derivado_ahora" | "callback_agendado" | "abandono" | "sin_datos"
-    resumen: str = ""
-    lead_id: int | None = None
-    transcript_url: str = ""
-    nombre: str = ""
-    telefono: str = ""
-    callback_pendiente: bool = False  # hay que devolverle la llamada
-    created_at: datetime | None = None
-
-
-@dataclass
-class GeneratedContent:
-    """Salida de `LLMClient.generate_content` (3.I1)."""
-
-    content: dict[str, Any]
-    model: str  # alias usado: "sonnet" o "haiku"
-    economico: bool = False  # True si cayó a Haiku por presupuesto
-
-
-@dataclass
-class GeneratedHtml:
-    """Salida de `LLMClient.generate_landing_html` (8.0): una landing completa en un `index.html`."""
-
-    html: str
-    model: str = "sonnet"
-    usd: float = 0.0  # costo real trackeado
 
 
 # Aviso que va al final del Markdown cuando el plan se cortó por `max_tokens` (9.I2).
@@ -355,24 +310,6 @@ class IdeasPropuestas:
     ideas: list[dict[str, Any]]
     model: str = "haiku"
     usd: float = 0.0  # costo real trackeado
-
-
-@dataclass
-class Deliverable:
-    """Un borrador armado por la Fábrica (3.F4)."""
-
-    id: int
-    lead_id: int
-    kind: ServiceKind
-    estado: DeliverableStatus = DeliverableStatus.BORRADOR
-    preview_url: str = ""
-    content: dict[str, Any] = field(default_factory=dict)
-    campos_completar: list[str] = field(default_factory=list)  # rutas con "[COMPLETAR]"
-    modelo_economico: bool = False
-    error: str = ""  # por qué no hay preview (validación, compilación, Cloudflare, credenciales)
-    build_path: str = ""  # carpeta del build o JSON renderizado (bot, recepcionista)
-    created_at: datetime | None = None
-    nota: str = ""  # aviso que no es error (ej. landing a medida fallida -> plantilla de respaldo)
 
 
 # --- Instagram y perfil de marca (Fase 5) ----------------------------------------

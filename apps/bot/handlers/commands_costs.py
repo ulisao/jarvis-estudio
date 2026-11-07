@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 PROVIDER_LABELS = {
     "anthropic": "🤖 Anthropic (IA)",
     "google_places": "📍 Google Places",
-    "vapi": "📞 Vapi (voz)",
+    "vapi": "📞 Vapi (histórico)",
 }
 MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
           "septiembre", "octubre", "noviembre", "diciembre")
@@ -63,10 +63,10 @@ def places_requests_left(now: datetime | None = None) -> int | None:
 def budget_status(total: Decimal, budget: Decimal, hard_stop: Decimal) -> str:
     """Qué queda prendido según el total del mes (misma regla que `costs.allow` con 0)."""
     if total >= budget:
-        return "⛔ Llegaste al presupuesto: está todo apagado (IA, Places y voz) hasta el mes que viene."
+        return "⛔ Llegaste al presupuesto: está todo apagado (IA y Places) hasta el mes que viene."
     if total >= hard_stop:
         return (
-            f"⚠️ Pasaste el corte de USD {format_usd(hard_stop)}: apagados voz (Vapi), Sonnet y Places. "
+            f"⚠️ Pasaste el corte de USD {format_usd(hard_stop)}: apagados Sonnet y Places. "
             f"Solo sigue Haiku hasta USD {format_usd(budget)}."
         )
     return f"✅ Todo prendido. Quedan USD {format_usd(hard_stop - total)} hasta el corte de USD {format_usd(hard_stop)}."

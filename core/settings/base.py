@@ -88,8 +88,6 @@ INSTALLED_APPS = [
     "apps.leads",
     "apps.llm",
     "apps.bot",
-    "apps.voice",
-    "apps.factory",
     "apps.personal",
     "apps.consultas",
     "apps.estudio",
@@ -170,14 +168,13 @@ CELERY_TASK_ALWAYS_EAGER = False
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # Ninguna tarea cuelga un worker (son 2): a los 300 s salta SoftTimeLimitExceeded (las tareas
 # lo atrapan como cualquier error y avisan) y a los 360 s se mata. Las largas tienen su propio
-# límite en el decorador (procesar_consulta, prospect_weekly, analyze_instagram, enriquecer_instagram,
-# Fábrica).
+# límite en el decorador (procesar_consulta, prospect_weekly, enriquecer_instagram).
 CELERY_TASK_SOFT_TIME_LIMIT = 300
 CELERY_TASK_TIME_LIMIT = 360
 # Ningún código de producción hace `.get()` de una tarea: no se guardan resultados en Redis.
 CELERY_TASK_IGNORE_RESULT = True
 # Redis reentrega lo que un worker reservó y no confirmó pasado este tiempo. Tiene que superar la
-# cuenta regresiva más larga (remind_callback: 7200 s) o el recordatorio sale dos veces.
+# cuenta regresiva más larga de una tarea (hoy ninguna; margen de 3 h) o saldría dos veces.
 CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 10800}
 # Sin acks_late global: casi todas las tareas pagan (Sonnet, Apify) y una reentrega cobraría dos
 # veces. Las consultas se recuperan con `reencolar_consultas_trabadas`; el resto, con el apagado
@@ -199,14 +196,6 @@ CELERY_BEAT_SCHEDULE: dict = {
     "collect_scores": {
         "task": "apps.llm.tasks.collect_scores",
         "schedule": crontab(minute="*/30"),
-    },
-    "purge_transcripts": {
-        "task": "apps.voice.tasks.purge_transcripts",
-        "schedule": crontab(hour=3, minute=30),
-    },
-    "purge_old_previews": {
-        "task": "apps.factory.tasks.purge_old_previews",
-        "schedule": crontab(hour=3, minute=45),
     },
     "anonimizar_consultas": {
         "task": "apps.consultas.tasks.anonimizar_consultas_viejas",
@@ -242,22 +231,9 @@ TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", default="")
 TELEGRAM_OWNER_CHAT_ID = env("TELEGRAM_OWNER_CHAT_ID", default="")
 TELEGRAM_WEBHOOK_SECRET = env("TELEGRAM_WEBHOOK_SECRET", default="")
 NOTION_TOKEN = env("NOTION_TOKEN", default="")
-VAPI_PUBLIC_KEY = env("VAPI_PUBLIC_KEY", default="")
-VAPI_PRIVATE_KEY = env("VAPI_PRIVATE_KEY", default="")
-VAPI_WEBHOOK_SECRET = env("VAPI_WEBHOOK_SECRET", default="")
-CLOUDFLARE_API_TOKEN = env("CLOUDFLARE_API_TOKEN", default="")
 CLOUDFLARE_TUNNEL_TOKEN = env("CLOUDFLARE_TUNNEL_TOKEN", default="")
-CLOUDFLARE_ACCOUNT_ID = env("CLOUDFLARE_ACCOUNT_ID", default="")
 
-# --- Landing (Fase 8) -----------------------------------------------------------
-# "html": Sonnet escribe la página entera; "plantilla": flujo Next de siempre. Valor inválido -> "html".
-LANDING_MODO = env_or("LANDING_MODO", "html").strip().lower()
-if LANDING_MODO not in ("html", "plantilla"):
-    LANDING_MODO = "html"
-
-# --- Ulisao: consultas desde la web y Fábrica (Fase 9) --------------------------
-# Fábrica apagada por defecto (/armar, /ig); la lee 9.T1.
-FABRICA_ACTIVA = env_bool("FABRICA_ACTIVA", False)
+# --- Ulisao: consultas desde la web (Fase 9) -------------------------------------
 # Orígenes CORS permitidos para POST /api/ulisao/consultas/ (vacío = sin CORS).
 CONSULTAS_ORIGINS = [o.strip() for o in env_or("CONSULTAS_ORIGINS", "").split(",") if o.strip()]
 CONSULTAS_MAX_POR_IP_HORA = int(env_or("CONSULTAS_MAX_POR_IP_HORA", "5"))
@@ -300,20 +276,6 @@ IG_CANDIDATOS_MAX = int(env_or("IG_CANDIDATOS_MAX", "1"))
 APIFY_MAPS_POLL_INTERVAL = int(env_or("APIFY_MAPS_POLL_INTERVAL", "10"))
 APIFY_MAPS_TIMEOUT_S = int(env_or("APIFY_MAPS_TIMEOUT_S", "1200"))
 
-# Voz: orígenes permitidos (CORS) para /voice/status, link de WhatsApp de respaldo y
-# assistant id de Vapi si no hay uno sincronizado.
-VOICE_WIDGET_ORIGINS = [o.strip() for o in env_or("VOICE_WIDGET_ORIGINS", "").split(",") if o.strip()]
-VOICE_WHATSAPP_URL = env_or("VOICE_WHATSAPP_URL", "")
-VAPI_ASSISTANT_ID = env_or("VAPI_ASSISTANT_ID", "")
-
-# Fábrica: carpeta de builds (bajo /app, compartida con el servicio `builder`), plantillas y
-# URL del builder de Node (vacío = automático: npm local o http://builder:8787).
-BUILDS_DIR = BASE_DIR / "builds"
-FACTORY_TEMPLATES_DIR = BASE_DIR / "templates_repo"
-FACTORY_BUILDER_URL = env_or("FACTORY_BUILDER_URL", "")
-# Secreto compartido con el servicio `builder` (header X-Builder-Token); sin él no compila.
-BUILDER_TOKEN = env_or("BUILDER_TOKEN", "")
-
 # Google Calendar (4.P2): OAuth de una cuenta; el token se guarda cifrado con GOOGLE_TOKEN_KEY
 # (obligatoria en prod si hay GOOGLE_OAUTH_CLIENT_ID; en dev, vacía = SECRET_KEY). Franjas: días
 # ISO (1 = lunes) y horas, separadas por ";".
@@ -326,15 +288,13 @@ CALENDAR_SLOTS = env_or("CALENDAR_SLOTS", "1-5 18:00-21:00")
 # --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
-# personal_writer, call_log, service_builder, instagram_source. Lo edita solo el Despachante.
+# personal_writer, instagram_source, instagram_photo_store, work_plan_writer, pieza_renderer. Lo edita solo el Despachante.
 JARVIS_PORTS: dict[str, str] = {
     "notifier": "apps.bot.notifier.TelegramNotifier",
     "lead_repository": "apps.leads.repository.DjangoLeadRepository",
     "llm_client": "apps.llm.client.AnthropicLLMClient",
-    "call_log": "apps.voice.call_log.DjangoCallLog",
     "personal_context": "apps.personal.context.NotionPersonalContext",
     "personal_writer": "apps.personal.context.NotionPersonalContext",
-    "service_builder": "apps.factory.builder.TemplateServiceBuilder",
     "calendar": "apps.personal.calendar.GoogleCalendar",
     "instagram_source": "apps.leads.instagram.ApifyInstagramSource",
     "instagram_photo_store": "apps.leads.instagram_photos.DjangoInstagramPhotoStore",
@@ -375,10 +335,6 @@ if _import_dbs:
 # Archivos subidos o descargados (fotos de Instagram de los leads, 6.D1). En Docker,
 # BASE_DIR es el bind mount del repo, así que sobreviven a recrear los contenedores.
 MEDIA_ROOT = Path(env_or("MEDIA_ROOT", str(BASE_DIR / "media")))
-
-# Landing: usar las fotos útiles del Instagram del lead en hero y galería (6.F3).
-# El preview es noindex y lo ve el dueño en persona; para publicar, su permiso.
-LANDING_USAR_FOTOS_IG = env_bool("LANDING_USAR_FOTOS_IG", True)
 
 LOGGING = {
     "version": 1,

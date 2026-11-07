@@ -11,12 +11,7 @@ ENV_VARS = [
     "TELEGRAM_OWNER_CHAT_ID",
     "TELEGRAM_WEBHOOK_SECRET",
     "NOTION_TOKEN",
-    "VAPI_PUBLIC_KEY",
-    "VAPI_PRIVATE_KEY",
-    "VAPI_WEBHOOK_SECRET",
-    "CLOUDFLARE_API_TOKEN",
     "CLOUDFLARE_TUNNEL_TOKEN",
-    "CLOUDFLARE_ACCOUNT_ID",
     "MONTHLY_BUDGET_USD",
     "BUDGET_HARD_STOP_USD",
     "PUBLIC_BASE_URL",
@@ -43,7 +38,7 @@ def test_settings_exponen_variables(name):
 
 
 def test_apps_instaladas():
-    for label in ["leads", "llm", "bot", "voice", "factory", "personal"]:
+    for label in ["leads", "llm", "bot", "personal"]:
         assert apps.get_app_config(label).name == f"apps.{label}"
 
 

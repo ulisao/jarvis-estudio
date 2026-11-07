@@ -315,32 +315,25 @@ def test_instagram_invalido_no_rechaza_la_consulta(mundo, fake_llm, telegram, pa
     assert "Instagram" not in mundo.created()["properties"]
 
 
-# --- Fábrica apagada ---------------------------------------------------------------------------
+# --- Voz y Fábrica eliminadas ------------------------------------------------------------------
 
 
-def test_fabrica_apagada_armar_es_comando_desconocido(real_ports, telegram, client):
-    real_ports.FABRICA_ACTIVA = False
-    assert post_webhook(client, owner_command("/armar landing 1")).status_code == 200
+@pytest.mark.parametrize("comando", ["/armar landing 1", "/llamadas"])
+def test_comandos_eliminados_son_desconocidos(real_ports, telegram, client, comando):
+    assert post_webhook(client, owner_command(comando)).status_code == 200
     assert telegram.of("sendMessage")[-1]["text"].startswith("No conozco /")
     assert post_webhook(client, owner_command("/help")).status_code == 200
     ayuda = telegram.of("sendMessage")[-1]["text"]
-    # /ig ya no es de la Fábrica (leads-ig): busca el Instagram de un lead aunque esté apagada.
-    assert "/armar " not in ayuda and "/ig " in ayuda
+    # /ig sigue: busca el Instagram de un lead.
+    assert "/armar " not in ayuda and "/llamadas" not in ayuda and "/ig " in ayuda
 
 
-@pytest.mark.parametrize("data", ["armar:ok:landing:1", "armar:no"])
-def test_fabrica_apagada_callbacks_viejos_responden_el_toast(real_ports, telegram, client, data):
-    real_ports.FABRICA_ACTIVA = False
-    message = {"message_id": 700, "date": 1790000200, "text": "¿Armo la landing?"}
+@pytest.mark.parametrize("data", ["armar:ok:landing:1", "armar:no", "llamar_despues:5493472555555"])
+def test_botones_viejos_de_mensajes_anteriores_no_rompen(real_ports, telegram, client, data):
+    message = {"message_id": 700, "date": 1790000200, "text": "mensaje viejo"}
     assert post_webhook(client, owner_callback(data, message)).status_code == 200
-    assert [p["text"] for p in telegram.of("answerCallbackQuery")] == ["La Fábrica está apagada"]
+    assert [p["text"] for p in telegram.of("answerCallbackQuery")] == ["Acción no disponible"]
     assert not telegram.of("editMessageText") and not telegram.of("sendMessage")
-
-
-def test_fabrica_encendida_armar_sigue_andando(real_ports, telegram, client):
-    real_ports.FABRICA_ACTIVA = True
-    post_webhook(client, owner_command("/armar"))
-    assert telegram.of("sendMessage")[-1]["text"].startswith("Uso: /armar")
 
 
 # --- cliente Anthropic real (SDK contra respx) ------------------------------------------------

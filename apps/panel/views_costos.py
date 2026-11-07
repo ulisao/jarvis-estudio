@@ -10,7 +10,7 @@ from core.costs.models import ApiCost
 from . import charts
 from .views import render_panel
 
-NOMBRES = {"anthropic": "Anthropic", "google_places": "Google Places", "vapi": "Vapi", "apify": "Apify"}
+NOMBRES = {"anthropic": "Anthropic", "google_places": "Google Places", "vapi": "Vapi (histórico)", "apify": "Apify"}
 
 
 @staff_member_required

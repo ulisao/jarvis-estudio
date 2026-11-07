@@ -27,10 +27,3 @@ def tg_api(tg_settings):
         mock.post("/answerCallbackQuery").respond(json={"ok": True, "result": True})
         mock.post("/setWebhook").respond(json={"ok": True, "result": True})
         yield mock
-
-
-@pytest.fixture
-def fabrica_on(settings):
-    """9.T1: la Fábrica (/armar, /ig) está apagada por defecto; estos tests la encienden."""
-    settings.FABRICA_ACTIVA = True
-    return settings

@@ -1,4 +1,4 @@
-"""/ig con la Fábrica apagada (leads-ig): sin usuario busca solo; con @usuario lo carga a mano.
+"""/ig (leads-ig): sin usuario busca solo; con @usuario lo carga a mano.
 
 El trabajo lo hace `apps.leads.tasks.enriquecer_instagram`, que el bot encola por nombre con
 `send_task` (no importa `apps.leads`) y que le manda el resultado a Ulises.
@@ -25,10 +25,9 @@ pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("tg_settings")]
 
 
 @pytest.fixture(autouse=True)
-def limpio(settings):
+def limpio():
     from django.core.cache import cache
 
-    settings.FABRICA_ACTIVA = False
     cache.clear()
     yield
     cache.clear()
@@ -96,7 +95,7 @@ def test_sin_argumentos_muestra_el_uso(repo, bot, send_task):
     send_task.assert_not_called()
 
 
-def test_existe_y_sale_en_help_con_la_fabrica_apagada(repo, bot):
+def test_existe_y_sale_en_help(repo, bot):
     cmd("/help", bot)
     assert "/ig — " in bot.sent[-1]["text"]
 
@@ -175,7 +174,7 @@ def test_usuario_invalido_no_encola(repo, bot, send_task):
     send_task.assert_not_called()
 
 
-def test_boton_viejo_de_la_fabrica_no_rompe(repo, bot, send_task):
+def test_boton_viejo_no_rompe(repo, bot, send_task):
     press("ig:ok:1:ferre", bot)
     assert bot.answered[-1]["text"] == "Botón inválido"
     send_task.assert_not_called()

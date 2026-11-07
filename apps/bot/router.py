@@ -158,12 +158,7 @@ class Context:
         return self.bot.answer_callback_query(self.incoming.callback_query_id, text)
 
 
-def fabrica_activa() -> bool:
-    """9.T1: la Fábrica (/armar, /ig) está encendida. Se lee al despachar, no al importar."""
-    return bool(getattr(settings, "FABRICA_ACTIVA", False))
-
-
-FABRICA_APAGADA_TEXT = "La Fábrica está apagada"
+DESACTIVADO_TEXT = "Esa función está apagada"
 
 Gate = Callable[[], bool]
 
@@ -201,7 +196,7 @@ class Router:
 
     def callback(self, prefix: str, enabled: Gate | None = None) -> Callable[[Handler], Handler]:
         """Gana el prefijo más largo que matchee `callback_data`. Con `enabled` que da
-        False, el botón (de un mensaje viejo) solo responde "La Fábrica está apagada"."""
+        False, el botón (de un mensaje viejo) solo responde "Esa función está apagada"."""
 
         def deco(fn: Handler) -> Handler:
             if any(p == prefix for p, _ in self.callbacks):
@@ -253,7 +248,7 @@ class Router:
             gate = self.callback_gates.get(match[0]) if match else None
             try:
                 if gate is not None and not gate():
-                    ctx.answer(FABRICA_APAGADA_TEXT)
+                    ctx.answer(DESACTIVADO_TEXT)
                 elif handler is None:
                     log.info("callback sin handler: %r", incoming.callback_data)
                     ctx.answer("Acción no disponible")

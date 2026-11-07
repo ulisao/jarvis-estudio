@@ -14,10 +14,10 @@ COPY requirements.txt requirements-dev.txt ./
 RUN if [ "$INSTALL_DEV" = "true" ]; then pip install -r requirements-dev.txt; else pip install -r requirements.txt; fi
 
 # Sin root: uid 1000 es el usuario `ubuntu` del servidor, dueño del repo montado en /app, así
-# media/ y builds/ (bind mounts) quedan escribibles. /var/lib/celerybeat es el volumen de la beat:
+# media/ (bind mount) quedan escribibles. /var/lib/celerybeat es el volumen de la beat:
 # un volumen nuevo toma el dueño de la carpeta de la imagen.
 RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin jarvis \
- && mkdir -p /app/media /app/builds /app/staticfiles /var/lib/celerybeat \
+ && mkdir -p /app/media /app/staticfiles /var/lib/celerybeat \
  && chown -R jarvis:jarvis /app /var/lib/celerybeat
 
 COPY --chown=jarvis:jarvis . .

@@ -13,11 +13,6 @@ def compose() -> dict:
     return yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
 
 
-def builder() -> dict:
-    data = yaml.safe_load((ROOT / "apps/factory/compose.builder.yml").read_text(encoding="utf-8"))
-    return data["services"]["builder"]
-
-
 def test_dockerfile_corre_sin_root_con_uid_1000():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "--uid 1000" in dockerfile
@@ -99,16 +94,3 @@ def test_redes_separadas():
     assert set(services["cloudflared"]["networks"]) == {"edge"}
     assert set(services["web"]["networks"]) == {"edge", "backend", "default"}
     assert set(services["worker"]["networks"]) == {"backend", "default"}
-
-
-def test_builder_apagado_sin_root_y_sin_el_repo():
-    svc = builder()
-    assert svc["profiles"] == ["fabrica"]
-    assert svc["user"] == "node"
-    assert svc["cap_drop"] == ["ALL"] and "no-new-privileges:true" in svc["security_opt"]
-    volumes = svc["volumes"]
-    assert "../..:/app" not in volumes  # el repo entero (con el .env) ya no se monta
-    assert "../../builds:/app/builds" in volumes
-    assert all(v.endswith(":ro") for v in volumes if "node_builder" in v)
-    assert svc["environment"]["BUILDER_TOKEN"].startswith("${BUILDER_TOKEN")
-    assert "ports" not in svc

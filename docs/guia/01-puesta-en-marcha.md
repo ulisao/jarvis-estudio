@@ -1,5 +1,7 @@
 # Puesta en marcha de Jarvis
 
+> **Actualización 2026-11-08:** se eliminaron del proyecto la **voz** (Vapi, widget, `/voice/`, `/llamadas`, "Lo llamo después", voz local Whisper/Piper) y la **Fábrica** (`/armar`, `apps/factory`, `templates_repo/`, builder, Cloudflare Pages de previews). Las secciones marcadas *(eliminado)* quedan como nota histórica; las menciones sueltas a esas piezas en el resto de la guía están obsoletas. Ver `docs/CONTEXTO.md`.
+
 Guía paso a paso desde cero hasta la primera prueba real. Está pensada para alguien que no
 escribió el código (ver [02 — Arquitectura](02-arquitectura.md) para el mapa del sistema),
 y ordena lo que hoy está repartido en `PENDIENTES_ULISES.md`, verificado contra el código.
@@ -496,102 +498,13 @@ Devuelve comercios reales. Gasta 1 request del contador.
    Te llega el brief con el top 3 y los botones Contactar / Descartar / En 7 días. Gasta una
    llamada corta a Haiku para el resumen.
 
-### 3.7 Cloudflare Pages (para `/armar`)
+### 3.7 Cloudflare Pages (para `/armar`) *(eliminado)*
 
-- **Por qué:** `/armar landing` sube la landing como preview a Cloudflare Pages. (Bot de
-  WhatsApp y recepcionista no suben nada.)
-- **Variables:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
-1. Cloudflare → My Profile → API Tokens → Create Token → *Custom*: permiso **Account →
-   Cloudflare Pages → Edit**, limitado a la cuenta del estudio → copialo a
-   `CLOUDFLARE_API_TOKEN=`. (Es un token distinto del del túnel.)
-2. Workers & Pages → panel derecho → *Account ID* → `CLOUDFLARE_ACCOUNT_ID=`.
-3. `docker compose up -d`. El servicio `builder` (Node) ya está corriendo desde la Fase A.
-4. Necesitás además Anthropic y al menos un lead en el CRM.
+### 3.8 Vapi (voz para clientes) y widget *(eliminado)*
 
-**Cómo saber que anduvo:** en Telegram `/armar landing <nombre o id de un lead>` → "✅ Sí,
-armar" (~USD 0,05). Tarda unos minutos la primera vez (`npm ci`; el tope es de 15 min).
-Llega el link de preview y la lista de campos `[COMPLETAR]`. Verificá:
-
-```bash
-curl -sI https://<preview>.pages.dev | rg -i x-robots     # X-Robots-Tag: noindex
-```
-
-y que el proyecto `jv-...` aparezca en Workers & Pages. **Riesgo abierto:** la subida
-directa (Direct Upload) nunca se probó contra Cloudflare real y `apps/factory/pages.py::asset_hash`
-usa sha256 donde `wrangler` usa blake3. Si Cloudflare rechaza la subida, vas a ver
-`No se pudo subir el preview a Cloudflare Pages: ...`
-([04](04-troubleshooting.md#armar-falla)). Después de probar, borrá el proyecto de prueba o
-esperá al borrado automático (a los 60 días).
-
-Para ver el error crudo sin Telegram (útil para depurar):
-
-```bash
-docker compose run --rm web python manage.py shell -c "from apps.factory.builder import TemplateServiceBuilder as B; from core.contracts.types import ServiceKind as K; d=B().build(K.LANDING, <lead_id>); print(d.preview_url, d.campos_completar, d.error)"
-```
-
-### 3.8 Vapi (voz para clientes) y widget
-
-- **Por qué:** el botón "Hablar con el asistente" en la web del estudio.
-- **Variables:** `VAPI_PRIVATE_KEY`, `VAPI_PUBLIC_KEY`, `VAPI_WEBHOOK_SECRET`,
-  `VOICE_WIDGET_ORIGINS`, `VOICE_WHATSAPP_URL` (y `VAPI_ASSISTANT_ID` solo si no corrés
-  `sync_vapi_assistant` en este servidor).
-- **Requisitos:** túnel funcionando y `PUBLIC_BASE_URL` https. Conviene tener Google Calendar
-  (paso 3.5) antes de probar el agendado de llamadas.
-
-1. dashboard.vapi.ai → Organization → API Keys: la clave **privada** a `VAPI_PRIVATE_KEY`, la
-   **pública** a `VAPI_PUBLIC_KEY`.
-2. Generá el secreto del webhook: `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`
-   → `VAPI_WEBHOOK_SECRET`. (Sin él el webhook contesta 403 a todo.)
-3. Si Vapi lo pide (para usar el modelo Claude): Provider Credentials → Anthropic, con una
-   clave de Anthropic.
-4. `docker compose up -d`.
-5. Subí el asistente. Primero mirá qué mandaría (no hace requests):
-   ```bash
-   docker compose run --rm web python manage.py sync_vapi_assistant --dry-run
-   ```
-   y después de verificarlo, real:
-   ```bash
-   docker compose run --rm web python manage.py sync_vapi_assistant
-   ```
-   Tiene que decir `Asistente creado: Jarvis Estudio (<id>)`. Una segunda corrida dice `Sin
-   cambios: Jarvis Estudio (<id>). Usá --force para subirlo igual.` Si Vapi contesta 400 el
-   comando muestra `Vapi rechazó el sync: ...` con el campo; los nombres de campo dudosos (no
-   verificados contra la API real) son `server.headers`, `artifactPlan.recordingEnabled`,
-   `model.model` (puede pedir el id con fecha), `voice` (Azure `es-AR-ElenaNeural`) y
-   `messagePlan`. Cada vez que cambies `apps/voice/assistant.json` o
-   `apps/voice/prompts/assistant_system.md`, volvé a correr el comando.
-6. En el dashboard de Vapi → Assistants → **Jarvis Estudio** deberías ver: primera frase,
-   Haiku, Deepgram `es`, 300 s de duración máxima / 20 s de silencio, grabación activada,
-   Server URL `https://jarvis.<dominio>/voice/webhook` y las 3 tools.
-7. Chequeá el estado público:
-   ```bash
-   curl https://jarvis.<tu-dominio>/voice/status
-   ```
-   Tiene que decir `"enabled": true`. Si dice `"reason": "sin_configurar"` falta
-   `VAPI_PUBLIC_KEY` o correr el sync; `"presupuesto"` = voz cortada por gasto.
-8. **El widget:**
-   1. Abrí `https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.3.8/+esm` en el navegador: tiene que
-      devolver JavaScript. Si no, cambiá `SDK_VERSION` en `web_widget/jarvis-voice.js` por la
-      última 2.x de npm.
-   2. En `.env`: `VOICE_WIDGET_ORIGINS=https://www.<estudio>.com,https://<estudio>.com`
-      (**origen**: esquema + dominio, sin path ni `/` final; ponés los dos si la web responde con
-      y sin `www`) y `VOICE_WHATSAPP_URL=https://wa.me/549XXXXXXXXXX`. `docker compose up -d`.
-   3. Prueba desde el celular con datos móviles (el micrófono solo anda en https):
-      `https://jarvis.<tu-dominio>/voice/widget/demo.html` → tocar el botón, aceptar el
-      micrófono, pedir "que me llamen" y "hablar ahora", y cortar.
-   4. Recién cuando ande, en la web del estudio, antes de `</body>`:
-      ```html
-      <script src="https://jarvis.<tu-dominio>/voice/widget/jarvis-voice.js"
-              data-status-url="https://jarvis.<tu-dominio>/voice/status" defer></script>
-      ```
-
-**Cómo saber que anduvo:** en el dashboard de Vapi (Call Logs) aparece la llamada con las tools
-respondiendo; en Telegram llega `🔴 Quiere hablar ahora: ...` (con sonido) y, al cortar,
-`📞 Llamada terminada — ...`; en el admin aparecen la **llamada** (`/admin/voice/call/`) y el
-lead. Cada llamada se estima en USD 0,60 para dejarla entrar y el máximo es de 5 minutos.
-
----
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ## 4. Primeras pruebas reales
 
@@ -612,21 +525,9 @@ docker compose run --rm -T -e SMOKE_RUBRO="ferretería" -e SMOKE_LOCALIDAD="Marc
 (agregá `-e SMOKE_TELEGRAM=1` para recibir el brief). Espera el batch hasta 90 minutos e imprime
 scores, filas de gasto y `TOTAL corrida: USD ...`.
 
-### 4.2 Tres `/armar` con leads reales
+### 4.2 Tres `/armar` con leads reales *(eliminado)*
 
-Uno de cada tipo, con un lead real cada uno:
-
-1. `/armar landing <lead>`: abre el preview; revisá el texto, que **no haya datos inventados**
-   (lo dudoso debe venir como `[COMPLETAR]`) y que el preview tenga `noindex`.
-2. `/armar bot <lead>`: revisá el JSON (flujo de n8n) que queda en `builds/` (ver
-   [03 — Uso](03-uso.md#armar-de-punta-a-punta)).
-3. `/armar recepcionista <lead>`: igual, el JSON del asistente de Vapi del cliente.
-
-Anotá cuánto costó cada uno (`/gasto`) y cuántos `[COMPLETAR]` tuviste que resolver a mano.
-Opcional: probar el flujo del bot en tu n8n (en tu **PC**, porque el servidor no tiene Node
-fuera del contenedor `builder`): `npm ci --prefix templates_repo/bot_whatsapp && npm run
-render --prefix templates_repo/bot_whatsapp`, importar `templates_repo/bot_whatsapp/dist/flow.json`
-en n8n y seguir `templates_repo/bot_whatsapp/README.md` para conectarlo a un cliente real.
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ### 4.3 Diez mensajes de texto libre
 
@@ -656,20 +557,9 @@ viernes), que cada sección tiene sentido (Hoy, Esta semana, Top leads, Para dev
 aparece ningún `⚠️ No pude leer ...` y que la última línea de gasto crece razonablemente.
 Mirá `/gasto` al final de la semana: la proyección para el mes tiene que quedar bajo USD 10.
 
-### 4.5 Las 20 llamadas de prueba de voz
+### 4.5 Las 20 llamadas de prueba de voz *(eliminado)*
 
-Criterio de corte de la fase de voz: latencia, comprensión del acento y **menos de USD 0,15 por
-minuto**. Con el widget andando, hacé 20 llamadas de amigos/familia desde
-`https://jarvis.<dominio>/voice/widget/demo.html` (algunas "hablar ahora", otras agendar,
-alguna que corte), completá después de cada una `tests/e2e/planilla_llamadas_fase2.csv` y al
-final:
-
-```bash
-docker compose exec -T -e RESUMEN_N=20 web python manage.py shell < tests/e2e/resumen_llamadas.py
-```
-
-Si latencia y comprensión son aceptables y el costo por minuto queda bajo USD 0,15, el botón
-queda; si no, apagalo sacando el `<script>` de la web.
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ### 4.6 Checklist legal manual
 
@@ -693,28 +583,9 @@ el código y las decisiones dejan como parte humana. No es asesoramiento legal.
 
 ---
 
-## 5. Opcional: voz local
+## 5. Opcional: voz local *(eliminado)*
 
-`stt` (Whisper) y `tts` (Piper) están **apagados por defecto** (profile `voice`). Encenderlos
-hoy **no cambia nada del bot**: el lenguaje natural es solo texto y un audio recibe `La voz está
-desactivada por ahora`; ninguna parte del bot llama a `transcribe`/`speak`. Sirve para
-probar la voz local (el código se conservó para reactivarla más adelante). No lo confundas con la
-voz de **Vapi** (el widget), que es otra cosa y no depende de estos servicios.
-
-```bash
-docker compose --profile voice up -d --build stt tts    # baja ~500 MB de Whisper y ~110 MB de Piper la primera vez
-docker compose ps                                        # esperar 'healthy' (hasta unos 10 minutos la primera vez)
-docker compose run --rm web python manage.py voice_selftest
-```
-
-El selftest genera un audio con Piper, lo transcribe con Whisper y mide el tiempo. Termina en
-`OK: ratio ...` si transcribe 30 s de audio en menos de 15 s. Si dice `LENTO: ...`, poné
-`WHISPER_MODEL=base` en `.env` (el default es `small`) y `docker compose --profile voice up -d stt`.
-Otras variables opcionales: `WHISPER_LANGUAGE`, `WHISPER_DEVICE`, `WHISPER_COMPUTE_TYPE`,
-`WHISPER_BEAM_SIZE`, `WHISPER_CPU_THREADS`, `PIPER_VOICE`, `TTS_OPUS_BITRATE`. Para apagarlos:
-`docker compose --profile voice stop stt tts`.
-
----
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ## 6. Backups, restauración y mudanza
 

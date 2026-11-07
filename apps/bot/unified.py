@@ -1,5 +1,5 @@
 """Brief unificado (4.T1): hoy (Notion + calendario), vencimientos de la semana, top 3
-leads, llamadas para devolver y gasto del mes.
+leads y gasto del mes.
 
     text, buttons = build_unified_brief(now)
     get_notifier().send(text, buttons)
@@ -23,11 +23,10 @@ from datetime import datetime
 from typing import Iterable
 
 from core.contracts import registry
-from core.contracts.types import ButtonRows, Call, Item, Lead
+from core.contracts.types import ButtonRows, Item, Lead
 
 from . import brief
 from .brief import WEEKDAYS, budget_line, escape_md, lead_section, local_tz
-from .calls_text import format_pending_callbacks
 from .telegram_api import MAX_TEXT
 from .text import bloque_de_datos, clip, join_blocks, sin_links
 
@@ -57,7 +56,6 @@ UNAVAILABLE = "⚠️ No pude leer {what} (mirá los logs)."
 # Tope de caracteres por sección (que todo entre en los 4096 de Telegram); si igual no
 # entra, se reintenta con el tope reducido a la mitad.
 LIST_LIMIT = 800
-CALLS_LIMIT = 700
 
 
 @dataclass
@@ -66,7 +64,6 @@ class BriefData:
 
     today: list[Item] | None = None
     week: list[Item] | None = None
-    calls: list[Call] | None = None
     leads: list[tuple[int, Lead | None]] = field(default_factory=list)
     leads_ok: bool = True
 
@@ -84,7 +81,6 @@ def gather(now: datetime) -> BriefData:
     data = BriefData()
     data.today = _safe("hoy", lambda: registry.get_personal_context().today_items())
     data.week = _safe("vencimientos", lambda: registry.get_personal_context().week_deadlines())
-    data.calls = _safe("llamadas", lambda: registry.get_call_log().pending_callbacks())
     leads = _safe("leads", lambda: registry.get_lead_repository().pending_for_brief(TOP_LEADS, now=now))
     data.leads_ok = leads is not None
     data.leads = [(lead.id, lead) for lead in (leads or [])]
@@ -132,22 +128,20 @@ def facts(data: BriefData) -> str:
         datos["vencimientos_de_la_semana"] = [f"{_when(i, True)} {i.titulo}" for i in data.week[:8]]
     if data.leads:
         datos["leads_para_revisar"] = [lead.nombre for _, lead in data.leads if lead]
-    if data.calls:
-        datos["llamadas_para_devolver"] = [(c.nombre or "sin nombre") for c in data.calls[:5]]
     return bloque_de_datos(datos) if datos else ""
 
 
 def fallback_summary(data: BriefData) -> str:
     """Resumen de plantilla (sin LLM) con los conteos."""
     today, week = len(data.today or []), len(data.week or [])
-    calls, leads = len(data.calls or []), len(data.leads)
-    if not (today or week or calls or leads):
-        return "Día tranquilo: sin agenda, vencimientos, leads ni llamadas pendientes."
+    leads = len(data.leads)
+    if not (today or week or leads):
+        return "Día tranquilo: sin agenda, vencimientos ni leads."
     return "\n".join(
         [
             f"Hoy tenés {today} {'cosa' if today == 1 else 'cosas'} agendadas.",
             f"Vencimientos esta semana: {week}.",
-            f"Leads para revisar: {leads}. Llamadas para devolver: {calls}.",
+            f"Leads para revisar: {leads}.",
         ]
     )
 
@@ -192,7 +186,7 @@ def header(now: datetime) -> str:
 
 
 def _render(
-    data: BriefData, now: datetime, summary: str | None, done_ids: Iterable[int], spend_now: datetime | None, limit: int, calls_limit: int
+    data: BriefData, now: datetime, summary: str | None, done_ids: Iterable[int], spend_now: datetime | None, limit: int
 ) -> tuple[str, ButtonRows | None]:
     parts = [header(now)]
     if summary:
@@ -207,10 +201,6 @@ def _render(
         parts.append(f"{LEADS_TITLE}\n\n{body}")
     else:
         parts.append(f"{LEADS_TITLE}\n{EMPTY_LEADS}")
-    if data.calls is None:
-        parts.append(f"📌 *Para devolver*\n{UNAVAILABLE.format(what='las llamadas')}")
-    elif data.calls:
-        parts.append(format_pending_callbacks(data.calls, limit=calls_limit))
     parts.append(budget_line(spend_now or now))
     return "\n\n".join(parts), buttons
 
@@ -224,12 +214,12 @@ def render_unified_brief(
 ) -> tuple[str, ButtonRows | None]:
     """Mensaje completo. Si no entra en 4096 caracteres, recorta las listas a la mitad."""
     done_ids = set(done_ids)
-    limit, calls_limit = LIST_LIMIT, CALLS_LIMIT
+    limit = LIST_LIMIT
     for _ in range(3):
-        text, buttons = _render(data, now, summary, done_ids, spend_now, limit, calls_limit)
+        text, buttons = _render(data, now, summary, done_ids, spend_now, limit)
         if len(text) <= MAX_TEXT:
             return text, buttons
-        limit, calls_limit = limit // 2, calls_limit // 2
+        limit //= 2
     return clip(text, MAX_TEXT), buttons
 
 

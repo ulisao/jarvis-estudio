@@ -8,16 +8,11 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from decimal import Decimal
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from .types import (
     BrandProfile,
     ButtonRows,
-    Call,
-    Deliverable,
-    GeneratedContent,
-    GeneratedHtml,
     GuionPieza,
     IdeasPropuestas,
     InstagramProfile,
@@ -30,7 +25,6 @@ from .types import (
     LeadStatus,
     PlaceData,
     SentMessage,
-    ServiceKind,
     WorkPlan,
 )
 
@@ -224,34 +218,6 @@ class LLMClient(Protocol):
         Con `sonnet` sin presupuesto cae a `haiku`."""
         ...
 
-    def generate_content(
-        self,
-        kind: ServiceKind,
-        lead_context: dict[str, Any],
-        schema: dict[str, Any],
-        *,
-        previous_error: str | None = None,
-    ) -> GeneratedContent:
-        """`content.json` para una plantilla de la Fábrica, generado según `schema`
-        (lo valida el llamador). Lo que no se puede inferir queda como `"[COMPLETAR]"`.
-        `previous_error`: errores de validación del intento anterior, para un reintento."""
-        ...
-
-    def generate_landing_html(
-        self,
-        lead_context: dict[str, Any],
-        fotos: list[tuple[str, bytes]],
-        referencias: list[bytes],
-        *,
-        previous_error: str | None = None,
-    ) -> GeneratedHtml:
-        """Landing completa a medida (Fase 8): Sonnet con visión devuelve un `index.html`.
-        `fotos`: pares `(src, bytes)`; `src` es la ruta relativa exacta que el HTML debe usar.
-        `referencias`: capturas de estilo (no se copian ni se publican). Sin presupuesto de
-        Sonnet lanza `BudgetExceeded` (no cae a Haiku). No valida el HTML: lo hace el llamador
-        (8.F1), que reintenta una vez con `previous_error`."""
-        ...
-
     def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
         """Plan de trabajo en Markdown para una consulta de la web (Fase 9). `consulta` trae
         `nombre, negocio, necesidad, detalle, contacto, horario, canal, pagina, creado`; su texto
@@ -280,17 +246,6 @@ class LLMClient(Protocol):
         formato, objetivo, tema, por_que` (ver `core.contracts.ideas.validar_idea`). Solo Haiku: sin
         presupuesto lanza `BudgetExceeded`."""
         ...
-
-    def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
-        """Deduce la identidad de marca a partir de fotos (bytes de imagen, ya
-        descargadas) y datos del lead (`lead_context`: nombre, rubro, bio, captions...).
-        Usa Haiku con visión (decisión de Fase 5: presupuesto); sin presupuesto lanza
-        `BudgetExceeded`."""
-        ...
-
-
-# Alias de compatibilidad (Fase 5 lo tenía como extensión aparte).
-BrandLLMClient = LLMClient
 
 
 # --- Instagram (apps/leads) -----------------------------------------------------
@@ -348,12 +303,6 @@ class Notifier(Protocol):
     def send(self, text: str, buttons: ButtonRows | None = None) -> SentMessage:
         """Mensaje normal. `buttons` son filas de `Button` (teclado inline)."""
         ...
-
-    def send_urgent(self, text: str, call_link: str | None = None) -> SentMessage:
-        """Mensaje con notificación sonora. `call_link` (`tel:+54...`) agrega botones
-        para llamar / WhatsApp."""
-        ...
-
 
 # --- Personal (apps/personal) ---------------------------------------------------
 
@@ -414,45 +363,4 @@ class PiezaRenderer(Protocol):
     def render(self, guion: dict[str, Any], destino: str) -> list[str]:
         """Renderiza `guion` en `MEDIA_ROOT/<destino>/` y devuelve las rutas relativas a
         `MEDIA_ROOT`, en orden (`reel.mp4` o `01.png`..`NN.png`). Si falla lanza `RenderError`."""
-        ...
-
-
-# --- Voz (apps/voice) -----------------------------------------------------------
-
-
-@runtime_checkable
-class CallLog(Protocol):
-    """Registro de llamadas de voz. Implementa: Agente Voz (2.V3)."""
-
-    def record(self, call: Call) -> Call:
-        """Guarda la llamada (idempotente por `vapi_call_id`) y la devuelve con `id`."""
-        ...
-
-    def recent(self, n: int = 10) -> list[Call]:
-        """Últimas `n` llamadas, la más nueva primero."""
-        ...
-
-    def pending_callbacks(self) -> list[Call]:
-        """Llamadas con `callback_pendiente=True`, la más vieja primero."""
-        ...
-
-
-# --- Fábrica (apps/factory) -----------------------------------------------------
-
-
-@runtime_checkable
-class ServiceBuilder(Protocol):
-    """Arma borradores con preview. Implementa: Agente Fábrica (3.F4)."""
-
-    def estimate_usd(self, kind: ServiceKind) -> Decimal:
-        """Costo estimado de un build (para confirmar en `/armar`)."""
-        ...
-
-    def build(self, kind: ServiceKind, lead_id: int) -> Deliverable:
-        """Genera contenido, compila la plantilla y sube el preview.
-        Lanza `LeadNotFound` o `BudgetExceeded`."""
-        ...
-
-    def get(self, deliverable_id: int) -> Deliverable | None:
-        """Un borrador ya armado, o None si no existe."""
         ...

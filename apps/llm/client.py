@@ -20,13 +20,6 @@ Puntuación (1.I2): `score_leads_batch` manda un request de Batch API por lead
 `apps.llm.scoring`) y `collect_batch` valida las respuestas y registra el costo
 con precio de Batch.
 
-Contenido (3.I1): `generate_content` pide el `content.json` de una plantilla a
-Sonnet (Haiku si no hay presupuesto → `economico=True`), llamada normal con el
-system (prompt + schema) cacheado; ver `apps.llm.content`.
-
-Landing a medida (8.I1): `generate_landing_html` le pide a Sonnet con visión el
-`index.html` completo (streaming, solo Sonnet); ver `apps.llm.landing`.
-
 Plan de trabajo (9.I1, 9.I2): `generate_work_plan` (16000 tokens, sin streaming; si se corta por
 `max_tokens` marca `truncado` y agrega un aviso al final) arma el plan en Markdown de una consulta de
 la web con Sonnet (sin caer a Haiku); ver `apps.llm.workplan`.
@@ -42,19 +35,15 @@ from typing import Any
 from core import costs
 from core.contracts.ports import BatchNotReady, BudgetExceeded, LLMUnavailable
 from core.contracts.types import (
-    BrandProfile,
-    GeneratedContent,
-    GeneratedHtml,
     GuionPieza,
     IdeasPropuestas,
     Lead,
     LeadScore,
-    ServiceKind,
     WorkPlan,
     comandos_a_revisar,
 )
 
-from . import brand, content, landing, marketing, scoring, workplan
+from . import marketing, scoring, workplan
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
 from .tokens import estimate_cost_usd
 
@@ -315,100 +304,6 @@ class AnthropicLLMClient:
         )
         return scores
 
-    def generate_content(
-        self,
-        kind: ServiceKind,
-        lead_context: dict[str, Any],
-        schema: dict[str, Any],
-        *,
-        previous_error: str | None = None,
-    ) -> GeneratedContent:
-        """`content.json` para la plantilla `kind` (Sonnet; Haiku si no hay
-        presupuesto, con `economico=True`). Ver `apps.llm.content`.
-
-        No valida contra `schema` ni reintenta: devuelve lo que vino, con el
-        postproceso anti-invención y los requeridos faltantes en `"[COMPLETAR]"`
-        (si no vino un objeto JSON, `content == {}`). El reintento lo hace 3.F4
-        pasando el error de validación en `previous_error` (keyword opcional, no
-        está en el contrato).
-
-        `ValueError` con `ninguno`; `BudgetExceeded` sin presupuesto ni para Haiku."""
-        prompt = content.load_content_prompt(kind)  # antes de gastar nada
-        kind = ServiceKind(kind)
-        sdk = self.sdk
-        system = content.system_text(prompt, schema)
-        user = content.user_message(lead_context, previous_error)
-        max_tokens = content.CONTENT_MAX_TOKENS
-        alias = self.choose_model(
-            "sonnet",
-            lambda a: estimate_cost_usd(a, user, max_tokens=max_tokens, system=system),
-        )
-        message = sdk.messages.create(
-            **self.message_params(alias, user, max_tokens=max_tokens, system=system)
-        )
-        extra: dict[str, Any] = {"kind": kind.value, "prompt_version": prompt.version}
-        if alias != "sonnet":
-            extra["solicitado"] = "sonnet"
-        if previous_error:
-            extra["reintento"] = True
-        self.track_usage(alias, content.concepto_for(kind), message.usage, **extra)
-        if getattr(message, "stop_reason", None) == "max_tokens":
-            logger.warning("generate_content(%s): respuesta cortada por max_tokens", kind.value)
-        data = content.postprocess(content.parse_content(self.text_of(message)), lead_context, schema)
-        return GeneratedContent(content=data, model=alias, economico=alias != "sonnet")
-
-    def generate_landing_html(
-        self,
-        lead_context: dict[str, Any],
-        fotos: list[tuple[str, bytes]],
-        referencias: list[bytes],
-        *,
-        previous_error: str | None = None,
-    ) -> GeneratedHtml:
-        """Landing completa a medida: Sonnet con visión escribe el `index.html` (8.I1).
-
-        `fotos`: `(src, bytes)`; el HTML tiene que usar cada `src` tal cual. `referencias`:
-        capturas de estilo (inspiración, no se copian). Solo Sonnet, con streaming: sin
-        presupuesto lanza `BudgetExceeded` (no cae a Haiku). Si la API falla sube la
-        excepción del SDK y no se registra costo. No valida el HTML (lo hace el
-        llamador); si la respuesta se cortó por `max_tokens` el HTML llega sin
-        `</html>`. `previous_error` (keyword opcional) es el error de validación del
-        intento anterior. Ver `apps.llm.landing`."""
-        sdk = self.sdk
-        prompt = landing.load_landing_prompt()  # antes de gastar nada
-        blocks, n_images = landing.build_content(lead_context, fotos, referencias, previous_error)
-        estimate = landing.estimate_cost("sonnet", blocks, prompt.text, n_images)
-        if not costs.allow(budget_key("sonnet"), estimate):
-            raise BudgetExceeded(f"sin presupuesto para Sonnet (estimado USD {estimate})")
-        params = {
-            "model": model_id("sonnet"),
-            "max_tokens": landing.LANDING_MAX_TOKENS,
-            "system": [{"type": "text", "text": prompt.text, "cache_control": {"type": "ephemeral"}}],
-            "messages": [{"role": "user", "content": blocks}],
-        }
-        extra: dict[str, Any] = {
-            "imagenes": n_images,
-            "fotos": len(fotos or []),
-            "prompt_version": prompt.version,
-        }
-        # Un error al abrir el stream (400, 429, 529) no se cobra; uno a mitad del stream sí (lo
-        # generado se paga): ahí se registra el estimado, porque el uso real no llega.
-        with sdk.messages.stream(**params) as stream:
-            try:
-                message = stream.get_final_message()
-            except Exception:
-                costs.track(
-                    budget_key("sonnet"), landing.LANDING_CONCEPTO, estimate,
-                    estimado=True, modelo="sonnet", model_id=model_id("sonnet"), **extra,
-                )
-                raise
-        if previous_error:
-            extra["reintento"] = True
-        usd = self.track_usage("sonnet", landing.LANDING_CONCEPTO, message.usage, **extra)
-        if getattr(message, "stop_reason", None) == "max_tokens":
-            logger.warning("generate_landing_html: respuesta cortada por max_tokens")
-        return GeneratedHtml(html=landing.extract_html(self.text_of(message)), model="sonnet", usd=float(usd))
-
     def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
         """Plan de trabajo en Markdown para una consulta de la web (9.I1).
 
@@ -564,53 +459,3 @@ class AnthropicLLMClient:
             error = "\n".join(f"- {m}" for m in motivos) or "no devolvió ideas por la herramienta"
             logger.warning("proponer_ideas: sin ideas válidas (intento %d): %s", attempt, error)
         raise marketing.InvalidIdeas(f"ninguna idea válida dos veces:\n{error}")
-
-    def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
-        """`BrandProfile` del comercio desde sus fotos (hasta 9) y los datos de
-        `lead_context` (bio, captions). Solo Haiku con visión; sin imágenes válidas
-        trabaja con el texto y deja `estilo_fotos` vacío. Si la respuesta no es JSON
-        reintenta una vez con un mensaje de corrección (`InvalidBrandProfile` si
-        sigue mal). `BudgetExceeded` sin presupuesto (también antes del reintento).
-        Ver `apps.llm.brand`."""
-        sdk = self.sdk
-        prompt = brand.load_brand_prompt()
-        blocks = brand.image_blocks(imagenes)
-        text = brand.user_text(lead_context, len(blocks))
-        system = [{"type": "text", "text": prompt.text, "cache_control": {"type": "ephemeral"}}]
-        messages: list[dict[str, Any]] = [
-            {"role": "user", "content": [*blocks, {"type": "text", "text": text}]}
-        ]
-        for attempt in (1, 2):
-            alias = self.choose_model(
-                "haiku", lambda a: brand.estimate_cost(a, text, prompt.text, len(blocks))
-            )
-            message = sdk.messages.create(
-                model=model_id(alias),
-                max_tokens=brand.BRAND_MAX_TOKENS,
-                system=system,
-                messages=messages,
-            )
-            extra: dict[str, Any] = {"imagenes": len(blocks), "prompt_version": prompt.version}
-            if attempt == 2:
-                extra["reintento"] = True
-            self.track_usage(alias, brand.BRAND_CONCEPTO, message.usage, **extra)
-            answer = self.text_of(message)
-            try:
-                perfil = brand.parse_profile(answer, n_images=len(blocks))
-            except brand.InvalidBrandProfile as exc:
-                logger.warning("analyze_brand: respuesta sin JSON válido (intento %d): %s", attempt, exc)
-                if attempt == 2:
-                    raise
-                messages = [
-                    *messages,
-                    {"role": "assistant", "content": answer or "(vacío)"},
-                    {"role": "user", "content": brand.CORRECTION},
-                ]
-                continue
-            if not blocks:
-                perfil.estilo_fotos = ""
-            # los índices del modelo son de las fotos enviadas: pasarlos a la lista original
-            originales = brand.valid_image_indices(imagenes)
-            perfil.fotos_utiles = [originales[i] for i in perfil.fotos_utiles]
-            return perfil
-        raise AssertionError("inalcanzable")  # pragma: no cover

@@ -282,7 +282,7 @@ def test_gasto_desglose_por_proveedor(repo, bot):
     assert "🤖 Anthropic (IA): USD 1,50" in text
     assert "   · haiku: USD 0,40" in text and "   · sonnet: USD 1,10" in text
     assert "📍 Google Places: USD 0,00" in text and "2 requests, quedan 898 este mes" in text
-    assert "📞 Vapi (voz): USD 0,25" in text
+    assert "📞 Vapi (histórico): USD 0,25" in text
     assert "*Total sin Apify: USD 1,75 de 10,00* (17%)" in text
     assert "✅ Todo prendido. Quedan USD 7,25 hasta el corte de USD 9,00." in text
 
@@ -292,7 +292,7 @@ def test_gasto_pasado_el_corte(repo, bot):
     costs.track("anthropic:haiku", "mucho", "9.2")
     cmd("/gasto", bot)
     text = last(bot)
-    assert "Pasaste el corte de USD 9,00: apagados voz (Vapi), Sonnet y Places" in text
+    assert "Pasaste el corte de USD 9,00: apagados Sonnet y Places" in text
     assert "Solo sigue Haiku hasta USD 10,00" in text
 
 

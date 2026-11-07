@@ -21,12 +21,10 @@ from core.contracts import conformance as conf
 from core.contracts.fakes import (
     CORDOBA,
     FakeCalendar,
-    FakeCallLog,
     FakeLeadRepository,
     FakeLLMClient,
     FakeNotifier,
     FakePersonalContext,
-    FakeServiceBuilder,
 )
 
 
@@ -69,17 +67,6 @@ def test_fake_personal(check):
     check(FakePersonalContext(now=datetime(2026, 10, 1, 9, 0, tzinfo=CORDOBA)))
 
 
-@pytest.mark.parametrize("check", conf.CALL_LOG_CHECKS, ids=_ids)
-def test_fake_call_log(check):
-    check(FakeCallLog())
-
-
-def test_fake_service_builder():
-    repo = FakeLeadRepository()
-    lead = repo.upsert_from_place(conf.make_place())
-    conf.check_service_builder_roundtrip(FakeServiceBuilder(repo=repo, llm=FakeLLMClient()), lead.id)
-
-
 # --- Detalles propios de los fakes -----------------------------------------------
 
 
@@ -115,29 +102,14 @@ def test_fake_llm_presupuesto_y_fallback():
     llm = FakeLLMClient(sonnet_blocked=True, responses=['{"intencion": "idea"}'])
     assert llm.complete("x", model="sonnet") == '{"intencion": "idea"}'
     assert llm.calls[-1][1]["model"] == "haiku"
-    out = llm.generate_content(ServiceKind.LANDING, {}, {"type": "object", "properties": {"eslogan": {"type": "string"}}})
-    assert out.economico and out.content == {"eslogan": "[COMPLETAR]"}
-
-
-def test_fake_service_builder_marca_completar_y_errores():
-    repo = FakeLeadRepository()
-    builder = FakeServiceBuilder(repo=repo, llm=FakeLLMClient(sonnet_blocked=True))
-    with pytest.raises(LeadNotFound):
-        builder.build(ServiceKind.LANDING, 99)
-    lead = repo.create_manual("X")
-    d = builder.build(ServiceKind.LANDING, lead.id)
-    assert d.campos_completar == ["nombre"] and d.modelo_economico
-    with pytest.raises(ValueError):
-        builder.build(ServiceKind.NINGUNO, lead.id)
-    assert builder.built[0].id == d.id
 
 
 def test_fake_notifier_estado_inspeccionable():
     n = FakeNotifier()
     n.send("uno")
-    n.send_urgent("dos", call_link="tel:+549")
+    n.send("dos")
     assert [m.text for m in n.sent] == ["uno", "dos"]
-    assert n.last.urgent
+    assert n.last.text == "dos"
 
 
 def test_fake_calendar_franja_en_hora_local():
@@ -192,8 +164,6 @@ def test_registry_cae_a_fakes_y_cachea():
         (registry.get_notifier, FakeNotifier),
         (registry.get_calendar, FakeCalendar),
         (registry.get_personal_context, FakePersonalContext),
-        (registry.get_call_log, FakeCallLog),
-        (registry.get_service_builder, FakeServiceBuilder),
     ]:
         assert isinstance(getter(), cls)
     # El writer fake comparte estado con el contexto fake.
@@ -236,56 +206,6 @@ def test_notify_reexporta_contrato():
 
 class CustomNotifier(FakeNotifier):
     """Implementación "real" de ejemplo para probar la carga por ruta dotted."""
-
-
-def test_money_y_tiempos():
-    call = FakeCallLog().record(conf._call("v", 0))
-    assert isinstance(call.costo_usd, Decimal)
-    assert call.created_at.tzinfo is not None
-    assert FakeServiceBuilder().estimate_usd(ServiceKind.LANDING) == Decimal("0.05")
-
-
-# --- Fase 8 (8.0): generate_landing_html -------------------------------------------------------
-
-def test_fake_landing_html_usa_todos_los_src_y_registra():
-    from core.contracts import GeneratedHtml
-    from core.contracts.fakes import FakeLLMClient
-
-    llm = FakeLLMClient(landing_usd=0.4)
-    fotos = [("fotos/ig/01.jpg", b"x"), ("fotos/ig/02.jpg", b"y")]
-    out = llm.generate_landing_html({"nombre": "VG"}, fotos, [b"r"])
-    assert isinstance(out, GeneratedHtml) and out.usd == 0.4
-    assert out.html.count("<img ") == 2 and 'alt="VG' in out.html
-    assert 'content="noindex"' in out.html and "[COMPLETAR]" not in out.html
-    name, kw = llm.calls[-1]
-    assert name == "generate_landing_html" and kw["srcs"] == ["fotos/ig/01.jpg", "fotos/ig/02.jpg"]
-
-
-def test_fake_landing_html_respuestas_en_orden_y_previous_error():
-    from core.contracts.fakes import FakeLLMClient
-
-    llm = FakeLLMClient(landing_htmls=["uno", "dos"])
-    assert llm.generate_landing_html({}, [], []).html == "uno"
-    assert llm.generate_landing_html({}, [], [], previous_error="falta x").html == "dos"
-    assert llm.generate_landing_html({}, [], []).html == "dos"
-    assert llm.calls[1][1]["previous_error"] == "falta x"
-
-
-def test_fake_landing_html_presupuesto():
-    import pytest as _pt
-
-    from core.contracts import BudgetExceeded
-    from core.contracts.fakes import FakeLLMClient
-
-    with _pt.raises(BudgetExceeded):
-        FakeLLMClient(landing_budget_exceeded=True).generate_landing_html({}, [], [])
-    with _pt.raises(BudgetExceeded):
-        FakeLLMClient(budget_exceeded=True).generate_landing_html({}, [], [])
-    assert FakeLLMClient(landing_budget_exceeded=True).complete("hola").startswith("fake:")
-
-
-def test_landing_modo_default_html(settings):
-    assert settings.LANDING_MODO == "html"
 
 
 # --- Fase 9 (9.0): generate_work_plan, WorkPlanWriter y settings -------------------------------
@@ -396,11 +316,10 @@ def test_settings_fase9_defaults(monkeypatch):
 
     from core.settings import base
 
-    for name in ("FABRICA_ACTIVA", "CONSULTAS_ORIGINS", "CONSULTAS_MAX_POR_IP_HORA", "PLANES_MAX_POR_DIA"):
+    for name in ("CONSULTAS_ORIGINS", "CONSULTAS_MAX_POR_IP_HORA", "PLANES_MAX_POR_DIA"):
         monkeypatch.setenv(name, "")
     try:
         fresh = importlib.reload(base)
-        assert fresh.FABRICA_ACTIVA is False
         assert fresh.CONSULTAS_ORIGINS == []
         assert fresh.CONSULTAS_MAX_POR_IP_HORA == 5
         assert fresh.PLANES_MAX_POR_DIA == 10

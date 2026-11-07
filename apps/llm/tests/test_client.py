@@ -17,7 +17,6 @@ from core.contracts.fakes import minimal_guion
 
 from .conftest import FakeSDK, make_message
 from .test_marketing import IDEA_A, IDEA_B, make_tool_message
-from .test_landing import LANDING_OK
 
 
 def gastar(usd):
@@ -232,13 +231,6 @@ def test_error_http_no_registra_costo(db, api):
 
 @pytest.mark.parametrize("check", [pytest.param(c, id=c.__name__) for c in conformance.LLM_CLIENT_CHECKS])
 def test_conformidad(llm, sdk, check):
-    if check is conformance.check_llm_generate_content:
-        # el fake por defecto contesta "hola": acá, un JSON como el que pide el prompt
-        sdk.queue.append(make_message(json.dumps({"nombre": "Ferretería"}), model="claude-sonnet-5"))
-    if check is conformance.check_llm_analyze_brand:
-        sdk.queue.append(make_message(json.dumps({"paleta": ["#1A2B3C"], "estilo_fotos": "cálido", "tono": "cercano"})))
-    if check is conformance.check_llm_generate_landing_html:
-        sdk.queue.append(make_message(LANDING_OK, model="claude-sonnet-5"))
     if check is conformance.check_llm_generate_work_plan:
         sdk.queue.append(make_message("# Plan\n\n## Resumen de la consulta\n\nok", model="claude-sonnet-5"))
     if check is conformance.check_llm_generate_guion:

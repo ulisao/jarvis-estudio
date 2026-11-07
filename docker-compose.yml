@@ -4,12 +4,8 @@
 #
 # Redes: `backend` es interna (sin salida a internet): Postgres y Redis solo están ahí. `edge` une
 # cloudflared con web. `default` es la salida a internet de web y worker (Telegram, Anthropic,
-# Notion, Apify...) y la de los servicios opcionales (voz, builder). La beat solo habla con Redis.
+# Notion, Apify...). La beat solo habla con Redis.
 # Todos corren sin capacidades de Linux y sin poder escalar privilegios (`no-new-privileges`).
-
-include:
-  - apps/personal/voice_local/compose.voice.yml  # stt + tts (4.P4)
-  - apps/factory/compose.builder.yml  # builder con Node para la Fábrica (3.F4), profile `fabrica`
 
 x-app: &app
   build:

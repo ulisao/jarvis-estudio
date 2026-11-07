@@ -16,7 +16,7 @@ Claves de proveedor aceptadas (`PROVIDER_KEYS`):
 - `anthropic:sonnet` -> techo `BUDGET_HARD_STOP_USD` (9)
 - `anthropic`        -> igual que `anthropic:sonnet` (sin modelo = caso caro)
 - `google_places`    -> techo `BUDGET_HARD_STOP_USD`
-- `vapi`             -> techo `BUDGET_HARD_STOP_USD`
+- `vapi`             -> histórico (la voz se eliminó); solo para filas viejas, techo `BUDGET_HARD_STOP_USD`
 - `apify`            -> solo su tope propio `APIFY_TOPE_MENSUAL_USD` (scraping de Instagram, Fase 5)
 
 `allow(key, est)` es True si `gastado_mes + est < techo`. El mes es el calendario de

@@ -40,38 +40,6 @@ def test_send_silencioso_con_botones_inline(tg_api):
     }
 
 
-def test_send_urgent_suena_y_arma_botones_de_llamada(tg_api):
-    msg = TelegramNotifier().send_urgent("🔴 Quiere hablar ahora: Ana", call_link="tel:+5493472555555")
-    (payload,) = _payloads(tg_api)
-    assert payload["disable_notification"] is False
-    assert "+5493472555555" in payload["text"]  # Telegram lo hace tocable
-    rows = payload["reply_markup"]["inline_keyboard"]
-    assert rows[0] == [
-        {"text": "📞 Llamar", "url": "https://jarvis.example.com/tg/llamar/+5493472555555"},
-        {"text": "💬 WhatsApp", "url": "https://wa.me/5493472555555"},
-    ]
-    assert rows[1] == [{"text": "⏰ Lo llamo después", "callback_data": "llamar_despues:5493472555555"}]
-    assert not any(b.get("url", "").startswith("tel:") for row in rows for b in row)
-    assert msg.urgent and msg.call_link == "tel:+5493472555555"
-    assert msg.text == "🔴 Quiere hablar ahora: Ana\n📞 +5493472555555"
-    assert payload["text"] == msg.text
-
-
-def test_send_urgent_sin_numero_no_lleva_botones(tg_api):
-    TelegramNotifier().send_urgent("Algo urgente")
-    (payload,) = _payloads(tg_api)
-    assert payload["disable_notification"] is False
-    assert "reply_markup" not in payload
-
-
-def test_sin_public_base_https_no_hay_boton_llamar(tg_api, settings):
-    settings.PUBLIC_BASE_URL = "http://localhost:8000"
-    TelegramNotifier().send_urgent("Urgente", call_link="tel:+5493472555555")
-    (payload,) = _payloads(tg_api)
-    urls = [b.get("url") for row in payload["reply_markup"]["inline_keyboard"] for b in row]
-    assert urls == ["https://wa.me/5493472555555", None]
-
-
 def test_boton_tel_en_send_se_convierte(tg_api):
     TelegramNotifier().send("x", buttons=[[Button("Llamar", url="tel:+54 9 3472 55-5555")]])
     (payload,) = _payloads(tg_api)

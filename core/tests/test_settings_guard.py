@@ -116,7 +116,7 @@ def test_dev_usa_las_contraseñas_de_desarrollo():
 
 
 def test_redis_no_reentrega_las_tareas_programadas_antes_de_tiempo(settings):
-    # remind_callback sale a las 2 h (countdown 7200): el visibility_timeout tiene que ser mayor.
+    # Una tarea con cuenta regresiva de hasta 2 h (7200 s) no se reentrega: el visibility_timeout es mayor.
     assert settings.CELERY_BROKER_TRANSPORT_OPTIONS["visibility_timeout"] > 7200
 
 

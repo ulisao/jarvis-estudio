@@ -7,7 +7,7 @@ los bytes no se pueden decodificar) se guarda tal cual.
 
 La foto de perfil (leads-ig) va aparte, en `MEDIA_ROOT/instagram/perfiles/<lead_id>.<ext>`
 (`save_foto_perfil`): así reemplazar los posts no la borra y no se mezcla con las fotos que
-usa la Fábrica.
+usan otras partes del CRM.
 """
 
 from __future__ import annotations

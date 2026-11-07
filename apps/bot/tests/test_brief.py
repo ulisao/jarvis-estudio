@@ -181,7 +181,6 @@ def test_daily_brief_manda_por_el_notifier(repo, notifier):
     assert message_id == notifier.last.message_id
     assert "Ferretería El Tornillo" in notifier.last.text
     assert notifier.last.buttons[0][0].callback_data.endswith(":contactar")
-    assert not notifier.last.urgent
 
 
 @freeze_time(NOW)
@@ -324,17 +323,6 @@ def test_otro_chat_no_cambia_nada(repo, tg_settings):
     router.dispatch(callback_update(f"lead:{a.id}:descartar", chat_id=1), bot=bot)
     assert repo.get(a.id).status == LeadStatus.SUGERIDO
     assert not bot.answered and not bot.edited
-
-
-# --- pista de /ig (5.T1) ---------------------------------------------------------
-
-
-def test_hint_ig_una_sola_vez_si_hay_leads_sin_instagram(repo, fabrica_on):
-    for i in range(3):
-        add_lead(repo, f"Comercio{i}", 50 + i)
-    text, _ = brief.build_lead_brief(repo, NOW)
-    assert text.count("/ig <id> @usuario") == 1
-    assert "Tip: /ig <id> @usuario para que la landing tome su estética" in text
 
 
 def test_sin_hint_si_todos_tienen_instagram(repo):

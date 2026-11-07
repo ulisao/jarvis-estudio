@@ -46,7 +46,7 @@ CLASSIFY_SYSTEM = (
     "como 'el jueves' o 'mañana' con la fecha de 'Ahora').\n"
     "- idea: una idea para guardar.\n"
     "- nota_lead: una nota sobre un lead/comercio (ej. 'hablé con la ferretería López, quiere web').\n"
-    "- pregunta: consulta sobre su agenda, vencimientos, leads o llamadas.\n"
+    "- pregunta: consulta sobre su agenda, vencimientos, leads.\n"
     "- otro: cualquier otra cosa. Nunca inventes datos que el mensaje no trae."
 )
 
@@ -145,7 +145,7 @@ def _item_line(item: Item) -> str:
 
 
 def question_context(lead_name: str = "") -> str:
-    """Contexto para `pregunta`: PersonalContext + CRM + llamadas, como JSON dentro de `<datos>`
+    """Contexto para `pregunta`: PersonalContext + CRM, como JSON dentro de `<datos>`
     (`bloque_de_datos`). Cada fuente falla por separado y la que falla no aparece."""
     datos: dict[str, list[str]] = {}
     for label, key, getter in (
@@ -171,11 +171,6 @@ def question_context(lead_name: str = "") -> str:
         datos["leads"] = lines
     except Exception:
         log.exception("pregunta: no se pudo leer el CRM")
-    try:
-        calls = registry.get_call_log().pending_callbacks()
-        datos["llamadas_para_devolver"] = [c.nombre or "sin nombre" for c in calls[:5]]
-    except Exception:
-        log.exception("pregunta: no se pudo leer el registro de llamadas")
     return bloque_de_datos(datos)
 
 
