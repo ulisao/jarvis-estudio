@@ -1,41 +1,42 @@
 import React from "react";
 import { Entra } from "./animacion";
 import { useEscena } from "./contexto";
-import { BrillosExtra } from "./Fondo";
 import { Contenido, FilaEtiquetas, Firma, contadorAuto } from "./Marco";
 import { OrbePunto } from "./Orbe";
-import { ajustarTitulo, puntoOrbe } from "./texto";
+import { ajustarTituloEnCaja, puntoOrbe } from "./texto";
 import { COLOR, FUENTE } from "./tokens";
 import type { Portada as PortadaT } from "../guion/tipos";
 
 export const Portada: React.FC<{ e: PortadaT }> = ({ e }) => {
   const { layout, esReel, indice, total } = useEscena();
+  const carrusel = !esReel && !layout.esHistoria;
   const ancho = layout.ancho - 2 * layout.margen;
   const { texto: tituloTexto, orbe } = puntoOrbe(e.titulo);
-  const t = ajustarTitulo(tituloTexto, {
-    anchoPx: ancho - 60,
+  // Carousel cover: title box y=250..1010, max 150 px. Story: y=430.., up to 156 px.
+  const t = ajustarTituloEnCaja(tituloTexto, {
+    anchoPx: ancho - (carrusel ? 0 : 60),
+    alto: esReel ? 560 : carrusel ? 760 : e.sticker ? 620 : 760,
     tracking: -0.05,
-    maxLineas: 3,
-    maxSize: 196,
-    maxUnaLinea: 300,
-    minSize: 110,
+    lineHeight: esReel ? 0.9 : 0.98,
+    maxSize: esReel ? 196 : carrusel ? 150 : 156,
+    minSize: esReel ? 110 : 72,
   });
-  const contador = e.contador ?? (esReel ? undefined : contadorAuto(indice, total));
+  const contador =
+    e.contador ?? (esReel ? undefined : contadorAuto(indice, total, layout.esHistoria));
   const ultima = t.lineas.length - 1;
 
   return (
     <>
-      <BrillosExtra />
       <FilaEtiquetas etiqueta={e.etiqueta} contador={contador} />
-      <Contenido>
+      <Contenido top={carrusel ? 250 : undefined}>
         <div
           style={{
             fontFamily: FUENTE.sans,
             fontWeight: 600,
             fontSize: t.size,
-            lineHeight: t.lineas.length === 1 ? 0.82 : 0.86,
+            lineHeight: esReel ? (t.lineas.length === 1 ? 0.82 : 0.86) : 0.98,
             letterSpacing: "-0.05em",
-            color: COLOR.titulo,
+            color: COLOR.enfasis,
           }}
         >
           {t.lineas.map((linea, i) => (
@@ -45,23 +46,42 @@ export const Portada: React.FC<{ e: PortadaT }> = ({ e }) => {
             </Entra>
           ))}
         </div>
-        {e.texto ? (
+        {e.texto && !carrusel ? (
           <Entra
             retraso={3 + t.lineas.length * 4 + 3}
             style={{
               marginTop: 56,
               maxWidth: 820,
               fontFamily: FUENTE.mono,
-              fontSize: 31,
-              lineHeight: 1.55,
-              color: COLOR.titulo,
+              fontSize: esReel ? 31 : 27,
+              lineHeight: esReel ? 1.55 : 1.5,
+              color: COLOR.cuerpo,
             }}
           >
             {e.texto}
           </Entra>
         ) : null}
       </Contenido>
-      <Firma izquierda={esReel ? undefined : "deslizá"} flecha={!esReel} />
+      {e.texto && carrusel ? (
+        <Entra
+          retraso={3 + t.lineas.length * 4 + 3}
+          style={{
+            position: "absolute",
+            left: layout.margen,
+            right: layout.margen,
+            top: 1050,
+            paddingTop: 28,
+            borderTop: `2px solid ${COLOR.linea}`,
+            fontFamily: FUENTE.mono,
+            fontSize: 27,
+            lineHeight: 1.5,
+            color: COLOR.cuerpo,
+          }}
+        >
+          {e.texto}
+        </Entra>
+      ) : null}
+      <Firma />
     </>
   );
 };

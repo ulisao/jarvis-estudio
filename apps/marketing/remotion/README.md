@@ -2,7 +2,8 @@
 
 Prototipo de los componentes visuales del estudio (Remotion 4 + React + TypeScript)
 y de los "guiones" JSON que los alimentan. Un guion produce **un reel** (MP4
-1080x1920, 30 fps) **o un carrusel** (PNG 1080x1350, uno por placa).
+1080x1920, 30 fps), **un carrusel** (PNG 1080x1350, uno por placa) **o una historia**
+(1–4 PNG 1080x1920 con una sugerencia de sticker por pantalla en `stickers.txt`).
 
 Proyecto Node independiente: no depende de Django ni de Docker.
 
@@ -29,22 +30,42 @@ En el Studio se puede editar el guion en el panel de props. En `Carrusel` el
 
 ```bash
 npm run render:ejemplos                       # valida y renderiza los dos ejemplos
-node scripts/render.mjs ruta/a/guion.json     # cualquier guion (reel -> MP4, carrusel -> PNGs)
+node scripts/render.mjs ruta/a/guion.json     # cualquier guion (reel -> MP4, carrusel/historia -> PNGs)
 node scripts/stills.mjs ejemplos/reel-demo-whatsapp.json 45 300 590   # frames sueltos a out/frames/
 ```
 
 Salida en `out/` (ignorado por git):
 
-- `out/reel-demo-whatsapp.mp4` (h264, yuv420p, 1080x1920)
+- `out/reel-demo-whatsapp/reel.mp4` (h264, yuv420p, 1080x1920)
 - `out/carrusel-senales-web/01.png ... 06.png`
+- `out/historia-repetis-tareas/01.png ... 03.png` + `stickers.txt`
 
 El render **valida el guion antes de tocar Chrome**; si es inválido aborta y
 lista los errores.
 
+## Servicio de render (12.R1)
+
+`server.mjs` (Node, sin framework) envuelve el mismo render para el worker de Django
+(`apps/marketing/renderer.py`, `MARKETING_RENDER_URL`):
+
+- `POST /render` `{guion, destino}` → valida el guion (400 `{errores}`), rechaza `destino`
+  absoluto o con `..` (400), renderiza en `<MEDIA_ROOT>/<destino>/` y responde
+  `200 {archivos: [rutas relativas a MEDIA_ROOT]}` (`reel.mp4`, o `01.png`…; la historia
+  agrega `stickers.txt` al final). Una pieza a la vez; hasta 3 esperando, después `429`.
+- `GET /healthz` → 200 cuando el bundle está listo (503 mientras arranca).
+- El bundle (`src/index-render.ts`: Reel, Carrusel, Historia; el Studio usa `src/Root.tsx`) se
+  arma una vez al arrancar. Variables: `MEDIA_ROOT` (`/media`), `PORT` (3000),
+  `RENDER_COLA_MAX` (3), `RENDER_CONCURRENCY`.
+- `Dockerfile`: Node 22 bookworm-slim + dependencias de Chromium + `remotion browser ensure`
+  (chrome-headless-shell), usuario `node`, multi-arch (`docker buildx build --platform
+  linux/amd64,linux/arm64 .`). En `docker-compose.yml` es el servicio `render` (red interna,
+  sin puertos, `./media` compartido con web/worker, `mem_limit: 2g`).
+
 ## Tests
 
+
 ```bash
-npm test             # node --test: validación de guiones y duración
+npm test             # node --test: guiones, duración, servidor y un render real (RENDER_SKIP=1 lo omite)
 npm run typecheck    # tsc --noEmit
 ```
 

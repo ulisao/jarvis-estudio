@@ -8,6 +8,8 @@ export type Layout = {
   etiquetasY: number;
   /** Top of the signature row. */
   firmaY: number;
+  /** Top of the editorial title in stills (carousel 290 under the rule, story 430). */
+  topEditorial: number;
   /** Vertical band where the scene content is centered. */
   contenidoTop: number;
   contenidoBottom: number;
@@ -28,6 +30,7 @@ export function layoutPara(ancho: number, alto: number): Layout {
       margen: MARGEN,
       etiquetasY: 250,
       firmaY: 1610,
+      topEditorial: 430,
       contenidoTop: 340,
       contenidoBottom: 1330,
       subtitulosBottom: 1530,
@@ -43,6 +46,7 @@ export function layoutPara(ancho: number, alto: number): Layout {
     margen: MARGEN,
     etiquetasY: 84,
     firmaY: 1196,
+    topEditorial: 290,
     contenidoTop: 176,
     contenidoBottom: 1120,
     subtitulosBottom: 0,

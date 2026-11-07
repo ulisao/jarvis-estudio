@@ -1,3 +1,5 @@
+import type React from "react";
+
 export const COLOR = {
   fondo: "#24213A",
   fondoAlt1: "#1B1A26",
@@ -8,6 +10,9 @@ export const COLOR = {
   numero: "rgba(221,216,208,0.6)",
   linea: "rgba(221,216,208,0.16)",
   oscuro: "#221F33",
+  cuerpo: "rgba(221,216,208,0.85)",
+  tenue: "rgba(221,216,208,0.62)",
+  marca: "rgba(221,216,208,0.35)",
 } as const;
 
 export const FUENTE = {
@@ -16,6 +21,18 @@ export const FUENTE = {
 } as const;
 
 export const MARGEN = 70;
+
+/** Gradient used for accent text (list numbers, call to action). */
+export const ACENTO = "linear-gradient(90deg, #A88CFF, #E59AD9 40%, #FF94C0 70%, #FFB47E)";
+
+/** Gradient text: the clip makes the fill transparent. */
+export const textoAcento: React.CSSProperties = {
+  background: ACENTO,
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  color: "transparent",
+  WebkitTextFillColor: "transparent",
+};
 
 export const GLOW = {
   violeta: "radial-gradient(circle, rgba(118,94,196,0.38) 0%, rgba(118,94,196,0) 65%)",

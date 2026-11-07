@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "remotion studio src/index.ts",
+    "start": "node server.mjs",
     "test": "node --test test/",
     "typecheck": "tsc --noEmit",
     "render:ejemplos": "node scripts/render.mjs"

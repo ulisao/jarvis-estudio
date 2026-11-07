@@ -80,3 +80,26 @@ export function ajustarTitulo(
   const lineas = partirEnLineas(texto, opts.anchoPx / opts.minSize, opts.tracking) ?? [texto];
   return { lineas, size: opts.minSize };
 }
+
+/**
+ * Largest size (step 2px) such that the title fits both the width and a box of
+ * `alto` px (like the browser-fitted titles of the approved renders).
+ */
+export function ajustarTituloEnCaja(
+  texto: string,
+  opts: {
+    anchoPx: number;
+    alto: number;
+    tracking: number;
+    lineHeight: number;
+    maxSize: number;
+    minSize: number;
+  },
+): TituloAjustado {
+  for (let size = opts.maxSize; size >= opts.minSize; size -= 2) {
+    const lineas = partirEnLineas(texto, opts.anchoPx / size, opts.tracking);
+    if (lineas && lineas.length * size * opts.lineHeight <= opts.alto) return { lineas, size };
+  }
+  const lineas = partirEnLineas(texto, opts.anchoPx / opts.minSize, opts.tracking) ?? [texto];
+  return { lineas, size: opts.minSize };
+}

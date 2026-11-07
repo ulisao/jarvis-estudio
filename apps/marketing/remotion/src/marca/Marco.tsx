@@ -4,27 +4,25 @@ import { useEscena } from "./contexto";
 import { OrbeAnillo } from "./Orbe";
 import { COLOR, FUENTE } from "./tokens";
 
-const Flecha: React.FC = () => (
-  <svg width="44" height="22" viewBox="0 0 44 22" fill="none" style={{ marginLeft: 14 }}>
-    <path
-      d="M2 11h38M30 3l9 8-9 8"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 /** Signature: ring orb + "Baretta", optional left-hand text (with arrow). */
 export const Firma: React.FC<{ izquierda?: string; flecha?: boolean; enReel?: boolean }> = ({
-  izquierda,
+  izquierda: izquierdaProp,
   flecha,
   enReel,
 }) => {
-  const { layout, esReel } = useEscena();
+  let izquierda = izquierdaProp;
+  const { layout, esReel, indice, total } = useEscena();
   // In a reel one persistent signature is drawn by Reel itself (no per-scene flicker).
   if (esReel && !enReel) return null;
+  // Left text of stills (as in the approved renders): carousel "deslizá →" (the last
+  // slide says where we are), story "Marcos Juárez".
+  if (izquierda === undefined && !esReel) {
+    if (layout.esHistoria) izquierda = "Marcos Juárez";
+    else if (indice === total - 1) izquierda = "Marcos Juárez, Córdoba";
+    else {
+      izquierda = "deslizá →";
+    }
+  }
   return (
     <Entra
       retraso={6}
@@ -50,7 +48,7 @@ export const Firma: React.FC<{ izquierda?: string; flecha?: boolean; enReel?: bo
           }}
         >
           {izquierda}
-          {flecha ? <Flecha /> : null}
+          {flecha ? " →" : null}
         </div>
       ) : null}
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
@@ -106,19 +104,24 @@ export const FilaEtiquetas: React.FC<{ etiqueta?: string; contador?: string }> =
 };
 
 /** Content band shared by every scene: centered between the safe zones. */
-export const Contenido: React.FC<{ children: React.ReactNode; alinear?: "center" | "flex-start" }> = ({
-  children,
-  alinear = "center",
-}) => {
-  const { layout } = useEscena();
+export const Contenido: React.FC<{
+  children: React.ReactNode;
+  alinear?: "center" | "flex-start";
+  /** Fixed top (stills only); defaults to the editorial top of the format. */
+  top?: number;
+}> = ({ children, alinear, top }) => {
+  const { layout, esReel } = useEscena();
+  // Stills are editorial (top-aligned, like the approved renders); the reel stays centered.
+  const arriba = esReel ? layout.contenidoTop : (top ?? layout.topEditorial);
+  alinear = alinear ?? (esReel ? "center" : "flex-start");
   return (
     <div
       style={{
         position: "absolute",
         left: layout.margen,
         right: layout.margen,
-        top: layout.contenidoTop,
-        height: layout.contenidoBottom - layout.contenidoTop,
+        top: arriba,
+        height: layout.contenidoBottom - arriba,
         display: "flex",
         flexDirection: "column",
         justifyContent: alinear,
@@ -129,14 +132,20 @@ export const Contenido: React.FC<{ children: React.ReactNode; alinear?: "center"
   );
 };
 
-export function contadorAuto(indice: number, total: number): string {
-  const p = (n: number) => String(n).padStart(2, "0");
+/** "02 / 06" in the carousel; "2 / 3" in a story (as in the approved renders). */
+export function contadorAuto(indice: number, total: number, historia = false): string {
+  const p = (n: number) => (historia ? String(n) : String(n).padStart(2, "0"));
   return `${p(indice + 1)} / ${p(total)}`;
 }
 
 /** Row used by carousel slides that have no label of their own. */
 export const FilaAuto: React.FC = () => {
-  const { esReel, indice, total, etiquetaGlobal } = useEscena();
+  const { esReel, indice, total, etiquetaGlobal, layout } = useEscena();
   if (esReel) return null;
-  return <FilaEtiquetas etiqueta={etiquetaGlobal} contador={contadorAuto(indice, total)} />;
+  return (
+    <FilaEtiquetas
+      etiqueta={etiquetaGlobal}
+      contador={contadorAuto(indice, total, layout.esHistoria)}
+    />
+  );
 };

@@ -1,6 +1,8 @@
 """Contratos de la Fase 12 (12.0): guion y render."""
 
+import httpx
 import pytest
+import respx
 
 from core.contracts import BudgetExceeded, PiezaRenderer, RenderError, registry
 from core.contracts import conformance as conf
@@ -53,7 +55,11 @@ def test_registry_pieza_renderer(settings):
     settings.JARVIS_PORTS = {"pieza_renderer": "apps.marketing.renderer.HttpPiezaRenderer"}
     registry.reset()
     try:
-        with pytest.raises(RenderError, match="not implemented"):
-            registry.get_pieza_renderer().render({}, "x")
+        renderer = registry.get_pieza_renderer()
+        assert type(renderer).__name__ == "HttpPiezaRenderer"
+        with respx.mock:
+            respx.post(url__regex=r".*/render$").mock(return_value=httpx.Response(500))
+            with pytest.raises(RenderError):
+                renderer.render({}, "x")
     finally:
         registry.reset()
