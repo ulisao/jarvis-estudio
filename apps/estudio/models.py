@@ -181,6 +181,19 @@ class PiezaContenido(models.Model):
     link = models.URLField(max_length=500, blank=True)
     resultado = models.TextField(blank=True)
     notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+    # Tema corto (antisaturación) y clave estable del catálogo (cargar_catalogo).
+    tema = models.CharField(max_length=40, blank=True)
+    clave_catalogo = models.CharField(max_length=80, unique=True, null=True, blank=True)
+    # Métricas cargadas a mano en el panel.
+    likes = models.PositiveIntegerField(null=True, blank=True)
+    comentarios = models.PositiveIntegerField(null=True, blank=True)
+    guardados = models.PositiveIntegerField(null=True, blank=True)
+    compartidos = models.PositiveIntegerField(null=True, blank=True)
+    alcance = models.PositiveIntegerField(null=True, blank=True)
+    consultas = models.PositiveIntegerField(null=True, blank=True)
+    metricas_actualizadas = models.DateTimeField(null=True, blank=True)
+
+    METRICAS = ("likes", "comentarios", "guardados", "compartidos", "alcance", "consultas")
 
     class Meta:
         ordering = [models.F("fecha").asc(nulls_last=True), "id"]
@@ -189,6 +202,25 @@ class PiezaContenido(models.Model):
 
     def __str__(self) -> str:
         return self.idea
+
+    def puntaje(self) -> float | None:
+        """Puntaje de engagement, o None si no hay métricas cargadas.
+
+        guardados*3 + compartidos*3 + comentarios*2 + consultas*5 + likes; con
+        alcance > 0 se normaliza a puntos cada 100 personas alcanzadas.
+        """
+        if all(getattr(self, campo) is None for campo in self.METRICAS):
+            return None
+        bruto = (
+            (self.guardados or 0) * 3
+            + (self.compartidos or 0) * 3
+            + (self.comentarios or 0) * 2
+            + (self.consultas or 0) * 5
+            + (self.likes or 0)
+        )
+        if self.alcance:
+            return bruto * 100 / self.alcance
+        return float(bruto)
 
 
 class PlanTrabajo(models.Model):

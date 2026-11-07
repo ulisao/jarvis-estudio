@@ -50,9 +50,9 @@ class MovimientoAdmin(admin.ModelAdmin):
 
 @admin.register(m.PiezaContenido)
 class PiezaContenidoAdmin(admin.ModelAdmin):
-    list_display = ("idea", "estado", "pilar", "formato", "semana", "fecha", "es_demo")
+    list_display = ("idea", "estado", "pilar", "formato", "semana", "fecha", "es_demo", "tema")
     list_filter = ("estado", "pilar", "formato", "semana", "es_demo")
-    search_fields = ("idea", "texto", "rubro")
+    search_fields = ("idea", "texto", "rubro", "tema", "clave_catalogo")
 
 
 @admin.register(m.PlanTrabajo)
