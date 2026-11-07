@@ -19,10 +19,11 @@ Budget: USD 10/month Anthropic via `core.costs`; new agents use Haiku. Zero real
 | T1 Remove voice (Vapi + widget + local) with migrations | S1 | worker | f080c2d |
 | T2 Remove Fábrica | S1 | worker (after T1) | f080c2d |
 | T3 Attachments for pieza/proyecto/consulta + caption + import zips | S2 | worker | e33c393 |
-| T4 Publicación del día by Telegram + publicado flow + /metricas | S3 | worker | |
+| T4 Publicación del día by Telegram + publicado flow + /metricas | S3 | worker | a18baf4 |
 | T5 Client links + Vista Hoy + /hoy + embudo | S4 | worker | |
 | T6 Presupuestos PDF + cobros + horas | S5 | worker | |
 | T7 Agents: seguimiento, revisión semanal, monitor webs | S6 | worker | |
+| T3b Verifier fixes for attachments: streamed ZIP, early size cap, on_commit file delete, importer size/symlink limits, security regression tests | S2 | worker | |
 | T8 Docs + full suite + deploy notes | all | inline | |
 
 ## Log
@@ -31,3 +32,4 @@ Budget: USD 10/month Anthropic via `core.costs`; new agents use Haiku. Zero real
 - **L2** (user answers): Limpieza → "los pdfs dejalos, el resto borra todo" (options: basura raíz, voz completa, fábrica); Archivos → "Publicaciones, proyectos y consultas"; Prioridades → "todas" (publicación del día + /metricas; vista Hoy + /hoy + embudo; presupuestos PDF + cobros + horas; agentes seguimiento y revisión semanal; monitor webs was part of the agents proposal).
 - **L3** Parent deleted untracked root junk (brag-output*, 4.4 GB; two loose PNGs). Kept Plan_Instagram PDF and marca/. Notion stays (still used for personal areas). Ulises' uncommitted WIP (remotion src/piezas, Root.tsx, LICENCIAS.md, fonts, docs/decisiones.md line) must never be committed or reverted — always `git add` explicit paths.
 - **L4** T1+T2 f080c2d: workers can't delete files (child safety); parent deleted 417 tracked files + untracked builds/ (172 MB). Suite EXIT=0. Leftovers kept on purpose: ApiCost 'vapi' choice, historic lead enums, 'voz desactivada' reply, sitio/index.html and contexto_estudio.json mention Vapi as a technology.
+- **L5** T4 a18baf4 (suite EXIT=0). Independent verify of T3 (security, item 2): PASS, no blockers; advisories → T3b: ZIP built in memory (RAM risk), size checked after upload lands, file deleted even on rollback, importer without size cap / follows symlinks; video Range and PDF sandbox minor.
