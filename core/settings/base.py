@@ -216,6 +216,14 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.consultas.tasks.reencolar_consultas_trabadas",
         "schedule": crontab(minute="*/10"),
     },
+    "marketing_limpiar_renders": {
+        "task": "apps.marketing.tasks.limpiar_renders_viejos",
+        "schedule": crontab(hour=3, minute=55),
+    },
+    "marketing_ideas_semanales": {
+        "task": "apps.marketing.tasks.proponer_ideas_semanales",
+        "schedule": crontab(hour=8, minute=0, day_of_week="mon"),
+    },
     "ping_healthcheck": {
         "task": "core.tasks.ping_healthcheck",
         "schedule": crontab(minute="*/10"),
