@@ -555,3 +555,11 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [12.0] `JARVIS_PORTS["pieza_renderer"]` apunta a `apps.marketing.renderer.HttpPiezaRenderer`, un stub que lanza `RenderError("render service not implemented yet")` (el registro importa perezoso, pero se sigue el patrón de 9.0 con `NotionWorkPlanWriter`); 12.R1 lo implementa.
 - [12.0] `validar_guion` vive en `core/contracts/guion.py`; refleja `validar.mjs` (mismos mensajes) y valida cada escena contra su `$defs` según `componente` (jsonschema no entiende `discriminator`); el asset en disco solo se exige con `assets_dir`.
 - [12.0] `FakePiezaRenderer` escribe bajo `media_root` (default `settings.MEDIA_ROOT`); `.env.example` NO se editó (acceso denegado): faltan MARKETING_ACTIVO, MARKETING_TOPE_MENSUAL_USD, MARKETING_RENDER_URL, MARKETING_RENDER_TIMEOUT_S — queda para el Despachante.
+- [12.N] Las métricas se cargan a mano en la ficha (sin Apify): Ulises eligió "Los cargás a mano en el panel"; evita un servicio pago y un scraper frágil.
+- [12.N] Los dos zips se cargan como `programado` (`cargar_catalogo`, 48 piezas, clave estable `clave_catalogo`, idempotente): así cuentan como "lo que ya se subió" para no repetir; el plan nov–dic con sus fechas y redes 30 días sin fecha fija.
+- [12.N] Las historias entran como formato del agente (1–4 placas 1080×1920 + `stickers.txt`); antes quedaban afuera por pedido de Ulises ("Reels, carruseles e historias").
+- [12.N] Ideas semanales: lunes 08:00, Haiku, `MARKETING_IDEAS_POR_SEMANA` (5) al banco como `idea`, con aviso por Telegram; apagado con `MARKETING_ACTIVO=false`.
+- [12.N] Umbral de similitud 0,75 (máximo entre Jaccard de tokens y razón de `difflib`): por debajo dejaba pasar casi-repetidas, por encima bloqueaba temas distintos con palabras comunes.
+- [12.N] Mix 70/30 con redondeo: explorar = 0,3·n redondeado hacia arriba en .5, mínimo 1 si n ≥ 2 (5 → 3 explotar / 2 explorar); hasta ~8 semanas de métricas el mix es todo explorar y rota hacia lo menos usado.
+- [12.N] El `por_que` de cada idea propuesta se guarda en `texto` con el prefijo "Por qué:" para no tocar el modelo; el panel lo muestra en el banco.
+- [12.N] Grabación de pantalla de una pieza: `marketing/<pieza>/grabacion.mp4|mov` (mp4 o mov, ≤ 60 MB, ≤ 40 s); el guion la referencia como `grabacion.mp4`/`grabacion.mov`.

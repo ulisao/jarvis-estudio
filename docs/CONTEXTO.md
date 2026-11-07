@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-10-29.
+está acá o en los archivos que se enlazan. Última actualización: 2026-11-06.
 
 ## Qué es y en qué estado está
 
@@ -81,6 +81,7 @@ texto).
   depende de la Fábrica). Apify esperado ~USD 3,5/mes (tope 5). Pasos: `PENDIENTES_ULISES.md` → "Leads: 70 por
   semana + Instagram automático".
 - **2026-10-29: agente de marketing charlado y aprobado para construir** (sin plan todavía): reels y carruseles generados desde las ideas del panel (Remotion + guion JSON con Sonnet, estética del canvas de historias), aprobados en el panel y subidos a mano por Ulises. Todo en `docs/IDEAS.md` → "Agente de marketing". Costo estimado ~USD 1–4/mes; ojo con el techo general de USD 10 (suma Apify). Plata real hoy: solo Anthropic (~USD 1,5–5/mes; con marketing ~3–9); Oracle, Cloudflare y Apify (dentro de sus USD 5 gratis) no cobran.
+- **2026-11-06: agente de marketing completo en la rama `fase12/marketing/completar`** (sin mergear a `integracion`). Hecho: render Remotion (reel, carrusel e historia con `stickers.txt`), guion con Sonnet, pipeline Generar/Rehacer/Aprobar/Rechazar en el panel, subida de grabación, métricas cargadas a mano, catálogo de las 48 piezas de los dos zips (`cargar_catalogo`), estrategia 70/30 sin repetir y tanda semanal de ideas (lunes 08:00, Haiku). Suite completa en verde, e2e en `tests/e2e/test_flujo_fase12.py`. Sigue (parte humana): probar el render en Oracle arm64 real, correr `python manage.py cargar_catalogo` en el VPS, levantar el servicio `render`, prender `MARKETING_ACTIVO` y cargar métricas a mano. Guía: `apps/marketing/README.md`.
 - **Próxima sesión:** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
   ruta del túnel, Pages con dominio propio, `CONSULTAS_ORIGINS`), primer plan real y ajuste del
   prompt `apps/llm/prompts/work_plan.md`. Cuando Ulises compre el dominio: cambiar el endpoint en

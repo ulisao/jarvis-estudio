@@ -96,6 +96,7 @@ Charlado y con el visto bueno de Ulises para construirlo. Todavía sin plan ni t
   con la estética de la marca. Las pasa a `borrador` con el archivo adjunto. Ulises las aprueba o
   rechaza en el panel y **las sube él a mano**. Nada se publica solo y nada responde mensajes.
 - **Las historias quedan afuera:** las hace Ulises (fotos y videos suyos, encuestas).
+  **Actualización 2026-11-06:** las historias entraron (1–4 placas con sugerencia de sticker en `stickers.txt`), y la **Fase 2** (aprender qué funciona sin saturar) se implementó **a mano**: métricas cargadas en el panel, mix 70/30, tope de 2 piezas seguidas del mismo tema, similitud contra lo ya subido y tanda semanal de ideas. **Sin Apify**.
 - **Fuentes:**
   - El playbook `Plan_Instagram_Estudio_Baretta_2026.pdf`, en la raíz del repo y sin trackear. Fija
     los 4 pilares, la voz (lista de sí y no), los guiones de reel de 0–30 s y de carrusel, el
