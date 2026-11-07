@@ -18,7 +18,7 @@ Budget: USD 10/month Anthropic via `core.costs`; new agents use Haiku. Zero real
 | --- | --- | --- | --- |
 | T1 Remove voice (Vapi + widget + local) with migrations | S1 | worker | f080c2d |
 | T2 Remove Fábrica | S1 | worker (after T1) | f080c2d |
-| T3 Attachments for pieza/proyecto/consulta + caption + import zips | S2 | worker | |
+| T3 Attachments for pieza/proyecto/consulta + caption + import zips | S2 | worker | e33c393 |
 | T4 Publicación del día by Telegram + publicado flow + /metricas | S3 | worker | |
 | T5 Client links + Vista Hoy + /hoy + embudo | S4 | worker | |
 | T6 Presupuestos PDF + cobros + horas | S5 | worker | |
