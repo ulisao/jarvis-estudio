@@ -6,11 +6,35 @@
   <h1>Estudio Baretta: <em>presencia seria, humana y de confianza</em></h1></div></div>
 
 <nav class="chips strat-nav" aria-label="Secciones de la estrategia">
-  <a class="chip" href="#base">1 · La base</a><a class="chip" href="#sistema">2 · Sistema de contenido</a>
+  <a class="chip" href="#agente">Agente</a><a class="chip" href="#base">1 · La base</a><a class="chip" href="#sistema">2 · Sistema de contenido</a>
   <a class="chip" href="#calendario">3 · Calendario de arranque</a><a class="chip" href="#producir">4 · Cómo producir</a>
   <a class="chip" href="#voz">5 · Voz y perfil</a><a class="chip" href="#medicion">6 · Medición</a>
   <a class="chip" href="#organizacion">7 · Organización</a><a class="chip" href="#empezar">8 · Para empezar</a>
 </nav>
+
+<section class="card strat" id="agente">
+  <h2>Qué le va mejor</h2>
+  <p class="muted">El agente aprende de las métricas que cargás en cada pieza: ~70 % hacia lo que mejor rinde y ~30 % explorando, sin repetir tema más de 2 veces seguidas.</p>
+  {% if ideas_encoladas %}<p class="muted" role="status">Pedí las ideas: aparecen en el banco de ideas en unos minutos (y llega un aviso por Telegram).</p>{% endif %}
+  {% if datos_suficientes %}
+  <p><strong>Mix actual</strong> para {{ ideas_por_semana }} ideas por semana: <span class="chip chip--violet">Explotar {{ mix.explotar }}</span> <span class="chip">Explorar {{ mix.explorar }}</span></p>
+  {% else %}
+  <p class="card card--sm"><strong>Todavía mezcla balanceada: faltan datos de ~8 semanas</strong> de piezas con métricas. Mientras tanto las {{ ideas_por_semana }} ideas por semana son <span class="chip">Explorar {{ mix.explorar }}</span> (rotando pilares y formatos poco usados).</p>
+  {% endif %}
+  {% if hay_ranking %}
+  <div class="grid grid--3">
+    {% for dim in ranking %}<div><h3 class="card__title">Por {{ dim.titulo|lower }}</h3>
+      <div class="table-wrap"><table class="table"><thead><tr><th>{{ dim.titulo }}</th><th>Promedio</th><th>Piezas</th></tr></thead><tbody>
+      {% for f in dim.filas %}<tr><td>{{ f.label }}</td><td class="mono">{{ f.promedio|floatformat:"1u" }}</td><td class="mono">{{ f.cantidad }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}</tbody></table></div></div>{% endfor %}
+  </div>
+  {% else %}<p class="muted">Todavía no hay piezas publicadas o programadas con métricas cargadas.</p>{% endif %}
+  <p><strong>Temas recientes</strong> (del más nuevo al más viejo): {% for t in temas_recientes %}<span class="chip">{{ t }}</span> {% empty %}<span class="muted">ninguno cargado</span>{% endfor %}</p>
+  {% if marketing_activo %}
+  <form method="post" action="{% url 'panel:estrategia_ideas' %}" class="actions">{% csrf_token %}
+    <button class="btn btn--primary" type="submit" data-accion="proponer-ideas">Proponer ideas ahora</button></form>
+  {% endif %}
+</section>
 
 <section class="card card--glow strat" id="base">
   <span class="label">01</span><h2>La base</h2>

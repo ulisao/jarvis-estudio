@@ -10,6 +10,9 @@
   </div>
 </div>
 
+<p class="card card--sm small" id="marketing-gasto">Marketing del mes: guiones <strong class="mono">US$ {{ marketing_gasto.guiones|floatformat:"2u" }}</strong>
+  de <span class="mono">US$ {{ marketing_gasto.tope|floatformat:"2u" }}</span> (tope mensual) · ideas <span class="mono">US$ {{ marketing_gasto.ideas|floatformat:"2u" }}</span></p>
+
 <form class="card card--sm" method="post" action="{% url 'panel:pieza_crear' %}">{% csrf_token %}
   <div class="form-row">{% include "panel/partials/campos.html" %}
     <div class="field field--btn"><button class="btn btn--primary" type="submit">Nueva pieza</button></div></div>
@@ -43,7 +46,8 @@
     <header><span class="label">{{ col.label }}</span><span class="badge">{{ col.piezas|length }}</span></header>
     {% for p in col.piezas %}
     <a class="card card--sm lead-card" href="{% url 'panel:pieza_detalle' p.pk %}"><strong>{{ p.idea }}</strong>
-      <small class="muted">{{ p.get_formato_display|default:"sin formato" }} · {{ p.get_estado_display }}</small></a>
+      <small class="muted">{{ p.get_formato_display|default:"sin formato" }} · {{ p.get_estado_display }}</small>
+      {% if p.texto|slice:":8" == "Por qué:" %}<small class="muted block">{{ p.texto|truncatechars:180 }}</small>{% endif %}</a>
     {% empty %}<p class="muted small">—</p>{% endfor %}
   </section>
   {% endfor %}

@@ -1,7 +1,6 @@
 import React from "react";
 import { Entra } from "./animacion";
 import { useEscena } from "./contexto";
-import { BrillosExtra } from "./Fondo";
 import { Contenido, FilaAuto } from "./Marco";
 import { OrbeAnillo, OrbePunto } from "./Orbe";
 import { ajustarTitulo, puntoOrbe } from "./texto";
@@ -26,7 +25,6 @@ export const Cierre: React.FC<{ e: CierreT }> = ({ e }) => {
 
   return (
     <>
-      <BrillosExtra />
       <FilaAuto />
       <Contenido>
         <Entra
@@ -56,8 +54,8 @@ export const Cierre: React.FC<{ e: CierreT }> = ({ e }) => {
             fontWeight: 600,
             fontSize: t.size,
             lineHeight: 0.95,
-            letterSpacing: "-0.04em",
-            color: COLOR.titulo,
+            letterSpacing: "-0.045em",
+            color: COLOR.enfasis,
           }}
         >
           {t.lineas.map((linea, i) => (

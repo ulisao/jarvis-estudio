@@ -1,0 +1,130 @@
+{
+  "estudio": {
+    "nombre": "Estudio Baretta",
+    "persona": "Ulises",
+    "ciudad": "Marcos Juárez, Córdoba, Argentina",
+    "descripcion": "Estudio de software de una sola persona: webs y tiendas, bots de WhatsApp, software a medida y asistentes con IA para comercios y pymes.",
+    "asistente": "Ulisao"
+  },
+  "servicios": [
+    {
+      "id": "web",
+      "nombre": "Webs y tiendas",
+      "descripcion": "Una web rápida que te haga aparecer en Google y venda por vos. Desde una página simple hasta una tienda con Mercado Pago.",
+      "incluye": ["Diseño propio para tu marca", "Dominio .com.ar y hosting", "Ficha de Google Maps optimizada", "Cobros con Mercado Pago", "Carga inicial de productos"],
+      "ideal_para": "Comercios, marcas de ropa, gastronomía y profesionales."
+    },
+    {
+      "id": "bot",
+      "nombre": "Bots de WhatsApp",
+      "descripcion": "Responde consultas, toma pedidos y da turnos a cualquier hora. Lo que no sabe resolver, te lo pasa a vos.",
+      "incluye": ["Menú de consultas y pedidos", "Turnos y recordatorios", "Derivación a una persona", "Reporte mensual de consultas"],
+      "ideal_para": "Rotiserías, peluquerías, consultorios y talleres."
+    },
+    {
+      "id": "sistema",
+      "nombre": "Software a medida",
+      "descripcion": "Si hoy lo hacés en papel o en un Excel, se puede convertir en un sistema: stock, pedidos internos, órdenes de producción o reportes.",
+      "incluye": ["Relevamiento en tu negocio", "Sistema web con usuarios y permisos", "Migración de tus datos actuales", "Integración con Odoo, Mercado Pago o WhatsApp", "Capacitación a tu equipo"],
+      "ideal_para": "Pymes, industria, distribuidoras y comercios con varios empleados."
+    },
+    {
+      "id": "asistente",
+      "nombre": "Asistentes con IA",
+      "descripcion": "Un recepcionista virtual como Ulisao, el de la web del estudio. Atiende en tu web, junta los datos del cliente y te avisa al celular.",
+      "incluye": ["Chat en tu web", "Respuestas con la información de tu negocio", "Aviso por Telegram o WhatsApp", "Panel con todas las consultas"],
+      "ideal_para": "Negocios que pierden consultas fuera de horario."
+    }
+  ],
+  "planes": [
+    {
+      "nombre": "Presencia",
+      "para": "Para que te encuentren.",
+      "precio": "$ 250.000 de pago inicial, después $ 25.000 por mes (pesos argentinos, octubre de 2026)",
+      "incluye": ["Landing con diseño propio", "Dominio .com.ar", "Ficha de Google Maps optimizada", "Botón de WhatsApp", "Hosting y mantenimiento"]
+    },
+    {
+      "nombre": "Atención",
+      "para": "Para que nadie se quede sin respuesta.",
+      "precio": "$ 400.000 de pago inicial, después $ 45.000 por mes (pesos argentinos, octubre de 2026)",
+      "incluye": ["Bot de WhatsApp para consultas y pedidos", "Derivación a una persona", "Mantenimiento y ajustes del bot", "Reporte mensual de consultas"]
+    },
+    {
+      "nombre": "A medida",
+      "para": "Tiendas, sistemas y asistentes con IA.",
+      "precio": "Presupuesto cerrado y por escrito, según el alcance",
+      "incluye": ["Relevamiento en tu negocio", "Propuesta con plazos", "Entregas por etapas", "Capacitación y soporte presencial"]
+    }
+  ],
+  "trabajos": [
+    {
+      "nombre": "Friese",
+      "descripcion": "Remitos digitales con respaldo fotográfico para empresas que hacen envíos. Al despachar, el operario saca las fotos con la cámara en vivo; el servidor les pone fecha y hora y guarda una huella SHA-256 de cada una.",
+      "tecnologias": ["Django", "DRF", "PostgreSQL", "React", "Cloudflare R2", "Mercado Pago"],
+      "asset": "assets/trabajos/friese.webp",
+      "reglas": "Proyecto real del estudio. No inventes clientes ni resultados."
+    },
+    {
+      "nombre": "CanchaClick",
+      "descripcion": "Gestión para complejos deportivos: reservas online las 24 horas, cantina digital y torneos en un solo sistema.",
+      "tecnologias": ["Next.js", "Convex", "Vercel"],
+      "asset": "assets/trabajos/canchaclick.webp",
+      "reglas": "Proyecto real del estudio. No inventes métricas de uso."
+    },
+    {
+      "nombre": "Humo Burger",
+      "descripcion": "Pedidos y cocina para una hamburguesería: el cliente pide desde el celular sin registrarse, recibe un código corto y sigue el pedido en vivo; la cocina ve los pedidos en una pantalla con PIN y edita el menú y las promos.",
+      "tecnologias": ["Next.js", "Convex", "PWA", "Pago presencial"],
+      "asset": "assets/trabajos/humo-burger.webp",
+      "reglas": "Trabajo para un cliente anónimo: la marca \"Humo Burger\" es ficticia. Nunca nombres ni ubiques el local real, ni digas que es de un cliente con nombre. Podés decir \"una hamburguesería\" o \"Humo Burger\"."
+    },
+    {
+      "nombre": "Centro Universitario Marcos Juárez",
+      "descripcion": "Sitio institucional con oferta académica: cada persona encuentra su carrera por área o por universidad asociada, ve los pasos para inscribirse, las novedades y las preguntas frecuentes.",
+      "tecnologias": ["Next.js", "React", "TypeScript", "CSS Modules", "Vitest"],
+      "asset": "assets/trabajos/centro-universitario.webp",
+      "reglas": "Proyecto real del estudio. No inventes cantidad de inscriptos."
+    },
+    {
+      "nombre": "Reclamos urbanos",
+      "descripcion": "Los vecinos reportan un bache o una luminaria rota con una foto, sin crear cuenta, y cualquiera puede ver cómo va. Quien lo gestiona usa un panel con roles y áreas y cierra con la foto del después.",
+      "tecnologias": ["Django", "DRF", "PostgreSQL", "Next.js", "Cloudflare R2"],
+      "asset": "assets/trabajos/reclamos.webp",
+      "reglas": "Demo con datos ficticios: marcala como ejemplo ilustrativo y no des a entender que es de un municipio."
+    },
+    {
+      "nombre": "Monitor de precios",
+      "descripcion": "Guarda el historial diario de precios y distingue los descuentos reales de los precios inflados días antes de la oferta. Ajusta por inflación y avisa por Telegram.",
+      "tecnologias": ["Python", "PostgreSQL", "SQLAlchemy", "Telegram"],
+      "asset": null,
+      "reglas": "Sin captura disponible. No nombres tiendas ni pongas links."
+    },
+    {
+      "nombre": "Simulador de inversiones",
+      "descripcion": "Probás una estrategia en papel antes de arriesgar plata: calcula comisiones, resultado neto y rendimiento, con un tablero. También rastrea señales y manda alertas por Telegram.",
+      "tecnologias": ["FastAPI", "Next.js", "SQLite", "Telegram"],
+      "asset": "assets/trabajos/simulador.webp",
+      "reglas": "Es educativo: nunca prometas rendimientos."
+    },
+    {
+      "nombre": "Ulisao",
+      "descripcion": "El asistente del estudio. Atiende en la web, arma cada consulta y avisa a Ulises por Telegram. Corre en un servidor propio.",
+      "tecnologias": ["Django", "Claude API", "Vapi", "Telegram"],
+      "asset": "assets/trabajos/ulisao.webp",
+      "reglas": "Es el asistente del propio estudio."
+    }
+  ],
+  "assets": [
+    "assets/trabajos/canchaclick.webp",
+    "assets/trabajos/centro-universitario.webp",
+    "assets/trabajos/friese.webp",
+    "assets/trabajos/humo-burger.webp",
+    "assets/trabajos/reclamos.webp",
+    "assets/trabajos/simulador.webp",
+    "assets/trabajos/ulisao.webp"
+  ],
+  "reglas_generales": [
+    "No inventes clientes, casos, testimonios, plazos, precios ni métricas: usá solo lo de este archivo.",
+    "Una demo se marca como demo (es_demo true y 'Ejemplo ilustrativo' en el texto)."
+  ]
+}

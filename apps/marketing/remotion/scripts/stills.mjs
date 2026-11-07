@@ -19,8 +19,8 @@ if (!r.ok) {
   r.errores.forEach((e) => console.error(`  - ${e}`));
   process.exit(1);
 }
-const id = guion.formato === "reel" ? "Reel" : "Carrusel";
-const serveUrl = await bundle({ entryPoint: join(RAIZ, "src", "index.ts"), publicDir: join(RAIZ, "public") });
+const id = { reel: "Reel", carrusel: "Carrusel", historia: "Historia" }[guion.formato];
+const serveUrl = await bundle({ entryPoint: join(RAIZ, "src", "index-render.ts"), publicDir: join(RAIZ, "public") });
 const comp = await selectComposition({ serveUrl, id, inputProps: guion });
 const carpeta = join(RAIZ, "out", "frames");
 mkdirSync(carpeta, { recursive: true });

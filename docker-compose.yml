@@ -75,6 +75,30 @@ services:
       redis:
         condition: service_healthy
 
+  # Servicio de render de piezas de Instagram (12.R1): Remotion + Chrome. Solo en la red interna
+  # `backend` (sin salida a internet ni puertos publicados): lo llama el worker en
+  # http://render:3000 (MARKETING_RENDER_URL). Escribe en MEDIA_ROOT: el bind mount ./media es el
+  # mismo directorio que web y worker ven en /app/media (`.:/app`), así el panel sirve los archivos.
+  # Una pieza a la vez; la cola vive en el proceso. Imagen multi-arch (amd64/arm64).
+  render:
+    build:
+      context: apps/marketing/remotion
+    environment:
+      MEDIA_ROOT: /media
+    volumes:
+      - ./media:/media
+    mem_limit: 2g
+    networks: [backend]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+    restart: unless-stopped
+
   # El estado de la beat (última corrida de cada entrada) en un volumen: en /tmp se perdía con
   # cada recreación del contenedor.
   beat:

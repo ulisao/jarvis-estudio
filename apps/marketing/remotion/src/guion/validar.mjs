@@ -16,6 +16,8 @@ export const REEL_MIN_S = 15;
 export const REEL_MAX_S = 30;
 export const CARRUSEL_MIN = 3;
 export const CARRUSEL_MAX = 8;
+export const HISTORIA_MIN = 1;
+export const HISTORIA_MAX = 4;
 
 function ruta(instancePath) {
   const partes = instancePath.split("/").filter(Boolean);
@@ -61,6 +63,37 @@ function mensajeAjv(e) {
 
 function esReservado(ruta) {
   return /^grabacion\.(mp4|mov)$/.test(ruta);
+}
+
+/**
+ * Names of the per-pieza screen recordings (`grabacion.mp4|mov`, 12.M3) a guion references.
+ * The file lives in the pieza folder (`<MEDIA_ROOT>/marketing/<pieza>/`), one level above the
+ * render folder (`.../<pieza>/<version>/`).
+ * @param {unknown} guion
+ * @returns {string[]}
+ */
+export function grabacionesReferidas(guion) {
+  const nombres = new Set();
+  const escenas = guion && typeof guion === "object" && Array.isArray(guion.escenas) ? guion.escenas : [];
+  for (const e of escenas) {
+    if (!e || typeof e !== "object") continue;
+    for (const campo of ["imagen", "video"]) {
+      if (typeof e[campo] === "string" && esReservado(e[campo])) nombres.add(e[campo]);
+    }
+  }
+  return [...nombres];
+}
+
+/**
+ * Error message when the guion references a screen recording the pieza folder doesn't have
+ * (`carpeta` = `<media>/marketing/<pieza>/<version>`; the recording is one level up), else null.
+ */
+export function errorGrabacion(guion, carpeta) {
+  for (const nombre of grabacionesReferidas(guion)) {
+    if (!existsSync(join(dirname(carpeta), nombre)))
+      return `el asset "${nombre}" no existe: subí la grabación de esta pieza antes de generar`;
+  }
+  return null;
 }
 
 /**
@@ -114,6 +147,25 @@ export function validarGuion(guion, opciones = {}) {
         errores.push(
           `carrusel: tiene ${escenas.length} escenas y debe tener entre ${CARRUSEL_MIN} y ${CARRUSEL_MAX}`,
         );
+    } else if (formato === "historia") {
+      escenas.forEach((e, i) => {
+        if (!e || typeof e !== "object") return;
+        for (const campo of ["duracion_s", "subtitulo"]) {
+          if (e[campo] !== undefined)
+            errores.push(`escena ${i + 1}: una historia no admite "${campo}"`);
+        }
+      });
+      if (escenas.length < HISTORIA_MIN || escenas.length > HISTORIA_MAX)
+        errores.push(
+          `historia: tiene ${escenas.length} escenas y debe tener entre ${HISTORIA_MIN} y ${HISTORIA_MAX}`,
+        );
+    }
+
+    if (formato === "reel" || formato === "carrusel") {
+      escenas.forEach((e, i) => {
+        if (e && typeof e === "object" && e.sticker !== undefined)
+          errores.push(`escena ${i + 1}: un ${formato} no admite "sticker"`);
+      });
     }
 
     escenas.forEach((e, i) => {

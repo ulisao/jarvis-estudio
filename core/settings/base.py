@@ -216,6 +216,14 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.consultas.tasks.reencolar_consultas_trabadas",
         "schedule": crontab(minute="*/10"),
     },
+    "marketing_limpiar_renders": {
+        "task": "apps.marketing.tasks.limpiar_renders_viejos",
+        "schedule": crontab(hour=3, minute=55),
+    },
+    "marketing_ideas_semanales": {
+        "task": "apps.marketing.tasks.proponer_ideas_semanales",
+        "schedule": crontab(hour=8, minute=0, day_of_week="mon"),
+    },
     "ping_healthcheck": {
         "task": "core.tasks.ping_healthcheck",
         "schedule": crontab(minute="*/10"),
@@ -270,6 +278,7 @@ APIFY_TOPE_MENSUAL_USD = float(env_or("APIFY_TOPE_MENSUAL_USD", "5"))
 # Marketing (Fase 12): piezas de Instagram (reel/carrusel) con guion de Sonnet y render en Remotion.
 MARKETING_ACTIVO = env_bool("MARKETING_ACTIVO", False)
 MARKETING_TOPE_MENSUAL_USD = float(env_or("MARKETING_TOPE_MENSUAL_USD", "3"))
+MARKETING_IDEAS_POR_SEMANA = int(env_or("MARKETING_IDEAS_POR_SEMANA", "5"))
 MARKETING_RENDER_URL = env_or("MARKETING_RENDER_URL", "http://render:3000")
 MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "600"))
 

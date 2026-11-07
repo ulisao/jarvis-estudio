@@ -129,6 +129,25 @@ class PiezaForm(PanelForm):
         widgets = {"fecha": FECHA}
 
 
+class MetricasForm(PanelForm):
+    """Métricas de Instagram de una pieza, cargadas a mano, y su tema (antisaturación)."""
+
+    class Meta:
+        model = PiezaContenido
+        fields = [*PiezaContenido.METRICAS, "tema"]
+        widgets = {c: forms.NumberInput(attrs={"min": 0}) for c in PiezaContenido.METRICAS}
+
+
+class GrabacionForm(forms.Form):
+    """Grabación de pantalla cruda (12.M3). Extensión, peso y duración se validan al guardar
+    (`apps.marketing.contexto.guardar_grabacion`)."""
+
+    archivo = forms.FileField(
+        label="Grabación (mp4 o mov, hasta 60 MB y 40 s)",
+        widget=forms.ClearableFileInput(attrs={"accept": ".mp4,.mov,video/mp4,video/quicktime"}),
+    )
+
+
 class PiezaRapidaForm(PiezaForm):
     class Meta(PiezaForm.Meta):
         fields = ["idea", "pilar", "formato"]

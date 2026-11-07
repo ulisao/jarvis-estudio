@@ -36,3 +36,29 @@ export const ChipDemo: React.FC<{ style?: React.CSSProperties }> = ({ style }) =
     </Entra>
   );
 };
+
+/** "Ejemplo ilustrativo" tag of the stills (carousel slides with an illustrative UI). */
+export const EtiquetaIlustrativa: React.FC = () => {
+  const { layout } = useEscena();
+  return (
+    <Entra
+      distancia={8}
+      style={{
+        position: "absolute",
+        left: layout.margen,
+        top: 215,
+        padding: "10px 20px",
+        border: `2px solid ${COLOR.marca}`,
+        borderRadius: 999,
+        fontFamily: FUENTE.mono,
+        fontSize: 24,
+        letterSpacing: "0.06em",
+        textTransform: "uppercase",
+        color: COLOR.titulo,
+        lineHeight: 1.2,
+      }}
+    >
+      Ejemplo ilustrativo
+    </Entra>
+  );
+};

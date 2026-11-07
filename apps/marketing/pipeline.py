@@ -1,0 +1,301 @@
+"""Pipeline de piezas (12.M2) y tanda semanal de ideas (S5). Lógica sin Celery: `tasks.py` la encola.
+
+Solo se usan los puertos del registry (`get_llm_client`, `get_pieza_renderer`, `get_notifier`).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import shutil
+from datetime import timedelta
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from django.conf import settings
+from django.core.cache import cache
+from django.db import transaction
+from django.utils import timezone
+
+from apps.estudio.models import PiezaContenido
+from core import costs
+from core.contracts import BudgetExceeded, RenderError, registry
+from core.contracts.guion import validar_guion
+from core.contracts.ideas import FORMATOS, OBJETIVOS, PILARES, validar_idea
+
+from . import contexto, estrategia
+from .models import RenderPieza
+
+log = logging.getLogger(__name__)
+
+CONCEPTO_GUION = "marketing_guion"
+FORMATOS_SOPORTADOS = ("reel", "carrusel", "historia")
+LOCK_S = 15 * 60  # un render no tarda más (MARKETING_RENDER_TIMEOUT_S = 600)
+_DOS_DIAS = 2 * 86400
+RETENCION_DIAS = 30
+_MD_ESPECIALES = re.compile(r"([\\_*`\[])")
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+R = RenderPieza.Estado
+
+
+def esc(texto: Any, max_len: int | None = None) -> str:
+    """Texto seguro para Markdown de Telegram (escapa `\\ _ * ` [`)."""
+    t = " ".join(_CONTROL.sub("", str(texto or "")).split())
+    if max_len is not None and len(t) > max_len:
+        t = t[:max_len].rstrip() + "…"
+    return _MD_ESPECIALES.sub(r"\\\1", t)
+
+
+def _avisar(texto: str) -> None:
+    try:
+        registry.get_notifier().send(texto)
+    except Exception:
+        log.exception("marketing: no se pudo avisar por Telegram")
+
+
+def _primer_aviso_del_dia(tipo: str) -> bool:
+    return cache.add(f"marketing:aviso:{tipo}:{timezone.localdate().isoformat()}", 1, timeout=_DOS_DIAS)
+
+
+# --- generar una pieza --------------------------------------------------------------
+
+
+def _siguiente_version(pieza: PiezaContenido) -> int:
+    ultima = RenderPieza.objects.filter(pieza=pieza).order_by("-version").values_list("version", flat=True).first()
+    return (ultima or 0) + 1
+
+
+def _fallar(render: RenderPieza, pieza: PiezaContenido, motivo: str, *, avisar: bool = True) -> RenderPieza:
+    render.estado = R.FALLIDO
+    render.error = motivo[:1000]
+    render.save()
+    if avisar:
+        _avisar(f"⚠️ No pude generar «{esc(pieza.idea, 80)}» (v{render.version}): {esc(motivo, 300)}")
+    return render
+
+
+def generar(pieza_id: int) -> RenderPieza | None:
+    """Genera una versión nueva de la pieza: guion (Sonnet) → render → `listo`. Devuelve el render
+    (o None si no hay nada que hacer: apagado, pieza inexistente o ya en curso). Los fallos dejan el
+    render `fallido` con aviso y no tocan la pieza."""
+    if not settings.MARKETING_ACTIVO:
+        return None
+    pieza = PiezaContenido.objects.filter(pk=pieza_id).first()
+    if pieza is None:
+        log.warning("marketing: la pieza %s no existe", pieza_id)
+        return None
+    clave = f"marketing:lock:pieza:{pieza.pk}"
+    if not cache.add(clave, 1, timeout=LOCK_S):
+        log.info("marketing: la pieza %s ya se está generando", pieza.pk)
+        return None
+    try:
+        return _generar(pieza)
+    finally:
+        cache.delete(clave)
+
+
+def _texto_visible(guion: dict[str, Any], pieza: PiezaContenido) -> str:
+    """Título de portada + título de la primera placa del guion (lo que se ve primero)."""
+    escenas = guion.get("escenas") or []
+    portada = next((e for e in escenas if e.get("componente") == "portada"), {})
+    placa = next((e for e in escenas if e.get("componente") == "placa"), {})
+    return " ".join(str(t) for t in (portada.get("titulo"), placa.get("titulo")) if t)
+
+
+def _guion_repetido(guion: dict[str, Any], pieza: PiezaContenido) -> tuple[PiezaContenido, float] | None:
+    """La pieza existente más parecida (≥ `UMBRAL_SIMILITUD`) al texto visible del guion, o None."""
+    texto = _texto_visible(guion, pieza)
+    if not texto:
+        return None
+    mejor = None
+    for otra in PiezaContenido.objects.exclude(pk=pieza.pk):
+        s = estrategia.similitud(texto, pieza.tema, otra.idea, otra.tema)
+        if s >= estrategia.UMBRAL_SIMILITUD and (mejor is None or s > mejor[1]):
+            mejor = (otra, s)
+    return mejor
+
+
+def _generar(pieza: PiezaContenido) -> RenderPieza:
+    version = _siguiente_version(pieza)
+    previo = RenderPieza.objects.filter(pieza=pieza, version=version - 1).first()
+    feedback = (previo.motivo_rechazo if previo else "") or None
+    render = RenderPieza.objects.create(pieza=pieza, version=version, estado=R.PENDIENTE)
+
+    if pieza.formato not in FORMATOS_SOPORTADOS:
+        return _fallar(render, pieza, f"formato no soportado: «{pieza.formato or 'sin formato'}» (reel, carrusel o historia)")
+
+    tope = costs.to_usd(settings.MARKETING_TOPE_MENSUAL_USD)
+    if costs.month_total_for(CONCEPTO_GUION) >= tope:
+        return _fallar(
+            render, pieza, f"Tope mensual de marketing alcanzado (US$ {tope:.2f})",
+            avisar=_primer_aviso_del_dia("tope_mensual"),
+        )
+
+    render.estado = R.RENDERIZANDO
+    render.save()
+    datos = {
+        "idea": pieza.idea, "pilar": pieza.pilar, "formato": pieza.formato, "objetivo": pieza.objetivo,
+        "rubro": pieza.rubro, "texto": pieza.texto, "cta": pieza.cta, "es_demo": pieza.es_demo,
+    }
+    try:
+        resultado = registry.get_llm_client().generate_guion(datos, contexto.contexto_guion(pieza), feedback=feedback)
+    except BudgetExceeded:
+        return _fallar(render, pieza, "Sin presupuesto de Sonnet")
+    except Exception as exc:
+        log.exception("marketing: falló el guion de la pieza %s", pieza.pk)
+        return _fallar(render, pieza, f"No se pudo escribir el guion: {type(exc).__name__}: {exc}")
+    render.guion = resultado.data
+    render.usd = Decimal(str(resultado.usd or 0))
+    render.save()
+
+    errores = validar_guion(resultado.data, assets_dir=contexto.public_dir())
+    if not errores and resultado.data.get("formato") != pieza.formato:
+        errores = [f'el guion es de formato "{resultado.data.get("formato")}" y la pieza es "{pieza.formato}"']
+    if not errores:
+        subida = contexto.grabacion(pieza)
+        errores = [
+            f'el asset "{n}" no existe: la grabación de esta pieza no está subida'
+            for n in contexto.grabaciones_referidas(resultado.data)
+            if subida is None or subida.name != n
+        ]
+    if errores:
+        return _fallar(render, pieza, "Guion inválido: " + "; ".join(errores[:8]))
+
+    repetida = _guion_repetido(resultado.data, pieza)
+    if repetida is not None:
+        otra, _ = repetida
+        render.motivo_rechazo = f"Repetía «{otra.idea}»: escribí un guion con otro ángulo y otro título."
+        return _fallar(render, pieza, f"Guion repetido: se parece a la pieza «{otra.idea}» (id {otra.pk})")
+
+    destino = f"marketing/{pieza.pk}/{version}"
+    try:
+        archivos = registry.get_pieza_renderer().render(resultado.data, destino)
+    except RenderError as exc:
+        return _fallar(render, pieza, f"Falló el render: {exc}")
+    except Exception as exc:
+        log.exception("marketing: falló el render de la pieza %s", pieza.pk)
+        return _fallar(render, pieza, f"Falló el render: {type(exc).__name__}: {exc}")
+
+    render.archivos = list(archivos)
+    render.estado = R.LISTO
+    render.error = ""
+    render.save()
+    if pieza.estado == PiezaContenido.Estado.IDEA:
+        pieza.estado = PiezaContenido.Estado.BORRADOR
+        pieza.save(update_fields=["estado"])
+    _avisar(
+        f"✅ Pieza lista: «{esc(pieza.idea, 80)}» ({esc(pieza.formato)}, v{version})\n"
+        f"💵 US$ {render.usd:.2f}\nRevisala en el panel y aprobala o rechazala."
+    )
+    return render
+
+
+# --- aprobar / rechazar -------------------------------------------------------------
+
+
+def aprobar(render: RenderPieza) -> RenderPieza:
+    """`listo` → `aprobado`. Ulises la sube a mano; nada se publica solo."""
+    with transaction.atomic():
+        actual = RenderPieza.objects.select_for_update().get(pk=render.pk)
+        if actual.estado != R.LISTO:
+            raise ValueError(f"solo se aprueba un render listo (está {actual.estado})")
+        actual.estado = R.APROBADO
+        actual.save()
+    render.estado = R.APROBADO
+    return render
+
+
+def rechazar(render: RenderPieza, motivo: str) -> RenderPieza:
+    """`listo`/`aprobado` → `rechazado` con motivo (sirve de feedback a la próxima versión); la
+    pieza vuelve a `idea` si estaba en `borrador` (las programadas/publicadas no se tocan)."""
+    motivo = (motivo or "").strip()
+    if not motivo:
+        raise ValueError("el rechazo necesita un motivo")
+    with transaction.atomic():
+        actual = RenderPieza.objects.select_for_update().get(pk=render.pk)
+        if actual.estado not in (R.LISTO, R.APROBADO):
+            raise ValueError(f"solo se rechaza un render listo o aprobado (está {actual.estado})")
+        actual.estado = R.RECHAZADO
+        actual.motivo_rechazo = motivo
+        actual.save()
+        PiezaContenido.objects.filter(pk=actual.pieza_id, estado=PiezaContenido.Estado.BORRADOR).update(
+            estado=PiezaContenido.Estado.IDEA
+        )
+    render.estado, render.motivo_rechazo = R.RECHAZADO, motivo
+    return render
+
+
+# --- limpieza -----------------------------------------------------------------------
+
+
+def _borrar_archivos(render: RenderPieza) -> None:
+    """Borra `MEDIA_ROOT/marketing/<pieza>/<version>/`; nunca nada fuera de `MEDIA_ROOT`."""
+    raiz = Path(settings.MEDIA_ROOT).resolve()
+    carpeta = (raiz / "marketing" / str(render.pieza_id) / str(render.version)).resolve()
+    if carpeta.is_dir() and carpeta.is_relative_to(raiz / "marketing"):
+        shutil.rmtree(carpeta, ignore_errors=True)
+
+
+def limpiar_renders(dias: int = RETENCION_DIAS) -> int:
+    """Borra (fila y archivos) los renders `rechazado`/`fallido` sin cambios hace más de `dias`."""
+    limite = timezone.now() - timedelta(days=dias)
+    viejos = list(RenderPieza.objects.filter(estado__in=(R.RECHAZADO, R.FALLIDO), actualizado__lt=limite))
+    for r in viejos:
+        _borrar_archivos(r)
+        r.delete()
+    return len(viejos)
+
+
+# --- ideas semanales ----------------------------------------------------------------
+
+
+def contexto_ideas(cantidad: int) -> dict[str, Any]:
+    return {
+        "piezas_existentes": contexto.piezas_existentes(),
+        "ranking": estrategia.ranking(),
+        "mix": estrategia.mix(cantidad),
+        "temas_recientes": estrategia.temas_recientes(),
+        "menos_usados": estrategia.menos_usados(),
+        "valores_permitidos": {"pilar": list(PILARES), "formato": list(FORMATOS), "objetivo": list(OBJETIVOS)},
+    }
+
+
+def proponer_ideas_semana() -> list[int] | None:
+    """Tanda semanal: Haiku propone ideas, `estrategia` filtra y se crean como `idea` en el banco
+    (el `por_que` va en `texto`). Devuelve los ids creados (None si está apagado)."""
+    if not settings.MARKETING_ACTIVO:
+        return None
+    cantidad = int(settings.MARKETING_IDEAS_POR_SEMANA)
+    try:
+        propuestas = registry.get_llm_client().proponer_ideas(contexto_ideas(cantidad), cantidad=cantidad)
+    except BudgetExceeded:
+        _avisar("⚠️ Sin presupuesto de Haiku: esta semana no propuse ideas de marketing.")
+        return []
+    except Exception as exc:
+        log.exception("marketing: falló la tanda de ideas")
+        _avisar(f"⚠️ No pude proponer las ideas de la semana: {esc(type(exc).__name__)}.")
+        return []
+
+    validas = [i for i in propuestas.ideas if not validar_idea(i)]
+    aceptadas, descartadas = estrategia.filtrar_ideas(validas, cantidad)
+    creadas = [
+        PiezaContenido.objects.create(
+            idea=i["idea"], estado=PiezaContenido.Estado.IDEA, semana=PiezaContenido.Semana.BANCO,
+            pilar=i["pilar"], formato=i["formato"], objetivo=i["objetivo"], tema=i["tema"],
+            texto=f"Por qué: {i['por_que']}",
+        )
+        for i in aceptadas
+    ]
+    usd = Decimal(str(propuestas.usd or 0))
+    if not creadas:
+        _avisar(f"💡 Tanda semanal de ideas: ninguna idea nueva pasó el filtro (US$ {usd:.2f}).")
+        return []
+    lineas = [f"💡 {len(creadas)} idea(s) nueva(s) en el banco (US$ {usd:.2f}):"]
+    lineas += [f"• {esc(p.idea)} ({esc(p.formato)}, {esc(p.pilar)})" for p in creadas]
+    total = len(propuestas.ideas)
+    if len(creadas) < total:
+        lineas.append(f"{total - len(creadas)} de {total} se descartaron (repetidas, inválidas o saturadas).")
+    _avisar("\n".join(lineas))
+    return [p.pk for p in creadas]

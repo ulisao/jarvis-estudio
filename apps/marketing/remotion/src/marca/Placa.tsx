@@ -1,36 +1,73 @@
 import React from "react";
 import { Entra } from "./animacion";
+import { EtiquetaIlustrativa } from "./ChipDemo";
 import { useEscena } from "./contexto";
 import { Contenido, FilaAuto, Firma } from "./Marco";
-import { ajustarTitulo } from "./texto";
-import { COLOR, FUENTE } from "./tokens";
+import { ajustarTituloEnCaja } from "./texto";
+import { COLOR, FUENTE, textoAcento } from "./tokens";
 import type { Placa as PlacaT } from "../guion/tipos";
 
 export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
-  const { layout } = useEscena();
+  const { layout, esReel, esDemo, indice } = useEscena();
+  const carrusel = !esReel && !layout.esHistoria;
   const ancho = layout.ancho - 2 * layout.margen;
   const items = e.items;
-  const t = ajustarTitulo(e.titulo, {
+  // Illustrative carousel slides carry the "Ejemplo ilustrativo" tag: rule at 290, title at 330.
+  const ilustrativo = carrusel && esDemo;
+  const top = carrusel ? (ilustrativo ? 330 : 290) : layout.topEditorial;
+  const reserva = items ? 360 : e.texto ? (carrusel ? 300 : 240) : 0;
+  const alto = esReel ? 560 : (carrusel ? 1150 : 1060) - top - reserva;
+  const t = ajustarTituloEnCaja(e.titulo, {
     anchoPx: ancho,
-    tracking: -0.04,
-    maxLineas: 3,
-    maxSize: items ? 116 : 140,
-    minSize: 80,
+    alto,
+    tracking: -0.045,
+    lineHeight: 1.02,
+    maxSize: esReel ? (items ? 116 : 140) : carrusel ? 104 : 156,
+    minSize: esReel ? 80 : 60,
   });
   const tamItem = !items ? 0 : items.length <= 3 ? 50 : items.length === 4 ? 44 : 40;
 
   return (
     <>
       <FilaAuto />
-      <Contenido>
+      {carrusel ? (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              right: 40,
+              top: 150,
+              fontFamily: FUENTE.sans,
+              fontWeight: 600,
+              fontSize: 520,
+              letterSpacing: "-0.06em",
+              lineHeight: 0.8,
+              color: "rgba(221,216,208,0.045)",
+            }}
+          >
+            {String(indice + 1).padStart(2, "0")}
+          </div>
+          {ilustrativo ? <EtiquetaIlustrativa /> : null}
+          <div
+            style={{
+              position: "absolute",
+              left: layout.margen,
+              right: layout.margen,
+              top: ilustrativo ? 290 : 250,
+              borderTop: `2px solid ${COLOR.linea}`,
+            }}
+          />
+        </>
+      ) : null}
+      <Contenido top={top}>
         <div
           style={{
             fontFamily: FUENTE.sans,
             fontWeight: 600,
             fontSize: t.size,
-            lineHeight: 0.95,
-            letterSpacing: "-0.04em",
-            color: COLOR.titulo,
+            lineHeight: esReel ? 0.95 : 1.02,
+            letterSpacing: "-0.045em",
+            color: COLOR.enfasis,
           }}
         >
           {t.lineas.map((linea, i) => (
@@ -48,9 +85,9 @@ export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
               paddingTop: 44,
               borderTop: `2px solid ${COLOR.linea}`,
               fontFamily: FUENTE.mono,
-              fontSize: 34,
+              fontSize: esReel ? 34 : 30,
               lineHeight: 1.55,
-              color: COLOR.titulo,
+              color: COLOR.cuerpo,
             }}
           >
             {e.texto}
@@ -67,7 +104,7 @@ export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
                 style={{
                   display: "flex",
                   alignItems: "baseline",
-                  gap: 28,
+                  gap: 18,
                   padding: "30px 0",
                   borderTop: `2px solid ${COLOR.linea}`,
                   borderBottom: i === items.length - 1 ? `2px solid ${COLOR.linea}` : undefined,
@@ -75,14 +112,16 @@ export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
               >
                 <span
                   style={{
-                    fontFamily: FUENTE.mono,
-                    fontSize: 24,
-                    color: COLOR.numero,
-                    width: 44,
+                    fontFamily: FUENTE.sans,
+                    fontWeight: 600,
+                    fontSize: tamItem,
+                    letterSpacing: "-0.04em",
+                    lineHeight: 1.1,
                     flexShrink: 0,
+                    ...textoAcento,
                   }}
                 >
-                  {String(i + 1).padStart(2, "0")}
+                  {i + 1}.
                 </span>
                 <span
                   style={{

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "formato": "historia",
+  "es_demo": false,
+  "escenas": [
+    {
+      "componente": "portada",
+      "etiqueta": "Estudio Baretta",
+      "titulo": "¿Repetís la misma tarea siempre?",
+      "sticker": "Encuesta: ¿Te pasa seguido? Sí / A veces"
+    },
+    {
+      "componente": "placa",
+      "titulo": "Muchas veces se ordena con algo simple.",
+      "texto": "Contame qué tarea repetís más y vemos cómo resolverla.",
+      "sticker": "Caja de preguntas: ¿Qué tarea repetís más?"
+    },
+    {
+      "componente": "cierre",
+      "cta": "Escribime por DM."
+    }
+  ]
+}

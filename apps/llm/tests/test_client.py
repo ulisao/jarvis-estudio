@@ -13,7 +13,10 @@ from core.contracts import conformance
 from core.contracts.ports import BudgetExceeded
 from core.costs.models import ApiCost
 
+from core.contracts.fakes import minimal_guion
+
 from .conftest import FakeSDK, make_message
+from .test_marketing import IDEA_A, IDEA_B, make_tool_message
 from .test_landing import LANDING_OK
 
 
@@ -227,24 +230,7 @@ def test_error_http_no_registra_costo(db, api):
 
 # --- conformidad -------------------------------------------------------------
 
-_PENDIENTES: dict[str, str] = {
-    "check_llm_generate_guion": "generate_guion es un stub hasta 12.I1",
-}
-
-
-@pytest.mark.parametrize(
-    "check",
-    [
-        pytest.param(
-            c,
-            id=c.__name__,
-            marks=[pytest.mark.xfail(raises=NotImplementedError, strict=True, reason=_PENDIENTES[c.__name__])]
-            if c.__name__ in _PENDIENTES
-            else [],
-        )
-        for c in conformance.LLM_CLIENT_CHECKS
-    ],
-)
+@pytest.mark.parametrize("check", [pytest.param(c, id=c.__name__) for c in conformance.LLM_CLIENT_CHECKS])
 def test_conformidad(llm, sdk, check):
     if check is conformance.check_llm_generate_content:
         # el fake por defecto contesta "hola": acá, un JSON como el que pide el prompt
@@ -255,6 +241,10 @@ def test_conformidad(llm, sdk, check):
         sdk.queue.append(make_message(LANDING_OK, model="claude-sonnet-5"))
     if check is conformance.check_llm_generate_work_plan:
         sdk.queue.append(make_message("# Plan\n\n## Resumen de la consulta\n\nok", model="claude-sonnet-5"))
+    if check is conformance.check_llm_generate_guion:
+        sdk.queue.append(make_tool_message(minimal_guion(), model="claude-sonnet-5"))
+    if check is conformance.check_llm_proponer_ideas:
+        sdk.queue.append(make_tool_message({"ideas": [IDEA_A, IDEA_B]}, name="ideas_pieza"))
     check(llm)
 
 
