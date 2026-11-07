@@ -32,6 +32,7 @@ PADRES_REDES = {"carruseles", "reels", "secuencias"}
 OMITIR = {"00_perfil_y_destacadas", "destacadas"}
 FORMATO_REDES = {"C": "carrusel", "R": "reel", "S": "historia", "H": "historia"}
 FORMATOS = {"carrusel", "historia", "reel", "post"}
+ADJUNTOS_IMPORT_MAX_GB = 2  # tope del tamaño total descomprimido de un zip
 
 
 def slug(texto: str) -> str:
@@ -40,7 +41,7 @@ def slug(texto: str) -> str:
 
 
 def _archivos(carpeta: Path) -> list[Path]:
-    return sorted((p for p in carpeta.iterdir() if p.is_file()), key=lambda p: p.name.lower())
+    return sorted((p for p in carpeta.iterdir() if p.is_file() and not p.is_symlink()), key=lambda p: p.name.lower())
 
 
 def _grupo(clave, formato, fecha, tema, archivos, origen):
@@ -82,7 +83,7 @@ def escanear(raiz: Path, grupos: list, notas: list, sin_pieza: list) -> None:
         for clave, archivos in por_clave.items():
             grupos.append(_grupo(clave, "historia", None, clave.removeprefix("redes-"), archivos, f"historias/{clave[6:]}"))
         return
-    for hijo in sorted(p for p in raiz.iterdir() if p.is_dir()):
+    for hijo in sorted(p for p in raiz.iterdir() if p.is_dir() and not p.is_symlink()):
         escanear(hijo, grupos, notas, sin_pieza)
 
 
@@ -100,6 +101,11 @@ class Command(BaseCommand):
             ruta = Path(ruta)
             if ruta.is_file() and zipfile.is_zipfile(ruta):
                 with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(ruta) as z:
+                    total = sum(i.file_size for i in z.infolist())
+                    if total > ADJUNTOS_IMPORT_MAX_GB * 1024**3:
+                        raise CommandError(
+                            f"{ruta.name}: tamaño descomprimido {total / 1024**3:.2f} GB "
+                            f"supera el tope de {ADJUNTOS_IMPORT_MAX_GB} GB.")
                     z.extractall(tmp)
                     self._importar(ruta.name, Path(tmp))
             elif ruta.is_dir():

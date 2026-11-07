@@ -2,6 +2,7 @@
 
 from django.apps import apps
 from django.contrib.contenttypes.models import ContentType
+from django.db import transaction
 from django.db.models.signals import post_delete
 
 from . import servicios
@@ -9,7 +10,9 @@ from .models import Adjunto
 
 
 def _adjunto_borrado(sender, instance, **kwargs):
-    servicios.borrar_archivo(instance.archivo.name)
+    nombre = instance.archivo.name
+    # Recién al commit: un rollback no debe dejar la fila apuntando a un archivo ya borrado.
+    transaction.on_commit(lambda: servicios.borrar_archivo(nombre))
 
 
 def _padre_borrado(sender, instance, **kwargs):

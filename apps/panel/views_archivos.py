@@ -2,25 +2,28 @@
 
 from __future__ import annotations
 
-import io
 import mimetypes
+import tempfile
 import zipfile
 
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.http import require_POST
 
 from apps.archivos import servicios
 from apps.archivos.models import Adjunto
+from apps.archivos.upload import TopeArchivoHandler
 from apps.estudio.models import PiezaContenido
 
 from . import crud
 
 PREVIEW_MAX_BYTES = 200 * 1024
 PREVIEW_CHARS = 3000
+ZIP_RAM_BYTES = 8 * 1024 * 1024
 FICHA = {"pieza": "panel:pieza_detalle", "proyecto": "panel:proyecto_detalle", "consulta": "panel:consulta_detalle"}
 # Tipos que el navegador puede mostrar en línea sin riesgo; el resto siempre se descarga.
 INLINE = {"imagen", "video", "documento", "texto"}
@@ -50,24 +53,35 @@ def _padre(clave: str, pk: int):
     return get_object_or_404(modelo, pk=pk)
 
 
-def _bloque(request, objeto, **kw):
+def _bloque(request, objeto, *, status: int = 200, **kw):
     if crud.es_htmx(request):
-        return render(request, "panel/partials/archivos.html", contexto_archivos(objeto, **kw))
+        return render(request, "panel/partials/archivos.html", contexto_archivos(objeto, **kw), status=status)
     return redirect(reverse(FICHA[servicios.clave_de(objeto)], args=[objeto.pk]))
 
 
-@staff_member_required
+@csrf_exempt
 @require_POST
 def archivos_subir(request, modelo: str, pk: int):
+    """Pone el handler de tope ANTES de que algo lea POST/FILES; recién después aplica CSRF y staff."""
+    request.upload_handlers.insert(0, TopeArchivoHandler(request))
+    return _archivos_subir(request, modelo, pk)
+
+
+@csrf_protect
+@staff_member_required
+def _archivos_subir(request, modelo: str, pk: int):
     objeto = _padre(modelo, pk)
     errores, subidos = [], 0
-    for f in request.FILES.getlist("archivos"):
+    archivos = request.FILES.getlist("archivos")  # parsea el multipart (y llena los excedidos)
+    excedidos = next((h.excedidos for h in request.upload_handlers if isinstance(h, TopeArchivoHandler)), [])
+    errores = [f"{nombre} pesa más de {settings.ADJUNTOS_MAX_MB} MB." for nombre in excedidos]
+    for f in archivos:
         try:
             servicios.crear_adjunto(objeto, f)
             subidos += 1
         except servicios.ArchivoInvalido as exc:
             errores.append(str(exc))
-    return _bloque(request, objeto, errores=errores, subidos=subidos)
+    return _bloque(request, objeto, errores=errores, subidos=subidos, status=413 if excedidos else 200)
 
 
 def _respuesta(adjunto: Adjunto, *, descargar: bool):
@@ -113,13 +127,13 @@ def archivos_zip(request, modelo: str, pk: int):
     pares = [(a, r) for a, r in pares if r is not None]
     if not pares:
         raise Http404("Sin archivos")
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as z:
+    # En RAM hasta 8 MB; por encima se vuelca a disco. FileResponse lo cierra al terminar.
+    tmp = tempfile.SpooledTemporaryFile(max_size=ZIP_RAM_BYTES)  # noqa: SIM115
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as z:
         for i, (a, ruta) in enumerate(pares, 1):
             z.write(ruta, arcname=f"{i:02d}_{servicios.sanear(a.nombre)}")
-    r = HttpResponse(buffer.getvalue(), content_type="application/zip")
-    r["Content-Disposition"] = f'attachment; filename="{modelo}-{pk}.zip"'
-    return r
+    tmp.seek(0)
+    return FileResponse(tmp, as_attachment=True, filename=f"{modelo}-{pk}.zip", content_type="application/zip")
 
 
 @staff_member_required

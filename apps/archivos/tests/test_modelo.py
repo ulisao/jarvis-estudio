@@ -57,33 +57,56 @@ def test_modelo_no_permitido(media, db):
         servicios.crear_adjunto(Lead(pk=1), SimpleUploadedFile("a.png", b"x"))
 
 
-def test_borrar_adjunto_borra_archivo(media, pieza):
+def test_borrar_adjunto_borra_archivo(media, pieza, django_capture_on_commit_callbacks):
     a = subir(pieza)
     ruta = media / a.archivo.name
     assert ruta.exists()
-    a.delete()
+    with django_capture_on_commit_callbacks(execute=True):
+        a.delete()
     assert not ruta.exists()
 
 
-def test_borrar_padre_borra_adjuntos_y_archivos(media, pieza, proyecto, consulta):
+def test_rollback_conserva_el_archivo(media, pieza, django_capture_on_commit_callbacks):
+    a = subir(pieza)
+    ruta = media / a.archivo.name
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
+        a.delete()
+    assert ruta.exists() and len(callbacks) == 1  # el borrado queda pendiente hasta el commit
+    # simula rollback: los callbacks pendientes se descartan y el archivo sigue ahí
+    assert ruta.exists()
+
+
+def test_commit_borra_el_archivo(media, pieza, django_capture_on_commit_callbacks):
+    a = subir(pieza)
+    ruta = media / a.archivo.name
+    with django_capture_on_commit_callbacks(execute=True):
+        a.delete()
+        assert ruta.exists()  # todavía no: se borra recién al commit
+    assert not ruta.exists()
+
+
+def test_borrar_padre_borra_adjuntos_y_archivos(media, pieza, proyecto, consulta, django_capture_on_commit_callbacks):
     rutas = []
     for objeto in (pieza, proyecto, consulta):
         rutas.append(media / subir(objeto).archivo.name)
     otro = subir(proyecto, "b.png")
-    for objeto in (pieza, consulta):
-        objeto.delete()
+    with django_capture_on_commit_callbacks(execute=True):
+        for objeto in (pieza, consulta):
+            objeto.delete()
     assert not rutas[0].exists() and not rutas[2].exists()
     assert rutas[1].exists() and Adjunto.objects.count() == 2
-    proyecto.delete()
+    with django_capture_on_commit_callbacks(execute=True):
+        proyecto.delete()
     assert Adjunto.objects.count() == 0 and not (media / otro.archivo.name).exists()
 
 
-def test_borrar_no_sale_de_adjuntos(media, pieza, tmp_path):
+def test_borrar_no_sale_de_adjuntos(media, pieza, tmp_path, django_capture_on_commit_callbacks):
     fuera = tmp_path / "importante.txt"
     fuera.write_text("no tocar")
     a = subir(pieza)
     Adjunto.objects.filter(pk=a.pk).update(archivo="../importante.txt")
-    Adjunto.objects.get(pk=a.pk).delete()
+    with django_capture_on_commit_callbacks(execute=True):
+        Adjunto.objects.get(pk=a.pk).delete()
     assert fuera.exists()
 
 

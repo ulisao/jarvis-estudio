@@ -139,3 +139,39 @@ def test_archivo_demasiado_grande_se_saltea(media, catalogo, tmp_path):
     escribir(tmp_path, "out/carruseles/C1/01.png", b"0" * (1024 * 1024 + 1))
     salida = correr(tmp_path)
     assert nombres("redes-C1") == [] and "omitidos: 1" in salida
+
+
+def test_zip_sobre_el_tope_total_se_rechaza(media, catalogo, tmp_path, monkeypatch):
+    from django.core.management.base import CommandError
+
+    from apps.archivos.management.commands import importar_adjuntos as mod
+    monkeypatch.setattr(mod, "ADJUNTOS_IMPORT_MAX_GB", 1500 / 1024**3)
+    z = tmp_path / "grande.zip"
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("out/carruseles/C1/01.png", b"0" * 1000)
+        zf.writestr("out/carruseles/C1/02.png", b"0" * 1000)
+    with pytest.raises(CommandError, match="descomprimido"):
+        correr(z)
+    assert Adjunto.objects.count() == 0
+
+
+def test_zip_bajo_el_tope_anda(media, catalogo, tmp_path):
+    z = tmp_path / "ok.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        zf.writestr("out/carruseles/C1/01.png", b"1")
+    correr(z)
+    assert nombres("redes-C1") == ["01.png"]
+
+
+def test_carpeta_ignora_symlinks(media, catalogo, tmp_path):
+    import os
+    escribir(tmp_path, "out/carruseles/C1/01.png", b"1")
+    secreto = tmp_path / "fuera.png"
+    secreto.write_bytes(b"secreto")
+    destino = tmp_path / "out/carruseles/C1/02.png"
+    try:
+        os.symlink(secreto, destino)
+    except (OSError, NotImplementedError):
+        pytest.skip("sin symlinks en este sistema")
+    correr(tmp_path / "out")
+    assert nombres("redes-C1") == ["01.png"]

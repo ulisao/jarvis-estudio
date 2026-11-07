@@ -89,8 +89,9 @@ def test_zip_todo(staff_client, media, pieza):
     subir(pieza, "a.png", b"A")
     subir(pieza, "b.txt", b"B")
     r = staff_client.get(reverse("panel:archivos_zip", args=["pieza", pieza.pk]))
-    assert r["Content-Type"] == "application/zip"
-    z = zipfile.ZipFile(io.BytesIO(r.content))
+    assert r["Content-Type"] == "application/zip" and r.streaming
+    assert f'filename="pieza-{pieza.pk}.zip"' in r["Content-Disposition"] and "attachment" in r["Content-Disposition"]
+    z = zipfile.ZipFile(io.BytesIO(b"".join(r.streaming_content)))
     assert z.namelist() == ["01_a.png", "02_b.txt"] and z.read("02_b.txt") == b"B"
 
 
@@ -98,11 +99,12 @@ def test_zip_vacio_404(staff_client, media, pieza):
     assert staff_client.get(reverse("panel:archivos_zip", args=["pieza", pieza.pk])).status_code == 404
 
 
-def test_borrar(staff_client, media, pieza):
+def test_borrar(staff_client, media, pieza, django_capture_on_commit_callbacks):
     a = subir(pieza)
     ruta = media / a.archivo.name
     assert staff_client.get(reverse("panel:archivo_borrar", args=[a.pk])).status_code == 405
-    r = staff_client.post(reverse("panel:archivo_borrar", args=[a.pk]), **HX)
+    with django_capture_on_commit_callbacks(execute=True):
+        r = staff_client.post(reverse("panel:archivo_borrar", args=[a.pk]), **HX)
     assert r.status_code == 200 and Adjunto.objects.count() == 0 and not ruta.exists()
 
 
@@ -159,3 +161,42 @@ def test_pieza_detalle_sigue_guardando_ficha(staff_client, media, pieza):
     assert r.status_code == 302
     pieza.refresh_from_db()
     assert (pieza.idea, pieza.caption) == ("Nueva", "c")
+
+
+def test_subir_archivo_enorme_413_y_no_aterriza(staff_client, media, pieza):
+    """Un archivo sobre el tope se descarta al vuelo: 413, mensaje en el parcial, nada en disco."""
+    grande = SimpleUploadedFile("g.png", b"0" * (1024 * 1024 + 1))
+    chico = SimpleUploadedFile("ok.png", b"a")
+    r = staff_client.post(url_subir("pieza", pieza.pk), {"archivos": [grande, chico]}, **HX)
+    html = r.content.decode()
+    assert r.status_code == 413 and "g.png" in html and "pesa más de 1 MB" in html
+    assert list(Adjunto.objects.values_list("nombre", flat=True)) == ["ok.png"]
+    assert not any(p.name.startswith("g") for p in (media / "adjuntos").rglob("*"))
+
+
+def test_subir_normal_sigue_andando_con_csrf_activo(media, pieza, django_user_model):
+    from django.test import Client
+    user = django_user_model.objects.create_user("u2", password="x", is_staff=True)
+    c = Client(enforce_csrf_checks=True)
+    c.force_login(user)
+    r = c.post(url_subir("pieza", pieza.pk), {"archivos": SimpleUploadedFile("a.png", b"a")})
+    assert r.status_code == 403 and Adjunto.objects.count() == 0  # sigue exigiendo CSRF
+    c.cookies["csrftoken"] = "a" * 32
+    r = c.post(url_subir("pieza", pieza.pk), {"archivos": SimpleUploadedFile("a.png", b"a"),
+                                             "csrfmiddlewaretoken": "a" * 32})
+    assert r.status_code == 302 and Adjunto.objects.count() == 1
+
+
+def test_handler_corta_al_pasar_el_tope(settings):
+    from django.core.files.uploadhandler import SkipFile
+
+    from apps.archivos.upload import TopeArchivoHandler
+    settings.ADJUNTOS_MAX_MB = 1
+    h = TopeArchivoHandler()
+    h.new_file("archivos", "g.png", "image/png", None)
+    assert h.receive_data_chunk(b"0" * 1024 * 1024, 0) == b"0" * 1024 * 1024
+    with pytest.raises(SkipFile):
+        h.receive_data_chunk(b"0", 1024 * 1024)
+    assert h.excedidos == ["g.png"]
+    h.new_file("archivos", "ok.png", "image/png", None)  # el contador se reinicia por archivo
+    assert h.receive_data_chunk(b"a", 0) == b"a"
