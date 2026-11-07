@@ -346,6 +346,18 @@ class GuionPieza:
 
 
 @dataclass
+class IdeasPropuestas:
+    """Salida de `LLMClient.proponer_ideas` (agente de marketing): ideas para el banco.
+
+    Cada idea es un dict `{idea, pilar, formato, objetivo, tema, por_que}`; la valida quien llama
+    con `core.contracts.ideas.validar_idea`."""
+
+    ideas: list[dict[str, Any]]
+    model: str = "haiku"
+    usd: float = 0.0  # costo real trackeado
+
+
+@dataclass
 class Deliverable:
     """Un borrador armado por la Fábrica (3.F4)."""
 

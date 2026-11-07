@@ -56,6 +56,7 @@ from .types import (
     GeneratedContent,
     GeneratedHtml,
     GuionPieza,
+    IdeasPropuestas,
     InteractionKind,
     Item,
     LeadScore,
@@ -425,6 +426,24 @@ def check_llm_generate_guion(llm: LLMClient) -> None:
 
 
 LLM_CLIENT_CHECKS.append(check_llm_generate_guion)
+
+
+def check_llm_proponer_ideas(llm: LLMClient) -> None:
+    from .ideas import validar_idea
+
+    contexto = {
+        "piezas": [{"idea": "Cinco señales de que necesitás una web", "formato": "carrusel", "tema": "senales-web"}],
+        "ranking": {}, "mezcla": {"explotar": 0.7, "explorar": 0.3},
+    }
+    out = llm.proponer_ideas(contexto, cantidad=2)
+    assert isinstance(out, IdeasPropuestas)
+    assert out.model == "haiku" and out.usd >= 0
+    assert isinstance(out.ideas, list) and out.ideas
+    for idea in out.ideas:
+        assert validar_idea(idea) == [], validar_idea(idea)
+
+
+LLM_CLIENT_CHECKS.append(check_llm_proponer_ideas)
 
 
 # --- InstagramSource ------------------------------------------------------------

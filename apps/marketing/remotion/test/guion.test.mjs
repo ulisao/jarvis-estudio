@@ -165,3 +165,34 @@ test("los límites de escena cubren el reel sin huecos", () => {
   const ult = l.at(-1);
   assert.equal(ult.desde + ult.duracion, framesDelReel(g));
 });
+
+const historia = (n = 2) => ({
+  version: 1,
+  formato: "historia",
+  es_demo: false,
+  escenas: [
+    { componente: "portada", etiqueta: "Estudio Baretta", titulo: "Una web simple", sticker: "Encuesta: ¿Tenés web?" },
+    { componente: "placa", titulo: "Lo esencial", texto: "Un lugar claro." },
+    { componente: "cierre", cta: "Escribinos." },
+    { componente: "cierre" },
+  ].slice(0, n),
+});
+
+test("historia de 1 a 4 escenas valida", () => {
+  for (const n of [1, 2, 3, 4]) assert.deepEqual(validarGuion(historia(n)).errores, []);
+});
+
+test("historia rechaza 5 escenas, sticker largo, duracion_s y sticker en otros formatos", () => {
+  const g = historia(4);
+  g.escenas.push({ componente: "cierre" });
+  rechaza(g, "historia: tiene 5 escenas");
+  const s = historia(1);
+  s.escenas[0].sticker = "x".repeat(121);
+  rechaza(s, "texto demasiado largo");
+  const d = historia(1);
+  d.escenas[0].duracion_s = 5;
+  rechaza(d, 'una historia no admite "duracion_s"');
+  const c = carrusel();
+  c.escenas[0].sticker = "Encuesta: x";
+  rechaza(c, 'un carrusel no admite "sticker"');
+});

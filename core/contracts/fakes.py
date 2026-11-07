@@ -35,6 +35,7 @@ from .types import (
     GeneratedContent,
     GeneratedHtml,
     GuionPieza,
+    IdeasPropuestas,
     InstagramProfile,
     Interaction,
     InteractionKind,
@@ -336,7 +337,13 @@ class FakeLLMClient:
         guiones: list[dict[str, Any]] | None = None,
         guion_usd: float = 0.0,
         guion_budget_exceeded: bool = False,
+        ideas: list[dict[str, Any]] | None = None,
+        ideas_usd: float = 0.0,
+        ideas_budget_exceeded: bool = False,
     ) -> None:
+        self.ideas = list(ideas or [])
+        self.ideas_usd = ideas_usd
+        self.ideas_budget_exceeded = ideas_budget_exceeded
         self.guiones = list(guiones or [])
         self.guion_usd = guion_usd
         self.guion_budget_exceeded = guion_budget_exceeded
@@ -474,6 +481,17 @@ class FakeLLMClient:
         else:
             data = minimal_guion()
         return GuionPieza(data=copy.deepcopy(data), model="sonnet", usd=self.guion_usd)
+
+    def proponer_ideas(self, contexto: dict[str, Any], *, cantidad: int = 5) -> IdeasPropuestas:
+        self._check_budget()
+        if self.ideas_budget_exceeded:
+            raise BudgetExceeded("fake: presupuesto de Haiku agotado")
+        self.calls.append((
+            "proponer_ideas",
+            {"contexto": copy.deepcopy(contexto), "cantidad": cantidad, "model": "haiku"},
+        ))
+        ideas = self.ideas if self.ideas else minimal_ideas(cantidad)
+        return IdeasPropuestas(ideas=copy.deepcopy(ideas), model="haiku", usd=self.ideas_usd)
 
     def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
         self._check_budget()
@@ -789,6 +807,24 @@ def minimal_guion() -> dict[str, Any]:
             {"componente": "cierre", "cta": "Escribinos."},
         ],
     }
+
+
+def minimal_ideas(cantidad: int = 5) -> list[dict[str, Any]]:
+    """`cantidad` ideas válidas y distintas (pasan `core.contracts.ideas.validar_idea`)."""
+    pilares = ("educacion", "demostracion", "persona", "confianza")
+    formatos = ("carrusel", "reel", "historia")
+    objetivos = ("utilidad", "descubrimiento", "confianza", "negocio")
+    return [
+        {
+            "idea": f"Idea de prueba {i + 1}",
+            "pilar": pilares[i % 4],
+            "formato": formatos[i % 3],
+            "objetivo": objetivos[i % 4],
+            "tema": f"tema-{i + 1}",
+            "por_que": "explorar: tema todavía no usado" if i % 2 else "explotar: lo que mejor rinde",
+        }
+        for i in range(max(0, cantidad))
+    ]
 
 
 class FakePiezaRenderer:

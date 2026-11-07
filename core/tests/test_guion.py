@@ -155,3 +155,53 @@ def test_entradas_que_no_son_guion():
     g = carrusel()
     g["escenas"][0] = "portada"
     assert validar_guion(g)
+
+
+# --- formato historia (T1) ---------------------------------------------------
+
+
+def historia(n=2):
+    base = [
+        {"componente": "portada", "etiqueta": "Estudio Baretta", "titulo": "Una web simple",
+         "sticker": "Encuesta: ¿Tenés web?"},
+        {"componente": "placa", "titulo": "Lo esencial", "texto": "Un lugar claro.", "sticker": "Pregunta: ¿qué te frena?"},
+        {"componente": "cierre", "cta": "Escribinos."},
+        {"componente": "placa", "titulo": "Otra", "items": ["uno", "dos"]},
+    ]
+    return {"version": 1, "formato": "historia", "es_demo": False, "escenas": base[:n]}
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4])
+def test_historia_valida(n):
+    assert validar_guion(historia(n)) == []
+
+
+def test_historia_rechaza_cinco_escenas():
+    g = historia(4)
+    g["escenas"].append({"componente": "cierre"})
+    rechaza(g, "historia: tiene 5 escenas y debe tener entre 1 y 4")
+
+
+def test_historia_rechaza_sticker_largo():
+    g = historia(1)
+    g["escenas"][0]["sticker"] = "x" * 121
+    rechaza(g, "sticker: texto demasiado largo (máximo 120")
+    g["escenas"][0]["sticker"] = "x" * 120
+    assert validar_guion(g) == []
+
+
+def test_historia_rechaza_duracion_y_subtitulo():
+    g = historia(1)
+    g["escenas"][0]["duracion_s"] = 5
+    g["escenas"][0]["subtitulo"] = "hola"
+    rechaza(g, 'una historia no admite "duracion_s"')
+    rechaza(g, 'una historia no admite "subtitulo"')
+
+
+def test_sticker_solo_en_historia():
+    g = carrusel()
+    g["escenas"][0]["sticker"] = "Encuesta: x"
+    rechaza(g, 'un carrusel no admite "sticker"')
+    r = reel()
+    r["escenas"][0]["sticker"] = "Encuesta: x"
+    rechaza(r, 'un reel no admite "sticker"')

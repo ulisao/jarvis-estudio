@@ -300,7 +300,27 @@ fail=False)` escribe archivos vacíos. `JARVIS_PORTS["pieza_renderer"]` apunta a
 `conformance.check_llm_generate_guion` (en `LLM_CLIENT_CHECKS`) y `conformance.PIEZA_RENDERER_CHECKS`.
 
 Settings: `MARKETING_ACTIVO` (bool, `false`), `MARKETING_TOPE_MENSUAL_USD` (float, 3),
-`MARKETING_RENDER_URL` (`http://render:3000`), `MARKETING_RENDER_TIMEOUT_S` (int, 600).
+`MARKETING_RENDER_URL` (`http://render:3000`), `MARKETING_RENDER_TIMEOUT_S` (int, 600),
+`MARKETING_IDEAS_POR_SEMANA` (int, 5: ideas de la tanda semanal).
+
+**Formato `historia`** (agente de marketing): `guion.schema.json` acepta `formato: "historia"` con 1–4
+escenas (stills 1080×1920), sin `duracion_s` ni `subtitulo` ("una historia no admite ..."), usando los
+mismos componentes (`portada/placa/celular/captura/cierre`). Cada escena puede llevar `sticker` (≤ 120
+caracteres): la sugerencia del sticker de Instagram a poner a mano (encuesta / pregunta / enlace / cuenta
+regresiva + texto). `sticker` solo vale en historia ("un reel/carrusel no admite sticker"). Reel y carrusel
+no cambian. `validar_guion` (Python) y `validar.mjs` (Node) aplican las mismas reglas.
+
+**Ideas** (`core/contracts/ideas.py`): `LLMClient.proponer_ideas(contexto: dict, *, cantidad: int = 5) ->
+IdeasPropuestas` (`ideas: list[dict]`, `model="haiku"`, `usd=0.0`). `contexto`: resúmenes de las piezas
+existentes, ranking de rendimiento, objetivos de mezcla (70/30) y valores permitidos. Solo Haiku: sin
+presupuesto lanza `BudgetExceeded`. Cada idea: `idea` (≤ 120), `pilar` (educacion|demostracion|persona|
+confianza), `formato` (reel|carrusel|historia), `objetivo` (descubrimiento|utilidad|confianza|negocio),
+`tema` (etiqueta corta tipo slug, ≤ 40), `por_que` (≤ 200: explotar o explorar), sin campos extra.
+`ideas.validar_idea(idea) -> list[str]` (`[]` = válida) lo comparten el LLM y el pipeline.
+`FakeLLMClient(ideas=[...], ideas_usd=0.0, ideas_budget_exceeded=False)` devuelve copia de `ideas` (default
+`fakes.minimal_ideas(cantidad)`, válidas y distintas) y registra `("proponer_ideas", {contexto, cantidad,
+model})`. Chequeo: `conformance.check_llm_proponer_ideas`. `AnthropicLLMClient.proponer_ideas` es un stub
+(`NotImplementedError("pendiente de T3")`).
 
 ### Settings de la Fase 9 (9.0)
 

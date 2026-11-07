@@ -1,4 +1,4 @@
-"""Validación de guiones de reel/carrusel (12.0).
+"""Validación de guiones de reel/carrusel/historia (12.0).
 
 Fuente única: `apps/marketing/remotion/guion.schema.json`. Además del schema aplica las
 mismas reglas entre campos que `apps/marketing/remotion/src/guion/validar.mjs` (el validador
@@ -21,6 +21,8 @@ REEL_MIN_S = 15
 REEL_MAX_S = 30
 CARRUSEL_MIN = 3
 CARRUSEL_MAX = 8
+HISTORIA_MIN = 1
+HISTORIA_MAX = 4
 _SCHEMA_REL = Path("apps") / "marketing" / "remotion" / "guion.schema.json"
 
 
@@ -135,6 +137,20 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
                         agregar([f'escena {i + 1}: un carrusel no admite "{campo}"'])
             if not CARRUSEL_MIN <= len(escenas) <= CARRUSEL_MAX:
                 agregar([f"carrusel: tiene {len(escenas)} escenas y debe tener entre {CARRUSEL_MIN} y {CARRUSEL_MAX}"])
+        elif formato == "historia":
+            for i, esc in enumerate(escenas):
+                if not isinstance(esc, dict):
+                    continue
+                for campo in ("duracion_s", "subtitulo"):
+                    if campo in esc:
+                        agregar([f'escena {i + 1}: una historia no admite "{campo}"'])
+            if not HISTORIA_MIN <= len(escenas) <= HISTORIA_MAX:
+                agregar([f"historia: tiene {len(escenas)} escenas y debe tener entre {HISTORIA_MIN} y {HISTORIA_MAX}"])
+
+        if formato in ("reel", "carrusel"):
+            for i, esc in enumerate(escenas):
+                if isinstance(esc, dict) and "sticker" in esc:
+                    agregar([f'escena {i + 1}: un {formato} no admite "sticker"'])
 
         if assets_dir is not None:
             for i, esc in enumerate(escenas):

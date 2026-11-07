@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://estudiobaretta.com.ar/schemas/guion.schema.json",
-  "title": "Guion de reel o carrusel del Estudio Baretta",
-  "description": "Contrato entre quien escribe el guion (Sonnet) y el render (Remotion). Las reglas entre campos (duracion_s/subtitulo solo en reel, duración total 15-30 s, 3-8 escenas del carrusel, existencia de los assets) las aplica validarGuion() en src/guion/validar.mjs.",
+  "title": "Guion de reel, carrusel o historia del Estudio Baretta",
+  "description": "Contrato entre quien escribe el guion (Sonnet) y el render (Remotion). Las reglas entre campos (duracion_s/subtitulo solo en reel, duración total 15-30 s, 3-8 escenas del carrusel, 1-4 escenas de la historia (sin duracion_s/subtitulo; sticker solo en historia), existencia de los assets) las aplica validarGuion() en src/guion/validar.mjs.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "formato", "es_demo", "escenas"],
   "properties": {
     "version": { "const": 1 },
-    "formato": { "enum": ["reel", "carrusel"] },
+    "formato": { "enum": ["reel", "carrusel", "historia"] },
     "es_demo": { "type": "boolean" },
     "escenas": {
       "type": "array",
@@ -35,6 +35,7 @@
     },
     "duracion_s": { "type": "number", "minimum": 1, "maximum": 12 },
     "subtitulo": { "type": "string", "minLength": 1, "maxLength": 70 },
+    "sticker": { "type": "string", "minLength": 1, "maxLength": 120 },
     "portada": {
       "type": "object",
       "additionalProperties": false,
@@ -46,7 +47,8 @@
         "contador": { "type": "string", "pattern": "^\\d{2} / \\d{2}$" },
         "texto": { "type": "string", "minLength": 1, "maxLength": 120 },
         "duracion_s": { "$ref": "#/$defs/duracion_s" },
-        "subtitulo": { "$ref": "#/$defs/subtitulo" }
+        "subtitulo": { "$ref": "#/$defs/subtitulo" },
+        "sticker": { "$ref": "#/$defs/sticker" }
       }
     },
     "placa": {
@@ -65,7 +67,8 @@
           "items": { "type": "string", "minLength": 1, "maxLength": 60 }
         },
         "duracion_s": { "$ref": "#/$defs/duracion_s" },
-        "subtitulo": { "$ref": "#/$defs/subtitulo" }
+        "subtitulo": { "$ref": "#/$defs/subtitulo" },
+        "sticker": { "$ref": "#/$defs/sticker" }
       }
     },
     "celular": {
@@ -77,7 +80,8 @@
         "imagen": { "$ref": "#/$defs/asset" },
         "texto": { "type": "string", "minLength": 1, "maxLength": 80 },
         "duracion_s": { "$ref": "#/$defs/duracion_s" },
-        "subtitulo": { "$ref": "#/$defs/subtitulo" }
+        "subtitulo": { "$ref": "#/$defs/subtitulo" },
+        "sticker": { "$ref": "#/$defs/sticker" }
       }
     },
     "captura": {
@@ -101,7 +105,8 @@
         },
         "texto": { "type": "string", "minLength": 1, "maxLength": 80 },
         "duracion_s": { "$ref": "#/$defs/duracion_s" },
-        "subtitulo": { "$ref": "#/$defs/subtitulo" }
+        "subtitulo": { "$ref": "#/$defs/subtitulo" },
+        "sticker": { "$ref": "#/$defs/sticker" }
       }
     },
     "cierre": {
@@ -112,7 +117,8 @@
         "componente": { "const": "cierre" },
         "cta": { "type": "string", "minLength": 1, "maxLength": 80 },
         "duracion_s": { "$ref": "#/$defs/duracion_s" },
-        "subtitulo": { "$ref": "#/$defs/subtitulo" }
+        "subtitulo": { "$ref": "#/$defs/subtitulo" },
+        "sticker": { "$ref": "#/$defs/sticker" }
       }
     }
   }

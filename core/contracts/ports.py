@@ -19,6 +19,7 @@ from .types import (
     GeneratedContent,
     GeneratedHtml,
     GuionPieza,
+    IdeasPropuestas,
     InstagramProfile,
     Interaction,
     InteractionKind,
@@ -270,6 +271,14 @@ class LLMClient(Protocol):
         de assets permitidos. `feedback`: motivo del último rechazo. `previous_error`: errores de
         validación del intento anterior. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae
         a Haiku). No valida el guion: lo hace quien llama con `core.contracts.guion.validar_guion`."""
+        ...
+
+    def proponer_ideas(self, contexto: dict[str, Any], *, cantidad: int = 5) -> IdeasPropuestas:
+        """Propone `cantidad` ideas de piezas para el banco (agente de marketing). `contexto`:
+        resúmenes de las piezas existentes (para no repetir), ranking de rendimiento, objetivos de
+        mezcla (70% a lo que rinde / 30% explorar) y los valores permitidos. Cada idea: `idea, pilar,
+        formato, objetivo, tema, por_que` (ver `core.contracts.ideas.validar_idea`). Solo Haiku: sin
+        presupuesto lanza `BudgetExceeded`."""
         ...
 
     def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:

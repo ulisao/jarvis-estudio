@@ -16,6 +16,8 @@ export const REEL_MIN_S = 15;
 export const REEL_MAX_S = 30;
 export const CARRUSEL_MIN = 3;
 export const CARRUSEL_MAX = 8;
+export const HISTORIA_MIN = 1;
+export const HISTORIA_MAX = 4;
 
 function ruta(instancePath) {
   const partes = instancePath.split("/").filter(Boolean);
@@ -114,6 +116,25 @@ export function validarGuion(guion, opciones = {}) {
         errores.push(
           `carrusel: tiene ${escenas.length} escenas y debe tener entre ${CARRUSEL_MIN} y ${CARRUSEL_MAX}`,
         );
+    } else if (formato === "historia") {
+      escenas.forEach((e, i) => {
+        if (!e || typeof e !== "object") return;
+        for (const campo of ["duracion_s", "subtitulo"]) {
+          if (e[campo] !== undefined)
+            errores.push(`escena ${i + 1}: una historia no admite "${campo}"`);
+        }
+      });
+      if (escenas.length < HISTORIA_MIN || escenas.length > HISTORIA_MAX)
+        errores.push(
+          `historia: tiene ${escenas.length} escenas y debe tener entre ${HISTORIA_MIN} y ${HISTORIA_MAX}`,
+        );
+    }
+
+    if (formato === "reel" || formato === "carrusel") {
+      escenas.forEach((e, i) => {
+        if (e && typeof e === "object" && e.sticker !== undefined)
+          errores.push(`escena ${i + 1}: un ${formato} no admite "sticker"`);
+      });
     }
 
     escenas.forEach((e, i) => {
