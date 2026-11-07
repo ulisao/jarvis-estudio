@@ -124,9 +124,16 @@ class MovimientoRapidoForm(MovimientoForm):
 class PiezaForm(PanelForm):
     class Meta:
         model = PiezaContenido
-        fields = ["idea", "estado", "pilar", "formato", "semana", "objetivo", "rubro", "fecha",
+        fields = ["idea", "estado", "pilar", "formato", "semana", "objetivo", "rubro", "fecha", "hora",
                   "texto", "cta", "es_demo", "link", "resultado"]
-        widgets = {"fecha": FECHA}
+        widgets = {"fecha": FECHA, "hora": HORA}
+
+
+class PublicadaForm(forms.Form):
+    """"Marcar publicada": el link del post de Instagram (obligatorio)."""
+
+    link = forms.URLField(label="Link de la publicación", max_length=500, assume_scheme="https",
+                          widget=forms.URLInput(attrs={"class": "input", "placeholder": "https://www.instagram.com/p/…"}))
 
 
 class MetricasForm(PanelForm):

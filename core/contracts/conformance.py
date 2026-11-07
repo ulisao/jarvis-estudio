@@ -511,7 +511,24 @@ def check_notifier_send(notifier: Notifier) -> None:
     assert msg.buttons == buttons
 
 
-NOTIFIER_CHECKS: list[Check] = [check_notifier_send]
+def check_notifier_send_media(notifier: Notifier) -> None:
+    import tempfile
+    from pathlib import Path
+
+    from .types import MediaItem
+
+    with tempfile.TemporaryDirectory() as tmp:
+        items = []
+        for i in range(3):
+            ruta = Path(tmp) / f"{i}.png"
+            ruta.write_bytes(b"png")
+            items.append(MediaItem(str(ruta), ruta.name, "photo"))
+        enviados = notifier.send_media(items)
+    assert len(enviados) == 1  # tres fotos = un álbum
+    assert [i.name for i in (enviados[0].media or [])] == ["0.png", "1.png", "2.png"]
+
+
+NOTIFIER_CHECKS: list[Check] = [check_notifier_send, check_notifier_send_media]
 
 
 # --- CalendarPort (franja por defecto lun–vie 18–21 h) --------------------------

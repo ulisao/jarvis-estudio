@@ -138,6 +138,13 @@ get_notifier().send(
 get_notifier().send_urgent("🔴 Quiere hablar ahora: Ana (Panadería)", call_link="tel:+5493472555555")
 ```
 
+**`send_media(items)`** (S3, mejoras-panel-bot) manda archivos locales en orden: `MediaItem(path, name, kind)`
+con `kind` = `photo` | `video` | `document`. `chunk_media` agrupa: fotos consecutivas en álbumes de hasta
+`ALBUM_MAX` (10), cada video y cada documento solo. Devuelve un `SentMessage` por grupo (con `media`;
+`text` vacío). **No filtra por tamaño**: quien llama saltea lo que pasa `MAX_PHOTO_BYTES` (10 MB, fotos)
+o `MAX_UPLOAD_BYTES` (50 MB) y lo avisa por texto. Cambio de contrato pedido por T4; `FakeNotifier` lo
+registra en `sent` (con `.media`) junto a los textos, en orden.
+
 ### `CalendarPort` — Agente Personal (4.P2) · puerto `calendar`
 
 Disponibilidad de Ulises. El fake usa la franja lun–vie 18–21 h (Córdoba) menos los
@@ -343,7 +350,7 @@ print(costs.month_total(), costs.month_by_provider())
 | --- | --- |
 | `FakeLeadRepository(now=None)` | `leads` (dict id → Lead) |
 | `FakeLLMClient(scores, responses, pending_polls, budget_exceeded, sonnet_blocked, ...)` | `calls`, `batches`; sin `scores` usa `default_score` (sin web = 85, web moderna = 20) |
-| `FakeNotifier()` | `sent` (lista de `SentMessage`), `last` |
+| `FakeNotifier()` | `sent` (lista de `SentMessage`; los de `send_media` traen `.media`), `last` |
 | `FakeCalendar(weekdays, start, end, tz)` | `events` |
 | `FakePersonalContext(items, now, tz)` | `items`, `created` (implementa `PersonalContext` y `PersonalWriter`) |
 | `FakeInstagramSource(profiles, private, budget_exceeded)` | `profiles` (usuario normalizado → `InstagramProfile`), `private` (set), `calls`; `download_images` devuelve `b"fake-image:<url>"` por post |

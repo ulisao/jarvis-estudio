@@ -23,6 +23,7 @@ from .types import (
     LeadScore,
     LeadSource,
     LeadStatus,
+    MediaItem,
     PlaceData,
     SentMessage,
     WorkPlan,
@@ -302,6 +303,12 @@ class Notifier(Protocol):
 
     def send(self, text: str, buttons: ButtonRows | None = None) -> SentMessage:
         """Mensaje normal. `buttons` son filas de `Button` (teclado inline)."""
+        ...
+
+    def send_media(self, items: list[MediaItem]) -> list[SentMessage]:
+        """Manda archivos en orden (ver `chunk_media`): fotos en álbumes de hasta 10, cada video como
+        video y el resto como documento. Un `SentMessage` (con `media`) por grupo. No filtra por
+        tamaño: quien llama saltea lo que pasa `MAX_PHOTO_BYTES` / `MAX_UPLOAD_BYTES`."""
         ...
 
 # --- Personal (apps/personal) ---------------------------------------------------

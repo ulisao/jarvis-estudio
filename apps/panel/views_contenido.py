@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar as pycal
+import logging
 from datetime import timedelta
 
 from django.contrib.admin.views.decorators import staff_member_required
@@ -15,8 +16,10 @@ from django.views.decorators.http import require_POST
 from apps.estudio.models import PiezaContenido
 
 from . import crud, views_marketing
-from .forms import PiezaForm, PiezaRapidaForm
+from .forms import PiezaForm, PiezaRapidaForm, PublicadaForm
 from .views import render_panel
+
+log = logging.getLogger(__name__)
 
 VISTAS = (("calendario", "Calendario"), ("tablero", "Tablero"), ("banco", "Banco de ideas"))
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
@@ -105,6 +108,34 @@ def pieza_estado(request, pk: int):
     pieza.save(update_fields=["estado"])
     return crud.responder_lista(request, "panel/partials/contenido_tablero.html", tablero_ctx(),
                                 f"{reverse('panel:contenido')}?vista=tablero")
+
+
+@staff_member_required
+@require_POST
+def pieza_publicada(request, pk: int):
+    """Marca la pieza publicada con el link del post (la fecha queda como está)."""
+    pieza = get_object_or_404(PiezaContenido, pk=pk)
+    form = PublicadaForm(request.POST)
+    if not form.is_valid():
+        return views_marketing.render_ficha(request, pieza, publicada_form=form, status=400)
+    pieza.estado = PiezaContenido.Estado.PUBLICADO
+    pieza.link = form.cleaned_data["link"]
+    pieza.save(update_fields=["estado", "link"])
+    return redirect("panel:pieza_detalle", pk=pk)
+
+
+@staff_member_required
+@require_POST
+def pieza_reenviar(request, pk: int):
+    """Encola el envío de la pieza a Telegram ahora, sin mirar estado ni hora."""
+    from apps.estudio import tasks
+
+    pieza = get_object_or_404(PiezaContenido, pk=pk)
+    try:
+        tasks.reenviar_pieza.delay(pieza.pk)
+    except Exception:  # Telegram sin configurar o caído: la ficha sigue sin marca de envío
+        log.exception("no se pudo reenviar la pieza %s", pieza.pk)
+    return redirect("panel:pieza_detalle", pk=pk)
 
 
 @staff_member_required

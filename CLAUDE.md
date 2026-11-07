@@ -32,6 +32,7 @@ core/                 paquete del proyecto (Arquitecto en Fase 0; después solo 
 apps/<app>/           apps Django: name="apps.<app>", label="<app>"; tests en apps/<app>/tests/
 apps/consultas/       consultas de la web del estudio (Ulisao): endpoint, modelo y plan de trabajo
 apps/marketing/       piezas de Instagram (carrusel/historia; los reels son a mano y no cuentan): guion de Sonnet + render Remotion (remotion/), métricas a mano, estrategia 70/30 e ideas semanales (README.md)
+apps/estudio/tasks.py   publicación del día a Telegram (cada 15 min); el bot suma /publicada, /metricas y /publicadas (apps/bot/handlers/publicaciones.py)
 apps/archivos/        adjuntos (png/jpg/mp4/pdf/txt/zip…) de piezas, proyectos y consultas en MEDIA_ROOT/adjuntos, solo vía vistas staff del panel; `importar_adjuntos <zip|carpeta>...`
 sitio/                web del estudio (estática, Cloudflare Pages)
 tests/e2e/            tests de integración (QA)

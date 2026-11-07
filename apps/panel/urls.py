@@ -60,6 +60,8 @@ urlpatterns = [
     path("contenido/nueva/", views_contenido.pieza_crear, name="pieza_crear"),
     path("contenido/<int:pk>/", views_contenido.pieza_detalle, name="pieza_detalle"),
     path("contenido/<int:pk>/estado/", views_contenido.pieza_estado, name="pieza_estado"),
+    path("contenido/<int:pk>/publicada/", views_contenido.pieza_publicada, name="pieza_publicada"),
+    path("contenido/<int:pk>/reenviar/", views_contenido.pieza_reenviar, name="pieza_reenviar"),
     path("contenido/<int:pk>/borrar/", views_contenido.pieza_borrar, name="pieza_borrar"),
     # Agente de marketing: render, descarga, métricas, grabación, ideas (12.P1, 12.M3)
     path("contenido/<int:pk>/generar/", views_marketing.pieza_generar, name="pieza_generar"),

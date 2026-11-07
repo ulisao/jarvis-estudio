@@ -409,3 +409,28 @@ def test_comandos_a_revisar_mira_solo_los_bloques_y_deja_pasar_el_instagram_vali
     )
     assert comandos_a_revisar(md, instagram="sol.ok") == ["npx", "https://instagram.com/otro", "wget"]
     assert comandos_a_revisar(md)[0] == "https://instagram.com/sol.ok"  # sin instagram validado, cuenta
+
+
+def test_fake_notifier_send_media_conserva_orden_y_arma_albumes():
+    from core.contracts.types import MediaItem
+
+    n = FakeNotifier()
+    n.send("antes")
+    fotos = [MediaItem(f"/x/{i}.png", f"{i}.png", "photo") for i in range(12)]
+    pdf = MediaItem("/x/a.pdf", "a.pdf", "document")
+    enviados = n.send_media([*fotos, pdf])
+    n.send("despues")
+    assert [len(m.media or []) for m in n.sent] == [0, 10, 2, 1, 0]
+    assert len(enviados) == 3
+    assert [i.name for m in n.sent if m.media for i in m.media][:2] == ["0.png", "1.png"]
+
+
+def test_chunk_media_fotos_seguidas_en_albumes_de_10():
+    from core.contracts.types import ALBUM_MAX, MediaItem, chunk_media
+
+    assert ALBUM_MAX == 10
+    f = lambda i: MediaItem(f"/{i}", f"{i}", "photo")
+    v = MediaItem("/v", "v.mp4", "video")
+    grupos = chunk_media([f(1), f(2), v, f(3)])
+    assert [[i.name for i in g] for g in grupos] == [["1", "2"], ["v.mp4"], ["3"]]
+    assert chunk_media([]) == []

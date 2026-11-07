@@ -175,6 +175,10 @@ class PiezaContenido(models.Model):
     objetivo = models.CharField(max_length=14, choices=Objetivo.choices, blank=True)
     rubro = models.CharField(max_length=120, blank=True)
     fecha = models.DateField(null=True, blank=True)
+    # Hora de publicación (Córdoba); sin hora, PUBLICACION_HORA_DEFAULT.
+    hora = models.TimeField(null=True, blank=True)
+    # Cuándo se mandó la publicación del día a Telegram (null = todavía no).
+    enviada_telegram = models.DateTimeField(null=True, blank=True)
     texto = models.TextField(blank=True)
     cta = models.CharField(max_length=300, blank=True)
     es_demo = models.BooleanField(default=False)

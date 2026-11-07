@@ -23,7 +23,7 @@ from apps.marketing.models import RenderPieza
 from core import costs
 
 from . import crud
-from .forms import GrabacionForm, MetricasForm, PiezaForm
+from .forms import GrabacionForm, MetricasForm, PiezaForm, PublicadaForm
 from .views_archivos import contexto_archivos
 from .views import render_panel
 
@@ -98,7 +98,7 @@ def _bloque_ctx(pieza: PiezaContenido, *, cola: int | None = None, error: str = 
     }
 
 
-def render_ficha(request, pieza: PiezaContenido, *, form=None, metricas_form=None, grabacion_form=None,
+def render_ficha(request, pieza: PiezaContenido, *, form=None, metricas_form=None, grabacion_form=None, publicada_form=None,
                  status: int = 200, error: str = "", mensaje: str = "", cola: int | None = None):
     """La ficha completa de la pieza (formulario, render, métricas, grabación, aviso de parecidas)."""
     if form is None:
@@ -109,6 +109,7 @@ def render_ficha(request, pieza: PiezaContenido, *, form=None, metricas_form=Non
         form=form,
         metricas_form=metricas_form or MetricasForm(instance=pieza),
         grabacion_form=grabacion_form or GrabacionForm(),
+        publicada_form=publicada_form or PublicadaForm(),
         grabacion=subida,
         grabacion_mb=round(subida.stat().st_size / (1024 * 1024), 1) if subida else None,
         puntaje=pieza.puntaje(),

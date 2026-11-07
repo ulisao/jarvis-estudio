@@ -25,5 +25,9 @@ def tg_api(tg_settings):
         )
         mock.post("/editMessageText").respond(json={"ok": True, "result": True})
         mock.post("/answerCallbackQuery").respond(json={"ok": True, "result": True})
+        mock.post("/sendMediaGroup").respond(json={"ok": True, "result": [{"message_id": 78}]})
+        mock.post("/sendPhoto").respond(json={"ok": True, "result": {"message_id": 79}})
+        mock.post("/sendVideo").respond(json={"ok": True, "result": {"message_id": 80}})
+        mock.post("/sendDocument").respond(json={"ok": True, "result": {"message_id": 81}})
         mock.post("/setWebhook").respond(json={"ok": True, "result": True})
         yield mock

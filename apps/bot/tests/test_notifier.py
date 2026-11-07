@@ -96,3 +96,38 @@ def test_cumple_protocol_y_se_puede_registrar(tg_api):
     assert isinstance(notifier, Notifier)
     with registry.override("notifier", notifier):
         assert registry.get_notifier() is notifier
+
+
+def _media_calls(mock, method):
+    return [c for c in mock.calls if c.request.url.path.endswith(method)]
+
+
+def test_send_media_fotos_van_en_album_de_hasta_10(tg_api, tmp_path):
+    from core.contracts.types import MediaItem
+
+    items = []
+    for i in range(12):
+        f = tmp_path / f"{i}.png"
+        f.write_bytes(b"png")
+        items.append(MediaItem(str(f), f"{i}.png", "photo"))
+    enviados = TelegramNotifier().send_media(items)
+    grupos = _media_calls(tg_api, "sendMediaGroup")
+    assert len(grupos) == 2  # 10 + 2
+    cuerpo = grupos[0].request.content
+    assert cuerpo.count(b'filename="') == 10 and b'name="chat_id"' in cuerpo and OWNER.encode() in cuerpo
+    assert len(enviados) == 2
+
+
+def test_send_media_video_y_documento_van_sueltos(tg_api, tmp_path):
+    from core.contracts.types import MediaItem
+
+    v, d, p = tmp_path / "a.mp4", tmp_path / "b.pdf", tmp_path / "c.png"
+    for f in (v, d, p):
+        f.write_bytes(b"data")
+    TelegramNotifier().send_media(
+        [MediaItem(str(v), "a.mp4", "video"), MediaItem(str(d), "b.pdf", "document"), MediaItem(str(p), "c.png", "photo")]
+    )
+    assert len(_media_calls(tg_api, "sendVideo")) == 1
+    assert len(_media_calls(tg_api, "sendDocument")) == 1
+    assert len(_media_calls(tg_api, "sendPhoto")) == 1  # una sola foto no es álbum
+    assert b'filename="b.pdf"' in _media_calls(tg_api, "sendDocument")[0].request.content

@@ -37,10 +37,12 @@ from .types import (
     LeadScore,
     LeadSource,
     LeadStatus,
+    MediaItem,
     PlaceData,
     SentMessage,
     ServiceKind,
     WorkPlan,
+    chunk_media,
     ensure_aware,
     normalize_phone,
     utcnow,
@@ -415,6 +417,11 @@ class FakeNotifier:
         msg = SentMessage(next(self._ids), text, copy.deepcopy(buttons))
         self.sent.append(msg)
         return msg
+
+    def send_media(self, items: list[MediaItem]) -> list[SentMessage]:
+        enviados = [SentMessage(next(self._ids), "", None, list(grupo)) for grupo in chunk_media(items)]
+        self.sent.extend(enviados)
+        return enviados
 
     @property
     def last(self) -> SentMessage | None:

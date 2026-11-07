@@ -31,6 +31,7 @@ Horarios en **hora de Córdoba** (`America/Argentina/Cordoba`), definidos en
 | Cuándo | Qué pasa | Qué ves en Telegram |
 | --- | --- | --- |
 | **Lunes a viernes 07:30** | Brief unificado: agenda de hoy (Notion + Google Calendar), vencimientos de la semana, top 3 de leads, llamadas para devolver y el gasto del mes | Un mensaje "☀️ Brief de leads y agenda — <día> <dd/mm>", silencioso, con botones por lead. Sábados y domingos no hay brief |
+| **Cada 15 minutos** | Publicación del día: piezas `programado` con fecha de hoy y hora ya cumplida (la de la pieza, o `PUBLICACION_HORA_DEFAULT`, 19:00) que todavía no se mandaron | "📲 Toca publicar: <idea> (<formato>)", las placas/archivos en orden (fotos en álbum de hasta 10), la nota de lo que no se pudo mandar por tamaño y el caption en un bloque para copiar, con botones ✅ Publicada / ⏰ Mañana. Piezas sin archivos ni caption: un solo recordatorio. Se apaga con `PUBLICACION_AVISOS_ACTIVO=false` |
 | **Domingos 02:00** | Prospección: busca en Google Places con todas las búsquedas activas, refresca leads de más de 30 días y chequea las webs | "🔎 Prospección semanal" con búsquedas, leads nuevos, refrescados, webs chequeadas y requests de Places que quedan |
 | **Domingos 04:00** | Manda a Claude (Batch API) los leads en estado `nuevo` para puntuarlos de 0 a 100 | Nada |
 | **Cada 30 minutos** | Cobra los batches de puntuación que hayan terminado y pasa esos leads a `sugerido` | Nada (los leads aparecen en el próximo brief) |
@@ -68,6 +69,14 @@ responde nada. `/help` lista lo registrado.
 | `/buscar ahora` | Corre la prospección semanal ya. Pide confirmación (muestra cuántos requests de Places quedan) | `/buscar ahora` |
 | `/llamadas` | Últimas 10 llamadas del asistente de voz, sección "Para devolver" y gasto y minutos de voz del mes | `/llamadas` |
 | `/armar landing\|bot\|recepcionista <lead>` | Arma un borrador de la Fábrica para un lead (ver [`/armar` de punta a punta](#armar-de-punta-a-punta)) | `/armar landing Ferretería López`, `/armar bot #12` |
+| `/publicada <id> <link>` | Marca la pieza publicada y guarda el link (`https://www.instagram.com/...`); con link inválido no cambia nada | `/publicada 12 https://www.instagram.com/p/ABC123/` |
+| `/metricas <id> likes 40 guardados 5 …` | Carga métricas de la pieza (cualquier subconjunto de `likes`, `guardados`, `comentarios`, `compartidos`, `alcance`, `consultas`; enteros) y responde el puntaje | `/metricas 12 likes 40 guardados 5 comentarios 3 compartidos 2 alcance 900 consultas 1` |
+| `/publicadas` | Las últimas 10 publicadas sin métricas (id, idea, fecha), para saber qué cargar | `/publicadas` |
+
+**Publicación del día:** el botón **✅ Publicada** marca la pieza como publicada y te pide el link
+(`/publicada <id> <link>`; no hay "el próximo mensaje es el link"). **⏰ Mañana** pasa la fecha +1 día y
+vuelve a mandarla mañana. En el panel, la ficha de la pieza tiene la hora, "Marcar publicada" (con link),
+el estado "Enviada a Telegram …" y "Reenviar a Telegram" (la manda ya, sin mirar estado ni hora).
 
 Notas:
 

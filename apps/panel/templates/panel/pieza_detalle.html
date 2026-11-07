@@ -27,6 +27,17 @@
   </aside>
 </div>
 
+<section class="card" id="publicacion"><h3 class="card__title">Publicación</h3>
+  <p class="small">{% if pieza.enviada_telegram %}Enviada a Telegram {{ pieza.enviada_telegram|date:"d/m/Y H:i" }}.{% else %}Todavía no se envió a Telegram.{% endif %}
+    <span class="muted">Sale sola el día de la fecha a la hora de la pieza (o 19:00) si está <em>Programado</em>.</span></p>
+  <div class="actions">
+    <form method="post" action="{% url 'panel:pieza_reenviar' pieza.pk %}">{% csrf_token %}<button class="btn btn--ghost" type="submit">Reenviar a Telegram</button></form>
+  </div>
+  <form method="post" action="{% url 'panel:pieza_publicada' pieza.pk %}" class="stack stack--sm">{% csrf_token %}
+    <div class="form-grid">{% include "panel/partials/campos.html" with form=publicada_form %}</div>
+    <div class="actions"><button class="btn btn--primary" type="submit">Marcar publicada</button></div>
+  </form></section>
+
 <section class="card caption-box" id="caption"><h3 class="card__title">Caption</h3>
   <form method="post" action="{% url 'panel:pieza_caption' pieza.pk %}" class="stack stack--sm">{% csrf_token %}
     <textarea name="caption" id="caption-texto" class="input" rows="8" placeholder="Texto para pegar en Instagram">{{ pieza.caption }}</textarea>

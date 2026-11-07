@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from django.conf import settings
 
-from core.contracts.types import ButtonRows, SentMessage
+from core.contracts.types import ButtonRows, MediaItem, SentMessage, chunk_media
 
 from .telegram_api import OwnerBot
 
@@ -30,3 +30,11 @@ class TelegramNotifier:
             text, buttons, silent=True, public_base_url=self.public_base_url
         )
         return SentMessage(int(result["message_id"]), text, buttons)
+
+    def send_media(self, items: list[MediaItem]) -> list[SentMessage]:
+        enviados = []
+        for grupo in chunk_media(items):
+            result = self.bot.send_media(grupo, silent=True)
+            primero = result[0] if isinstance(result, list) else result
+            enviados.append(SentMessage(int(primero["message_id"]), "", None, list(grupo)))
+        return enviados

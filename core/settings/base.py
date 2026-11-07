@@ -214,6 +214,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.proponer_ideas_semanales",
         "schedule": crontab(hour=8, minute=0, day_of_week="mon"),
     },
+    "publicaciones_del_dia": {
+        "task": "apps.estudio.tasks.enviar_publicaciones_del_dia",
+        "schedule": crontab(minute="*/15"),
+    },
     "ping_healthcheck": {
         "task": "core.tasks.ping_healthcheck",
         "schedule": crontab(minute="*/10"),
@@ -258,6 +262,10 @@ MARKETING_TOPE_MENSUAL_USD = float(env_or("MARKETING_TOPE_MENSUAL_USD", "3"))
 MARKETING_IDEAS_POR_SEMANA = int(env_or("MARKETING_IDEAS_POR_SEMANA", "5"))
 MARKETING_RENDER_URL = env_or("MARKETING_RENDER_URL", "http://render:3000")
 MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "600"))
+# Publicación del día: Ulisao manda a Telegram las placas y el caption de las piezas programadas
+# para hoy (hora de Córdoba) a la hora de la pieza, o a esta si no tiene. Independiente de MARKETING_ACTIVO.
+PUBLICACION_AVISOS_ACTIVO = env_bool("PUBLICACION_AVISOS_ACTIVO", True)
+PUBLICACION_HORA_DEFAULT = env_or("PUBLICACION_HORA_DEFAULT", "19:00")
 
 # Places: tope propio de requests por mes (margen bajo las 1.000 gratis) y páginas por búsqueda.
 PLACES_MONTHLY_REQUEST_LIMIT = int(env_or("PLACES_MONTHLY_REQUEST_LIMIT", "900"))

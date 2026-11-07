@@ -207,11 +207,46 @@ ButtonRows = list[list[Button]]
 
 @dataclass
 class SentMessage:
-    """Lo que devuelve/registra un Notifier por cada mensaje enviado."""
+    """Lo que devuelve/registra un Notifier por cada mensaje enviado.
+    Si fue un envío de archivos (`send_media`), `media` trae el grupo enviado y `text` va vacío."""
 
     message_id: int
     text: str
     buttons: ButtonRows | None = None
+    media: list["MediaItem"] | None = None
+
+
+# Límites de Telegram para archivos que sube el bot.
+ALBUM_MAX = 10  # fotos por álbum (sendMediaGroup)
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+MEDIA_KINDS = ("photo", "video", "document")
+
+
+@dataclass
+class MediaItem:
+    """Un archivo local para mandar por Telegram. `kind`: `photo` (<= 10 MB), `video` o `document`
+    (<= 50 MB)."""
+
+    path: str
+    name: str
+    kind: str = "document"
+
+    def __post_init__(self) -> None:
+        if self.kind not in MEDIA_KINDS:
+            raise ValueError(f"kind inválido {self.kind!r}; válidos: {MEDIA_KINDS}")
+
+
+def chunk_media(items: list[MediaItem]) -> list[list[MediaItem]]:
+    """Agrupa en el orden dado: fotos consecutivas en álbumes de hasta `ALBUM_MAX`; cada video y
+    cada documento va solo (así se mandan como video / documento)."""
+    grupos: list[list[MediaItem]] = []
+    for item in items:
+        if item.kind == "photo" and grupos and grupos[-1][0].kind == "photo" and len(grupos[-1]) < ALBUM_MAX:
+            grupos[-1].append(item)
+        else:
+            grupos.append([item])
+    return grupos
 
 
 @dataclass

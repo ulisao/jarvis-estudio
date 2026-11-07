@@ -10,13 +10,15 @@ imposible, por construcción, mandarle algo a otro chat.
 
 from __future__ import annotations
 
+import json
 import logging
+from contextlib import ExitStack
 from typing import Any
 
 import httpx
 from django.conf import settings
 
-from core.contracts.types import Button, ButtonRows
+from core.contracts.types import Button, ButtonRows, MediaItem
 
 log = logging.getLogger(__name__)
 
@@ -132,6 +134,36 @@ class OwnerBot:
         if not data.get("ok"):
             raise TelegramError(data.get("description", "error desconocido"), data.get("error_code"))
         return data.get("result")
+
+    def call_multipart(self, method: str, data: dict[str, Any], files: dict[str, Any], *, timeout: float = 120.0) -> Any:
+        """Como `call`, pero con subida de archivos (`multipart/form-data`)."""
+        url = f"{API_BASE}/bot{self.token}/{method}"
+        try:
+            resp = httpx.post(url, data=data, files=files, timeout=timeout)
+            body = resp.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise TelegramError(f"{method}: {type(exc).__name__}") from None
+        if not body.get("ok"):
+            raise TelegramError(body.get("description", "error desconocido"), body.get("error_code"))
+        return body.get("result")
+
+    def send_media(self, group: list[MediaItem], *, silent: bool = True) -> Any:
+        """Un grupo de `chunk_media`: álbum (2 a 10 fotos), una foto, un video o un documento."""
+        data: dict[str, Any] = {"chat_id": self.owner_chat_id, "disable_notification": "true" if silent else "false"}
+        first = group[0]
+        with ExitStack() as stack:
+            if first.kind == "photo" and len(group) > 1:
+                files, media = {}, []
+                for i, item in enumerate(group):
+                    files[f"f{i}"] = (item.name, stack.enter_context(open(item.path, "rb")))
+                    media.append({"type": "photo", "media": f"attach://f{i}"})
+                data["media"] = json.dumps(media)
+                return self.call_multipart("sendMediaGroup", data, files)
+            method, field = {"photo": ("sendPhoto", "photo"), "video": ("sendVideo", "video")}.get(
+                first.kind, ("sendDocument", "document")
+            )
+            files = {field: (first.name, stack.enter_context(open(first.path, "rb")))}
+            return self.call_multipart(method, data, files)
 
     def _call_with_parse_fallback(self, method: str, payload: dict[str, Any]) -> Any:
         """Con `parse_mode`, si Telegram no puede parsear el markup, reintenta en texto plano
