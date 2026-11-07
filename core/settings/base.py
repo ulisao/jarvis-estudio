@@ -93,6 +93,7 @@ INSTALLED_APPS = [
     "apps.estudio",
     "apps.panel",
     "apps.marketing",
+    "apps.archivos",
 ]
 
 MIDDLEWARE = [
@@ -335,6 +336,8 @@ if _import_dbs:
 # Archivos subidos o descargados (fotos de Instagram de los leads, 6.D1). En Docker,
 # BASE_DIR es el bind mount del repo, así que sobreviven a recrear los contenedores.
 MEDIA_ROOT = Path(env_or("MEDIA_ROOT", str(BASE_DIR / "media")))
+# Adjuntos del panel (S2): tamaño máximo por archivo en MB. Sin MEDIA_URL público: solo vistas staff.
+ADJUNTOS_MAX_MB = int(env_or("ADJUNTOS_MAX_MB", "100"))
 
 LOGGING = {
     "version": 1,

@@ -3,6 +3,7 @@ from django.urls import path
 from . import (
     views,
     views_agenda,
+    views_archivos,
     views_contactos,
     views_consultas,
     views_contenido,
@@ -70,6 +71,13 @@ urlpatterns = [
     path("contenido/render/<int:pk>/aprobar/", views_marketing.render_aprobar, name="render_aprobar"),
     path("contenido/render/<int:pk>/rechazar/", views_marketing.render_rechazar, name="render_rechazar"),
     path("contenido/estrategia/ideas/", views_marketing.estrategia_ideas, name="estrategia_ideas"),
+    # Archivos adjuntos y caption (S2)
+    path("archivos/<str:modelo>/<int:pk>/subir/", views_archivos.archivos_subir, name="archivos_subir"),
+    path("archivos/<str:modelo>/<int:pk>/zip/", views_archivos.archivos_zip, name="archivos_zip"),
+    path("archivos/<int:pk>/ver/", views_archivos.archivo_ver, name="archivo_ver"),
+    path("archivos/<int:pk>/descargar/", views_archivos.archivo_descargar, name="archivo_descargar"),
+    path("archivos/<int:pk>/borrar/", views_archivos.archivo_borrar, name="archivo_borrar"),
+    path("contenido/<int:pk>/caption/", views_archivos.pieza_caption, name="pieza_caption"),
     # Costos (11.P4)
     path("costos/", views_costos.costos, name="costos"),
     # Leads (11.P2)

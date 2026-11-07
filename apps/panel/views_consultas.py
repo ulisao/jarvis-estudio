@@ -13,6 +13,7 @@ from apps.consultas.models import Consulta, Estado
 from apps.estudio.models import PlanTrabajo
 
 from .markdown import render as render_markdown
+from .views_archivos import contexto_archivos
 from .views import render_panel
 
 _PLAN_URL = re.compile(r"/panel/consultas/planes/(\d+)/?$")
@@ -54,7 +55,7 @@ def consulta_detalle(request, pk: int):
     consulta = get_object_or_404(Consulta, pk=pk)
     plan = plan_de(consulta)
     return render_panel(request, "panel/consulta_detalle.html", "consultas",
-                        consulta=consulta, estados=Estado.choices, **_plan_ctx(plan))
+                        consulta=consulta, estados=Estado.choices, **contexto_archivos(consulta), **_plan_ctx(plan))
 
 
 @staff_member_required

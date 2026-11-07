@@ -1,0 +1,24 @@
+{% load panel_tags %}<section class="card archivos" id="archivos"><h3 class="card__title">Archivos</h3>
+  {% if archivos.errores %}<div class="form-error" role="alert">{% for e in archivos.errores %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  {% if archivos.subidos %}<p class="chip chip--up">{{ archivos.subidos }} subido{{ archivos.subidos|pluralize }}</p>{% endif %}
+  <form method="post" action="{% url 'panel:archivos_subir' archivos.clave archivos.objeto.pk %}" enctype="multipart/form-data" class="stack stack--sm"
+    hx-post="{% url 'panel:archivos_subir' archivos.clave archivos.objeto.pk %}" hx-encoding="multipart/form-data" hx-target="#archivos" hx-swap="outerHTML">{% csrf_token %}
+    <input type="file" name="archivos" multiple accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.mov,.pdf,.txt,.md,.srt,.zip">
+    <small class="muted">Hasta {{ archivos.max_mb }} MB por archivo. png jpg webp gif mp4 mov pdf txt md srt zip.</small>
+    <div class="actions"><button class="btn btn--primary" type="submit">Subir archivos</button>
+      {% if archivos.items %}<a class="btn btn--ghost" href="{% url 'panel:archivos_zip' archivos.clave archivos.objeto.pk %}">Descargar todo (ZIP)</a>{% endif %}</div>
+  </form>
+  {% if archivos.items %}<div class="galeria">{% for it in archivos.items %}{% with a=it.a %}
+    <figure class="galeria__item galeria__item--{{ a.tipo }}">
+      {% if a.tipo == 'imagen' %}<a href="{% url 'panel:archivo_ver' a.pk %}" target="_blank" rel="noopener"><img src="{% url 'panel:archivo_ver' a.pk %}" alt="{{ a.nombre }}" loading="lazy"></a>
+      {% elif a.tipo == 'video' %}<video controls preload="metadata" src="{% url 'panel:archivo_ver' a.pk %}"></video>
+      {% elif a.tipo == 'documento' %}<a href="{% url 'panel:archivo_ver' a.pk %}" target="_blank" rel="noopener">Abrir {{ a.nombre }}</a>
+      {% elif a.tipo == 'texto' %}<pre class="galeria__texto">{{ it.preview }}</pre>
+      {% else %}<span class="muted">{{ a.nombre }}</span>{% endif %}
+      <figcaption><span class="mono small">{{ a.nombre }}</span> <small class="muted">{{ a.tamano|filesizeformat }}</small>
+        <a class="small" href="{% url 'panel:archivo_descargar' a.pk %}" download>Descargar</a>
+        <button type="button" class="btn btn--danger btn--sm" hx-post="{% url 'panel:archivo_borrar' a.pk %}" hx-target="#archivos" hx-swap="outerHTML"
+          hx-confirm="¿Borrar {{ a.nombre }}? Se elimina el archivo.">Borrar</button></figcaption>
+    </figure>{% endwith %}{% endfor %}</div>
+  {% else %}<p class="muted">Todavía no hay archivos.</p>{% endif %}
+</section>

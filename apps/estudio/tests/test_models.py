@@ -114,3 +114,8 @@ def test_notion_page_id_unico_pero_repetible_en_null(modelo, campos):
     modelo.objects.create(**campos, notion_page_id="a" * 32)
     with pytest.raises(IntegrityError):
         modelo.objects.create(**campos, notion_page_id="a" * 32)
+
+
+def test_pieza_caption_default_vacio(db):
+    from apps.estudio.models import PiezaContenido
+    assert PiezaContenido.objects.create(idea="x").caption == ""

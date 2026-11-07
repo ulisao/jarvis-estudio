@@ -27,6 +27,18 @@
   </aside>
 </div>
 
+<section class="card caption-box" id="caption"><h3 class="card__title">Caption</h3>
+  <form method="post" action="{% url 'panel:pieza_caption' pieza.pk %}" class="stack stack--sm">{% csrf_token %}
+    <textarea name="caption" id="caption-texto" class="input" rows="8" placeholder="Texto para pegar en Instagram">{{ pieza.caption }}</textarea>
+    <div class="actions"><button class="btn btn--primary" type="submit">Guardar caption</button>
+      <button type="button" class="btn btn--ghost" id="caption-copiar">Copiar</button> <small class="muted" id="caption-ok" hidden>Copiado</small></div>
+  </form>
+  <script>document.getElementById("caption-copiar").addEventListener("click",function(){var t=document.getElementById("caption-texto");
+    (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(function(){t.select();document.execCommand("copy");});
+    document.getElementById("caption-ok").hidden=false;});</script>
+</section>
+{% include "panel/partials/archivos.html" %}
+
 {% if ultimo or pieza.formato == 'carrusel' or pieza.formato == 'historia' %}
 {% include "panel/partials/render_pieza.html" %}
 {% endif %}

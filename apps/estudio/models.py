@@ -180,6 +180,8 @@ class PiezaContenido(models.Model):
     es_demo = models.BooleanField(default=False)
     link = models.URLField(max_length=500, blank=True)
     resultado = models.TextField(blank=True)
+    # Texto final para pegar en Instagram (se edita en la ficha, con botón Copiar).
+    caption = models.TextField(blank=True)
     notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
     # Tema corto (antisaturación) y clave estable del catálogo (cargar_catalogo).
     tema = models.CharField(max_length=40, blank=True)

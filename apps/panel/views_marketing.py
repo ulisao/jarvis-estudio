@@ -24,6 +24,7 @@ from core import costs
 
 from . import crud
 from .forms import GrabacionForm, MetricasForm, PiezaForm
+from .views_archivos import contexto_archivos
 from .views import render_panel
 
 R = RenderPieza.Estado
@@ -112,6 +113,7 @@ def render_ficha(request, pieza: PiezaContenido, *, form=None, metricas_form=Non
         grabacion_mb=round(subida.stat().st_size / (1024 * 1024), 1) if subida else None,
         puntaje=pieza.puntaje(),
         parecidas=estrategia.parecidas(pieza),
+        **contexto_archivos(pieza),
     )
     return render_panel(request, "panel/pieza_detalle.html", "contenido", status=status, **ctx)
 
