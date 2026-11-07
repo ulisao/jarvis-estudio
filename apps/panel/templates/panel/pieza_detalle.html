@@ -27,7 +27,7 @@
   </aside>
 </div>
 
-{% if pieza.formato == 'reel' or pieza.formato == 'carrusel' or pieza.formato == 'historia' %}
+{% if ultimo or pieza.formato == 'carrusel' or pieza.formato == 'historia' %}
 {% include "panel/partials/render_pieza.html" %}
 {% endif %}
 

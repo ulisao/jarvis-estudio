@@ -21,7 +21,7 @@ Un objeto con exactamente estos campos:
 
 - `idea`: el gancho o título de la pieza, concreto, en una frase (≤ 120 caracteres).
 - `pilar`: `educacion` (explicar problemas comunes), `demostracion` (algo funcionando), `persona` (Ulises y su proceso) o `confianza` (servicios claros, proceso, preguntas frecuentes).
-- `formato`: `reel`, `carrusel` o `historia`.
+- `formato`: `carrusel` o `historia`. **Nunca `reel`**: los reels los hace Ulises a mano y no se tienen en cuenta.
 - `objetivo`: `descubrimiento` (alcance a gente nueva), `utilidad` (guardados y compartidos), `confianza` (que la gente pregunte) o `negocio` (consultas relevantes).
 - `tema`: etiqueta corta en minúsculas del asunto (≤ 40 caracteres), por ejemplo `bot whatsapp`, `catalogo online`, `presupuesto`. Sirve para no repetir ni saturar un asunto.
 - `por_que`: por qué esta idea, en una frase (≤ 200 caracteres), citando el ranking o el hueco que cubre, sin inventar números.
@@ -29,7 +29,7 @@ Un objeto con exactamente estos campos:
 ## Reglas
 
 - **No repitas**: el `tema` de cada idea tiene que ser distinto de todos los de `piezas_existentes` y `temas_recientes`, y distinto entre las ideas del lote. Tampoco repitas el ángulo ni el gancho de una pieza existente con otras palabras.
-- **Respetá `mix`**: esa cantidad de ideas hacia las combinaciones pilar/formato/objetivo que mejor rinden en `ranking` (explotar) y esa cantidad hacia combinaciones poco usadas o con pocos datos (explorar). Sin `ranking`, repartí equilibrado entre pilares y formatos. No pongas más de dos ideas del mismo formato salvo que el `mix` lo pida.
+- **Respetá `mix`**: esa cantidad de ideas hacia las combinaciones pilar/formato/objetivo que mejor rinden en `ranking` (explotar) y esa cantidad hacia combinaciones poco usadas o con pocos datos (explorar). Sin `ranking`, repartí equilibrado entre pilares y formatos.
 - **No inventes** clientes, casos, testimonios, métricas, plazos ni resultados. Una idea de demostración se apoya en una demo propia o un trabajo real del estudio, y si es ilustrativa se identifica como demo.
 - Voz de Ulises: clara, humana, concreta, **voseo rioplatense**, sin frases grandilocuentes ("revolucionamos tu negocio", "soluciones disruptivas"). Una sola idea por pieza; tiene que ayudar a entender, demostrar algo o construir confianza.
 - Ideas útiles para comercios y pymes de la zona o que contratan remoto, en lenguaje de cliente, no de programador.

@@ -30,7 +30,7 @@ from .models import RenderPieza
 log = logging.getLogger(__name__)
 
 CONCEPTO_GUION = "marketing_guion"
-FORMATOS_SOPORTADOS = ("reel", "carrusel", "historia")
+FORMATOS_SOPORTADOS = ("carrusel", "historia")  # los reels los hace Ulises a mano
 LOCK_S = 15 * 60  # un render no tarda más (MARKETING_RENDER_TIMEOUT_S = 600)
 _DOS_DIAS = 2 * 86400
 RETENCION_DIAS = 30
@@ -110,7 +110,7 @@ def _guion_repetido(guion: dict[str, Any], pieza: PiezaContenido) -> tuple[Pieza
     if not texto:
         return None
     mejor = None
-    for otra in PiezaContenido.objects.exclude(pk=pieza.pk):
+    for otra in estrategia.piezas_que_cuentan().exclude(pk=pieza.pk):
         s = estrategia.similitud(texto, pieza.tema, otra.idea, otra.tema)
         if s >= estrategia.UMBRAL_SIMILITUD and (mejor is None or s > mejor[1]):
             mejor = (otra, s)
@@ -124,7 +124,7 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
     render = RenderPieza.objects.create(pieza=pieza, version=version, estado=R.PENDIENTE)
 
     if pieza.formato not in FORMATOS_SOPORTADOS:
-        return _fallar(render, pieza, f"formato no soportado: «{pieza.formato or 'sin formato'}» (reel, carrusel o historia)")
+        return _fallar(render, pieza, f"formato no soportado: «{pieza.formato or 'sin formato'}» (el agente solo genera carrusel o historia)")
 
     tope = costs.to_usd(settings.MARKETING_TOPE_MENSUAL_USD)
     if costs.month_total_for(CONCEPTO_GUION) >= tope:

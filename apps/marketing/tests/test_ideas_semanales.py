@@ -14,7 +14,7 @@ pytestmark = pytest.mark.django_db
 
 
 def mk(texto, tema, **kw):
-    d = dict(idea=texto, pilar="educacion", formato="reel", objetivo="utilidad", tema=tema, por_que="cubre un hueco")
+    d = dict(idea=texto, pilar="educacion", formato="carrusel", objetivo="utilidad", tema=tema, por_que="cubre un hueco")
     d.update(kw)
     return d
 
@@ -40,7 +40,7 @@ def test_crea_ideas_en_el_banco_y_avisa(activo, llm, notifier):
     a, b = P.objects.order_by("id")
     assert (a.estado, a.semana, a.fecha) == ("idea", "banco", None)
     assert (a.idea, a.pilar, a.formato, a.objetivo, a.tema) == (
-        "Cómo medir cuánto tardás en responder consultas", "educacion", "reel", "utilidad", "tiempos")
+        "Cómo medir cuánto tardás en responder consultas", "educacion", "carrusel", "utilidad", "tiempos")
     assert "explorar: tema nuevo" in a.texto  # el por_que va en `texto`
     assert (b.formato, b.pilar) == ("carrusel", "confianza")
     assert len(notifier.sent) == 1
@@ -50,12 +50,12 @@ def test_crea_ideas_en_el_banco_y_avisa(activo, llm, notifier):
 
 def test_pide_la_cantidad_configurada_con_el_contexto_de_estrategia(activo, llm, notifier):
     activo.MARKETING_IDEAS_POR_SEMANA = 4
-    crear_pieza("Pieza ya subida", tema="hecho", formato="reel", estado="publicado", fecha="2026-01-01")
+    crear_pieza("Pieza ya subida", tema="hecho", formato="carrusel", estado="publicado", fecha="2026-01-01")
     correr()
     llamada = llm.calls[0][1]
     assert llamada["cantidad"] == 4
     ctx = llamada["contexto"]
-    assert ctx["piezas_existentes"] == [{"idea": "Pieza ya subida", "tema": "hecho", "formato": "reel"}]
+    assert ctx["piezas_existentes"] == [{"idea": "Pieza ya subida", "tema": "hecho", "formato": "carrusel"}]
     assert ctx["temas_recientes"] == ["hecho"]
     assert ctx["mix"] == {"explotar": 0, "explorar": 4}
     assert ctx["ranking"] == {"pilar": {}, "formato": {}, "objetivo": {}}

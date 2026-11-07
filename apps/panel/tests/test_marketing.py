@@ -56,7 +56,7 @@ def encolado(monkeypatch):
 
 
 def pieza(idea="Reel demo", **kw):
-    datos = {"formato": "reel", "estado": "borrador", "pilar": "demostracion", "objetivo": "utilidad"}
+    datos = {"formato": "carrusel", "estado": "borrador", "pilar": "demostracion", "objetivo": "utilidad"}
     datos.update(kw)
     return PiezaContenido.objects.create(idea=idea, **datos)
 
@@ -81,7 +81,7 @@ def ficha(client, p):
 # --- Generar / Rehacer ----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("formato", ["reel", "carrusel", "historia"])
+@pytest.mark.parametrize("formato", ["carrusel", "historia"])
 def test_generar_aparece_por_formato(staff_client, media, formato):
     html = ficha(staff_client, pieza(formato=formato)).content.decode()
     assert 'data-accion="generar"' in html and "Generar" in html and "Rehacer" not in html
@@ -101,7 +101,7 @@ def test_rehacer_si_ya_hay_render(staff_client, media):
 
 def test_marketing_apagado_oculta_generar_y_rehacer(staff_client, media, settings):
     settings.MARKETING_ACTIVO = False
-    p = pieza()
+    p = pieza(formato="reel")
     html = ficha(staff_client, p).content.decode()
     assert 'data-accion="generar"' not in html
     render(p, estado=R.LISTO, media=media)
@@ -193,7 +193,7 @@ def test_sin_render_no_hay_estado(staff_client, media):
 
 
 def test_reel_tiene_video_con_controles(staff_client, media):
-    p = pieza()
+    p = pieza(formato="reel")
     render(p, media=media)
     html = ficha(staff_client, p).content.decode()
     assert "<video controls" in html
@@ -235,7 +235,7 @@ def test_la_ficha_muestra_la_ultima_version(staff_client, media):
 
 
 def test_archivo_se_sirve_a_staff(staff_client, media):
-    p = pieza()
+    p = pieza(formato="reel")
     render(p, media=media)
     r = staff_client.get(reverse("panel:pieza_archivo", args=[p.pk, 1, "reel.mp4"]))
     assert r.status_code == 200 and b"".join(r.streaming_content) == f"contenido:marketing/{p.pk}/1/reel.mp4".encode()
@@ -284,7 +284,7 @@ def test_archivo_symlink_que_escapa_da_404(staff_client, media, tmp_path):
 
 
 def test_descargar_reel_es_el_mp4(staff_client, media):
-    p = pieza()
+    p = pieza(formato="reel")
     render(p, media=media)
     r = staff_client.get(reverse("panel:pieza_descargar", args=[p.pk, 1]))
     assert r.status_code == 200 and r["Content-Type"] == "video/mp4"
@@ -512,7 +512,7 @@ def _medida(idea, pilar, formato, objetivo, fecha, **metricas):
 
 
 def test_estrategia_sin_datos_suficientes(staff_client, media):
-    _medida("Reel unico", "demostracion", "reel", "utilidad", date(2026, 11, 2), likes=10)
+    _medida("Reel unico", "demostracion", "historia", "utilidad", date(2026, 11, 2), likes=10)
     r = staff_client.get(reverse("panel:estrategia"))
     html = r.content.decode()
     assert r.context["datos_suficientes"] is False
@@ -521,8 +521,8 @@ def test_estrategia_sin_datos_suficientes(staff_client, media):
 
 
 def test_estrategia_con_datos_suficientes_muestra_ranking_y_mix(staff_client, media):
-    _medida("Reel uno", "demostracion", "reel", "utilidad", date(2026, 9, 1), likes=100)
-    _medida("Reel dos", "demostracion", "reel", "utilidad", date(2026, 9, 8), likes=50)
+    _medida("Reel uno", "demostracion", "historia", "utilidad", date(2026, 9, 1), likes=100)
+    _medida("Reel dos", "demostracion", "historia", "utilidad", date(2026, 9, 8), likes=50)
     _medida("Carrusel tres", "educacion", "carrusel", "confianza", date(2026, 11, 10), likes=10)
     r = staff_client.get(reverse("panel:estrategia"))
     html = r.content.decode()
@@ -679,8 +679,29 @@ def test_symlink_01_png_fuera_de_marketing_da_404_en_archivo_y_descargar(staff_c
 
 def test_archivo_por_el_tunel_sin_admin_hosts_da_404(staff_client, media, settings):
     settings.ADMIN_HOSTS = []
-    p = pieza()
+    p = pieza(formato="reel")
     render(p, media=media)
     url = reverse("panel:pieza_archivo", args=[p.pk, 1, "reel.mp4"])
     assert staff_client.get(url, HTTP_CF_RAY="abc").status_code == 404
     assert staff_client.get(url).status_code == 200
+
+
+# --- T9: sin reels --------------------------------------------------------------------
+
+
+def test_reel_sin_render_no_tiene_generar(staff_client, media):
+    html = ficha(staff_client, pieza(formato="reel")).content.decode()
+    assert 'data-accion="generar"' not in html and "Generar" not in html
+
+
+def test_reel_viejo_se_ve_pero_sin_generar_ni_rehacer(staff_client, media):
+    p = pieza(formato="reel")
+    render(p, media=media)
+    html = ficha(staff_client, p).content.decode()
+    assert "<video controls" in html and 'data-accion="generar"' not in html and "Rehacer" not in html
+
+
+def test_generar_reel_devuelve_400_y_no_encola(staff_client, media, encolado):
+    p = pieza(formato="reel")
+    assert staff_client.post(reverse("panel:pieza_generar", args=[p.pk])).status_code == 400
+    assert encolado == [] and not RenderPieza.objects.filter(pieza=p).exists()

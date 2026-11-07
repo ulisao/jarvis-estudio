@@ -42,20 +42,6 @@
     "semana": "lanzamiento"
   },
   {
-    "clave": "plan-2026-11-12-reel-demo-breve",
-    "formato": "reel",
-    "pilar": "demostracion",
-    "objetivo": "confianza",
-    "tema": "demo consultas",
-    "idea": "¿Te llegan consultas sin los datos que necesitás?",
-    "texto": "¿Te llegan consultas sin los datos que necesitás?\n\nAlguien escribe «hola, ¿cuánto sale?» y tenés que volver a preguntar todo.\n\nEsta demo propone un formulario corto que pide lo necesario desde el principio.\n\nCada consulta llega ordenada y la revisás con contexto antes de responder.\n\nEs una demo ilustrativa, no un caso de cliente. ¿Qué te gustaría mejorar de tu negocio?\n\n---\n¿Te llegan consultas sin los datos que necesitás?\n\nEsta demo muestra una forma posible de ordenarlas: un formulario corto que pide lo necesario desde el principio y deja cada consulta lista para revisar. Es una demo ilustrativa, no un caso de cliente.\n\n¿Qué te gustaría mejorar de tu negocio? Contámelo por DM.\n\n#MarcosJuárez #DesarrolloWeb #EstudioBaretta\n\n---\nUna demo corta de cómo ordenar consultas. Es ilustrativa, no de un cliente.",
-    "cta": "¿Qué te gustaría mejorar de tu negocio? Contámelo por DM.",
-    "es_demo": true,
-    "fecha": "2026-11-12",
-    "dia": null,
-    "semana": "lanzamiento"
-  },
-  {
     "clave": "plan-2026-11-14-historia-presentacion",
     "formato": "historia",
     "pilar": "persona",
@@ -108,20 +94,6 @@
     "cta": "",
     "es_demo": false,
     "fecha": "2026-11-18",
-    "dia": null,
-    "semana": "s1"
-  },
-  {
-    "clave": "plan-2026-11-19-reel-whatsapp",
-    "formato": "reel",
-    "pilar": "educacion",
-    "objetivo": "utilidad",
-    "tema": "bot WhatsApp",
-    "idea": "¿Respondés las mismas preguntas todos los días?",
-    "texto": "¿Respondés las mismas preguntas todos los días?\n\nHorarios, envíos, cómo pedir presupuesto. Se repiten, y cada respuesta lleva tiempo.\n\nEn este entorno de prueba, un flujo ofrece opciones y va pidiendo los datos de la consulta.\n\nPuede responder lo frecuente, pedir datos y derivar a una persona. No reemplaza una conversación ni sirve para todo.\n\nSi querés charlar una idea, mandanos «WHATSAPP».\n\n---\n¿Respondés las mismas preguntas todos los días?\n\nUn bot de WhatsApp puede ocuparse de lo frecuente, pedir datos iniciales y pasarte la conversación cuando hace falta. No reemplaza el trato humano ni sirve para todo. Lo que ves es un flujo en entorno de prueba.\n\nMandanos «WHATSAPP» por mensaje privado si querés charlar una idea.\n\n#AutomatizaciónWhatsApp #MarcosJuárez #EstudioBaretta\n\n---\nUn bot de WhatsApp: qué puede hacer y qué no.",
-    "cta": "Mandanos «WHATSAPP» por mensaje privado si querés charlar una idea.",
-    "es_demo": true,
-    "fecha": "2026-11-19",
     "dia": null,
     "semana": "s1"
   },
@@ -196,20 +168,6 @@
     "semana": "s2"
   },
   {
-    "clave": "plan-2026-11-26-reel-antes-del-codigo",
-    "formato": "reel",
-    "pilar": "persona",
-    "objetivo": "confianza",
-    "tema": "antes del código",
-    "idea": "Antes del código, hay que entender el problema.",
-    "texto": "Así se pasa de una necesidad a una solución.\n\nPrimero, la necesidad. Un ejemplo: pasar pedidos a mano de un lugar a otro.\n\nDespués, un esquema simple: qué datos entran, quién los revisa y dónde quedan.\n\nY recién ahí se arma una demo que funcione, para probarla antes de seguir.\n\nUna buena solución empieza por entender el problema.\n\n---\nAntes del código, hay que entender el problema.\n\nNecesidad, esquema simple y recién después una demo funcionando. Todo lo que ves son ejemplos ficticios, sin datos de clientes.\n\nUna buena solución empieza por entender el problema. Si querés conversar el tuyo, escribime por DM.\n\n#DesarrolloDeSoftware #MarcosJuárez #EstudioBaretta\n\n---\nCómo paso de una necesidad a una demo, sin saltearme el entender el problema.",
-    "cta": "Una buena solución empieza por entender el problema. Si querés conversar el tuyo, escribime por DM.",
-    "es_demo": true,
-    "fecha": "2026-11-26",
-    "dia": null,
-    "semana": "s2"
-  },
-  {
     "clave": "plan-2026-11-28-historia-preguntas-frecuentes",
     "formato": "historia",
     "pilar": "confianza",
@@ -262,20 +220,6 @@
     "cta": "",
     "es_demo": false,
     "fecha": "2026-12-02",
-    "dia": null,
-    "semana": "s3"
-  },
-  {
-    "clave": "plan-2026-12-03-reel-mini-demo",
-    "formato": "reel",
-    "pilar": "demostracion",
-    "objetivo": "confianza",
-    "tema": "demo tienda online",
-    "idea": "Una demo propia de tienda online, con datos de prueba.",
-    "texto": "Esta es una demo propia de tienda online, con datos de prueba.\n\nEl objetivo: probar cómo se vería una compra completa, del catálogo al pedido.\n\nDecisión: un catálogo simple, un carrito, un checkout simulado y un panel para administrar productos.\n\nEl resultado se puede comprobar: la demo se recorre completa, sin métricas inventadas.\n\nEs una demo, no un cliente. Conocé más en estudiobaretta.com.ar.\n\n---\nUna demo propia de tienda online, con datos de prueba.\n\nObjetivo: probar una compra completa, del catálogo al pedido. Decisión: catálogo simple, carrito, checkout simulado y panel para administrar productos. Resultado: se puede recorrer completa. Es una demo, no un caso de cliente.\n\nConocé más en estudiobaretta.com.ar.\n\n#TiendaOnline #DesarrolloWeb #MarcosJuárez #EstudioBaretta\n\n---\nUna demo propia de tienda online. Mirá qué decidí y por qué.",
-    "cta": "Conocé más en estudiobaretta.com.ar.",
-    "es_demo": true,
-    "fecha": "2026-12-03",
     "dia": null,
     "semana": "s3"
   },

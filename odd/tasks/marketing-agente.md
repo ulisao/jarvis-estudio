@@ -24,6 +24,7 @@ Global rules (CLAUDE.md): zero real API calls in tests, every spend via `core.co
 | T5 Pipeline: `RenderPieza`, `generar_pieza`, aprobar/rechazar, cleanup; `estrategia.py` (ranking 70/30, antisaturation, similarity); weekly `proponer_ideas` task | S1, S2, S4, S5 | worker | 471a993 |
 | T6 Panel: metrics form, Generar/Rehacer, status polling, preview, download, Aprobar/Rechazar, history, monthly spend, recording upload; ideas view | S1, S4, S5 | worker | 7bd55c9 |
 | T8 Verifier fixes: guion near-duplicate check, enforce 70/30 in code, render destino under marketing/, generar double-click lock | S2, S4, S1 | worker | 814f58f |
+| T9 No reels: agent never generates nor proposes reels; reels (catalog and hand-made) excluded from catalog load, no-repeat context, ranking, mix and ideas | S1, S2, S4, S5 | worker | T9 |
 | T7 E2E `tests/e2e/test_flujo_fase12.py` + docs (COLA, CONTEXTO, decisiones, CLAUDE.md, IDEAS) | all | inline/worker | f65f6bc |
 
 ## Log
@@ -35,3 +36,4 @@ Global rules (CLAUDE.md): zero real API calls in tests, every spend via `core.co
 - **L5** T5 471a993. Slice note: the runtime slice counter measures since origin/main (includes all unpushed integracion history); feature slices are one commit per task (T1–T5 each < ~1k lines incl. catalog JSON/tests).
 - **L6** Independent verify (security escalation item 2): no blockers; S2 partial (generated guiones not checked for near-duplicates), S4 70/30 only advisory to Haiku; lows: render destino accepts any /media path, generar double-click race, recording 40 s not enforced without ffprobe, upload size checked after receipt. T7 f65f6bc. T8 opened for the S2/S4 gaps + destino + race.
 - **L7** T8 814f58f: pytest EXIT=0, node 41/41. Open: arm64 real hardware, recording 40 s not enforced without ffprobe, upload size checked after receipt.
+- **L8** (user, verbatim): "los reels no me gustan, pero hablo de los que ya tenia generados en las carpetas, asique necesito que la app no genere reels, esos los voy a hacer a mano, no van a ser tomados en cuenta. corregimos eso y dejamos todo en prod". S1 now: agent formats are carrusel and historia only (reels hand-made by Ulises, outside the agent). T9 reopened scope; then deploy to prod.

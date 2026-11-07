@@ -15,7 +15,7 @@ pytestmark = pytest.mark.django_db
 
 
 def idea(texto, tema="tema", **kw):
-    d = dict(idea=texto, pilar="educacion", formato="reel", objetivo="utilidad", tema=tema, por_que="porque")
+    d = dict(idea=texto, pilar="educacion", formato="carrusel", objetivo="utilidad", tema=tema, por_que="porque")
     d.update(kw)
     return d
 
@@ -73,7 +73,7 @@ def test_parecidas_excluye_la_propia_y_ordena():
 
 def test_piezas_existentes_compactas_excluyen_actual_y_topean():
     for n in range(85):
-        crear_pieza(f"idea {n}", tema=f"t{n}", formato="reel")
+        crear_pieza(f"idea {n}", tema=f"t{n}", formato="carrusel")
     actual = crear_pieza("actual")
     res = piezas_existentes(excluir_id=actual.id)
     assert len(res) == 80
@@ -91,15 +91,15 @@ def publicada(fecha, **kw):
 
 
 def test_ranking_promedia_por_pilar_formato_y_objetivo():
-    publicada(date(2026, 1, 5), pilar="educacion", formato="reel", objetivo="utilidad", likes=10)  # 10
+    publicada(date(2026, 1, 5), pilar="educacion", formato="historia", objetivo="utilidad", likes=10)  # 10
     publicada(date(2026, 1, 6), pilar="educacion", formato="carrusel", objetivo="utilidad", likes=30)  # 30
-    publicada(date(2026, 1, 7), pilar="persona", formato="reel", objetivo="confianza", guardados=10)  # 30
-    publicada(date(2026, 1, 8), pilar="persona", formato="reel", objetivo="confianza")  # sin métricas
-    publicada(date(2026, 1, 9), pilar="persona", formato="reel", estado="idea", likes=999)  # no cuenta
+    publicada(date(2026, 1, 7), pilar="persona", formato="historia", objetivo="confianza", guardados=10)  # 30
+    publicada(date(2026, 1, 8), pilar="persona", formato="historia", objetivo="confianza")  # sin métricas
+    publicada(date(2026, 1, 9), pilar="persona", formato="historia", estado="idea", likes=999)  # no cuenta
     r = estrategia.ranking()
     assert r["pilar"]["educacion"] == {"promedio": 20.0, "cantidad": 2}
     assert r["pilar"]["persona"] == {"promedio": 30.0, "cantidad": 1}
-    assert r["formato"]["reel"] == {"promedio": 20.0, "cantidad": 2}
+    assert r["formato"]["historia"] == {"promedio": 20.0, "cantidad": 2}
     assert r["formato"]["carrusel"] == {"promedio": 30.0, "cantidad": 1}
     assert r["objetivo"]["utilidad"] == {"promedio": 20.0, "cantidad": 2}
     assert r["objetivo"]["confianza"] == {"promedio": 30.0, "cantidad": 1}
@@ -154,12 +154,12 @@ def test_mix_70_30_con_datos(cantidad, explotar, explorar):
 
 
 def test_menos_usados_rota_hacia_lo_poco_usado():
-    crear_pieza("a", pilar="educacion", formato="reel")
-    crear_pieza("b", pilar="educacion", formato="reel")
+    crear_pieza("a", pilar="educacion", formato="carrusel")
+    crear_pieza("b", pilar="educacion", formato="carrusel")
     crear_pieza("c", pilar="demostracion", formato="carrusel")
     m = estrategia.menos_usados()
     assert m["pilares"][0] in ("persona", "confianza") and m["pilares"][-1] == "educacion"
-    assert m["formatos"][0] == "historia" and m["formatos"][-1] == "reel"
+    assert m["formatos"][0] == "historia" and m["formatos"][-1] == "carrusel"
 
 
 # --- antisaturación ---------------------------------------------------------------
@@ -204,9 +204,9 @@ def test_antisaturacion_cuenta_las_ideas_aceptadas_del_lote():
 
 
 def _con_datos_suficientes():
-    """Top: pilar educacion / formato reel (puntaje alto). Peor: pilar persona / formato historia."""
-    publicada(date(2026, 1, 5), likes=100, pilar="educacion", formato="reel")
-    publicada(date(2026, 3, 5), likes=100, pilar="educacion", formato="reel")
+    """Top: pilar educacion / formato carrusel (puntaje alto). Peor: pilar persona / formato historia."""
+    publicada(date(2026, 1, 5), likes=100, pilar="educacion", formato="carrusel")
+    publicada(date(2026, 3, 5), likes=100, pilar="educacion", formato="carrusel")
     publicada(date(2026, 1, 6), likes=1, pilar="persona", formato="historia")
     publicada(date(2026, 3, 6), likes=1, pilar="persona", formato="historia")
     assert estrategia.datos_suficientes()
@@ -227,7 +227,7 @@ def test_con_datos_las_ideas_del_peor_grupo_se_topean_en_explorar():
 
 def test_con_datos_las_ideas_del_mejor_grupo_se_topean_en_explotar():
     _con_datos_suficientes()
-    ideas = _ideas_distintas(5, pilar="educacion", formato="reel")
+    ideas = _ideas_distintas(5, pilar="educacion", formato="carrusel")
     aceptadas, _ = estrategia.filtrar_ideas(ideas, 5)
     assert len(aceptadas) == estrategia.mix(5)["explotar"] == 3
 

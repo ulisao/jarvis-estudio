@@ -33,7 +33,7 @@ apps/<app>/           apps Django: name="apps.<app>", label="<app>"; tests en ap
 templates_repo/       plantillas de la Fábrica
 web_widget/           widget de voz para la web del estudio
 apps/consultas/       consultas de la web del estudio (Ulisao): endpoint, modelo y plan de trabajo
-apps/marketing/       piezas de Instagram (reel/carrusel/historia): guion de Sonnet + render Remotion (remotion/), métricas a mano, estrategia 70/30 e ideas semanales (README.md)
+apps/marketing/       piezas de Instagram (carrusel/historia; los reels son a mano y no cuentan): guion de Sonnet + render Remotion (remotion/), métricas a mano, estrategia 70/30 e ideas semanales (README.md)
 sitio/                web del estudio (estática, Cloudflare Pages)
 tests/e2e/            tests de integración (QA)
 docs/                 fases/, CONTRATOS.md, COLA.md, decisiones.md

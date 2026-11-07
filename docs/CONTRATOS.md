@@ -314,7 +314,7 @@ no cambian. `validar_guion` (Python) y `validar.mjs` (Node) aplican las mismas r
 IdeasPropuestas` (`ideas: list[dict]`, `model="haiku"`, `usd=0.0`). `contexto`: resúmenes de las piezas
 existentes, ranking de rendimiento, objetivos de mezcla (70/30) y valores permitidos. Solo Haiku: sin
 presupuesto lanza `BudgetExceeded`. Cada idea: `idea` (≤ 120), `pilar` (educacion|demostracion|persona|
-confianza), `formato` (reel|carrusel|historia), `objetivo` (descubrimiento|utilidad|confianza|negocio),
+confianza), `formato` (carrusel|historia; **sin reel**: el agente no los genera ni los propone, los hace Ulises a mano), `objetivo` (descubrimiento|utilidad|confianza|negocio),
 `tema` (etiqueta corta tipo slug, ≤ 40), `por_que` (≤ 200: explotar o explorar), sin campos extra.
 `ideas.validar_idea(idea) -> list[str]` (`[]` = válida) lo comparten el LLM y el pipeline.
 `FakeLLMClient(ideas=[...], ideas_usd=0.0, ideas_budget_exceeded=False)` devuelve copia de `ideas` (default

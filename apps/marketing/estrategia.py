@@ -13,6 +13,8 @@ Aprender sin saturar (S4)
     `SEMANAS_MIN` (8) semanas: hasta entonces `mix()` es todo explorar y rota hacia lo menos usado.
     Con datos, `mix(n)` = ~70 % explotar / ~30 % explorar: explorar = 0,3·n redondeado (.5 hacia
     arriba), al menos 1 si n ≥ 2 (5 → 3 explotar / 2 explorar).
+    Los reels (hechos a mano por Ulises) no se tienen en cuenta en nada de esto: ni similitud, ni ranking,
+    ni mix, ni temas; `filtrar_ideas` descarta cualquier idea con formato reel.
     Antisaturación: nunca más de 2 piezas consecutivas con el mismo tema. `temas_recientes()` da los
     temas de las últimas `TEMAS_RECIENTES` piezas con fecha; una idea cuyo tema es el de las dos
     últimas piezas (consecutivas) se descarta, contando también las ideas ya aceptadas del lote.
@@ -28,6 +30,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from apps.estudio.models import PiezaContenido
+from apps.marketing.contexto import FORMATO_EXCLUIDO
 from core.contracts.ideas import FORMATOS, OBJETIVOS, PILARES
 
 UMBRAL_SIMILITUD = 0.75
@@ -38,6 +41,11 @@ MAX_CONSECUTIVOS = 2
 ESTADOS_CON_METRICAS = (PiezaContenido.Estado.PUBLICADO, PiezaContenido.Estado.PROGRAMADO)
 
 _VACIAS = frozenset("de la el que los las una uno por con para tu tus sin del al en y o a es se un lo mas como si te le".split())
+
+
+def piezas_que_cuentan():
+    """Piezas que el agente tiene en cuenta: todas menos los reels (hechos a mano, no se toman en cuenta)."""
+    return PiezaContenido.objects.exclude(formato=FORMATO_EXCLUIDO)
 
 
 # --- similitud --------------------------------------------------------------------
@@ -66,7 +74,7 @@ def _mas_parecida(idea: str, tema: str, otras: list[tuple[str, str]]) -> float:
 def parecidas(pieza: PiezaContenido, umbral: float = UMBRAL_SIMILITUD) -> list[tuple[PiezaContenido, float]]:
     """Piezas existentes (sin `pieza`) con similitud ≥ `umbral`, la más parecida primero."""
     res = []
-    for otra in PiezaContenido.objects.exclude(pk=pieza.pk):
+    for otra in piezas_que_cuentan().exclude(pk=pieza.pk):
         s = similitud(pieza.idea, pieza.tema, otra.idea, otra.tema)
         if s >= umbral:
             res.append((otra, round(s, 3)))
@@ -78,7 +86,7 @@ def parecidas(pieza: PiezaContenido, umbral: float = UMBRAL_SIMILITUD) -> list[t
 
 def _con_metricas() -> list[tuple[PiezaContenido, float]]:
     out = []
-    for p in PiezaContenido.objects.filter(estado__in=ESTADOS_CON_METRICAS):
+    for p in piezas_que_cuentan().filter(estado__in=ESTADOS_CON_METRICAS):
         puntaje = p.puntaje()
         if puntaje is not None:
             out.append((p, puntaje))
@@ -124,7 +132,7 @@ def mix(cantidad: int) -> dict[str, int]:
 def menos_usados() -> dict[str, list[str]]:
     """Pilares y formatos de menos a más usados en las piezas existentes (para rotar)."""
     usos = {"pilar": defaultdict(int), "formato": defaultdict(int)}
-    for pilar, formato in PiezaContenido.objects.values_list("pilar", "formato"):
+    for pilar, formato in piezas_que_cuentan().values_list("pilar", "formato"):
         usos["pilar"][pilar] += 1
         usos["formato"][formato] += 1
     return {
@@ -137,7 +145,7 @@ def menos_usados() -> dict[str, list[str]]:
 
 
 def _ultimas_con_fecha(n: int) -> list[PiezaContenido]:
-    return list(PiezaContenido.objects.exclude(fecha=None).order_by("-fecha", "-id")[:n])
+    return list(piezas_que_cuentan().exclude(fecha=None).order_by("-fecha", "-id")[:n])
 
 
 def temas_recientes(n: int = TEMAS_RECIENTES) -> list[str]:
@@ -163,7 +171,7 @@ def _grupo(idea: dict[str, Any], mejores: set[str]) -> str:
 def filtrar_ideas(ideas: list[dict[str, Any]], cantidad: int | None = None) -> tuple[list[dict[str, Any]], list[tuple[dict[str, Any], str]]]:
     """(aceptadas, descartadas con su motivo). Descarta ideas parecidas a una pieza existente o a una
     aceptada antes en el lote, y las que harían 3 piezas seguidas con el mismo tema."""
-    existentes = [(i, t) for i, t in PiezaContenido.objects.values_list("idea", "tema")]
+    existentes = [(i, t) for i, t in piezas_que_cuentan().values_list("idea", "tema")]
     secuencia = [normalizar(p.tema) for p in reversed(_ultimas_con_fecha(MAX_CONSECUTIVOS))]  # cronológico
     aceptadas: list[dict[str, Any]] = []
     descartadas: list[tuple[dict[str, Any], str]] = []
@@ -174,6 +182,9 @@ def filtrar_ideas(ideas: list[dict[str, Any]], cantidad: int | None = None) -> t
     for idea in ideas:
         if cantidad is not None and len(aceptadas) >= cantidad:
             break
+        if idea.get("formato") == FORMATO_EXCLUIDO:
+            descartadas.append((idea, "formato reel: el agente no propone reels"))
+            continue
         texto, tema = str(idea.get("idea", "")), str(idea.get("tema", ""))
         if _mas_parecida(texto, tema, existentes) >= UMBRAL_SIMILITUD:
             descartadas.append((idea, "parecida a una pieza que ya existe"))
