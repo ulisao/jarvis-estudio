@@ -87,6 +87,13 @@ def escanear(raiz: Path, grupos: list, notas: list, sin_pieza: list) -> None:
         escanear(hijo, grupos, notas, sin_pieza)
 
 
+def _abrir_zip(ruta: Path) -> zipfile.ZipFile:
+    try:
+        return zipfile.ZipFile(ruta, metadata_encoding="utf-8")
+    except UnicodeDecodeError:  # nombres en cp437 de verdad (zips viejos)
+        return zipfile.ZipFile(ruta)
+
+
 class Command(BaseCommand):
     help = "Importa zips o carpetas de los paquetes de Instagram como adjuntos de las piezas (idempotente)."
 
@@ -100,7 +107,9 @@ class Command(BaseCommand):
         for ruta in opts["rutas"]:
             ruta = Path(ruta)
             if ruta.is_file() and zipfile.is_zipfile(ruta):
-                with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(ruta) as z:
+                # metadata_encoding: zips de Windows/Mac guardan nombres UTF-8 sin marcarlos en el índice
+                # central (con tildes, BadZipFile "differ"); se leen como UTF-8 en vez de cp437.
+                with tempfile.TemporaryDirectory() as tmp, _abrir_zip(ruta) as z:
                     total = sum(i.file_size for i in z.infolist())
                     if total > ADJUNTOS_IMPORT_MAX_GB * 1024**3:
                         raise CommandError(

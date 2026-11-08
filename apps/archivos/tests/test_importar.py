@@ -105,6 +105,26 @@ def test_redes_zip(media, catalogo, tmp_path):
     assert "destacadas" in salida.lower()
 
 
+def test_zip_con_tildes_sin_flag_utf8_en_el_indice(media, catalogo, tmp_path):
+    """Zips de Windows/Mac: el header local marca UTF-8 y el índice central no (BadZipFile "differ")."""
+    arbol_redes(tmp_path / "src")
+    zpath = tmp_path / "redes.zip"
+    with zipfile.ZipFile(zpath, "w") as z:
+        for f in (tmp_path / "src").rglob("*"):
+            if f.is_file():
+                z.write(f, f.relative_to(tmp_path / "src").as_posix())
+        z.writestr("out/destacadas/Empezá.png", b"x")
+    data = bytearray(zpath.read_bytes())
+    i = data.find(b"PK\x01\x02")
+    while i != -1:  # apaga el bit 11 (UTF-8) solo en el índice central
+        data[i + 9] &= ~0x08 & 0xFF  # flags en offset 8-9; bit 11 = 0x08 del byte alto
+        i = data.find(b"PK\x01\x02", i + 4)
+    zpath.write_bytes(bytes(data))
+    salida = correr(zpath)
+    assert nombres("redes-C1") == ["01.png", "caption.txt"]
+    assert "destacadas" in salida.lower()
+
+
 def test_caption_no_pisa_existente(media, catalogo, tmp_path):
     PiezaContenido.objects.filter(clave_catalogo="redes-C1").update(caption="Mío")
     arbol_redes(tmp_path / "src")
