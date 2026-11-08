@@ -14,5 +14,6 @@ jsonschema==4.25.1
 cryptography==50.0.2
 notion-client==2.5.0
 fpdf2==2.9.0  # PDF de presupuestos (Python puro; fuentes Geist en apps/estudio/pdf/fonts)
+Pillow==13.0.0  # llega con fpdf2; fijada porque cambia cómo leads baja fotos de Instagram (JPEG)
 
 # Tests: en requirements-dev.txt (la imagen los instala salvo INSTALL_DEV=false).

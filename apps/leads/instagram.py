@@ -50,7 +50,7 @@ from core.contracts.ports import (
     normalize_instagram_username,
 )
 
-try:  # Pillow no está en requirements.txt: si la imagen lo trae, se usa; si no, se sigue sin él.
+try:  # Pillow viene en requirements.txt (lo pide fpdf2): re-codifica a JPEG; sin él se guardan los bytes crudos.
     from PIL import Image as _Image
 except ImportError:  # pragma: no cover - depende del entorno
     _Image = None
