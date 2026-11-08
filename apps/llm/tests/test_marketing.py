@@ -160,6 +160,21 @@ def test_guion_invalido_dos_veces_lanza(db):
     assert len(sdk.calls) == 2 and len(conceptos()) == 2
 
 
+@pytest.mark.parametrize("clave", ["pieza", "guion"])
+def test_guion_envuelto_en_un_objeto_se_desenvuelve(db, clave):
+    sdk = FakeSDK(guion_msg({clave: minimal_guion()}))
+    out = AnthropicLLMClient(client=sdk).generate_guion(PIEZA, CONTEXTO)
+    assert out.data == minimal_guion() and len(sdk.calls) == 1
+
+
+def test_guion_envuelto_invalido_sigue_reintentando(db):
+    malo = {"pieza": {"version": 1, "formato": "carrusel", "es_demo": False, "escenas": []}}
+    sdk = FakeSDK(guion_msg(malo), guion_msg(malo))
+    with pytest.raises(marketing.InvalidGuion):
+        AnthropicLLMClient(client=sdk).generate_guion(PIEZA, CONTEXTO)
+    assert len(sdk.calls) == 2
+
+
 def test_guion_sin_tool_use_cuenta_como_invalido(db):
     from .conftest import make_message
 

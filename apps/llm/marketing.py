@@ -103,6 +103,17 @@ def guion_tool() -> dict[str, Any]:
     }
 
 
+def desenvolver_guion(data: Any) -> Any:
+    """A veces el modelo entrega `{"pieza": {...guion...}}` (o `guion`) en vez del guion: si el
+    input es un objeto de una sola clave cuyo valor parece un guion (tiene `escenas`), lo devuelve
+    desenvuelto. Cualquier otra cosa pasa igual (la valida `validar_guion`)."""
+    if isinstance(data, dict) and len(data) == 1:
+        (valor,) = data.values()
+        if isinstance(valor, dict) and "escenas" in valor:
+            return valor
+    return data
+
+
 def guion_user_message(
     pieza: dict[str, Any],
     contexto: dict[str, Any],
