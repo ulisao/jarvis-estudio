@@ -21,7 +21,7 @@ Budget: USD 10/month Anthropic via `core.costs`; new agents use Haiku. Zero real
 | T3 Attachments for pieza/proyecto/consulta + caption + import zips | S2 | worker | e33c393 |
 | T4 Publicación del día by Telegram + publicado flow + /metricas | S3 | worker | a18baf4 |
 | T5 Client links + Vista Hoy + /hoy + embudo | S4 | worker | 73129af |
-| T6 Presupuestos PDF + cobros + horas | S5 | worker | |
+| T6 Presupuestos PDF + cobros + horas | S5 | worker | 6dbf6da |
 | T7 Agents: seguimiento, revisión semanal, monitor webs | S6 | worker | |
 | T3b Verifier fixes for attachments: streamed ZIP, early size cap, on_commit file delete, importer size/symlink limits, security regression tests | S2 | worker | eef0782 |
 | T8 Docs + full suite + deploy notes | all | inline | |
@@ -33,4 +33,5 @@ Budget: USD 10/month Anthropic via `core.costs`; new agents use Haiku. Zero real
 - **L3** Parent deleted untracked root junk (brag-output*, 4.4 GB; two loose PNGs). Kept Plan_Instagram PDF and marca/. Notion stays (still used for personal areas). Ulises' uncommitted WIP (remotion src/piezas, Root.tsx, LICENCIAS.md, fonts, docs/decisiones.md line) must never be committed or reverted — always `git add` explicit paths.
 - **L4** T1+T2 f080c2d: workers can't delete files (child safety); parent deleted 417 tracked files + untracked builds/ (172 MB). Suite EXIT=0. Leftovers kept on purpose: ApiCost 'vapi' choice, historic lead enums, 'voz desactivada' reply, sitio/index.html and contexto_estudio.json mention Vapi as a technology.
 - **L5** T4 a18baf4 (suite EXIT=0). Independent verify of T3 (security, item 2): PASS, no blockers; advisories → T3b: ZIP built in memory (RAM risk), size checked after upload lands, file deleted even on rollback, importer without size cap / follows symlinks; video Range and PDF sandbox minor.
+- **L7** (session 2026-11-08, user: "me quede sin tokens xdd segui donde quedaste ayer") T6 was complete but uncommitted. fpdf2 pulls Pillow, which switched apps/leads image download to the JPEG re-encode path and broke 7 leads tests that assumed raw bytes; fixed in tests only (autouse no-Pillow fixture + Pillow corrupt-image case). Suite 2058 passed, 1 skipped; makemigrations --check clean. Commit 6dbf6da. `.env.example` not readable by the agent (safety policy): its diff stays unstaged for Ulises to review (likely ESTUDIO_DATOS). Reminders for cobros only in the daily brief (no beat task).
 - **L6** T3b eef0782, T5 73129af (suite EXIT=0 in worker run). Parent added htmx beforeSwap for 413 in base.html. Decision for T6 PDFs: pure-Python lib (no apt in the web image: Oracle build has trouble with deb.debian.org).
