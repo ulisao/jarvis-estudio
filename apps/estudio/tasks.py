@@ -162,3 +162,47 @@ def enviar_pieza_ahora(pieza_id: int) -> bool:
 @shared_task(name="apps.estudio.tasks.reenviar_pieza", ignore_result=True)
 def reenviar_pieza(pieza_id: int) -> bool:
     return enviar_pieza_ahora(pieza_id)
+
+
+# --- Agentes (S6): cada uno con su interruptor en settings ---------------------------------------
+
+
+@shared_task(name="apps.estudio.tasks.seguimiento_leads", ignore_result=True)
+def seguimiento_leads() -> int:
+    """Diario 09:00: borradores de WhatsApp para leads/consultas sin respuesta (nunca los manda)."""
+    if not settings.SEGUIMIENTO_ACTIVO:
+        return 0
+    from . import agentes
+
+    return agentes.generar_seguimientos()
+
+
+@shared_task(name="apps.estudio.tasks.revision_semanal", ignore_result=True)
+def revision_semanal() -> bool:
+    """Domingos 19:00: números de la semana + 3 sugerencias, por Telegram."""
+    if not settings.REVISION_SEMANAL_ACTIVA:
+        return False
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    from . import agentes
+
+    # Una por semana ISO: si Celery reentrega la tarea no sale dos veces.
+    anio, semana, _ = timezone.localdate().isocalendar()
+    clave = f"estudio:revision_semanal:{anio}-{semana}"
+    if not cache.add(clave, 1, timeout=8 * 24 * 3600):
+        return False
+    enviada = agentes.enviar_revision_semanal()
+    if not enviada:
+        cache.delete(clave)
+    return enviada
+
+
+@shared_task(name="apps.estudio.tasks.monitor_webs", ignore_result=True)
+def monitor_webs() -> dict | None:
+    """Cada 15 min: chequea las webs de los clientes y avisa solo si cambian de estado."""
+    if not settings.MONITOR_WEBS_ACTIVO:
+        return None
+    from . import agentes
+
+    return agentes.chequear_webs()

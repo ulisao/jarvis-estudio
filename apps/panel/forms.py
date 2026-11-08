@@ -95,7 +95,7 @@ class ProyectoRapidoForm(ProyectoForm):
 class ContactoForm(PanelForm):
     class Meta:
         model = Contacto
-        fields = ["nombre", "relacion", "telefono", "email", "instagram", "cumpleanos", "lead", "consulta", "notas"]
+        fields = ["nombre", "relacion", "telefono", "email", "instagram", "web", "cumpleanos", "lead", "consulta", "notas"]
         widgets = {"cumpleanos": FECHA}
 
     def __init__(self, *args, **kwargs):

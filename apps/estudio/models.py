@@ -106,6 +106,10 @@ class Contacto(models.Model):
         "consultas.Consulta", null=True, blank=True, on_delete=models.SET_NULL, related_name="contactos_estudio"
     )
     notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
+    # Web del cliente que vigila el monitor (S6). `web_estado`: "" = nunca chequeada, "up" o "down".
+    web = models.CharField("web del cliente", max_length=300, blank=True)
+    web_estado = models.CharField(max_length=4, blank=True, editable=False)
+    web_chequeada = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["nombre", "id"]
@@ -416,3 +420,24 @@ class RegistroHoras(models.Model):
 
     def __str__(self) -> str:
         return f"{self.horas} h — {self.proyecto}"
+
+
+class Seguimiento(models.Model):
+    """Borrador de seguimiento por WhatsApp (S6). Solo se guarda y se muestra a Ulises: nunca se manda.
+    Su existencia es lo que evita redactar dos veces al mismo lead/consulta dentro de la ventana."""
+
+    class Tipo(models.TextChoices):
+        LEAD = "lead", "Lead"
+        CONSULTA = "consulta", "Consulta"
+
+    tipo = models.CharField(max_length=8, choices=Tipo.choices)
+    objeto_id = models.PositiveIntegerField()
+    texto = models.TextField()
+    creado = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-creado", "-id"]
+        indexes = [models.Index(fields=["tipo", "objeto_id", "creado"], name="estudio_seg_obj_idx")]
+
+    def __str__(self) -> str:
+        return f"{self.tipo} #{self.objeto_id}"

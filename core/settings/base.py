@@ -218,6 +218,18 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.estudio.tasks.enviar_publicaciones_del_dia",
         "schedule": crontab(minute="*/15"),
     },
+    "seguimiento_leads": {
+        "task": "apps.estudio.tasks.seguimiento_leads",
+        "schedule": crontab(hour=9, minute=0),
+    },
+    "revision_semanal": {
+        "task": "apps.estudio.tasks.revision_semanal",
+        "schedule": crontab(hour=19, minute=0, day_of_week="sun"),
+    },
+    "monitor_webs": {
+        "task": "apps.estudio.tasks.monitor_webs",
+        "schedule": crontab(minute="*/15"),
+    },
     "ping_healthcheck": {
         "task": "core.tasks.ping_healthcheck",
         "schedule": crontab(minute="*/10"),
@@ -266,6 +278,19 @@ MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "600"))
 # para hoy (hora de Córdoba) a la hora de la pieza, o a esta si no tiene. Independiente de MARKETING_ACTIVO.
 PUBLICACION_AVISOS_ACTIVO = env_bool("PUBLICACION_AVISOS_ACTIVO", True)
 PUBLICACION_HORA_DEFAULT = env_or("PUBLICACION_HORA_DEFAULT", "19:00")
+
+# Agentes del estudio (S6), cada uno con su interruptor. Todos usan Haiku vía `core.costs`, salvo el
+# monitor de webs (sin IA). Nunca mandan nada a terceros: los borradores son para Ulises.
+# Seguimiento: lead/consulta sin respuesta hace SEGUIMIENTO_DIAS días -> borrador de WhatsApp por
+# Telegram (a lo sumo 1 por lead/consulta cada SEGUIMIENTO_DIAS días y SEGUIMIENTO_MAX_POR_CORRIDA por corrida).
+SEGUIMIENTO_ACTIVO = env_bool("SEGUIMIENTO_ACTIVO", True)
+SEGUIMIENTO_DIAS = int(env_or("SEGUIMIENTO_DIAS", "3"))
+SEGUIMIENTO_MAX_POR_CORRIDA = int(env_or("SEGUIMIENTO_MAX_POR_CORRIDA", "5"))
+# Revisión semanal (domingo 19:00): números de la semana + 3 sugerencias concretas.
+REVISION_SEMANAL_ACTIVA = env_bool("REVISION_SEMANAL_ACTIVA", True)
+# Monitor de webs de clientes (`Contacto.web`): chequeo cada 15 min, avisa solo al cambiar de estado.
+MONITOR_WEBS_ACTIVO = env_bool("MONITOR_WEBS_ACTIVO", True)
+MONITOR_WEBS_TIMEOUT_S = float(env_or("MONITOR_WEBS_TIMEOUT_S", "10"))
 
 # Datos del estudio que salen en el PDF de los presupuestos (S5). `ESTUDIO_DATOS` es un JSON que se
 # mezcla sobre los defaults (cualquier subconjunto de claves); lo vacío no se imprime.

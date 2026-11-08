@@ -14,6 +14,7 @@
       <dt>Teléfono</dt><dd class="mono">{{ contacto.telefono|default:"—" }}</dd>
       <dt>Email</dt><dd>{{ contacto.email|default:"—" }}</dd>
       <dt>Instagram</dt><dd>{% if contacto.instagram %}<a href="https://instagram.com/{{ contacto.instagram }}" target="_blank" rel="noopener noreferrer">@{{ contacto.instagram }}</a>{% else %}—{% endif %}</dd>
+      <dt>Web</dt><dd>{% if contacto.web %}<span class="mono">{{ contacto.web }}</span>{% if contacto.web_estado == "down" %} <span class="chip">caída</span>{% elif contacto.web_estado == "up" %} <span class="chip">ok</span>{% endif %}{% else %}—{% endif %}</dd>
       <dt>Cumpleaños</dt><dd>{% if contacto.cumpleanos %}{{ contacto.cumpleanos|date:"j \d\e F" }}{% else %}—{% endif %}</dd>
       <dt>Lead</dt><dd>{% if contacto.lead %}<a href="{% url 'panel:lead_detalle' contacto.lead.pk %}">{{ contacto.lead.nombre }}</a>{% else %}—{% endif %}</dd>
       <dt>Consulta</dt><dd>{% if contacto.consulta %}<a href="{% url 'panel:consulta_detalle' contacto.consulta.pk %}">{{ contacto.consulta.nombre }} · {{ contacto.consulta.negocio }}</a>{% else %}—{% endif %}</dd>

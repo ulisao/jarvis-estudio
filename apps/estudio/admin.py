@@ -89,3 +89,10 @@ class CobroAdmin(admin.ModelAdmin):
 class RegistroHorasAdmin(admin.ModelAdmin):
     list_display = ("proyecto", "fecha", "horas", "nota")
     raw_id_fields = ("proyecto",)
+
+
+@admin.register(m.Seguimiento)
+class SeguimientoAdmin(admin.ModelAdmin):
+    list_display = ("tipo", "objeto_id", "creado")
+    list_filter = ("tipo",)
+    readonly_fields = ("tipo", "objeto_id", "texto", "creado")

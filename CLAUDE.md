@@ -33,6 +33,7 @@ apps/<app>/           apps Django: name="apps.<app>", label="<app>"; tests en ap
 apps/consultas/       consultas de la web del estudio (Ulisao): endpoint, modelo y plan de trabajo
 apps/marketing/       piezas de Instagram (carrusel/historia; los reels son a mano y no cuentan): guion de Sonnet + render Remotion (remotion/), métricas a mano, estrategia 70/30 e ideas semanales (README.md)
 apps/estudio/negocio.py  presupuestos (PDF con fpdf2 + Geist en pdf/), cobros y horas (`/horas`, `/cobros`)
+apps/estudio/agentes.py  agentes S6: seguimiento (borradores de WhatsApp, nunca se mandan), revisión semanal (domingo) y monitor de webs de clientes (`Contacto.web`)
 apps/estudio/tasks.py   publicación del día a Telegram (cada 15 min); el bot suma /publicada, /metricas y /publicadas (apps/bot/handlers/publicaciones.py)
 apps/archivos/        adjuntos (png/jpg/mp4/pdf/txt/zip…) de piezas, proyectos y consultas en MEDIA_ROOT/adjuntos, solo vía vistas staff del panel; `importar_adjuntos <zip|carpeta>...`
 sitio/                web del estudio (estática, Cloudflare Pages)
