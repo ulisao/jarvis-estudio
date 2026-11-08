@@ -181,6 +181,16 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
    Lighthouse (3.F1), 8/10 de lenguaje natural (4.T2), checklist legal (4.Q).
 4. Anotar resultados reales en `PROGRESS.md`.
 5. Más adelante: ampliar zona de prospección (`docs/IDEAS.md`). La voz ya no existe (2026-11-08).
+6. **Deploy de la rama `mejoras/panel-bot` (2026-11-08)** — adjuntos, publicación del día, Hoy/embudo,
+   presupuestos/cobros/horas y agentes (seguimiento, revisión semanal, monitor de webs). Ver
+   `odd/tasks/mejoras-panel-bot.md`. En el servidor: merge a `integracion`/`main`, `git pull`,
+   `docker compose up -d --build` (dependencias nuevas: fpdf2 + Pillow), `docker compose run --rm web
+   python manage.py migrate` (voz y fábrica borran tablas; estudio 0006 y 0007), backup antes.
+   Variables nuevas opcionales en `.env`: `ESTUDIO_DATOS` (JSON con CUIT, email, teléfono del PDF),
+   `SEGUIMIENTO_ACTIVO`, `SEGUIMIENTO_DIAS` (3), `SEGUIMIENTO_MAX_POR_CORRIDA` (5),
+   `REVISION_SEMANAL_ACTIVA`, `MONITOR_WEBS_ACTIVO`, `MONITOR_WEBS_TIMEOUT_S` (10); sacar las de
+   Vapi y fábrica. Después: `importar_adjuntos` con los zips de Descargas y cargar la web de
+   cada cliente en su Contacto para el monitor.
 
 ## Migración a Windows (2026-10)
 
