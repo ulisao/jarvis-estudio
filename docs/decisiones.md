@@ -564,3 +564,7 @@ Formato: `- [id-tarea] decisión — motivo`. Revisar en bloque.
 - [12.N] El `por_que` de cada idea propuesta se guarda en `texto` con el prefijo "Por qué:" para no tocar el modelo; el panel lo muestra en el banco.
 - [12.N] Grabación de pantalla de una pieza: `marketing/<pieza>/grabacion.mp4|mov` (mp4 o mov, ≤ 60 MB, ≤ 40 s); el guion la referencia como `grabacion.mp4`/`grabacion.mov`.
 - [12.N/T9] El agente de marketing no genera ni propone reels: solo carrusel e historia; los reels existentes (catálogo y hechos a mano) quedan fuera de no-repetir, similitud, ranking, mix y temas, y el catálogo pasó de 48 a 36 piezas — pedido de Ulises (2026-11-07): los reels generados no le gustaron, los hace a mano y no se toman en cuenta; se conservan el schema de guion y la composición Remotion de reel para uso manual.
+- [T6] Presupuesto desde la consulta: un ítem por etapa de `## Etapas` del plan, con precio 0 a completar a mano — el plan no trae precios y Sonnet no debe inventarlos.
+- [T6] Aceptar un presupuesto crea proyecto + cobros (anticipo 50% hoy, saldo a 30 días) de forma idempotente; marcar un cobro genera un solo `Movimiento` de ingreso.
+- [T6] Recordatorios de cobro solo dentro del brief diario y `/hoy` (sin tarea beat propia): una persona sola, un solo aviso diario alcanza y no suma ruido.
+- [T6] PDF con fpdf2 + Geist embebida (OFL), sin dependencias de sistema: la imagen de Oracle tiene problemas con apt.

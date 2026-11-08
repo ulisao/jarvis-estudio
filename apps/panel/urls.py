@@ -13,6 +13,7 @@ from . import (
     views_ideas,
     views_leads,
     views_marketing,
+    views_negocio,
     views_proyectos,
 )
 
@@ -48,6 +49,24 @@ urlpatterns = [
     path("proyectos/<int:pk>/", views_proyectos.proyecto_detalle, name="proyecto_detalle"),
     path("proyectos/<int:pk>/estado/", views_proyectos.proyecto_estado, name="proyecto_estado"),
     path("proyectos/<int:pk>/borrar/", views_proyectos.proyecto_borrar, name="proyecto_borrar"),
+    path("proyectos/<int:pk>/cobros/nuevo/", views_negocio.proyecto_cobro_nuevo, name="proyecto_cobro_nuevo"),
+    path("proyectos/<int:pk>/horas/", views_negocio.proyecto_horas, name="proyecto_horas"),
+    path("proyectos/<int:pk>/horas/<int:hpk>/borrar/", views_negocio.proyecto_horas_borrar, name="proyecto_horas_borrar"),
+    # Presupuestos y cobros (S5)
+    path("presupuestos/", views_negocio.presupuestos, name="presupuestos"),
+    path("presupuestos/nuevo/", views_negocio.presupuesto_crear, name="presupuesto_crear"),
+    path("presupuestos/<int:pk>/", views_negocio.presupuesto_detalle, name="presupuesto_detalle"),
+    path("presupuestos/<int:pk>/estado/", views_negocio.presupuesto_estado, name="presupuesto_estado"),
+    path("presupuestos/<int:pk>/pdf/", views_negocio.presupuesto_pdf, name="presupuesto_pdf"),
+    path("presupuestos/<int:pk>/guardar-pdf/", views_negocio.presupuesto_guardar_pdf, name="presupuesto_guardar_pdf"),
+    path("presupuestos/<int:pk>/aceptar/", views_negocio.presupuesto_aceptar, name="presupuesto_aceptar"),
+    path("presupuestos/<int:pk>/items/nuevo/", views_negocio.presupuesto_item_nuevo, name="presupuesto_item_nuevo"),
+    path("presupuestos/<int:pk>/items/<int:ipk>/borrar/", views_negocio.presupuesto_item_borrar, name="presupuesto_item_borrar"),
+    path("presupuestos/<int:pk>/borrar/", views_negocio.presupuesto_borrar, name="presupuesto_borrar"),
+    path("consultas/<int:pk>/presupuesto/", views_negocio.presupuesto_desde_consulta, name="presupuesto_desde_consulta"),
+    path("cobros/", views_negocio.cobros, name="cobros"),
+    path("cobros/<int:pk>/cobrado/", views_negocio.cobro_cobrado, name="cobro_cobrado"),
+    path("cobros/<int:pk>/borrar/", views_negocio.cobro_borrar, name="cobro_borrar"),
     # Contactos (11.P3)
     path("contactos/", views_contactos.contactos, name="contactos"),
     path("contactos/nuevo/", views_contactos.contacto_crear, name="contacto_crear"),

@@ -72,15 +72,18 @@ def seccion_responder(res: dict, maximo: int = MAX_ITEMS) -> str:
 
 
 def seccion_brief(ahora: datetime, maximo: int = 5) -> str:
-    """Publicar + responder para el brief diario; vacío si no hay ninguna de las dos."""
+    """Publicar + responder + cobros vencidos (una línea por cobro) para el brief; vacío si no hay nada."""
     res = hoy_srv.resumen_hoy(ahora)
-    if not res["publicar"] and not res["responder"]:
+    vencidos = [c for c in res["cobrar"] if c.get("vencido")]
+    if not res["publicar"] and not res["responder"] and not vencidos:
         return ""
     partes = []
     if res["publicar"]:
         partes.append(seccion_publicar(res, maximo))
     if res["responder"]:
         partes.append(seccion_responder(res, maximo))
+    if vencidos:
+        partes.append(seccion("💰 *Cobros vencidos*", vencidos, linea_cobrar, VACIO["cobrar"], maximo))
     return "\n\n".join(partes)
 
 

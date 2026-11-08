@@ -23,7 +23,7 @@ Decisiones (leídas de las máquinas de estado reales):
   Todo junto, la más vieja primero.
 * **Tareas**: `Tarea` no hecha con fecha <= hoy (`vencida` si es anterior) + `Compromiso` cuyo
   inicio cae hoy en Córdoba.
-* **Cobrar**: `cobros_pendientes()`, gancho que llena T6 (cobros con vencimiento); hoy devuelve [].
+* **Cobrar**: `cobros_pendientes()`: cobros pendientes vencidos, de hoy o de los próximos 7 días (T6).
 * **Números**: leads y consultas desde el lunes (Córdoba), ingresos del mes por moneda.
 """
 
@@ -60,10 +60,27 @@ def _url(nombre: str, *args) -> str:
     return reverse(f"panel:{nombre}", args=args)
 
 
+COBROS_DIAS_ADELANTE = 7
+
+
 def cobros_pendientes(ahora: datetime | None = None) -> list[dict[str, Any]]:
-    """Cobros a hacer hoy o vencidos. Gancho: T6 (presupuestos + cobros) lo implementa devolviendo
-    ítems `{"titulo", "detalle", "vencido", "url"}`. Hasta entonces, vacío."""
-    return []
+    """Cobros pendientes vencidos, de hoy o de los próximos 7 días (T6), el más atrasado primero.
+    Ítems `{"titulo", "detalle", "vencido", "url"}`."""
+    from .models import Cobro
+
+    ahora = ahora or timezone.now()
+    hoy = ahora.astimezone(_tz()).date()
+    qs = Cobro.objects.filter(
+        estado=Cobro.Estado.PENDIENTE, vencimiento__lte=hoy + timedelta(days=COBROS_DIAS_ADELANTE)
+    ).select_related("proyecto")
+    return [
+        {
+            "titulo": f"{c.descripcion} — {c.proyecto.nombre}",
+            "detalle": f"{c.monto:,.0f} {c.moneda} · vence {c.vencimiento:%d/%m}".replace(",", "."),
+            "vencido": c.vencimiento < hoy, "url": _url("proyecto_detalle", c.proyecto_id),
+        }
+        for c in qs
+    ]
 
 
 def _publicar(hoy: date) -> list[dict[str, Any]]:

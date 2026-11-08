@@ -13,6 +13,7 @@ from apps.estudio.models import Movimiento, Proyecto
 from . import crud
 from .forms import ProyectoForm, ProyectoRapidoForm
 from .views_archivos import contexto_archivos
+from .views_negocio import contexto_negocio
 from .views import render_panel
 
 POR_COLUMNA = 40
@@ -65,7 +66,7 @@ def proyecto_detalle(request, pk: int):
     if request.method == "POST" and form.is_valid():
         form.save()
         return redirect("panel:proyecto_detalle", pk=pk)
-    return render_panel(request, "panel/proyecto_detalle.html", "proyectos", proyecto=proyecto, form=form, **contexto_archivos(proyecto),
+    return render_panel(request, "panel/proyecto_detalle.html", "proyectos", proyecto=proyecto, form=form, **contexto_archivos(proyecto), **contexto_negocio(proyecto),
                         movimientos=list(Movimiento.objects.filter(proyecto=proyecto)[:100]))
 
 

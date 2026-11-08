@@ -48,6 +48,13 @@ def token(settings, db):
     settings.APIFY_TOKEN = TOKEN
 
 
+@pytest.fixture(autouse=True)
+def sin_pillow(monkeypatch):
+    """Bytes crudos por defecto: Pillow llega con fpdf2 y re-codifica a JPEG; los tests de Pillow lo
+    vuelven a poner a mano."""
+    monkeypatch.setattr(instagram, "_Image", None)
+
+
 @pytest.fixture
 def apify():
     with respx.mock(assert_all_called=False, assert_all_mocked=True) as mock:
@@ -377,8 +384,25 @@ def test_download_sin_pillow_descarta_grandes(monkeypatch):
     assert out == [PNG]
 
 
-def test_download_con_pillow_reduce_a_1024():
+def test_download_con_pillow_saltea_ilegibles(monkeypatch):
     pil = pytest.importorskip("PIL.Image")
+    monkeypatch.setattr(instagram, "_Image", pil)
+    buf = io.BytesIO()
+    pil.new("RGB", (10, 10), "red").save(buf, "PNG")
+    with respx.mock(assert_all_called=False, assert_all_mocked=True) as mock:
+        mock.get("https://cdn.example.test/i0.jpg").mock(
+            return_value=httpx.Response(200, content=b"\x89PNG roto", headers={"content-type": "image/png"})
+        )
+        mock.get("https://cdn.example.test/i1.jpg").mock(
+            return_value=httpx.Response(200, content=buf.getvalue(), headers={"content-type": "image/png"})
+        )
+        out = ApifyInstagramSource().download_images(_profile(2))
+    assert len(out) == 1 and out[0][:2] == b"\xff\xd8"
+
+
+def test_download_con_pillow_reduce_a_1024(monkeypatch):
+    pil = pytest.importorskip("PIL.Image")
+    monkeypatch.setattr(instagram, "_Image", pil)
     buf = io.BytesIO()
     pil.new("RGB", (3000, 1500), "red").save(buf, "PNG")
     with respx.mock(assert_all_called=False, assert_all_mocked=True) as mock:

@@ -1,0 +1,18 @@
+{% extends "panel/base.html" %}
+{% block title %}Cobros{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Cobros</h1>
+  <div class="chips">{% for v, l in filtros %}<a class="chip{% if v == filtro %} chip--on{% endif %}" href="?f={{ v }}">{{ l }}</a>{% endfor %}</div>
+</div>
+<section class="card card--flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Cobro</th><th>Proyecto</th><th>Cliente</th><th class="right">Vence</th><th class="right">Monto</th><th></th></tr></thead>
+  <tbody>{% for c in cobros %}
+    <tr><td>{{ c.descripcion }}</td><td><a href="{% url 'panel:proyecto_detalle' c.proyecto.pk %}">{{ c.proyecto.nombre }}</a></td>
+      <td>{{ c.proyecto.cliente.nombre|default:"—" }}</td>
+      <td class="right mono">{{ c.vencimiento|date:"d/m/Y" }}{% if c.estado == 'pendiente' and c.vencimiento < hoy %} <span class="chip chip--down">vencido</span>{% endif %}</td>
+      <td class="right mono">{{ c.monto|floatformat:"2g" }} {{ c.moneda }}</td>
+      <td class="right">{% if c.estado == 'pendiente' %}<form method="post" action="{% url 'panel:cobro_cobrado' c.pk %}">{% csrf_token %}<button class="btn btn--primary btn--sm" type="submit">Marcar cobrado</button></form>
+        {% else %}<span class="chip chip--up">cobrado {{ c.cobrado_el|date:"d/m" }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">Nada en esta lista.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

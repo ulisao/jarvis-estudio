@@ -281,6 +281,14 @@ Para prospectar ya, en Telegram usá `/buscar ahora` (es lo mismo que la tarea d
 
 ## Hoy y embudo
 
-- **Panel → Hoy** (también arriba del Inicio) y **`/hoy`** en Telegram: qué publicar hoy (con si tiene archivos/caption y si ya se mandó), a quién responder (leads en `contactar` o `mas_tarde` vencido, y consultas nuevas/con plan sin responder hace más de 2 h, la más vieja primero), tareas vencidas o de hoy + compromisos, y qué cobrar (se llena con los cobros de T6).
-- **Panel → Embudo**: leads → consultas → proyectos (con cliente) → cobrado, últimos 30/90/365 días, con % entre etapas y la mayor caída resaltada.
+- **Panel → Hoy** (también arriba del Inicio) y **`/hoy`** en Telegram: qué publicar hoy (con si tiene archivos/caption y si ya se mandó), a quién responder (leads en `contactar` o `mas_tarde` vencido, y consultas nuevas/con plan sin responder hace más de 2 h, la más vieja primero), tareas vencidas o de hoy + compromisos, y qué cobrar (cobros pendientes vencidos, de hoy o de los próximos 7 días). El brief diario suma una línea por cada cobro vencido.
+- **Panel → Embudo**: leads → consultas → presupuestos (creados en el período) → proyectos (con cliente) → cobrado, últimos 30/90/365 días, con % entre etapas y la mayor caída resaltada. Abajo, el ranking "Qué rinde" (ARS por hora, por proyecto).
 - Para que un proyecto cuente en el embudo, elegí su **cliente** (un contacto) en la ficha del proyecto; los movimientos de ese proyecto heredan el cliente. La ficha del contacto muestra sus proyectos y lo cobrado en ARS/USD, y Finanzas filtra por cliente.
+
+## Presupuestos, cobros y horas
+
+- **Presupuestos** (Panel → Presupuestos): desde una consulta, "Crear presupuesto desde el plan" arma un ítem por etapa del plan de trabajo (con su estimación en horas) y **precio 0 para que lo completes**; el plan no trae precios. Número automático `AAAA-NNN` por año. Validez 15 días por defecto, moneda ARS/USD, condiciones en notas.
+- **PDF**: "Descargar PDF" (banda oscura, Geist, "[ PRESUPUESTO ]"). "Guardar el PDF" lo adjunta a la consulta o al proyecto. Datos del estudio (CUIT, condición IVA, email, teléfono…) con `ESTUDIO_DATOS` en `.env` (JSON); sin eso sale el nombre y la web.
+- **Aceptar**: "Marcar aceptado" puede crear el proyecto (activo, con el cliente; si venía de una consulta crea el contacto) y sus cobros: anticipo 50% hoy y saldo a 30 días. Se puede repetir sin duplicar.
+- **Cobros** (Panel → Cobros, y en la ficha del proyecto): pendientes / vencidos / cobrados. "Marcar cobrado" crea el ingreso en Finanzas (con cliente y proyecto) una sola vez. Telegram: `/cobros`.
+- **Horas**: en la ficha del proyecto, "Sumar horas"; la ficha muestra horas, cobrado y **$/hora** por moneda. Telegram: `/horas <proyecto_id> <horas> [nota]` (ej. `/horas 3 2,5 armé el home`).

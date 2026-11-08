@@ -12,6 +12,8 @@ NAV = [
     ("proyectos", "Proyectos", "layers", "trabajo"),
     ("ideas", "Ideas", "bulb", "trabajo"),
     ("contactos", "Contactos", "users", "trabajo"),
+    ("presupuestos", "Presupuestos", "inbox", "estudio"),
+    ("cobros", "Cobros", "coins", "estudio"),
     ("finanzas", "Finanzas", "coins", "estudio"),
     ("contenido", "Contenido", "film", "estudio"),
     ("embudo", "Embudo", "target", "estudio"),

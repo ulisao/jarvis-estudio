@@ -62,3 +62,30 @@ class PlanTrabajoAdmin(admin.ModelAdmin):
     search_fields = ("titulo", "markdown")
     raw_id_fields = ("consulta",)
     readonly_fields = ("creado", "actualizado")
+
+
+class PresupuestoItemInline(admin.TabularInline):
+    model = m.PresupuestoItem
+    extra = 0
+
+
+@admin.register(m.Presupuesto)
+class PresupuestoAdmin(admin.ModelAdmin):
+    list_display = ("numero", "cliente", "fecha", "moneda", "estado")
+    list_filter = ("estado", "moneda")
+    search_fields = ("numero", "cliente__nombre", "notas")
+    raw_id_fields = ("cliente", "consulta", "proyecto")
+    inlines = [PresupuestoItemInline]
+
+
+@admin.register(m.Cobro)
+class CobroAdmin(admin.ModelAdmin):
+    list_display = ("descripcion", "proyecto", "monto", "moneda", "vencimiento", "estado")
+    list_filter = ("estado", "moneda")
+    raw_id_fields = ("proyecto", "presupuesto", "movimiento")
+
+
+@admin.register(m.RegistroHoras)
+class RegistroHorasAdmin(admin.ModelAdmin):
+    list_display = ("proyecto", "fecha", "horas", "nota")
+    raw_id_fields = ("proyecto",)

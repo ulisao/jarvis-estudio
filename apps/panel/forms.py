@@ -5,7 +5,10 @@ from __future__ import annotations
 from django import forms
 
 from apps.consultas.models import Consulta
-from apps.estudio.models import Compromiso, Contacto, Idea, Movimiento, PiezaContenido, Proyecto, Tarea
+from apps.estudio.models import (
+    Cobro, Compromiso, Contacto, Idea, Movimiento, PiezaContenido, Presupuesto, PresupuestoItem, Proyecto,
+    RegistroHoras, Tarea,
+)
 from apps.leads.models import Lead
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -165,3 +168,60 @@ class GrabacionForm(forms.Form):
 class PiezaRapidaForm(PiezaForm):
     class Meta(PiezaForm.Meta):
         fields = ["idea", "pilar", "formato"]
+
+
+class PresupuestoForm(PanelForm):
+    class Meta:
+        model = Presupuesto
+        fields = ["cliente", "fecha", "validez_dias", "moneda", "notas"]
+        widgets = {"fecha": FECHA}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cliente"].queryset = Contacto.objects.only("id", "nombre").order_by("nombre")
+        self.fields["validez_dias"].widget.attrs["min"] = "1"
+
+
+class PresupuestoItemForm(PanelForm):
+    class Meta:
+        model = PresupuestoItem
+        fields = ["descripcion", "cantidad", "precio_unitario"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in ("cantidad", "precio_unitario"):
+            self.fields[campo].widget.attrs.update({"step": "0.01", "min": "0"})
+
+
+class CobroForm(PanelForm):
+    class Meta:
+        model = Cobro
+        fields = ["descripcion", "monto", "moneda", "vencimiento"]
+        widgets = {"vencimiento": FECHA}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["monto"].widget.attrs.update({"step": "0.01", "min": "0.01"})
+
+    def clean_monto(self):
+        monto = self.cleaned_data["monto"]
+        if monto <= 0:
+            raise forms.ValidationError("Tiene que ser mayor que 0.")
+        return monto
+
+
+class HorasForm(PanelForm):
+    class Meta:
+        model = RegistroHoras
+        fields = ["fecha", "horas", "nota"]
+        widgets = {"fecha": FECHA}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["horas"].widget.attrs.update({"step": "0.25", "min": "0.25", "max": "24"})
+
+    def clean_horas(self):
+        horas = self.cleaned_data["horas"]
+        if not (0 < horas <= 24):
+            raise forms.ValidationError("Tiene que ser mayor que 0 y hasta 24.")
+        return horas

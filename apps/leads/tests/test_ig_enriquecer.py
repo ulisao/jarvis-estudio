@@ -75,6 +75,14 @@ class Apify:
 
 
 @pytest.fixture(autouse=True)
+def sin_pillow(monkeypatch):
+    """Las fotos de prueba no son imágenes reales: sin Pillow se guardan tal cual (fpdf2 lo instala)."""
+    from apps.leads import instagram
+
+    monkeypatch.setattr(instagram, "_Image", None)
+
+
+@pytest.fixture(autouse=True)
 def media(settings, tmp_path, db):
     settings.APIFY_TOKEN = "token-ficticio"
     settings.MEDIA_ROOT = tmp_path

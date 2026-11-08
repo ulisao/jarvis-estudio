@@ -4,7 +4,11 @@ Cada modelo importable tiene `notion_page_id` (único, nulo) para que `importar_
 sea idempotente. Los valores de los `TextChoices` son los que usa el panel.
 """
 
-from django.db import models
+from datetime import date, timedelta
+from decimal import Decimal
+
+from django.db import models, transaction
+from django.utils import timezone
 
 
 class Tarea(models.Model):
@@ -273,3 +277,142 @@ class PlanTrabajo(models.Model):
 
     def __str__(self) -> str:
         return self.titulo
+
+
+class Presupuesto(models.Model):
+    """Presupuesto para un cliente (S5). Se arma a mano o desde el plan de trabajo de una consulta."""
+
+    class Estado(models.TextChoices):
+        BORRADOR = "borrador", "Borrador"
+        ENVIADO = "enviado", "Enviado"
+        ACEPTADO = "aceptado", "Aceptado"
+        RECHAZADO = "rechazado", "Rechazado"
+        VENCIDO = "vencido", "Vencido"
+
+    cliente = models.ForeignKey(Contacto, null=True, blank=True, on_delete=models.SET_NULL, related_name="presupuestos")
+    consulta = models.ForeignKey(
+        "consultas.Consulta", null=True, blank=True, on_delete=models.SET_NULL, related_name="presupuestos"
+    )
+    proyecto = models.ForeignKey(Proyecto, null=True, blank=True, on_delete=models.SET_NULL, related_name="presupuestos")
+    # `AAAA-NNN`, correlativo por año de `fecha`; se asigna al crear (ver `save`).
+    numero = models.CharField("número", max_length=12, unique=True, blank=True)
+    fecha = models.DateField(default=timezone.localdate)
+    validez_dias = models.PositiveSmallIntegerField("validez (días)", default=15)
+    moneda = models.CharField(max_length=3, choices=Movimiento.Moneda.choices, default=Movimiento.Moneda.ARS)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.BORRADOR)
+    notas = models.TextField("notas y condiciones", blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self) -> str:
+        return f"Presupuesto {self.numero}"
+
+    @staticmethod
+    def siguiente_numero(anio: int) -> str:
+        ultimo = 0
+        for n in Presupuesto.objects.filter(numero__startswith=f"{anio}-").values_list("numero", flat=True):
+            sufijo = n.split("-", 1)[1]
+            if sufijo.isdigit():
+                ultimo = max(ultimo, int(sufijo))
+        return f"{anio}-{ultimo + 1:03d}"
+
+    def save(self, *args, **kwargs):
+        if not self.numero:
+            with transaction.atomic():
+                self.numero = self.siguiente_numero(self.fecha.year)
+                return super().save(*args, **kwargs)
+        return super().save(*args, **kwargs)
+
+    @property
+    def total(self) -> Decimal:
+        return sum((i.subtotal for i in self.items.all()), Decimal(0))
+
+    @property
+    def vigente_hasta(self) -> date:
+        return self.fecha + timedelta(days=self.validez_dias)
+
+
+class PresupuestoItem(models.Model):
+    presupuesto = models.ForeignKey(Presupuesto, on_delete=models.CASCADE, related_name="items")
+    descripcion = models.CharField("descripción", max_length=300)
+    cantidad = models.DecimalField(max_digits=8, decimal_places=2, default=1)
+    precio_unitario = models.DecimalField("precio unitario", max_digits=12, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self) -> str:
+        return self.descripcion
+
+    @property
+    def subtotal(self) -> Decimal:
+        return (self.cantidad * self.precio_unitario).quantize(Decimal("0.01"))
+
+
+class Cobro(models.Model):
+    """Un cobro (cuota) de un proyecto. Al marcarlo cobrado se crea el ingreso en Finanzas."""
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        COBRADO = "cobrado", "Cobrado"
+
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name="cobros")
+    presupuesto = models.ForeignKey(Presupuesto, null=True, blank=True, on_delete=models.SET_NULL, related_name="cobros")
+    descripcion = models.CharField("descripción", max_length=200)
+    monto = models.DecimalField(max_digits=12, decimal_places=2)
+    moneda = models.CharField(max_length=3, choices=Movimiento.Moneda.choices, default=Movimiento.Moneda.ARS)
+    vencimiento = models.DateField()
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PENDIENTE)
+    cobrado_el = models.DateField(null=True, blank=True)
+    movimiento = models.ForeignKey(Movimiento, null=True, blank=True, on_delete=models.SET_NULL, related_name="cobros")
+
+    class Meta:
+        ordering = ["vencimiento", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.descripcion} ({self.monto} {self.moneda})"
+
+    @property
+    def cliente(self):
+        return self.proyecto.cliente
+
+    def es_vencido(self, hoy: date | None = None) -> bool:
+        return self.estado == self.Estado.PENDIENTE and self.vencimiento < (hoy or timezone.localdate())
+
+    @classmethod
+    def vencidos(cls, hoy: date | None = None):
+        return cls.objects.filter(estado=cls.Estado.PENDIENTE, vencimiento__lt=hoy or timezone.localdate())
+
+    def marcar_cobrado(self, fecha: date | None = None) -> Movimiento:
+        """Pasa a cobrado y crea el ingreso; si ya estaba cobrado devuelve el mismo movimiento (idempotente)."""
+        with transaction.atomic():
+            actual = Cobro.objects.select_for_update().get(pk=self.pk)
+            if actual.estado == self.Estado.COBRADO and actual.movimiento_id:
+                self.refresh_from_db()
+                return self.movimiento
+            fecha = fecha or timezone.localdate()
+            mov = Movimiento.objects.create(
+                concepto=f"{self.descripcion} — {self.proyecto.nombre}"[:300], tipo=Movimiento.Tipo.INGRESO,
+                monto=self.monto, moneda=self.moneda, categoria="Cobro", fecha=fecha,
+                proyecto=self.proyecto, cliente=self.proyecto.cliente,
+            )
+            self.estado, self.cobrado_el, self.movimiento = self.Estado.COBRADO, fecha, mov
+            self.save(update_fields=["estado", "cobrado_el", "movimiento"])
+            return mov
+
+
+class RegistroHoras(models.Model):
+    proyecto = models.ForeignKey(Proyecto, on_delete=models.CASCADE, related_name="registros_horas")
+    fecha = models.DateField(default=timezone.localdate)
+    horas = models.DecimalField(max_digits=5, decimal_places=2)
+    nota = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-fecha", "-id"]
+        verbose_name = "registro de horas"
+        verbose_name_plural = "registros de horas"
+
+    def __str__(self) -> str:
+        return f"{self.horas} h — {self.proyecto}"

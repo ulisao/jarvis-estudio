@@ -1,0 +1,19 @@
+{% extends "panel/base.html" %}
+{% block title %}Presupuestos{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Presupuestos</h1>
+  <div class="chips">
+    <a class="chip{% if not estado %} chip--on{% endif %}" href="{% url 'panel:presupuestos' %}">Todos</a>
+    {% for v, l in estados %}<a class="chip{% if v == estado %} chip--on{% endif %}" href="?estado={{ v }}">{{ l }}</a>{% endfor %}
+    <form method="post" action="{% url 'panel:presupuesto_crear' %}">{% csrf_token %}<button class="btn btn--primary btn--sm" type="submit">Nuevo presupuesto</button></form>
+  </div>
+</div>
+<section class="card card--flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Número</th><th>Cliente</th><th>Estado</th><th class="right">Fecha</th><th class="right">Total</th></tr></thead>
+  <tbody>{% for p in presupuestos %}
+    <tr><td><a class="mono" href="{% url 'panel:presupuesto_detalle' p.pk %}">{{ p.numero }}</a></td>
+      <td>{{ p.cliente.nombre|default:"—" }}</td><td><span class="chip">{{ p.get_estado_display }}</span></td>
+      <td class="right mono">{{ p.fecha|date:"d/m/Y" }}</td><td class="right mono">{{ p.total|floatformat:"2g" }} {{ p.moneda }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">Sin presupuestos. Creá uno desde una consulta o con “Nuevo presupuesto”.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

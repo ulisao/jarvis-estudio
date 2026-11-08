@@ -1,0 +1,34 @@
+<div class="grid grid--2">
+  <section class="card"><h3 class="card__title">Qué rinde</h3>
+    <dl class="dl">
+      <dt>Horas</dt><dd class="mono">{{ rendimiento.horas|floatformat:"-2" }} h</dd>
+      {% for f in filas_rendimiento %}
+      <dt>Cobrado {{ f.moneda }}</dt><dd class="mono">{{ f.cobrado|floatformat:"2g" }}</dd>
+      <dt>$/hora {{ f.moneda }}</dt><dd class="mono">{% if f.por_hora is None %}— (sin horas){% else %}{{ f.por_hora|floatformat:"2g" }}{% endif %}</dd>
+      {% empty %}<dt>$/hora</dt><dd class="muted">Sin cobros todavía</dd>{% endfor %}
+    </dl>
+    {% if error_negocio %}<div class="form-error" role="alert"><p>{{ error_negocio }}</p></div>{% endif %}
+    <form method="post" action="{% url 'panel:proyecto_horas' proyecto.pk %}" class="stack stack--sm">{% csrf_token %}
+      {% include "panel/partials/campos.html" with form=horas_form %}
+      <button class="btn btn--primary" type="submit">Sumar horas</button>
+    </form>
+    <ul class="rows">{% for r in registros %}
+      <li><span>{{ r.horas|floatformat:"-2" }} h<small class="mono muted block">{{ r.fecha|date:"d/m/Y" }}{% if r.nota %} · {{ r.nota }}{% endif %}</small></span>
+        <form method="post" action="{% url 'panel:proyecto_horas_borrar' proyecto.pk r.pk %}">{% csrf_token %}<button class="btn btn--ghost btn--sm" type="submit">Quitar</button></form></li>
+    {% empty %}<li class="muted">Todavía no cargaste horas.</li>{% endfor %}</ul>
+  </section>
+  <section class="card"><h3 class="card__title">Cobros</h3>
+    <ul class="rows">{% for c in cobros %}
+      <li><span>{{ c.descripcion }}<small class="mono muted block">vence {{ c.vencimiento|date:"d/m/Y" }}{% if c.cobrado_el %} · cobrado {{ c.cobrado_el|date:"d/m/Y" }}{% endif %}</small></span>
+        <span class="chips"><span class="mono">{{ c.monto|floatformat:"2g" }} {{ c.moneda }}</span>
+          {% if c.estado == 'cobrado' %}<span class="chip chip--up">cobrado</span>
+          {% else %}{% if c.vencimiento < hoy %}<span class="chip chip--down">vencido</span>{% endif %}
+          <form method="post" action="{% url 'panel:cobro_cobrado' c.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'panel:proyecto_detalle' proyecto.pk %}"><button class="btn btn--primary btn--sm" type="submit">Marcar cobrado</button></form>{% endif %}</span></li>
+    {% empty %}<li class="muted">Sin cobros. Se crean al aceptar un presupuesto, o a mano acá abajo.</li>{% endfor %}</ul>
+    <form method="post" action="{% url 'panel:proyecto_cobro_nuevo' proyecto.pk %}" class="stack stack--sm">{% csrf_token %}
+      {% include "panel/partials/campos.html" with form=cobro_form %}
+      <button class="btn btn--ghost" type="submit">Agregar cobro</button>
+    </form>
+    {% if presupuestos %}<p class="small muted">Presupuestos: {% for p in presupuestos %}<a href="{% url 'panel:presupuesto_detalle' p.pk %}">{{ p.numero }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </section>
+</div>

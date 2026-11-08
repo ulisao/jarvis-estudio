@@ -15,6 +15,12 @@
     <div class="bar"><i style="width:{{ e.ancho }}%"></i></div>
   </div>
   {% endfor %}
-  <p class="muted small">Leads y consultas son orígenes distintos; proyectos son los que tienen cliente; cobrado = con al menos un ingreso.</p>
+  <p class="muted small">Leads y consultas son orígenes distintos; proyectos son los que tienen cliente; cobrado = con al menos un ingreso; presupuestos = creados en el período.</p>
+</section>
+<section class="card"><h3 class="card__title">Qué rinde (ARS por hora)</h3>
+  <ul class="rows">{% for r in ranking %}
+    <li><span><a href="{% url 'panel:proyecto_detalle' r.proyecto.pk %}">{{ r.proyecto.nombre }}</a><small class="mono muted block">{{ r.horas|floatformat:"-2" }} h · cobrado {{ r.cobrado|floatformat:"0g" }}</small></span>
+      <span class="mono">{{ r.por_hora|floatformat:"0g" }} / h</span></li>
+  {% empty %}<li class="muted">Cargá horas en los proyectos con cobros para ver el ranking.</li>{% endfor %}</ul>
 </section>
 {% endblock %}

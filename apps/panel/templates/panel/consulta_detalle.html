@@ -29,6 +29,9 @@
       <dt>Recibida</dt><dd class="mono">{{ consulta.recibida|date:"d/m/Y H:i" }}</dd>
       <dt>Costo del plan</dt><dd class="mono">{{ consulta.plan_usd|floatformat:3 }} USD</dd>
     </dl>
+    <form method="post" action="{% url 'panel:presupuesto_desde_consulta' consulta.pk %}" class="actions">{% csrf_token %}
+      <button class="btn btn--primary" type="submit">Crear presupuesto{% if plan %} desde el plan{% endif %}</button></form>
+    {% for p in consulta.presupuestos.all %}<p class="small"><a href="{% url 'panel:presupuesto_detalle' p.pk %}">Presupuesto {{ p.numero }}</a> · {{ p.get_estado_display }}</p>{% endfor %}
   </aside>
 </div>
 {% include "panel/partials/archivos.html" %}

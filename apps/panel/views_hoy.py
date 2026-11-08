@@ -6,6 +6,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 
 from apps.estudio import embudo as embudo_srv
 from apps.estudio import hoy as hoy_srv
+from apps.estudio import negocio
 
 from .views import render_panel
 
@@ -25,4 +26,5 @@ def embudo(request):
     tope = max((e["total"] for e in res["etapas"]), default=0) or 1
     for e in res["etapas"]:
         e["ancho"] = max(round(e["total"] * 100 / tope), 2) if e["total"] else 0
-    return render_panel(request, "panel/embudo.html", "embudo", embudo=res, periodos=embudo_srv.PERIODOS)
+    return render_panel(request, "panel/embudo.html", "embudo", embudo=res, periodos=embudo_srv.PERIODOS,
+                        ranking=negocio.ranking_rendimiento("ARS")[:10])

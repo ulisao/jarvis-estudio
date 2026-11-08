@@ -267,6 +267,16 @@ MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "600"))
 PUBLICACION_AVISOS_ACTIVO = env_bool("PUBLICACION_AVISOS_ACTIVO", True)
 PUBLICACION_HORA_DEFAULT = env_or("PUBLICACION_HORA_DEFAULT", "19:00")
 
+# Datos del estudio que salen en el PDF de los presupuestos (S5). `ESTUDIO_DATOS` es un JSON que se
+# mezcla sobre los defaults (cualquier subconjunto de claves); lo vacío no se imprime.
+ESTUDIO_DATOS = {
+    "nombre": "Estudio Baretta", "web": "estudiobaretta.com.ar", "email": "", "telefono": "",
+    "cuit": "", "condicion_iva": "", "ciudad": "Marcos Juárez, Córdoba", "firma": "Baretta",
+}
+_estudio_datos = env_or("ESTUDIO_DATOS", "")
+if _estudio_datos:
+    ESTUDIO_DATOS.update({str(k): str(v) for k, v in json.loads(_estudio_datos).items()})
+
 # Places: tope propio de requests por mes (margen bajo las 1.000 gratis) y páginas por búsqueda.
 PLACES_MONTHLY_REQUEST_LIMIT = int(env_or("PLACES_MONTHLY_REQUEST_LIMIT", "900"))
 PLACES_MAX_PAGES = int(env_or("PLACES_MAX_PAGES", "1"))

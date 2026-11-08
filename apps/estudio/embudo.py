@@ -16,8 +16,8 @@ Cómo se conectan las etapas (con las FKs reales):
 `conversion` = % de la etapa sobre la anterior (None si la anterior es 0 o es la primera). La
 `mayor_caida` es la etapa con menor conversión **menor a 100%** (None si no hay ninguna).
 
-**T6**: para sumar "presupuestos", agregar una entrada a `ETAPAS` entre consultas y proyectos
-(`("presupuestos", "Presupuestos", contar_presupuestos)`); el resto se ajusta solo.
+**Presupuestos** (T6): `Presupuesto.creado` dentro del período. Al aceptar uno se crea el
+`Proyecto` con su cliente, que es lo que cuenta la etapa siguiente.
 """
 
 from __future__ import annotations
@@ -45,6 +45,12 @@ def _consultas(desde: datetime, hasta: datetime) -> int:
     return Consulta.objects.filter(recibida__gte=desde, recibida__lte=hasta).count()
 
 
+def _presupuestos(desde: datetime, hasta: datetime) -> int:
+    from .models import Presupuesto
+
+    return Presupuesto.objects.filter(creado__gte=desde, creado__lte=hasta).count()
+
+
 def _proyectos_del_periodo(desde: datetime, hasta: datetime) -> list[Proyecto]:
     proyectos = Proyecto.objects.filter(cliente__isnull=False).select_related("cliente__consulta", "cliente__lead")
     out = []
@@ -67,10 +73,11 @@ def _cobrado(desde: datetime, hasta: datetime) -> int:
     return Movimiento.objects.filter(proyecto_id__in=ids, tipo="ingreso").values("proyecto_id").distinct().count()
 
 
-# Una entrada por etapa, en orden. T6 agrega "presupuestos" acá.
+# Una entrada por etapa, en orden.
 ETAPAS: list[tuple[str, str, Contador]] = [
     ("leads", "Leads", _leads),
     ("consultas", "Consultas", _consultas),
+    ("presupuestos", "Presupuestos", _presupuestos),
     ("proyectos", "Proyectos", _proyectos),
     ("cobrado", "Cobrado", _cobrado),
 ]
