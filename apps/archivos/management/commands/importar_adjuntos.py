@@ -13,7 +13,9 @@ Idempotente: no duplica (pieza + nombre + tamaño). No pisa un caption ya cargad
 
 from __future__ import annotations
 
+import copy
 import re
+import struct
 import tempfile
 import unicodedata
 import zipfile
@@ -87,11 +89,26 @@ def escanear(raiz: Path, grupos: list, notas: list, sin_pieza: list) -> None:
         escanear(hijo, grupos, notas, sin_pieza)
 
 
-def _abrir_zip(ruta: Path) -> zipfile.ZipFile:
-    try:
-        return zipfile.ZipFile(ruta, metadata_encoding="utf-8")
-    except UnicodeDecodeError:  # nombres en cp437 de verdad (zips viejos)
-        return zipfile.ZipFile(ruta)
+def _nombre_local(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
+    """Nombre del header local de la entrada (UTF-8 si su flag lo marca, si no cp437)."""
+    z.fp.seek(info.header_offset)
+    header = z.fp.read(30)
+    flags, largo = struct.unpack("<H", header[6:8])[0], struct.unpack("<H", header[26:28])[0]
+    crudo = z.fp.read(largo)
+    return crudo.decode("utf-8" if flags & 0x800 else "cp437", errors="replace")
+
+
+def _extraer(z: zipfile.ZipFile, destino: str) -> None:
+    """`extractall` tolerante: zips de Windows/Mac traen nombres con tildes mal escritos en el índice
+    central ("Empez+í" contra "Empezá" del header local: BadZipFile "differ"). Ahí se usa el nombre
+    del header local, que es el bueno; `extract` sigue limpiando rutas absolutas y ".."."""
+    for info in z.infolist():
+        local = _nombre_local(z, info)
+        if local != info.orig_filename:
+            info = copy.copy(info)
+            info.orig_filename = local
+            info.filename = local.replace("\\", "/")
+        z.extract(info, destino)
 
 
 class Command(BaseCommand):
@@ -107,15 +124,13 @@ class Command(BaseCommand):
         for ruta in opts["rutas"]:
             ruta = Path(ruta)
             if ruta.is_file() and zipfile.is_zipfile(ruta):
-                # metadata_encoding: zips de Windows/Mac guardan nombres UTF-8 sin marcarlos en el índice
-                # central (con tildes, BadZipFile "differ"); se leen como UTF-8 en vez de cp437.
-                with tempfile.TemporaryDirectory() as tmp, _abrir_zip(ruta) as z:
+                with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(ruta) as z:
                     total = sum(i.file_size for i in z.infolist())
                     if total > ADJUNTOS_IMPORT_MAX_GB * 1024**3:
                         raise CommandError(
                             f"{ruta.name}: tamaño descomprimido {total / 1024**3:.2f} GB "
                             f"supera el tope de {ADJUNTOS_IMPORT_MAX_GB} GB.")
-                    z.extractall(tmp)
+                    _extraer(z, tmp)
                     self._importar(ruta.name, Path(tmp))
             elif ruta.is_dir():
                 self._importar(ruta.name, ruta)

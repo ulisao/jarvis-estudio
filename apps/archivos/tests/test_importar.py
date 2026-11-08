@@ -114,7 +114,10 @@ def test_zip_con_tildes_sin_flag_utf8_en_el_indice(media, catalogo, tmp_path):
             if f.is_file():
                 z.write(f, f.relative_to(tmp_path / "src").as_posix())
         z.writestr("out/destacadas/Empezá.png", b"x")
-    data = bytearray(zpath.read_bytes())
+        z.writestr("out/destacadas/Qo.png", b"y")  # se vuelve un nombre cp437 real (ñ = 0xA4)
+    data = bytearray(zpath.read_bytes().replace(b"Qo.png", b"\xa4o.png"))
+    cd = data.find(b"PK\x01\x02")  # como el zip real: el índice central trae "Empez+í" (bytes rotos)
+    data[cd:] = data[cd:].replace(b"Empez\xc3\xa1", b"Empez+\xa1")
     i = data.find(b"PK\x01\x02")
     while i != -1:  # apaga el bit 11 (UTF-8) solo en el índice central
         data[i + 9] &= ~0x08 & 0xFF  # flags en offset 8-9; bit 11 = 0x08 del byte alto
