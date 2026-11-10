@@ -6,6 +6,7 @@ import { Carrusel } from "./Carrusel";
 import { FPS, framesDelReel } from "./guion/duracion.mjs";
 import type { Guion } from "./guion/tipos";
 import "./marca/fuentes";
+import { FRAMES_REEL_ULISAO, ReelUlisao3AM } from "./piezas/ulisao3am/ReelUlisao3AM";
 import { Reel } from "./Reel";
 
 const reelProps = reelEjemplo as unknown as Guion;
@@ -21,6 +22,14 @@ const metaCarrusel: CalculateMetadataFunction<Guion> = ({ props }) => ({
 
 export const Root: React.FC = () => (
   <>
+    <Composition
+      id="ReelUlisao3AM"
+      component={ReelUlisao3AM}
+      width={1080}
+      height={1920}
+      fps={FPS}
+      durationInFrames={FRAMES_REEL_ULISAO}
+    />
     <Composition
       id="Reel"
       component={Reel}

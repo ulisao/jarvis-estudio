@@ -1,5 +1,16 @@
 # Licencias de terceros
 
+## Tipografias de la web: Instrument Sans, Instrument Serif e IBM Plex Mono
+
+Vendorizadas en public/fonts/ (subset latin, tomadas de los paquetes npm
+@fontsource/instrument-sans, @fontsource/instrument-serif y
+@fontsource/ibm-plex-mono v5.3.0). Licencia: SIL Open Font License 1.1, el mismo
+texto que figura abajo.
+
+- Instrument Sans: Copyright 2022 The Instrument Sans Project Authors
+- Instrument Serif: Copyright 2022 The Instrument Serif Project Authors
+- IBM Plex Mono: Copyright 2017 IBM Corp.
+
 ## Tipografias: Geist y Geist Mono
 
 Vendorizadas en public/fonts/ (subset latin, tomadas de los paquetes npm
