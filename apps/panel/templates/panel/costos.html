@@ -1,0 +1,29 @@
+{% extends "panel/base.html" %}
+{% block title %}Costos{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Este mes</span><h1>Costos de <em>API</em></h1></div></div>
+
+<div class="grid grid--3">
+  <section class="card card--glow kpi">
+    <span class="label">Gasto total</span>
+    <div class="kpi__num">{{ total|floatformat:2 }}<span class="unit">USD</span></div>
+    <span class="muted small">de {{ tope|floatformat:0 }} USD · {{ pct }}%</span>
+    <div class="bar{% if pct >= 80 %} bar--warn{% endif %}" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ pct }}%"></i></div>
+  </section>
+  <section class="card"><h3 class="card__title">Cómo se corta</h3>
+    <p class="muted">Con {{ freno|floatformat:0 }} USD gastados se apagan Sonnet, Google Places y Apify. Haiku sigue hasta {{ tope|floatformat:0 }} USD.</p></section>
+</div>
+
+<section class="card"><h3 class="card__title">Por proveedor</h3>
+  <ul class="rows">{% for f in filas %}
+    <li class="cat"><span>{{ f.nombre }} <small class="mono muted">{{ f.proveedor }}</small></span>
+      <span class="mono">{{ f.gasto|floatformat:2 }} / {{ f.limite|floatformat:0 }} USD · {{ f.pct }}%</span>
+      <div class="bar{% if f.pct >= 80 %} bar--warn{% endif %}"><i style="width:{{ f.pct }}%"></i></div></li>
+  {% endfor %}</ul></section>
+
+<section class="card card--flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Fecha</th><th>Proveedor</th><th>Concepto</th><th class="right">USD</th></tr></thead><tbody>
+  {% for m in movimientos %}<tr><td class="mono">{{ m.fecha|date:"d/m H:i" }}</td><td class="mono">{{ m.proveedor }}</td>
+    <td>{{ m.concepto|default:"—" }}</td><td class="right mono">{{ m.usd|floatformat:4 }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="muted">Sin gastos registrados este mes.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

@@ -13,3 +13,15 @@ builds
 media
 staticfiles
 secrets
+*.sql
+*.sql.gz
+*.dump
+.wrangler
+.atl-backup
+brag-output*
+marca
+*.pdf
+*.png
+!sitio/**/*.png
+!templates_repo/**/*.png
+!apps/**/*.png

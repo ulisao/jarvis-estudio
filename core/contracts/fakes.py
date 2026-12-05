@@ -7,11 +7,9 @@ Python puro: no importa Django.
 from __future__ import annotations
 
 import copy
-import html as html_lib
 import itertools
-from dataclasses import replace
 from datetime import datetime, time, timedelta
-from decimal import Decimal
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -22,15 +20,15 @@ from .ports import (
     InstagramPrivate,
     LeadNotFound,
     ModelAlias,
+    RenderError,
     normalize_instagram_username,
 )
 from .types import (
+    AVISO_PLAN_TRUNCADO,
     BrandProfile,
     ButtonRows,
-    Call,
-    Deliverable,
-    GeneratedContent,
-    GeneratedHtml,
+    GuionPieza,
+    IdeasPropuestas,
     InstagramProfile,
     Interaction,
     InteractionKind,
@@ -39,16 +37,18 @@ from .types import (
     LeadScore,
     LeadSource,
     LeadStatus,
+    MediaItem,
     PlaceData,
     SentMessage,
     ServiceKind,
+    WorkPlan,
+    chunk_media,
     ensure_aware,
     normalize_phone,
     utcnow,
 )
 
 CORDOBA = ZoneInfo("America/Argentina/Cordoba")
-COMPLETAR = "[COMPLETAR]"
 
 
 def _score_key(lead: Lead) -> tuple:
@@ -95,10 +95,12 @@ class FakeLeadRepository:
         )
         for lead in self.leads.values():
             if lead.place_id == place.place_id:
+                web_anterior = lead.web
                 for key, value in data.items():
                     setattr(lead, key, value)
                 lead.rubro = place.rubro or lead.rubro
                 lead.localidad = place.localidad or lead.localidad
+                lead.web = place.web or web_anterior
                 return self._touch(lead)
         lead = Lead(
             id=next(self._ids),
@@ -249,46 +251,6 @@ def default_score(lead: Lead) -> LeadScore:
     return LeadScore(lead.id, 20, "Web moderna", ServiceKind.NINGUNO)
 
 
-def fill_from_schema(schema: dict[str, Any]) -> Any:
-    """Arma un valor mínimo que respeta la forma de un JSON Schema simple,
-    con `"[COMPLETAR]"` en cada string."""
-    kind = schema.get("type")
-    if "enum" in schema:
-        return schema["enum"][0]
-    if kind == "object" or "properties" in schema:
-        props = schema.get("properties", {})
-        required = schema.get("required", list(props))
-        return {k: fill_from_schema(props[k]) for k in required if k in props}
-    if kind == "array":
-        n = schema.get("minItems", 0)
-        return [fill_from_schema(schema.get("items", {"type": "string"})) for _ in range(n)]
-    if kind in ("integer", "number"):
-        return schema.get("minimum", 0)
-    if kind == "boolean":
-        return False
-    return COMPLETAR
-
-
-def minimal_landing_html(srcs: list[str], nombre: str = "") -> str:
-    """HTML mínimo que cumple las reglas de "HTML válido" (Fase 8): doctype, `lang="es"`,
-    `<title>`, `noindex`, viewport, un `<img>` con `alt` por cada `src`, CSS inline, sin
-    `[COMPLETAR]` ni recursos externos."""
-    titulo = html_lib.escape(nombre.strip() or "Landing")
-    imgs = "\n".join(
-        f'<img src="{html_lib.escape(src, quote=True)}" alt="{titulo} - foto {i}">'
-        for i, src in enumerate(srcs, 1)
-    )
-    return (
-        "<!doctype html>\n"
-        '<html lang="es">\n<head>\n<meta charset="utf-8">\n'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        '<meta name="robots" content="noindex">\n'
-        f"<title>{titulo}</title>\n"
-        "<style>body{margin:0;font-family:sans-serif}img{max-width:100%;height:auto}</style>\n"
-        f"</head>\n<body>\n<h1>{titulo}</h1>\n{imgs}\n</body>\n</html>\n"
-    )
-
-
 class FakeLLMClient:
     """`LLMClient` en memoria, sin red.
 
@@ -296,13 +258,13 @@ class FakeLLMClient:
     - `pending_polls`: cuántas veces `collect_batch` lanza `BatchNotReady` antes de
       devolver resultados.
     - `responses`: cola de textos para `complete` (si está vacía, un eco).
-    - `contents`: `{kind: dict}` para `generate_content` (si no, `fill_from_schema`).
     - `budget_exceeded=True` hace que todo lance `BudgetExceeded`;
       `sonnet_blocked=True` hace que `sonnet` caiga a `haiku`.
-    - `brand`: `BrandProfile` fijo para `analyze_brand` (si no, uno determinístico).
-    - `landing_htmls`: HTML para `generate_landing_html`, consumidos en orden (el último se
-      repite); si está vacía, `minimal_landing_html(fotos)`. `landing_usd`: costo devuelto.
-      `landing_budget_exceeded=True` lanza `BudgetExceeded` solo en esa llamada.
+    - `work_plans`: `WorkPlan` para `generate_work_plan`, en orden (el último se repite); si
+      está vacía, un plan mínimo con título `Plan — <negocio o nombre> — <necesidad>`.
+      `work_plan_budget_exceeded=True` lanza `BudgetExceeded` solo en esa llamada.
+      `work_plan_truncado=True` hace que el plan por defecto salga `truncado=True` y con el
+      aviso de corte al final (9.I2); los `work_plans` explícitos se devuelven tal cual.
     - `calls` registra cada llamada: `(metodo, kwargs)`.
     """
 
@@ -310,22 +272,30 @@ class FakeLLMClient:
         self,
         scores: dict[int, LeadScore] | None = None,
         responses: list[str] | None = None,
-        contents: dict[ServiceKind, dict[str, Any]] | None = None,
         pending_polls: int = 0,
         budget_exceeded: bool = False,
         sonnet_blocked: bool = False,
-        brand: BrandProfile | None = None,
-        landing_htmls: list[str] | None = None,
-        landing_usd: float = 0.0,
-        landing_budget_exceeded: bool = False,
+        work_plans: list[WorkPlan] | None = None,
+        work_plan_budget_exceeded: bool = False,
+        work_plan_truncado: bool = False,
+        guiones: list[dict[str, Any]] | None = None,
+        guion_usd: float = 0.0,
+        guion_budget_exceeded: bool = False,
+        ideas: list[dict[str, Any]] | None = None,
+        ideas_usd: float = 0.0,
+        ideas_budget_exceeded: bool = False,
     ) -> None:
-        self.brand = brand
-        self.landing_htmls = list(landing_htmls or [])
-        self.landing_usd = landing_usd
-        self.landing_budget_exceeded = landing_budget_exceeded
+        self.ideas = list(ideas or [])
+        self.ideas_usd = ideas_usd
+        self.ideas_budget_exceeded = ideas_budget_exceeded
+        self.guiones = list(guiones or [])
+        self.guion_usd = guion_usd
+        self.guion_budget_exceeded = guion_budget_exceeded
+        self.work_plan_truncado = work_plan_truncado
+        self.work_plans = list(work_plans or [])
+        self.work_plan_budget_exceeded = work_plan_budget_exceeded
         self.scores = dict(scores or {})
         self.responses = list(responses or [])
-        self.contents = dict(contents or {})
         self.pending_polls = pending_polls
         self.budget_exceeded = budget_exceeded
         self.sonnet_blocked = sonnet_blocked
@@ -374,72 +344,62 @@ class FakeLLMClient:
             return self.responses.pop(0)
         return f"fake:{used}:{prompt[:40]}"
 
-    def generate_content(
+    def generate_guion(
         self,
-        kind: ServiceKind,
-        lead_context: dict[str, Any],
-        schema: dict[str, Any],
+        pieza: dict[str, Any],
+        contexto: dict[str, Any],
         *,
+        feedback: str | None = None,
         previous_error: str | None = None,
-    ) -> GeneratedContent:
+    ) -> GuionPieza:
         self._check_budget()
-        kind = ServiceKind(kind)
-        used = self._model("sonnet")
-        self.calls.append((
-            "generate_content",
-            {"kind": kind, "lead_context": lead_context, "model": used, "previous_error": previous_error},
-        ))
-        # `contents[kind]` puede ser un dict (siempre el mismo) o una lista de dicts que se
-        # consumen en orden (para simular un intento inválido y un reintento válido).
-        preset = self.contents.get(kind)
-        if isinstance(preset, list):
-            preset = preset.pop(0) if len(preset) > 1 else (preset[0] if preset else None)
-        content = copy.deepcopy(preset) if preset is not None else fill_from_schema(schema)
-        return GeneratedContent(content=content, model=used, economico=used != "sonnet")
-
-    def generate_landing_html(
-        self,
-        lead_context: dict[str, Any],
-        fotos: list[tuple[str, bytes]],
-        referencias: list[bytes],
-        *,
-        previous_error: str | None = None,
-    ) -> GeneratedHtml:
-        self._check_budget()
-        if self.landing_budget_exceeded:
+        if self.guion_budget_exceeded:
             raise BudgetExceeded("fake: presupuesto de Sonnet agotado")
         self.calls.append((
-            "generate_landing_html",
+            "generate_guion",
             {
-                "lead_context": copy.deepcopy(lead_context),
-                "srcs": [src for src, _ in fotos],
-                "n_referencias": len(referencias),
-                "model": "sonnet",
+                "pieza": copy.deepcopy(pieza),
+                "contexto": copy.deepcopy(contexto),
+                "feedback": feedback,
                 "previous_error": previous_error,
+                "model": "sonnet",
             },
         ))
-        if self.landing_htmls:
-            html = self.landing_htmls.pop(0) if len(self.landing_htmls) > 1 else self.landing_htmls[0]
+        if self.guiones:
+            data = self.guiones.pop(0) if len(self.guiones) > 1 else self.guiones[0]
         else:
-            html = minimal_landing_html([src for src, _ in fotos], str(lead_context.get("nombre", "")))
-        return GeneratedHtml(html=html, model="sonnet", usd=self.landing_usd)
+            data = minimal_guion()
+        return GuionPieza(data=copy.deepcopy(data), model="sonnet", usd=self.guion_usd)
 
-    def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
+    def proponer_ideas(self, contexto: dict[str, Any], *, cantidad: int = 5) -> IdeasPropuestas:
         self._check_budget()
+        if self.ideas_budget_exceeded:
+            raise BudgetExceeded("fake: presupuesto de Haiku agotado")
         self.calls.append((
-            "analyze_brand",
-            {"lead_context": copy.deepcopy(lead_context), "n_imagenes": len(imagenes)},
+            "proponer_ideas",
+            {"contexto": copy.deepcopy(contexto), "cantidad": cantidad, "model": "haiku"},
         ))
-        if self.brand is not None:
-            return copy.deepcopy(self.brand)
-        nombre = str(lead_context.get("nombre", ""))
-        rubro = str(lead_context.get("rubro", ""))
-        return BrandProfile(
-            paleta=["#1F3A5F", "#F2B134"],
-            estilo_fotos=f"fake: {len(imagenes)} fotos",
-            tono="cercano",
-            destacados=[nombre] if nombre else [],
-            palabras_clave=[rubro] if rubro else [],
+        ideas = self.ideas if self.ideas else minimal_ideas(cantidad)
+        return IdeasPropuestas(ideas=copy.deepcopy(ideas), model="haiku", usd=self.ideas_usd)
+
+    def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
+        self._check_budget()
+        if self.work_plan_budget_exceeded:
+            raise BudgetExceeded("fake: presupuesto de Sonnet agotado")
+        self.calls.append(("generate_work_plan", {"consulta": copy.deepcopy(consulta), "model": "sonnet"}))
+        if self.work_plans:
+            return self.work_plans.pop(0) if len(self.work_plans) > 1 else self.work_plans[0]
+        quien = str(consulta.get("negocio") or consulta.get("nombre") or "consulta")
+        necesidad = str(consulta.get("necesidad") or "otra")
+        markdown = f"# Plan\n\n## Resumen de la consulta\n\n{quien} ({necesidad}).\n"
+        if self.work_plan_truncado:
+            markdown += f"\n{AVISO_PLAN_TRUNCADO}"
+        return WorkPlan(
+            markdown=markdown,
+            titulo=f"Plan — {quien} — {necesidad}",
+            model="sonnet",
+            usd=0.0,
+            truncado=self.work_plan_truncado,
         )
 
 
@@ -458,10 +418,10 @@ class FakeNotifier:
         self.sent.append(msg)
         return msg
 
-    def send_urgent(self, text: str, call_link: str | None = None) -> SentMessage:
-        msg = SentMessage(next(self._ids), text, None, urgent=True, call_link=call_link)
-        self.sent.append(msg)
-        return msg
+    def send_media(self, items: list[MediaItem]) -> list[SentMessage]:
+        enviados = [SentMessage(next(self._ids), "", None, list(grupo)) for grupo in chunk_media(items)]
+        self.sent.extend(enviados)
+        return enviados
 
     @property
     def last(self) -> SentMessage | None:
@@ -553,91 +513,6 @@ class FakePersonalContext:
         return copy.deepcopy(item)
 
 
-# --- CallLog --------------------------------------------------------------------
-
-
-class FakeCallLog:
-    """`CallLog` en memoria; `calls` en orden de registro."""
-
-    def __init__(self) -> None:
-        self.calls: list[Call] = []
-        self._ids = itertools.count(1)
-
-    def record(self, call: Call) -> Call:
-        for i, existing in enumerate(self.calls):
-            if existing.vapi_call_id == call.vapi_call_id:
-                self.calls[i] = replace(call, id=existing.id, created_at=existing.created_at)
-                return copy.deepcopy(self.calls[i])
-        saved = replace(call, id=next(self._ids), created_at=call.created_at or utcnow())
-        ensure_aware(saved.created_at, "created_at")
-        self.calls.append(saved)
-        return copy.deepcopy(saved)
-
-    def recent(self, n: int = 10) -> list[Call]:
-        ordered = sorted(self.calls, key=lambda c: (c.created_at, c.id), reverse=True)
-        return [copy.deepcopy(c) for c in ordered[:n]]
-
-    def pending_callbacks(self) -> list[Call]:
-        pending = [c for c in self.calls if c.callback_pendiente]
-        return [copy.deepcopy(c) for c in sorted(pending, key=lambda c: (c.created_at, c.id))]
-
-
-# --- ServiceBuilder -------------------------------------------------------------
-
-
-class FakeServiceBuilder:
-    """`ServiceBuilder` sin compilar ni subir nada.
-
-    Si recibe `repo`, valida que el lead exista (`LeadNotFound`). Si recibe `llm`,
-    le pide el contenido con un schema mínimo. `built` guarda cada `Deliverable`.
-    """
-
-    ESTIMATES = {
-        ServiceKind.LANDING: Decimal("0.05"),
-        ServiceKind.BOT_WHATSAPP: Decimal("0.04"),
-        ServiceKind.RECEPCIONISTA: Decimal("0.04"),
-    }
-    SCHEMA = {"type": "object", "properties": {"nombre": {"type": "string"}}, "required": ["nombre"]}
-
-    def __init__(self, repo: Any = None, llm: Any = None) -> None:
-        self.repo = repo
-        self.llm = llm
-        self.built: list[Deliverable] = []
-        self._ids = itertools.count(1)
-
-    def estimate_usd(self, kind: ServiceKind) -> Decimal:
-        return self.ESTIMATES[ServiceKind(kind)]
-
-    def build(self, kind: ServiceKind, lead_id: int) -> Deliverable:
-        kind = ServiceKind(kind)
-        if kind == ServiceKind.NINGUNO:
-            raise ValueError("no se puede armar un servicio 'ninguno'")
-        if self.repo is not None and self.repo.get(lead_id) is None:
-            raise LeadNotFound(lead_id)
-        if self.llm is not None:
-            generated = self.llm.generate_content(kind, {"lead_id": lead_id}, self.SCHEMA)
-        else:
-            generated = GeneratedContent(content={"nombre": COMPLETAR}, model="sonnet")
-        deliverable = Deliverable(
-            id=next(self._ids),
-            lead_id=lead_id,
-            kind=kind,
-            preview_url=f"https://fake-preview.invalid/{kind.value}/{lead_id}",
-            content=generated.content,
-            campos_completar=[k for k, v in generated.content.items() if v == COMPLETAR],
-            modelo_economico=generated.economico,
-            created_at=utcnow(),
-        )
-        self.built.append(deliverable)
-        return copy.deepcopy(deliverable)
-
-    def get(self, deliverable_id: int) -> Deliverable | None:
-        for d in self.built:
-            if d.id == deliverable_id:
-                return copy.deepcopy(d)
-        return None
-
-
 # --- InstagramSource ------------------------------------------------------------
 
 
@@ -701,3 +576,84 @@ class FakeInstagramPhotoStore:
     def instagram_photos(self, lead_id: int) -> list[str]:
         n = len(self.photos.get(lead_id, []))
         return [f"{self.root}/instagram/{lead_id}/{i}.jpg" for i in range(n)]
+
+
+# --- WorkPlanWriter ---------------------------------------------------------------
+
+
+def minimal_guion() -> dict[str, Any]:
+    """Guion válido mínimo (carrusel de 3 escenas) que pasa `core.contracts.guion.validar_guion`."""
+    return {
+        "version": 1,
+        "formato": "carrusel",
+        "es_demo": False,
+        "escenas": [
+            {"componente": "portada", "etiqueta": "Estudio Baretta", "titulo": "Una web simple"},
+            {"componente": "placa", "titulo": "Lo esencial", "texto": "Un lugar claro donde mostrar lo que hacés."},
+            {"componente": "cierre", "cta": "Escribinos."},
+        ],
+    }
+
+
+def minimal_ideas(cantidad: int = 5) -> list[dict[str, Any]]:
+    """`cantidad` ideas válidas y distintas (pasan `core.contracts.ideas.validar_idea`)."""
+    pilares = ("educacion", "demostracion", "persona", "confianza")
+    formatos = ("carrusel", "historia")
+    objetivos = ("utilidad", "descubrimiento", "confianza", "negocio")
+    return [
+        {
+            "idea": f"Idea de prueba {i + 1}",
+            "pilar": pilares[i % 4],
+            "formato": formatos[i % 2],
+            "objetivo": objetivos[i % 4],
+            "tema": f"tema-{i + 1}",
+            "por_que": "explorar: tema todavía no usado" if i % 2 else "explotar: lo que mejor rinde",
+        }
+        for i in range(max(0, cantidad))
+    ]
+
+
+class FakePiezaRenderer:
+    """`PiezaRenderer` en memoria: escribe archivos vacíos en `<media_root>/<destino>/` (`reel.mp4`
+    o `01.png`..`NN.png`) y devuelve sus rutas relativas. `fail=True` lanza `RenderError`.
+    `media_root` por defecto: `settings.MEDIA_ROOT`. `calls` guarda `(guion, destino)`."""
+
+    def __init__(self, media_root: Any = None, fail: bool = False) -> None:
+        self.media_root = media_root
+        self.fail = fail
+        self.calls: list[tuple[dict[str, Any], str]] = []
+
+    def _root(self) -> Path:
+        if self.media_root is not None:
+            return Path(self.media_root)
+        from django.conf import settings
+
+        return Path(settings.MEDIA_ROOT)
+
+    def render(self, guion: dict[str, Any], destino: str) -> list[str]:
+        self.calls.append((copy.deepcopy(guion), destino))
+        if self.fail:
+            raise RenderError("fake: el render falló")
+        if guion.get("formato") == "reel":
+            nombres = ["reel.mp4"]
+        else:
+            nombres = [f"{i:02d}.png" for i in range(1, len(guion.get("escenas") or []) + 1)]
+        carpeta = self._root() / destino
+        carpeta.mkdir(parents=True, exist_ok=True)
+        rutas = []
+        for nombre in nombres:
+            (carpeta / nombre).write_bytes(b"")
+            rutas.append(f"{destino.strip('/')}/{nombre}")
+        return rutas
+
+
+class FakeWorkPlanWriter:
+    """`WorkPlanWriter` en memoria: guarda lo publicado en `published`
+    (`{"titulo", "markdown", "propiedades"}`) y devuelve `https://notion.so/fake-<n>`."""
+
+    def __init__(self) -> None:
+        self.published: list[dict[str, Any]] = []
+
+    def publish(self, titulo: str, markdown: str, *, propiedades: dict[str, Any] | None = None) -> str:
+        self.published.append({"titulo": titulo, "markdown": markdown, "propiedades": propiedades})
+        return f"https://notion.so/fake-{len(self.published)}"

@@ -282,8 +282,8 @@ def test_gasto_desglose_por_proveedor(repo, bot):
     assert "🤖 Anthropic (IA): USD 1,50" in text
     assert "   · haiku: USD 0,40" in text and "   · sonnet: USD 1,10" in text
     assert "📍 Google Places: USD 0,00" in text and "2 requests, quedan 898 este mes" in text
-    assert "📞 Vapi (voz): USD 0,25" in text
-    assert "*Total: USD 1,75 de 10,00* (17%)" in text
+    assert "📞 Vapi (histórico): USD 0,25" in text
+    assert "*Total sin Apify: USD 1,75 de 10,00* (17%)" in text
     assert "✅ Todo prendido. Quedan USD 7,25 hasta el corte de USD 9,00." in text
 
 
@@ -292,8 +292,16 @@ def test_gasto_pasado_el_corte(repo, bot):
     costs.track("anthropic:haiku", "mucho", "9.2")
     cmd("/gasto", bot)
     text = last(bot)
-    assert "Pasaste el corte de USD 9,00: apagados voz (Vapi), Sonnet y Places" in text
+    assert "Pasaste el corte de USD 9,00: apagados Sonnet y Places" in text
     assert "Solo sigue Haiku hasta USD 10,00" in text
+
+
+@freeze_time(NOW)
+def test_gasto_muestra_el_tope_propio_de_apify(repo, bot, settings):
+    settings.APIFY_TOPE_MENSUAL_USD = 5
+    costs.track("apify", "maps_search", "1.66")
+    cmd("/gasto", bot)
+    assert "   · tope propio USD 5,00 (quedan USD 3,34)" in last(bot)
 
 
 @freeze_time(NOW)
@@ -313,7 +321,44 @@ def test_gasto_db_rota_no_revienta(repo, bot, monkeypatch):
 
 
 @freeze_time(NOW)
-def test_buscar_ahora_pide_confirmacion(repo, bot):
+def test_buscar_ahora_con_apify_dice_la_fuente_y_el_costo(repo, bot, settings):
+    from apps.leads.maps_apify import estimate_usd
+    from apps.leads.models import SearchTarget
+
+    settings.LEADS_SOURCE = "apify"
+    settings.APIFY_MAPS_MAX_PER_SEARCH = 5
+    settings.PROSPECCION_LUGARES_SEMANALES = 70
+    activos = SearchTarget.objects.filter(activo=True).count()
+    cmd("/buscar ahora", bot)
+    text = last(bot)
+    assert "Google Maps (Apify)" in text and "Google Places" not in text
+    esperado = commands_prospect.format_usd(commands_prospect.Decimal(str(estimate_usd(14, 5))))
+    assert f"Cuesta hasta USD {esperado}" in text and "tope de Apify" in text
+    assert f"14 búsquedas × 5 lugares, rotan entre {activos} activas" in text
+    assert "todos los rubros" not in text
+
+
+@pytest.mark.parametrize("activos, tope, lugares", [(66, 5, 70), (3, 5, 70), (66, 5, 3), (66, 7, 70), (66, 5, 0)])
+def test_buscar_ahora_cuenta_las_busquedas_como_la_prospeccion(activos, tope, lugares):
+    from apps.leads.tasks import cantidad_de_busquedas
+
+    assert commands_prospect.busquedas_por_corrida(activos, tope, lugares) == cantidad_de_busquedas(
+        activos, tope, lugares
+    )
+
+
+@freeze_time(NOW)
+def test_buscar_ahora_con_apify_sin_tope_avisa(repo, bot, settings):
+    settings.LEADS_SOURCE = "apify"
+    settings.APIFY_TOPE_MENSUAL_USD = 1
+    costs.track("apify", "maps_search", "0.99")
+    cmd("/buscar ahora", bot)
+    assert "Apify está apagado por presupuesto" in last(bot)
+
+
+@freeze_time(NOW)
+def test_buscar_ahora_pide_confirmacion(repo, bot, settings):
+    settings.LEADS_SOURCE = "places"
     costs.track("google_places", "search", 0, requests=1)
     with mock.patch.object(commands_prospect.current_app, "send_task") as send_task:
         cmd("/buscar ahora", bot)
@@ -326,7 +371,8 @@ def test_buscar_ahora_pide_confirmacion(repo, bot):
 
 
 @freeze_time(NOW)
-def test_buscar_avisa_si_places_apagado(repo, bot):
+def test_buscar_avisa_si_places_apagado(repo, bot, settings):
+    settings.LEADS_SOURCE = "places"
     costs.track("anthropic:haiku", "mucho", "9.5")
     cmd("/buscar ahora", bot)
     assert "Places está apagado por presupuesto" in last(bot)
@@ -385,3 +431,34 @@ def test_notifier_no_se_usa_en_comandos(repo, bot, notifier):
     add_lead(repo, "Kiosco", status=LeadStatus.CONTACTAR)
     cmd("/pendientes", bot)
     assert notifier.sent == []  # responden por el bot del contexto, no por el Notifier
+
+
+def test_web_check_summary_muestra_los_anuncios_pagos():
+    from core.contracts.types import Lead
+
+    lead = Lead(id=1, nombre="X", web="x.com", web_check={
+        "exists": True, "status": 200, "https": True, "viewport": True, "whatsapp_link": False,
+        "anuncios": ["meta", "google_ads"],
+    })
+    assert commands_leads.web_check_summary(lead).endswith("paga anuncios: Meta, Google Ads")
+    lead.web_check = {**lead.web_check, "anuncios": []}
+    assert "anuncios" not in commands_leads.web_check_summary(lead)
+
+
+def test_boton_construir_demo_encola_la_tarea_y_saca_el_boton():
+    from apps.bot.handlers import demos as demos_handler
+
+    bot = FakeOwnerBot()
+    with mock.patch.object(demos_handler.current_app, "send_task") as send_task:
+        press("demo:12:construir", bot)
+    send_task.assert_called_once_with("apps.leads.tasks.construir_demo", args=[12])
+    assert "Armando" in bot.answered[-1]["text"] and bot.edited[-1]["buttons"] is None
+
+
+def test_boton_construir_demo_invalido():
+    from apps.bot.handlers import demos as demos_handler
+
+    bot = FakeOwnerBot()
+    with mock.patch.object(demos_handler.current_app, "send_task") as send_task:
+        press("demo:x:construir", bot)
+    send_task.assert_not_called()

@@ -16,11 +16,17 @@ Claves de proveedor aceptadas (`PROVIDER_KEYS`):
 - `anthropic:sonnet` -> techo `BUDGET_HARD_STOP_USD` (9)
 - `anthropic`        -> igual que `anthropic:sonnet` (sin modelo = caso caro)
 - `google_places`    -> techo `BUDGET_HARD_STOP_USD`
-- `vapi`             -> techo `BUDGET_HARD_STOP_USD`
-- `apify`            -> techo `BUDGET_HARD_STOP_USD` (scraping de Instagram, Fase 5)
+- `vapi`             -> histórico (la voz se eliminó); solo para filas viejas, techo `BUDGET_HARD_STOP_USD`
+- `apify`            -> solo su tope propio `APIFY_TOPE_MENSUAL_USD` (scraping de Instagram, Fase 5)
 
 `allow(key, est)` es True si `gastado_mes + est < techo`. El mes es el calendario de
 `America/Argentina/Cordoba`. Montos en `Decimal` con 6 decimales.
+
+Topes propios (`provider_cap`): `apify` tiene su propio tope, `APIFY_TOPE_MENSUAL_USD` (5), y se
+rige SOLO por él: su gasto no cuenta para el techo general y el techo general no lo frena (es
+plata del crédito de Apify, no del presupuesto de Anthropic). El techo general (9/10) mide
+únicamente a los proveedores sin tope propio (en la práctica Anthropic): `month_total_general()`.
+`month_total()` y `month_by_provider()` siguen informando a todos (paneles, brief, /gasto).
 
 Concurrencia: `allow()` y `track()` no son atómicos entre sí; dos procesos pueden pasar
 `allow()` a la vez y sumar un poco por encima del techo. Aceptable para un solo usuario;
@@ -45,9 +51,12 @@ __all__ = [
     "allow",
     "track",
     "month_total",
+    "month_total_general",
+    "month_total_for",
     "month_by_provider",
     "month_bounds",
     "limit_for",
+    "provider_cap",
     "to_usd",
 ]
 
@@ -112,6 +121,18 @@ def limit_for(proveedor: str) -> Decimal:
     return _setting_usd("BUDGET_HARD_STOP_USD", "9")
 
 
+# Proveedor base -> (setting del tope propio, default). Lo que no está solo tiene el general.
+_PROVIDER_CAPS: dict[str, tuple[str, str]] = {"apify": ("APIFY_TOPE_MENSUAL_USD", "5")}
+
+
+def provider_cap(base: str) -> Decimal | None:
+    """Tope mensual propio de un proveedor base (`apify`), o `None` si no tiene."""
+    if base not in _PROVIDER_CAPS:
+        return None
+    name, default = _PROVIDER_CAPS[base]
+    return _setting_usd(name, default)
+
+
 def month_bounds(now: datetime | None = None) -> tuple[datetime, datetime]:
     """[inicio, fin) del mes calendario de Córdoba que contiene `now` (aware)."""
     from django.utils import timezone
@@ -137,6 +158,23 @@ def month_total(now: datetime | None = None) -> Decimal:
     return to_usd(total or 0)
 
 
+def month_total_general(now: datetime | None = None) -> Decimal:
+    """Gasto del mes de los proveedores SIN tope propio: lo que mide el techo general
+    (`MONTHLY_BUDGET_USD` / `BUDGET_HARD_STOP_USD`). Excluye a los de `_PROVIDER_CAPS` (apify)."""
+    from django.db.models import Sum
+
+    qs = _month_qs(now).exclude(proveedor__in=list(_PROVIDER_CAPS))
+    return to_usd(qs.aggregate(t=Sum("usd"))["t"] or 0)
+
+
+def month_total_for(concepto: str, now: datetime | None = None) -> Decimal:
+    """Gasto del mes calendario actual (Córdoba) de un solo `concepto` (ej. `work_plan`)."""
+    from django.db.models import Sum
+
+    total = _month_qs(now).filter(concepto=str(concepto)[:200]).aggregate(t=Sum("usd"))["t"]
+    return to_usd(total or 0)
+
+
 def month_by_provider(now: datetime | None = None) -> dict[str, Decimal]:
     """Gasto del mes por proveedor base. Siempre trae `anthropic`, `google_places`,
     `vapi` y `apify` (0 si no hubo gasto)."""
@@ -151,13 +189,18 @@ def month_by_provider(now: datetime | None = None) -> dict[str, Decimal]:
 def allow(proveedor: str, estimado_usd: Any = 0) -> bool:
     """True si se puede gastar `estimado_usd` con esa clave este mes.
 
-    False si `month_total() + estimado >= limit_for(proveedor)`. Con USD 9 gastados se
-    apagan `vapi`, `apify`, `anthropic:sonnet`, `anthropic` y `google_places`; `anthropic:haiku`
-    sigue hasta USD 10. Lanza `ValueError` con clave desconocida o monto inválido.
+    Con tope propio (`provider_cap`, ej. `apify`) manda solo ese tope: False si lo que gastó ese
+    proveedor + estimado lo alcanza; el techo general no aplica. Para el resto, False si
+    `month_total_general() + estimado >= limit_for(proveedor)`: con USD 9 gastados se apagan
+    `vapi`, `anthropic:sonnet`, `anthropic` y `google_places`; `anthropic:haiku` sigue hasta USD 10.
+    Lanza `ValueError` con clave desconocida o monto inválido.
     """
-    limit = limit_for(proveedor)
+    base, _, _ = _parse_key(proveedor)
     estimado = to_usd(estimado_usd)
-    return month_total() + estimado < limit
+    cap = provider_cap(base)
+    if cap is not None:
+        return month_by_provider()[base] + estimado < cap
+    return month_total_general() + estimado < limit_for(proveedor)
 
 
 def track(proveedor: str, concepto: str, usd: Any, **metadata: Any):

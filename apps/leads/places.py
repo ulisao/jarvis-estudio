@@ -268,7 +268,14 @@ def run_search(target, *, client: PlacesClient | None = None, repo=None) -> list
     """
     repo = _repo(repo)
     places = search(target.rubro, target.localidad, client=client)
-    leads = [repo.upsert_from_place(place) for place in places]
+    leads = []
+    for place in places:  # una fila que no se puede guardar no pierde el resto (la búsqueda ya se pagó)
+        try:
+            leads.append(repo.upsert_from_place(place))
+        except Exception:
+            logger.exception("Places: no se pudo guardar %s; se sigue con el resto", place.place_id)
+            if client is not None:
+                client.last_salteados = getattr(client, "last_salteados", 0) + 1
     if getattr(target, "pk", None):
         type(target).objects.filter(pk=target.pk).update(
             last_run_at=timezone.now(), last_results=len(places)

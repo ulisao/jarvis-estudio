@@ -20,6 +20,14 @@ def _choices(enum) -> list[tuple[str, str]]:
 class Lead(models.Model):
     """Un comercio en el CRM. `place_id` es único pero puede ser nulo (manual/voz)."""
 
+    class IGEstado(models.TextChoices):
+        """Instagram automático (leads-ig). `instagram` se guarda con confirmado y con dudoso."""
+
+        PENDIENTE = "", "Sin buscar"
+        CONFIRMADO = "confirmado", "Confirmado"
+        DUDOSO = "dudoso", "Dudoso"
+        NO_ENCONTRADO = "no_encontrado", "No encontrado"
+
     nombre = models.CharField(max_length=255)
     status = models.CharField(
         "estado", max_length=20, choices=_choices(ct.LeadStatus), default=ct.LeadStatus.NUEVO.value
@@ -36,7 +44,15 @@ class Lead(models.Model):
     types = models.JSONField("tipos (Places)", default=list, blank=True)
     web_check = models.JSONField("chequeo de web", default=dict, blank=True)
     instagram = models.CharField("Instagram", max_length=30, blank=True, default="", db_index=True)
+    instagram_estado = models.CharField(
+        "estado del Instagram", max_length=15, blank=True, default="", choices=IGEstado.choices
+    )
+    # Lo que se vio del perfil (nombre, bio, web, fotos guardadas, fuente, puntaje): `ig_enriquecer`.
+    instagram_perfil = models.JSONField("perfil de Instagram", default=dict, blank=True)
     brand_profile = models.JSONField("perfil de marca (IA)", default=dict, blank=True)
+    # 13.D2: investigación de los mejores leads (`apps.leads.demos`) y demo armada para la visita.
+    dossier = models.JSONField("dossier (IA)", default=dict, blank=True)
+    demo = models.JSONField("demo", default=dict, blank=True)
     score = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)]
     )
@@ -82,9 +98,7 @@ class Lead(models.Model):
 
     @property
     def maps_url(self) -> str:
-        if not self.place_id:
-            return ""
-        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+        return ct.maps_url_for(self.place_id)
 
     def to_contract(self) -> ct.Lead:
         return ct.Lead(

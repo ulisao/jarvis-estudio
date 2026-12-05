@@ -195,3 +195,29 @@ def test_pillow_deja_igual_una_imagen_chica(store):
 def test_bytes_no_decodificables_se_guardan_tal_cual(store):
     store.save_instagram_photos(1, [JPEG])
     assert Path(store.instagram_photos(1)[0]).read_bytes() == JPEG
+
+# --- foto de perfil (leads-ig) -----------------------------------------------------
+
+
+def test_foto_de_perfil_aparte_de_los_posts(store, tmp_path):
+    posts = store.save_instagram_photos(7, [JPEG, PNG])
+    rel = store.save_foto_perfil(7, PNG)
+    assert rel == "instagram/perfiles/7.png"
+    assert (tmp_path / rel).read_bytes() == PNG
+    store.save_instagram_photos(7, [WEBP])  # reemplazar los posts no borra la foto de perfil
+    assert (tmp_path / rel).is_file()
+    assert store.instagram_photos(7) == [str(tmp_path / "instagram" / "7" / "00.webp")]
+    assert len(posts) == 2
+
+
+def test_foto_de_perfil_reemplaza_aunque_cambie_la_extension(store, tmp_path):
+    store.save_foto_perfil(7, PNG)
+    store.save_foto_perfil(17, JPEG)
+    assert store.save_foto_perfil(7, JPEG) == "instagram/perfiles/7.jpg"
+    assert sorted(p.name for p in (tmp_path / "instagram" / "perfiles").iterdir()) == ["17.jpg", "7.jpg"]
+
+
+@pytest.mark.parametrize("data", [b"", b"x" * (MAX_RAW_BYTES + 1)])
+def test_foto_de_perfil_vacia_o_enorme_no_se_guarda(store, tmp_path, data):
+    assert store.save_foto_perfil(7, data) == ""
+    assert not (tmp_path / "instagram" / "perfiles").exists()

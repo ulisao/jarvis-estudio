@@ -1,0 +1,10 @@
+# Tests (`docker compose run --rm --no-deps web pytest`). La imagen los instala por defecto;
+# en el servidor se pueden dejar afuera con INSTALL_DEV=false en el .env (y `docker compose build`).
+-r requirements.txt
+pytest==8.4.1
+pytest-django==4.11.1
+respx==0.22.0
+responses==0.25.8
+requests==2.33.1  # solo la usa `responses`
+PyYAML==6.0.3  # tests de docker-compose.yml
+freezegun==1.5.2

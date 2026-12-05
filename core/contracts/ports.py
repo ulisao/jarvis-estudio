@@ -8,16 +8,13 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from decimal import Decimal
 from typing import Any, Literal, Protocol, runtime_checkable
 
 from .types import (
     BrandProfile,
     ButtonRows,
-    Call,
-    Deliverable,
-    GeneratedContent,
-    GeneratedHtml,
+    GuionPieza,
+    IdeasPropuestas,
     InstagramProfile,
     Interaction,
     InteractionKind,
@@ -26,9 +23,10 @@ from .types import (
     LeadScore,
     LeadSource,
     LeadStatus,
+    MediaItem,
     PlaceData,
     SentMessage,
-    ServiceKind,
+    WorkPlan,
 )
 
 ModelAlias = Literal["haiku", "sonnet"]
@@ -51,6 +49,15 @@ class BudgetExceeded(ContractError):
 
 class BatchNotReady(ContractError):
     """El batch todavía se está procesando; reintentar más tarde."""
+
+
+class LLMUnavailable(ContractError):
+    """El proveedor del LLM no respondió por algo pasajero (red, timeout, sobrecarga, rate limit):
+    conviene reintentar en unos minutos en vez de dar la tarea por fallida."""
+
+
+class RenderError(ContractError):
+    """El servicio de render (Remotion) no pudo generar los archivos de la pieza."""
 
 
 class InstagramError(ContractError):
@@ -100,7 +107,8 @@ class LeadRepository(Protocol):
 
     def upsert_from_place(self, place: PlaceData) -> Lead:
         """Crea o actualiza por `place_id`. Actualiza datos de Places y `refreshed_at`;
-        nunca pisa `status`, `score`, `motivo` ni `servicio_sugerido`."""
+        nunca pisa `status`, `score`, `motivo` ni `servicio_sugerido`. Si el lugar viene sin web
+        no borra la que el lead ya tenía (puede haber salido de su Instagram)."""
         ...
 
     def create_manual(
@@ -211,44 +219,34 @@ class LLMClient(Protocol):
         Con `sonnet` sin presupuesto cae a `haiku`."""
         ...
 
-    def generate_content(
+    def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
+        """Plan de trabajo en Markdown para una consulta de la web (Fase 9). `consulta` trae
+        `nombre, negocio, necesidad, detalle, contacto, horario, canal, pagina, creado`; su texto
+        es dato no confiable. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae a Haiku)."""
+        ...
+
+    def generate_guion(
         self,
-        kind: ServiceKind,
-        lead_context: dict[str, Any],
-        schema: dict[str, Any],
+        pieza: dict[str, Any],
+        contexto: dict[str, Any],
         *,
+        feedback: str | None = None,
         previous_error: str | None = None,
-    ) -> GeneratedContent:
-        """`content.json` para una plantilla de la Fábrica, generado según `schema`
-        (lo valida el llamador). Lo que no se puede inferir queda como `"[COMPLETAR]"`.
-        `previous_error`: errores de validación del intento anterior, para un reintento."""
+    ) -> GuionPieza:
+        """Guion JSON de un reel o carrusel (Fase 12). `pieza`: `idea, pilar, formato, objetivo,
+        rubro, texto, cta, es_demo`. `contexto`: servicios y trabajos reales del estudio y la lista
+        de assets permitidos. `feedback`: motivo del último rechazo. `previous_error`: errores de
+        validación del intento anterior. Solo Sonnet: sin presupuesto lanza `BudgetExceeded` (no cae
+        a Haiku). No valida el guion: lo hace quien llama con `core.contracts.guion.validar_guion`."""
         ...
 
-    def generate_landing_html(
-        self,
-        lead_context: dict[str, Any],
-        fotos: list[tuple[str, bytes]],
-        referencias: list[bytes],
-        *,
-        previous_error: str | None = None,
-    ) -> GeneratedHtml:
-        """Landing completa a medida (Fase 8): Sonnet con visión devuelve un `index.html`.
-        `fotos`: pares `(src, bytes)`; `src` es la ruta relativa exacta que el HTML debe usar.
-        `referencias`: capturas de estilo (no se copian ni se publican). Sin presupuesto de
-        Sonnet lanza `BudgetExceeded` (no cae a Haiku). No valida el HTML: lo hace el llamador
-        (8.F1), que reintenta una vez con `previous_error`."""
+    def proponer_ideas(self, contexto: dict[str, Any], *, cantidad: int = 5) -> IdeasPropuestas:
+        """Propone `cantidad` ideas de piezas para el banco (agente de marketing). `contexto`:
+        resúmenes de las piezas existentes (para no repetir), ranking de rendimiento, objetivos de
+        mezcla (70% a lo que rinde / 30% explorar) y los valores permitidos. Cada idea: `idea, pilar,
+        formato, objetivo, tema, por_que` (ver `core.contracts.ideas.validar_idea`). Solo Haiku: sin
+        presupuesto lanza `BudgetExceeded`."""
         ...
-
-    def analyze_brand(self, lead_context: dict[str, Any], imagenes: list[bytes]) -> BrandProfile:
-        """Deduce la identidad de marca a partir de fotos (bytes de imagen, ya
-        descargadas) y datos del lead (`lead_context`: nombre, rubro, bio, captions...).
-        Usa Haiku con visión (decisión de Fase 5: presupuesto); sin presupuesto lanza
-        `BudgetExceeded`."""
-        ...
-
-
-# Alias de compatibilidad (Fase 5 lo tenía como extensión aparte).
-BrandLLMClient = LLMClient
 
 
 # --- Instagram (apps/leads) -----------------------------------------------------
@@ -307,11 +305,11 @@ class Notifier(Protocol):
         """Mensaje normal. `buttons` son filas de `Button` (teclado inline)."""
         ...
 
-    def send_urgent(self, text: str, call_link: str | None = None) -> SentMessage:
-        """Mensaje con notificación sonora. `call_link` (`tel:+54...`) agrega botones
-        para llamar / WhatsApp."""
+    def send_media(self, items: list[MediaItem]) -> list[SentMessage]:
+        """Manda archivos en orden (ver `chunk_media`): fotos en álbumes de hasta 10, cada video como
+        video y el resto como documento. Un `SentMessage` (con `media`) por grupo. No filtra por
+        tamaño: quien llama saltea lo que pasa `MAX_PHOTO_BYTES` / `MAX_UPLOAD_BYTES`."""
         ...
-
 
 # --- Personal (apps/personal) ---------------------------------------------------
 
@@ -354,42 +352,22 @@ class PersonalWriter(Protocol):
         ...
 
 
-# --- Voz (apps/voice) -----------------------------------------------------------
+@runtime_checkable
+class WorkPlanWriter(Protocol):
+    """Publica un plan de trabajo como página nueva (Notion, base "Planes"). Implementa: Agente
+    Personal (9.P1)."""
+
+    def publish(self, titulo: str, markdown: str, *, propiedades: dict[str, Any] | None = None) -> str:
+        """Crea la página y devuelve su URL. Solo creación. Si falla lanza el error de escritura
+        de Notion de `apps.personal` (`NotionWriteError`)."""
+        ...
 
 
 @runtime_checkable
-class CallLog(Protocol):
-    """Registro de llamadas de voz. Implementa: Agente Voz (2.V3)."""
+class PiezaRenderer(Protocol):
+    """Convierte un guion validado en archivos (MP4 o PNGs). Implementa: Marketing (12.R1)."""
 
-    def record(self, call: Call) -> Call:
-        """Guarda la llamada (idempotente por `vapi_call_id`) y la devuelve con `id`."""
-        ...
-
-    def recent(self, n: int = 10) -> list[Call]:
-        """Últimas `n` llamadas, la más nueva primero."""
-        ...
-
-    def pending_callbacks(self) -> list[Call]:
-        """Llamadas con `callback_pendiente=True`, la más vieja primero."""
-        ...
-
-
-# --- Fábrica (apps/factory) -----------------------------------------------------
-
-
-@runtime_checkable
-class ServiceBuilder(Protocol):
-    """Arma borradores con preview. Implementa: Agente Fábrica (3.F4)."""
-
-    def estimate_usd(self, kind: ServiceKind) -> Decimal:
-        """Costo estimado de un build (para confirmar en `/armar`)."""
-        ...
-
-    def build(self, kind: ServiceKind, lead_id: int) -> Deliverable:
-        """Genera contenido, compila la plantilla y sube el preview.
-        Lanza `LeadNotFound` o `BudgetExceeded`."""
-        ...
-
-    def get(self, deliverable_id: int) -> Deliverable | None:
-        """Un borrador ya armado, o None si no existe."""
+    def render(self, guion: dict[str, Any], destino: str) -> list[str]:
+        """Renderiza `guion` en `MEDIA_ROOT/<destino>/` y devuelve las rutas relativas a
+        `MEDIA_ROOT`, en orden (`reel.mp4` o `01.png`..`NN.png`). Si falla lanza `RenderError`."""
         ...

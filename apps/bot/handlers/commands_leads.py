@@ -13,7 +13,7 @@ import logging
 
 from django.utils import timezone
 
-from apps.bot import brief, build_text
+from apps.bot import brief
 from apps.bot.handlers.leads import apply_action
 from apps.bot.router import Context, router
 from apps.bot.text import clip, join_blocks, local_dt
@@ -24,6 +24,7 @@ from core.contracts.types import Button, ButtonRows, Interaction, InteractionKin
 log = logging.getLogger(__name__)
 
 FICHA_PREFIX = "ficha:"
+ANUNCIOS_LABELS = {"meta": "Meta", "google_ads": "Google Ads", "tiktok": "TikTok"}
 MAX_CHOICES = 8  # botones en la lista de /lead con varios resultados
 HISTORY_SIZE = 5  # últimas interacciones en la ficha
 NOTE_MAX = 2000
@@ -87,6 +88,8 @@ def web_check_summary(lead: Lead) -> str:
     for key, label in (("https", "HTTPS"), ("viewport", "mobile"), ("whatsapp_link", "WhatsApp")):
         if key in check:
             parts.append(f"{label} {'✓' if check[key] else '✗'}")
+    if check.get("anuncios"):
+        parts.append("paga anuncios: " + ", ".join(ANUNCIOS_LABELS.get(a, str(a)) for a in check["anuncios"]))
     return ", ".join(parts) or "chequeada"
 
 
@@ -133,11 +136,6 @@ def render_ficha(lead: Lead, interactions: list[Interaction]) -> tuple[str, Butt
             Button("⏰ En 7 días", callback_data=ficha_data(lead.id, "mastarde")),
         ]
     ]
-    if lead.servicio_sugerido in build_text.BUILDABLE:  # 3.T1: lleva a la confirmación de /armar
-        buttons.append(
-            [Button(f"🛠 Armar {build_text.label(lead.servicio_sugerido).lower()}",
-                    callback_data=build_text.cb("ask", lead.servicio_sugerido, lead.id))]
-        )
     return text, buttons
 
 

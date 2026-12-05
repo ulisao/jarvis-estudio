@@ -28,6 +28,7 @@ from django.conf import settings
 
 from core.contracts.ports import LeadRepository
 from core.contracts.types import Button, ButtonRows, Lead, LeadStatus, ServiceKind
+from core.notify import escape_md as core_escape_md
 
 log = logging.getLogger(__name__)
 
@@ -45,26 +46,19 @@ MAS_TARDE_DAYS = 7
 SERVICE_LABELS: dict[ServiceKind, str] = {
     ServiceKind.LANDING: "Landing",
     ServiceKind.BOT_WHATSAPP: "Bot de WhatsApp",
-    ServiceKind.RECEPCIONISTA: "Recepcionista de voz",
+    ServiceKind.RECEPCIONISTA: "Recepcionista",
     ServiceKind.NINGUNO: "Ninguno",
 }
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 EMPTY_TEXT = "Sin leads nuevos hoy."
-IG_HINT = "📸 Tip: /ig <id> @usuario para que la landing tome su estética"
 
-_MD_SPECIAL = ("\\", "_", "*", "`", "[")
 
 
 def local_tz() -> ZoneInfo:
     return ZoneInfo(settings.TIME_ZONE)
 
 
-def escape_md(text: Any) -> str:
-    """Escapa texto libre para Markdown legacy de Telegram (fuera de entidades)."""
-    out = str(text or "")
-    for ch in _MD_SPECIAL:
-        out = out.replace(ch, "\\" + ch)
-    return out
+escape_md = core_escape_md  # vive en core.notify: lo usan también las apps que no importan apps.bot
 
 
 def callback_data(lead_id: int, action: str) -> str:
@@ -90,16 +84,25 @@ def format_usd(amount: Decimal) -> str:
 
 
 def budget_line(now: datetime | None = None) -> str:
-    """"💰 Gasto del mes: USD 0,42 de 10,00". Nunca lanza."""
+    """"💰 Gasto del mes: USD 0,42 de 10,00", más lo que tiene tope propio (Apify, si gastó) y el
+    aviso cuando pasó el corte (desde ahí solo sigue Haiku). Nunca lanza."""
     from core import costs
 
     budget = format_usd(Decimal(str(settings.MONTHLY_BUDGET_USD)))
     try:
-        spent = format_usd(costs.month_total(now))
+        total = costs.month_total_general(now)  # sin Apify: tiene su tope propio
+        by_provider = costs.month_by_provider(now)
     except Exception:  # DB caída, etc.: el brief sale igual
         log.exception("no se pudo calcular el gasto del mes")
         return f"💰 Gasto del mes: no disponible (presupuesto USD {budget})"
-    return f"💰 Gasto del mes: USD {spent} de {budget}"
+    parts = [f"💰 Gasto del mes: USD {format_usd(total)} de {budget}"]
+    cap = costs.provider_cap("apify")
+    if cap is not None and by_provider.get("apify"):
+        parts.append(f"Apify USD {format_usd(by_provider['apify'])} de {format_usd(cap)}")
+    hard_stop = Decimal(str(settings.BUDGET_HARD_STOP_USD))
+    if hard_stop <= total < Decimal(str(settings.MONTHLY_BUDGET_USD)):
+        parts.append(f"⚠️ pasó los USD {format_usd(hard_stop)}: solo sigue Haiku")
+    return " · ".join(parts)
 
 
 def header(now: datetime) -> str:
@@ -166,8 +169,6 @@ def lead_section(
         is_done = lead is None or lead_id in done
         blocks.append(lead_block(n, lead, lead_id, done=is_done))
         rows.append(lead_buttons(n, lead_id, lead, done=is_done))
-    if any(lead is not None and not lead.instagram for _, lead in entries):
-        blocks.append(IG_HINT)
     return "\n\n".join(blocks), rows
 
 

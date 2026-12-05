@@ -1,5 +1,7 @@
 # Uso diario de Jarvis
 
+> **Actualización 2026-11-08:** se eliminaron del proyecto la **voz** (Vapi, widget, `/voice/`, `/llamadas`, "Lo llamo después", voz local Whisper/Piper) y la **Fábrica** (`/armar`, `apps/factory`, `templates_repo/`, builder, Cloudflare Pages de previews). Las secciones marcadas *(eliminado)* quedan como nota histórica; las menciones sueltas a esas piezas en el resto de la guía están obsoletas. Ver `docs/CONTEXTO.md`.
+
 Cómo se usa una vez puesto en marcha ([01 — Puesta en marcha](01-puesta-en-marcha.md)). Si
 algo no anda, [04 — Troubleshooting](04-troubleshooting.md); para entender el porqué de cada
 cosa, [02 — Arquitectura](02-arquitectura.md).
@@ -29,6 +31,10 @@ Horarios en **hora de Córdoba** (`America/Argentina/Cordoba`), definidos en
 | Cuándo | Qué pasa | Qué ves en Telegram |
 | --- | --- | --- |
 | **Lunes a viernes 07:30** | Brief unificado: agenda de hoy (Notion + Google Calendar), vencimientos de la semana, top 3 de leads, llamadas para devolver y el gasto del mes | Un mensaje "☀️ Brief de leads y agenda — <día> <dd/mm>", silencioso, con botones por lead. Sábados y domingos no hay brief |
+| **Cada 15 minutos** | Monitor de webs de clientes: chequea la web de cada contacto que tenga una cargada (sin IA, sin costo) | Solo si cambia el estado: "🔴 Web caída: <cliente>" al caerse y "🟢 Web recuperada" al volver. Si sigue caída no repite. Se apaga con `MONITOR_WEBS_ACTIVO=false` |
+| **Cada 15 minutos** | Publicación del día: piezas `programado` con fecha de hoy y hora ya cumplida (la de la pieza, o `PUBLICACION_HORA_DEFAULT`, 19:00) que todavía no se mandaron | "📲 Toca publicar: <idea> (<formato>)", las placas/archivos en orden (fotos en álbum de hasta 10), la nota de lo que no se pudo mandar por tamaño y el caption en un bloque para copiar, con botones ✅ Publicada / ⏰ Mañana. Piezas sin archivos ni caption: un solo recordatorio. Se apaga con `PUBLICACION_AVISOS_ACTIVO=false` |
+| **Todos los días 09:00** | Seguimiento: leads en `contactar`/`contactado` y consultas sin responder que llevan `SEGUIMIENTO_DIAS` días (3) sin moverse; Haiku redacta un borrador de WhatsApp | "💬 Seguimiento: <nombre>" con el borrador en un bloque para copiar y botones "📲 Abrir en WhatsApp" (link `wa.me` con el texto cargado) y "Ver ficha". **No se manda nada**: el que toca "Enviar" sos vos. Máx. 5 por corrida y uno por lead/consulta cada X días. Se apaga con `SEGUIMIENTO_ACTIVO=false` |
+| **Domingos 19:00** | Revisión semanal: números de los últimos 7 días (leads, consultas, presupuestos, cobrado, horas, piezas publicadas, quién espera respuesta, cobros vencidos) y 3 sugerencias concretas de Haiku | "📊 Revisión semanal". Sin presupuesto de Anthropic llegan los números sin sugerencias. Se apaga con `REVISION_SEMANAL_ACTIVA=false` |
 | **Domingos 02:00** | Prospección: busca en Google Places con todas las búsquedas activas, refresca leads de más de 30 días y chequea las webs | "🔎 Prospección semanal" con búsquedas, leads nuevos, refrescados, webs chequeadas y requests de Places que quedan |
 | **Domingos 04:00** | Manda a Claude (Batch API) los leads en estado `nuevo` para puntuarlos de 0 a 100 | Nada |
 | **Cada 30 minutos** | Cobra los batches de puntuación que hayan terminado y pasa esos leads a `sugerido` | Nada (los leads aparecen en el próximo brief) |
@@ -66,6 +72,14 @@ responde nada. `/help` lista lo registrado.
 | `/buscar ahora` | Corre la prospección semanal ya. Pide confirmación (muestra cuántos requests de Places quedan) | `/buscar ahora` |
 | `/llamadas` | Últimas 10 llamadas del asistente de voz, sección "Para devolver" y gasto y minutos de voz del mes | `/llamadas` |
 | `/armar landing\|bot\|recepcionista <lead>` | Arma un borrador de la Fábrica para un lead (ver [`/armar` de punta a punta](#armar-de-punta-a-punta)) | `/armar landing Ferretería López`, `/armar bot #12` |
+| `/publicada <id> <link>` | Marca la pieza publicada y guarda el link (`https://www.instagram.com/...`); con link inválido no cambia nada | `/publicada 12 https://www.instagram.com/p/ABC123/` |
+| `/metricas <id> likes 40 guardados 5 …` | Carga métricas de la pieza (cualquier subconjunto de `likes`, `guardados`, `comentarios`, `compartidos`, `alcance`, `consultas`; enteros) y responde el puntaje | `/metricas 12 likes 40 guardados 5 comentarios 3 compartidos 2 alcance 900 consultas 1` |
+| `/publicadas` | Las últimas 10 publicadas sin métricas (id, idea, fecha), para saber qué cargar | `/publicadas` |
+
+**Publicación del día:** el botón **✅ Publicada** marca la pieza como publicada y te pide el link
+(`/publicada <id> <link>`; no hay "el próximo mensaje es el link"). **⏰ Mañana** pasa la fecha +1 día y
+vuelve a mandarla mañana. En el panel, la ficha de la pieza tiene la hora, "Marcar publicada" (con link),
+el estado "Enviada a Telegram …" y "Reenviar a Telegram" (la manda ya, sin mirar estado ni hora).
 
 Notas:
 
@@ -99,32 +113,17 @@ armable, `🛠 Armar <servicio>` (lleva a la confirmación de `/armar` en un men
 muestra estado, rubro y localidad, motivo del score, servicio sugerido, dirección, teléfono,
 rating, resultado del chequeo de la web y las últimas 5 interacciones.
 
-### En el aviso "quiere hablar ahora"
+### En el aviso "quiere hablar ahora" *(eliminado)*
 
-- `📞 Llamar`: abre una página de Jarvis (`/tg/llamar/...`) que dispara el marcador del
-  teléfono (Telegram no permite `tel:` en botones). Solo aparece si `PUBLIC_BASE_URL` es https.
-- `💬 WhatsApp`: abre `wa.me/<número>`.
-- `⏰ Lo llamo después`: te avisa a las 2 horas y marca la llamada como "para devolver".
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ### En `/buscar ahora` y `/armar`
 
 `✅ Sí, buscar` / `✖️ Cancelar` y `✅ Sí, armar` / `✖️ Cancelar`. Cancelar no gasta nada.
 
-### Llamadas "para devolver": limitación conocida
+### Llamadas "para devolver": limitación conocida *(eliminado)*
 
-Una llamada marcada como pendiente de devolver (`callback_pendiente`) aparece en "📌 Para
-devolver" del brief y de `/llamadas` **hasta que la limpies a mano**: hoy no hay botón ni
-comando que la marque como resuelta, y en el admin las llamadas son de solo lectura. Para
-resolverla:
-
-```bash
-docker compose exec web python manage.py shell -c "from apps.voice.models import Call; Call.objects.filter(pk=<id>).update(callback_pendiente=False)"
-```
-
-El `<id>` es el de la llamada en `/admin/voice/call/`. (Para resolver todas:
-`Call.objects.filter(callback_pendiente=True).update(callback_pendiente=False)`.)
-
----
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ## Mensajes libres
 
@@ -156,65 +155,9 @@ Detalles:
 
 ---
 
-## `/armar` de punta a punta
+## `/armar` de punta a punta *(eliminado)*
 
-La Fábrica genera el contenido de un servicio para un lead y lo compila. **Nada se le manda al
-cliente**: el resultado es solo para vos.
-
-1. `/armar landing <lead>` (o `bot` / `recepcionista`). `<lead>` es un id (`12` o `#12`) o texto
-   del nombre. Si hay varios resultados te muestra botones para elegir (hasta 8). También podés
-   arrancar desde la ficha de `/lead` con `🛠 Armar ...`.
-2. Te muestra la **confirmación de costo**: qué se va a armar, para quién, costo estimado
-   (landing ~USD 0,05; bot y recepcionista ~USD 0,04; hasta el doble si reintenta), el gasto del
-   mes y el modelo: Sonnet normal, o Haiku "económico" (aviso `⚠️ Sonnet está cortado por
-   presupuesto...`) si Sonnet no tiene presupuesto. Sin presupuesto para ninguno, no aparece el
-   botón. Tocá `✅ Sí, armar`.
-3. El mensaje pasa a `⏳ Armando ... Te aviso cuando esté (tarda unos minutos)`. (El doble tap
-   está protegido: `Ya lo estoy armando`.)
-4. Cuando termina te llega un mensaje `✅ Borrador de ... listo · borrador #N` con:
-   - **Landing:** `🔗 Preview: https://...pages.dev`. Un sitio de vista previa en Cloudflare Pages
-     (con `noindex`, que se borra solo a los 60 días).
-   - **Bot y recepcionista:** no suben nada. Te dice `📦 El JSON quedó en el servidor: <ruta>`.
-   - Los campos **`[COMPLETAR]`**: `✏️ Campos [COMPLETAR] (N)` con la ruta de cada uno.
-   - `🔒 No se mandó nada al cliente. Revisalo antes de mandarlo.`
-5. Si algo falló verás `Sin preview: <error>`; ver [04](04-troubleshooting.md#armar-falla).
-
-### Qué hacer con los `[COMPLETAR]`
-
-Claude solo escribe lo que está en la ficha del lead. Todo dato que no está (premios,
-certificaciones, un teléfono que falta...) o un campo requerido que omitió queda como el texto
-`[COMPLETAR]`. Tenés que reemplazarlos **antes** de entregar: el borrador no se regenera con
-tus cambios. Cómo:
-
-- Landing: el contenido está en `builds/<lead>-<fecha>/content.json` (en la carpeta del repo del
-  servidor). **No hay un comando para recompilar** con tus cambios. Lo más simple: enriquecé la
-  ficha del lead (con `/nota` o en el admin) y pedí un `/armar` nuevo para que Claude tenga más
-  datos (cuesta otra vez). Alternativa manual: editá `content.json` y corré `npm run build` en esa
-  carpeta con Node instalado (por ejemplo en tu PC), y subí `out/` vos mismo.
-- Bot y recepcionista: la carpeta `builds/<lead>-<fecha>/` tiene `content.json` y `dist/flow.json`
-  / `dist/assistant.json` (la ruta exacta te la da el mensaje). Cada plantilla tiene un
-  `README.md` en `templates_repo/<plantilla>/` con cómo importarla (n8n / Vapi).
-
-### El "Deliverable" en el admin
-
-Cada `/armar` crea un registro en **Deliverables** (`/admin/factory/deliverable/`). Columnas útiles:
-`lead_id`, `kind`, `estado`, "Preview" (link al preview, o la ruta del build si no hay),
-`[COMPLETAR]` (cuántos quedaron), `modelo_economico` (¿lo generó Haiku?). Dentro del registro (solo
-lectura) ves `content` (el JSON generado), `pendientes` (rutas con `[COMPLETAR]`), `build_path`,
-`pages_project`, `modelo` y `error`. Lo único que editás es `estado`: acciones "Marcar como
-borrador / enviado / aprobado / descartado" para llevar el control de tus entregas.
-
-> El mensaje de Telegram dice "bajalo desde el admin", pero el admin **no tiene botón de
-> descarga**: muestra la ruta (`build_path`) y el `content`. El archivo está en la carpeta
-> `builds/` del repo en el servidor (por ejemplo `scp usuario@servidor:jarvis-estudio/builds/...`).
-> Los archivos los crea el contenedor como `root`; son legibles pero para borrarlos vas a
-> necesitar `sudo`.
-
-`builds/` no se limpia sola (solo se borran los previews de Cloudflare). Cada build trae su
-propio `node_modules` (el `npm ci` corre adentro): revisá el espacio de vez en cuando y borrá
-builds viejos que ya no uses.
-
----
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ## Django Admin como CRM
 
@@ -246,30 +189,9 @@ Tips:
 
 ---
 
-## El widget de voz
+## El widget de voz *(eliminado)*
 
-**Lo que ve el cliente** (en la web del estudio): un botón flotante "Hablar con el asistente" y el
-aviso "Asistente automático · la conversación puede quedar grabada". Al tocarlo, el navegador pide el
-micrófono y la conversación va directo navegador ↔ Vapi (Jarvis no ve el audio). El asistente se
-presenta, avisa que la llamada puede quedar grabada y puede: ofrecer horarios libres, agendar una
-llamada tuya con el cliente, o avisarte que quiere hablar ahora. Una llamada dura como máximo 5
-minutos (y 20 s de silencio la corta).
-
-Si no hay servicio (voz cortada por presupuesto o sin configurar) el botón se reemplaza por
-"Escribinos por WhatsApp" (link de `VOICE_WHATSAPP_URL`); si tampoco hay link, no aparece nada.
-
-**Lo que recibís vos:** el aviso urgente con sonido si pide hablar ahora, el aviso de "callback
-agendado" (y el evento en tu calendario), el resumen al terminar la llamada, el registro de la
-llamada en el admin (`/admin/voice/call/`) y, si dejó teléfono, el lead asociado o creado. Las
-llamadas para devolver salen en el brief y en `/llamadas`. Las transcripciones se borran a los 30
-días.
-
-Para probar sin la web del estudio: `https://jarvis.<tu-dominio>/voice/widget/demo.html`. Para cambiar
-qué dice o hace el asistente: editá `apps/voice/prompts/assistant_system.md` o
-`apps/voice/assistant.json` y corré `docker compose run --rm web python manage.py sync_vapi_assistant`.
-Para apagar el widget: sacá el `<script>` de la web (o dejá que el presupuesto lo corte solo a los USD 9).
-
----
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ## Controlar el gasto
 
@@ -359,3 +281,24 @@ docker compose exec web python manage.py shell -c "from core import costs; print
 ```
 
 Para prospectar ya, en Telegram usá `/buscar ahora` (es lo mismo que la tarea del domingo).
+
+## Hoy y embudo
+
+- **Panel → Hoy** (también arriba del Inicio) y **`/hoy`** en Telegram: qué publicar hoy (con si tiene archivos/caption y si ya se mandó), a quién responder (leads en `contactar` o `mas_tarde` vencido, y consultas nuevas/con plan sin responder hace más de 2 h, la más vieja primero), tareas vencidas o de hoy + compromisos, y qué cobrar (cobros pendientes vencidos, de hoy o de los próximos 7 días). El brief diario suma una línea por cada cobro vencido.
+- **Panel → Embudo**: leads → consultas → presupuestos (creados en el período) → proyectos (con cliente) → cobrado, últimos 30/90/365 días, con % entre etapas y la mayor caída resaltada. Abajo, el ranking "Qué rinde" (ARS por hora, por proyecto).
+- Para que un proyecto cuente en el embudo, elegí su **cliente** (un contacto) en la ficha del proyecto; los movimientos de ese proyecto heredan el cliente. La ficha del contacto muestra sus proyectos y lo cobrado en ARS/USD, y Finanzas filtra por cliente.
+
+## Presupuestos, cobros y horas
+
+- **Presupuestos** (Panel → Presupuestos): desde una consulta, "Crear presupuesto desde el plan" arma un ítem por etapa del plan de trabajo (con su estimación en horas) y **precio 0 para que lo completes**; el plan no trae precios. Número automático `AAAA-NNN` por año. Validez 15 días por defecto, moneda ARS/USD, condiciones en notas.
+- **PDF**: "Descargar PDF" (banda oscura, Geist, "[ PRESUPUESTO ]"). "Guardar el PDF" lo adjunta a la consulta o al proyecto. Datos del estudio (CUIT, condición IVA, email, teléfono…) con `ESTUDIO_DATOS` en `.env` (JSON); sin eso sale el nombre y la web.
+- **Aceptar**: "Marcar aceptado" puede crear el proyecto (activo, con el cliente; si venía de una consulta crea el contacto) y sus cobros: anticipo 50% hoy y saldo a 30 días. Se puede repetir sin duplicar.
+- **Cobros** (Panel → Cobros, y en la ficha del proyecto): pendientes / vencidos / cobrados. "Marcar cobrado" crea el ingreso en Finanzas (con cliente y proyecto) una sola vez. Telegram: `/cobros`.
+- **Horas**: en la ficha del proyecto, "Sumar horas"; la ficha muestra horas, cobrado y **$/hora** por moneda. Telegram: `/horas <proyecto_id> <horas> [nota]` (ej. `/horas 3 2,5 armé el home`).
+
+## Agentes: seguimiento, revisión semanal y monitor de webs
+
+- **Seguimiento**: cada mañana, por cada lead (`contactar` o `contactado`) o consulta (`nueva`, `plan_listo`, `plan_fallido`) que lleva `SEGUIMIENTO_DIAS` días sin moverse, Ulisao te manda un borrador de WhatsApp. Si el contacto tiene teléfono, el botón abre WhatsApp con el texto ya cargado; si dejó un email, solo ves el texto. Nunca se envía solo, y no se redacta otro borrador del mismo lead o consulta hasta que pase otra ventana de X días. Una consulta pasada a `contactada` deja de aparecer (no guarda desde cuándo).
+- **Revisión semanal**: los domingos a la noche, los números de la semana y 3 sugerencias. Usa Haiku y cuenta en el gasto del mes (`/gasto`); si el presupuesto se agotó, igual llegan los números.
+- **Monitor de webs**: cargá la **web** en la ficha del contacto (Panel → Contactos). Cada 15 minutos se chequea (timeout `MONITOR_WEBS_TIMEOUT_S`, 10 s; un reintento antes de dar la web por caída). Cuenta como caída un error de conexión, un timeout, un 5xx o un 404; un 401/403/429 se toma como "responde". Solo avisa al cambiar de estado.
+- Interruptores en `.env`: `SEGUIMIENTO_ACTIVO`, `SEGUIMIENTO_DIAS`, `SEGUIMIENTO_MAX_POR_CORRIDA`, `REVISION_SEMANAL_ACTIVA`, `MONITOR_WEBS_ACTIVO`, `MONITOR_WEBS_TIMEOUT_S`.

@@ -12,7 +12,7 @@ def test_registra_webhook(tg_api):
     assert call.request.url.path.endswith("/setWebhook")
     payload = json.loads(call.request.content)
     assert payload == {
-        "url": f"https://jarvis.example.com/tg/{SECRET}",
+        "url": "https://jarvis.example.com/tg/webhook/",  # el secreto va solo en secret_token
         "secret_token": SECRET,
         "allowed_updates": ["message", "callback_query"],
         "drop_pending_updates": True,
@@ -34,6 +34,12 @@ def test_config_invalida(tg_api, settings, field, value):
     with pytest.raises(CommandError):
         call_command("set_telegram_webhook")
     assert tg_api.calls.call_count == 0
+
+
+def test_no_imprime_el_secreto(tg_api, capsys):
+    call_command("set_telegram_webhook")
+    out = capsys.readouterr().out
+    assert "/tg/webhook/" in out and SECRET not in out
 
 
 def test_telegram_rechaza(tg_api):

@@ -1,20 +1,22 @@
 # Jarvis del Estudio
 
-Herramienta interna de un solo usuario (Ulises). Prospector de leads, voz para
-clientes (Vapi web), fábrica de servicios y asistente personal. Spec y tareas en
+Herramienta interna de un solo usuario (Ulises). Prospector de leads, asistente
+personal y consultas de clientes desde la web del estudio (`sitio/`), con plan de
+trabajo por consulta. De cara al usuario el asistente se llama **Ulisao**. La voz
+(Vapi) y la fábrica de servicios se eliminaron el 2026-11-08. Spec y tareas en
 `docs/fases/` (solo lectura). Presupuesto de producción: **USD 10/mes**; todo gasto
 de API pasa por `core.costs`.
 
 **Antes de hacer nada, leé [`docs/CONTEXTO.md`](docs/CONTEXTO.md):** estado actual,
-decisiones tomadas en chats (voz en pausa, deploy en un VPS pago, presupuesto)
+decisiones tomadas en chats (voz y fábrica eliminadas, deploy en Oracle, presupuesto)
 y qué sigue. Las conversaciones previas no se conservan; si se decide algo nuevo,
 anotalo ahí y en `docs/decisiones.md`.
 
 ## Stack
 
-Django 5 + DRF (el Django Admin es el CRM) · Celery + Redis + beat · Postgres 16 ·
-Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en Fábrica) ·
-python-telegram-bot (webhook) · Notion API · Vapi Web SDK · pytest + pytest-django,
+Django 5 (el Django Admin es el CRM; sin DRF) · Celery + Redis + beat · Postgres 16 ·
+Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en los planes de trabajo de Consultas y los guiones de marketing) ·
+python-telegram-bot (webhook) · Notion API · pytest + pytest-django,
 respx/responses para mockear HTTP, freezegun. Corre en un VPS con Docker Compose.
 
 ## Estructura
@@ -28,8 +30,13 @@ core/                 paquete del proyecto (Arquitecto en Fase 0; después solo 
   notify/             interfaz Notifier
   celery.py, urls.py, wsgi.py, asgi.py
 apps/<app>/           apps Django: name="apps.<app>", label="<app>"; tests en apps/<app>/tests/
-templates_repo/       plantillas de la Fábrica
-web_widget/           widget de voz para la web del estudio
+apps/consultas/       consultas de la web del estudio (Ulisao): endpoint, modelo y plan de trabajo
+apps/marketing/       piezas de Instagram (carrusel/historia; los reels son a mano y no cuentan): guion de Sonnet + render Remotion (remotion/), métricas a mano, estrategia 70/30 e ideas semanales (README.md)
+apps/estudio/negocio.py  presupuestos (PDF con fpdf2 + Geist en pdf/), cobros y horas (`/horas`, `/cobros`)
+apps/estudio/agentes.py  agentes S6: seguimiento (borradores de WhatsApp, nunca se mandan), revisión semanal (domingo) y monitor de webs de clientes (`Contacto.web`)
+apps/estudio/tasks.py   publicación del día a Telegram (cada 15 min); el bot suma /publicada, /metricas y /publicadas (apps/bot/handlers/publicaciones.py)
+apps/archivos/        adjuntos (png/jpg/mp4/pdf/txt/zip…) de piezas, proyectos y consultas en MEDIA_ROOT/adjuntos, solo vía vistas staff del panel; `importar_adjuntos <zip|carpeta>...`
+sitio/                web del estudio (estática, Cloudflare Pages)
 tests/e2e/            tests de integración (QA)
 docs/                 fases/, CONTRATOS.md, COLA.md, decisiones.md
 ```
@@ -45,9 +52,13 @@ Cada agente edita **solo** su carpeta. Cambios fuera de ella se piden al Despach
 | Datos | `apps/leads/` | 1.D* |
 | IA | `apps/llm/` | 1.I*, 3.I* |
 | Telegram | `apps/bot/` | 1.T*, 2.T*, 3.T*, 4.T* |
-| Voz | `apps/voice/`, `web_widget/` | 2.V* |
-| Fábrica | `apps/factory/`, `templates_repo/` | 3.F* |
 | Personal | `apps/personal/` | 4.P* |
+| Consultas | `apps/consultas/` | 9.C* |
+| Marketing | `apps/marketing/` | 12.M*, 12.R* |
+| Sitio | `sitio/` | 9.W* |
+| Archivos | `apps/archivos/` | S2 (mejoras panel/bot) |
+| Estudio | `apps/estudio/` | 11.E* |
+| Panel | `apps/panel/` | 11.P* |
 | QA | `tests/e2e/` | N.Q |
 
 ## Reglas para subagentes
@@ -92,7 +103,7 @@ docker compose down            # (-v borra también los datos)
 
 - **URL pública:** `PUBLIC_BASE_URL` en `.env` (placeholder: `https://jarvis.<tu-dominio>`).
   Su host se agrega solo a `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`. Webhooks:
-  Telegram en `${PUBLIC_BASE_URL}/tg/...`, Vapi en `${PUBLIC_BASE_URL}/voice/...`.
+  Telegram en `${PUBLIC_BASE_URL}/tg/...`.
 - **Healthcheck:** `GET /healthz` → `200 {"status": "ok"}`. Sin auth y sin DB.
 - **Servicio:** `cloudflared` (`cloudflare/cloudflared`, versión fijada) está en el
   profile `tunnel`, así `docker compose up` anda sin token. Para levantarlo:
@@ -101,12 +112,13 @@ docker compose down            # (-v borra también los datos)
   tunnel → Cloudflared → nombre `jarvis` → copiar el token (lo que sigue a
   `--token` en el comando que muestra) a `CLOUDFLARE_TUNNEL_TOKEN` en `.env`.
   En *Public Hostnames* agregar, con service `HTTP` → `web:8000`:
-  `jarvis.<dominio>` path `^/healthz$`, path `^/tg/.*` y path `^/voice/.*`.
+  `jarvis.<dominio>` path `^/healthz$`, y path `^/tg/.*` (y `^/api/ulisao/.*` para la web).
   **No publicar `/admin`** (ni un hostname sin path). Si se quiere el admin desde
-  afuera: hostname con Cloudflare Access (Zero Trust → Access → Applications) y
-  `ADMIN_VIA_TUNNEL=true`. Por defecto Django devuelve 404 a `/admin` cuando el
-  request trae `Cf-Ray`/`Cf-Connecting-Ip` (segunda capa); desde la LAN
-  (`127.0.0.1:8000`) el admin anda normal.
+  afuera: hostname aparte con Cloudflare Access (Zero Trust → Access → Applications) y
+  ese hostname en `ADMIN_HOSTS` (`ADMIN_VIA_TUNNEL=true` solo ya no alcanza). Por
+  defecto Django devuelve 404 a `/admin` y `/panel` cuando el request trae
+  `Cf-Ray`/`Cf-Connecting-Ip` y el host no está en `ADMIN_HOSTS` (segunda capa); desde
+  la LAN (`127.0.0.1:8000`) el admin anda normal.
 - **Probar:** `curl -i https://jarvis.<dominio>/healthz` desde fuera de la red
   (ej. datos del celular) → 200. `curl -i https://jarvis.<dominio>/admin/` → 404.
 - **Rotar el token:** en el dashboard, Tunnels → `jarvis` → *Refresh token* (o crear

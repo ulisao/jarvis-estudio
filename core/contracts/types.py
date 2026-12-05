@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from urllib.parse import quote
 from datetime import datetime, timezone
 from decimal import Decimal
 from enum import StrEnum
@@ -32,7 +33,7 @@ class LeadStatus(StrEnum):
 
 
 class ServiceKind(StrEnum):
-    """Servicio que ofrece el estudio (sugerido por la IA o armado por la Fábrica)."""
+    """Servicio que ofrece el estudio (sugerido por la IA al puntuar un lead)."""
 
     LANDING = "landing"
     BOT_WHATSAPP = "bot_whatsapp"
@@ -44,23 +45,16 @@ class InteractionKind(StrEnum):
     """Tipo de `Interaction` (historial de un lead)."""
 
     NOTA = "nota"  # nota manual (/nota, audio con intención nota_lead)
-    LLAMADA = "llamada"  # llamada de voz terminada (Vapi)
-    CALLBACK = "callback"  # pidió que lo llamen (schedule_callback)
+    LLAMADA = "llamada"  # histórico: llamada de voz (la voz se eliminó; quedan filas viejas)
+    CALLBACK = "callback"  # histórico: pedido de rellamada de la voz (se eliminó; quedan filas viejas)
     CONTACTO = "contacto"  # Ulises lo contactó por fuera (WhatsApp, visita, etc.)
     ESTADO = "estado"  # cambio de estado registrado por el sistema
-
-
-class DeliverableStatus(StrEnum):
-    BORRADOR = "borrador"
-    ENVIADO = "enviado"
-    APROBADO = "aprobado"
-    DESCARTADO = "descartado"
 
 
 class LeadSource(StrEnum):
     PLACES = "places"
     MANUAL = "manual"
-    VOZ = "voz"
+    VOZ = "voz"  # histórico: leads creados por la voz (se eliminó; quedan filas viejas)
 
 
 # --- Helpers --------------------------------------------------------------------
@@ -117,7 +111,15 @@ class PlaceData:
 
     @property
     def maps_url(self) -> str:
-        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+        return maps_url_for(self.place_id)
+
+
+def maps_url_for(place_id: str | None) -> str:
+    """Link a Google Maps de un `place_id` ("" si no hay), con el id codificado para URL: va dentro
+    de links Markdown de Telegram y sale del scraping (un `)` o un espacio rompían el link)."""
+    if not place_id:
+        return ""
+    return f"https://www.google.com/maps/place/?q=place_id:{quote(place_id, safe='')}"
 
 
 @dataclass
@@ -150,9 +152,7 @@ class Lead:
 
     @property
     def maps_url(self) -> str:
-        if not self.place_id:
-            return ""
-        return f"https://www.google.com/maps/place/?q=place_id:{self.place_id}"
+        return maps_url_for(self.place_id)
 
 
 @dataclass
@@ -207,13 +207,46 @@ ButtonRows = list[list[Button]]
 
 @dataclass
 class SentMessage:
-    """Lo que devuelve/registra un Notifier por cada mensaje enviado."""
+    """Lo que devuelve/registra un Notifier por cada mensaje enviado.
+    Si fue un envío de archivos (`send_media`), `media` trae el grupo enviado y `text` va vacío."""
 
     message_id: int
     text: str
     buttons: ButtonRows | None = None
-    urgent: bool = False
-    call_link: str | None = None
+    media: list["MediaItem"] | None = None
+
+
+# Límites de Telegram para archivos que sube el bot.
+ALBUM_MAX = 10  # fotos por álbum (sendMediaGroup)
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+MEDIA_KINDS = ("photo", "video", "document")
+
+
+@dataclass
+class MediaItem:
+    """Un archivo local para mandar por Telegram. `kind`: `photo` (<= 10 MB), `video` o `document`
+    (<= 50 MB)."""
+
+    path: str
+    name: str
+    kind: str = "document"
+
+    def __post_init__(self) -> None:
+        if self.kind not in MEDIA_KINDS:
+            raise ValueError(f"kind inválido {self.kind!r}; válidos: {MEDIA_KINDS}")
+
+
+def chunk_media(items: list[MediaItem]) -> list[list[MediaItem]]:
+    """Agrupa en el orden dado: fotos consecutivas en álbumes de hasta `ALBUM_MAX`; cada video y
+    cada documento va solo (así se mandan como video / documento)."""
+    grupos: list[list[MediaItem]] = []
+    for item in items:
+        if item.kind == "photo" and grupos and grupos[-1][0].kind == "photo" and len(grupos[-1]) < ALBUM_MAX:
+            grupos[-1].append(item)
+        else:
+            grupos.append([item])
+    return grupos
 
 
 @dataclass
@@ -230,58 +263,88 @@ class Item:
     id: str = ""
 
 
+# Aviso que va al final del Markdown cuando el plan se cortó por `max_tokens` (9.I2).
+AVISO_PLAN_TRUNCADO = '> ⚠️ Este plan se cortó por largo: faltan secciones. Usá "Regenerar plan" en el admin.'
+# Comienzo del aviso que va debajo del título cuando los bloques de código del plan traen
+# comandos, instalaciones o links: se copian a Claude Code y la consulta es texto no confiable.
+AVISO_PLAN_REVISAR = "> ⚠️ Revisar antes de copiar los prompts: traen comandos, instalaciones o links"
+
+_BLOQUE_CODIGO = re.compile(r"^[ \t]*```[^\n]*\n(.*?)(?:^[ \t]*```[^\n]*$|\Z)", re.S | re.M)
+_RIESGO = re.compile(
+    r"https?://[^\s`'\"<>()\[\]{}|]+"
+    r"|\b(?:curl|wget|bash|npx|base64)\b"
+    r"|\bsh\s+-c\b"
+    r"|\bpip3?\s+install\b"
+    r"|\bnpm\s+(?:install|i)\b",
+    re.IGNORECASE,
+)
+
+
+def riesgos_en_codigo(codigo: str, instagram: str = "") -> list[str]:
+    """Comandos, instalaciones y links de un bloque de código, en orden y sin repetir.
+
+    El link al `instagram` ya validado de la consulta (`[A-Za-z0-9._]`) no cuenta."""
+    perfil = re.compile(rf"https?://(?:www\.)?instagram\.com/{re.escape(instagram)}/?", re.I) if instagram else None
+    hallados: list[str] = []
+    for m in _RIESGO.finditer(codigo or ""):
+        texto = m.group(0)
+        if texto[:4].lower() == "http":
+            texto = texto.rstrip(".,;:!?")
+            if perfil and perfil.fullmatch(texto):
+                continue
+        else:
+            texto = " ".join(texto.lower().split())
+        if texto not in hallados:
+            hallados.append(texto)
+    return hallados
+
+
+def comandos_a_revisar(markdown: str, instagram: str = "") -> list[str]:
+    """`riesgos_en_codigo` de todos los bloques con vallas del Markdown (lo que se copia con un
+    botón); lo que está fuera de los bloques no cuenta."""
+    hallados: list[str] = []
+    for bloque in _BLOQUE_CODIGO.findall(markdown or ""):
+        hallados += [h for h in riesgos_en_codigo(bloque, instagram) if h not in hallados]
+    return hallados
+
+
 @dataclass
-class Call:
-    """Una llamada de voz terminada (Vapi, 2.V3)."""
+class WorkPlan:
+    """Salida de `LLMClient.generate_work_plan` (9.0): plan de trabajo en Markdown para una consulta.
 
-    id: int
-    vapi_call_id: str
-    duracion_seg: int
-    costo_usd: Decimal
-    resultado: str = ""  # "derivado_ahora" | "callback_agendado" | "abandono" | "sin_datos"
-    resumen: str = ""
-    lead_id: int | None = None
-    transcript_url: str = ""
-    nombre: str = ""
-    telefono: str = ""
-    callback_pendiente: bool = False  # hay que devolverle la llamada
-    created_at: datetime | None = None
+    `truncado` (9.I2): `True` si el modelo se cortó por `max_tokens`; el `markdown` termina
+    entonces con `AVISO_PLAN_TRUNCADO`. `revisar`: `True` si `comandos_a_revisar` encontró algo;
+    el `markdown` lleva entonces `AVISO_PLAN_REVISAR` debajo del título."""
+
+    markdown: str
+    titulo: str
+    model: str = "sonnet"
+    usd: float = 0.0  # costo real trackeado
+    truncado: bool = False
+    revisar: bool = False
 
 
 @dataclass
-class GeneratedContent:
-    """Salida de `LLMClient.generate_content` (3.I1)."""
+class GuionPieza:
+    """Salida de `LLMClient.generate_guion` (12.0): guion JSON de un reel o carrusel.
 
-    content: dict[str, Any]
-    model: str  # alias usado: "sonnet" o "haiku"
-    economico: bool = False  # True si cayó a Haiku por presupuesto
+    `data` ya viene como dict; lo valida quien llama con `core.contracts.guion.validar_guion`."""
 
-
-@dataclass
-class GeneratedHtml:
-    """Salida de `LLMClient.generate_landing_html` (8.0): una landing completa en un `index.html`."""
-
-    html: str
+    data: dict[str, Any]
     model: str = "sonnet"
     usd: float = 0.0  # costo real trackeado
 
 
 @dataclass
-class Deliverable:
-    """Un borrador armado por la Fábrica (3.F4)."""
+class IdeasPropuestas:
+    """Salida de `LLMClient.proponer_ideas` (agente de marketing): ideas para el banco.
 
-    id: int
-    lead_id: int
-    kind: ServiceKind
-    estado: DeliverableStatus = DeliverableStatus.BORRADOR
-    preview_url: str = ""
-    content: dict[str, Any] = field(default_factory=dict)
-    campos_completar: list[str] = field(default_factory=list)  # rutas con "[COMPLETAR]"
-    modelo_economico: bool = False
-    error: str = ""  # por qué no hay preview (validación, compilación, Cloudflare, credenciales)
-    build_path: str = ""  # carpeta del build o JSON renderizado (bot, recepcionista)
-    created_at: datetime | None = None
-    nota: str = ""  # aviso que no es error (ej. landing a medida fallida -> plantilla de respaldo)
+    Cada idea es un dict `{idea, pilar, formato, objetivo, tema, por_que}`; la valida quien llama
+    con `core.contracts.ideas.validar_idea`."""
+
+    ideas: list[dict[str, Any]]
+    model: str = "haiku"
+    usd: float = 0.0  # costo real trackeado
 
 
 # --- Instagram y perfil de marca (Fase 5) ----------------------------------------

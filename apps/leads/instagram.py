@@ -6,11 +6,20 @@ Uso (lo que llama 5.T1):
     profile = source.fetch("@ferre.tornillo")      # InstagramProfile
     images = source.download_images(profile)       # list[bytes], listas para la IA
 
+Instagram automático de los leads (leads-ig, `ig_enriquecer`):
+
+    perfil = source.fetch_perfil("ferre.tornillo")   # PerfilIG: + nombre, web, categoría, foto
+    foto = source.descargar_imagen(perfil.foto_url)  # solo del CDN de Instagram (`CDN_HOSTS`)
+    usuario = usuario_de_url("https://instagram.com/ferre.tornillo/")  # "" si no es un perfil
+
 Actor: `apify/instagram-profile-scraper`, endpoint síncrono
 `POST /v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items` con
 `{"usernames": [usuario]}`; devuelve un array de items. Campos usados: `username`,
-`biography`, `followersCount`, `private`, `latestPosts[].displayUrl|caption|type|childPosts`.
-Una cuenta inexistente vuelve como array vacío o como item con `error`.
+`biography`, `followersCount`, `private`, `latestPosts[].displayUrl|caption|type|childPosts`; y
+para `fetch_perfil` también `fullName`, `externalUrl`, `businessCategoryName`,
+`profilePicUrlHD|profilePicUrl` y `latestPosts[].timestamp` (verificados el 2026-10-29 en la
+página del actor; vienen hasta 12 posts). Una cuenta inexistente vuelve como array vacío o como
+item con `error`.
 
 Reglas:
 - Presupuesto: `costs.allow("apify", ESTIMATE_USD)` antes; `costs.track("apify", ...)` después
@@ -23,7 +32,9 @@ from __future__ import annotations
 
 import io
 import logging
+from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from django.conf import settings
@@ -35,27 +46,30 @@ from core.contracts.ports import (
     InstagramError,
     InstagramNotFound,
     InstagramPrivate,
+    InvalidInstagramUsername,
     normalize_instagram_username,
 )
 
-try:  # Pillow no está en requirements.txt: si la imagen lo trae, se usa; si no, se sigue sin él.
+try:  # Pillow viene en requirements.txt (lo pide fpdf2): re-codifica a JPEG; sin él se guardan los bytes crudos.
     from PIL import Image as _Image
 except ImportError:  # pragma: no cover - depende del entorno
     _Image = None
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ApifyInstagramSource", "InstagramNotConfigured", "ESTIMATE_USD", "RUN_SYNC_URL"]
+__all__ = ["ApifyInstagramSource", "InstagramNotConfigured", "ESTIMATE_USD", "RUN_SYNC_URL", "usuario_de_url"]
 
 PROVIDER = "apify"
 ACTOR = "apify~instagram-profile-scraper"
 RUN_SYNC_URL = f"https://api.apify.com/v2/acts/{ACTOR}/run-sync-get-dataset-items"
 
-# Estimación conservadora por corrida de un perfil. Fuente: página del actor en Apify
-# (pay-per-event, USD 1.60-2.60 por 1000 perfiles según plan => ~0.003 por perfil); se
-# usa 0.01 para cubrir el evento de arranque y cambios de precio. Se usa para `allow` y
-# para `track` (Apify no devuelve el costo en la respuesta síncrona).
-ESTIMATE_USD = 0.01
+# Costo por perfil, para `allow` y para `track` (Apify no devuelve el costo en la respuesta
+# síncrona). Verificado el 2026-10-29 en `pricingInfos` de
+# `GET https://api.apify.com/v2/acts/apify~instagram-profile-scraper` (pay-per-event, vigente desde
+# 2026-02-17): evento `profile` USD 0,0026 en el plan Free y no hay cobro de arranque (el add-on
+# `about-account`, USD 0,007, no se pide). Se usa 0,003 por las dudas. Antes era 0,01: con el
+# Instagram automático (~70 perfiles por semana) ese sobrecosto se comía el tope de Apify (leads-ig).
+ESTIMATE_USD = 0.003
 
 FETCH_TIMEOUT_S = 120.0
 IMAGE_TIMEOUT_S = 15.0
@@ -64,10 +78,86 @@ MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024  # más que esto se descarta
 MAX_RAW_BYTES = int(3.5 * 1024 * 1024)  # sin Pillow, solo pasan imágenes de hasta esto
 MAX_SIDE_PX = 1024
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+# Hosts de donde el Instagram automático baja imágenes (CDN de Instagram/Meta, solo https). Las URLs
+# vienen de la respuesta de Apify: sin esta lista, una respuesta rara haría pedir cualquier URL.
+CDN_HOSTS = ("cdninstagram.com", "fbcdn.net")
 
 
 class InstagramNotConfigured(InstagramError):
     """Falta `APIFY_TOKEN`: no se hace ninguna request."""
+
+
+@dataclass
+class PerfilIG:
+    """Perfil con lo que hace falta para validarlo contra el lead y mostrarlo en el panel (leads-ig).
+    No es contrato de `core/`: lo usan `ig_match` e `ig_enriquecer`, dentro de `apps.leads`."""
+
+    usuario: str
+    nombre: str = ""  # `fullName`
+    bio: str = ""  # `biography`
+    web: str = ""  # `externalUrl`
+    categoria: str = ""  # `businessCategoryName`
+    seguidores: int | None = None
+    foto_url: str = ""  # `profilePicUrlHD` o `profilePicUrl`
+    posts: list[str] = field(default_factory=list)  # imágenes de los posts, del más nuevo al más viejo
+    privada: bool = False
+
+
+# --- Links a perfiles (leads-ig) -------------------------------------------------
+
+IG_HOSTS = frozenset({"instagram.com", "www.instagram.com", "m.instagram.com", "instagr.am", "www.instagr.am"})
+# Primer tramo de rutas de Instagram que no son un perfil (posts, reels, historias, login...).
+RUTAS_NO_PERFIL = frozenset({
+    "p", "reel", "reels", "tv", "stories", "explore", "accounts", "direct", "about", "developer",
+    "legal", "web", "popular", "emails", "challenge", "privacy", "terms", "session", "oauth", "api",
+    "static", "s", "ar", "lite", "nametag", "directory", "topics", "locations", "tags", "_u", "_n",
+    "graphql", "share", "invites", "download", "press", "jobs", "blog",
+})
+# Pestañas de un perfil (`instagram.com/<usuario>/reels/`): siguen siendo ese perfil.
+PESTANAS_PERFIL = frozenset({"reels", "tagged", "guides", "channel", "feed"})
+
+
+def usuario_de_url(url: str | None) -> str:
+    """Usuario de un link a un **perfil** de Instagram (`instagram.com/<usuario>/`, con o sin
+    esquema, `www.`/`m.`, query o fragmento), normalizado; `""` si no es un perfil: posts
+    (`/p/...`, `/reel/...`, `/<usuario>/p/...`), historias, explore, login, otro host
+    (`l.instagram.com` redirige afuera) o un usuario inválido. No hace requests."""
+    text = (url or "").strip()
+    if not text:
+        return ""
+    if "://" not in text:
+        text = "https://" + text.lstrip("/")
+    try:
+        parts = urlsplit(text)
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return ""
+    if parts.scheme.lower() not in ("http", "https") or host not in IG_HOSTS:
+        return ""
+    tramos = [t for t in parts.path.split("/") if t]
+    if not tramos or tramos[0].lower() in RUTAS_NO_PERFIL:
+        return ""
+    if len(tramos) > 2 or (len(tramos) == 2 and tramos[1].lower() not in PESTANAS_PERFIL):
+        return ""
+    try:
+        return normalize_instagram_username(tramos[0])
+    except InvalidInstagramUsername:
+        return ""
+
+
+def imagen_permitida(url: str | None) -> bool:
+    """La URL es https, del CDN de Instagram (`CDN_HOSTS`) y sin puerto raro."""
+    try:
+        partes = urlsplit(str(url or "").strip())
+        host = (partes.hostname or "").lower()
+        puerto = partes.port
+    except ValueError:
+        return False
+    return (
+        partes.scheme == "https"
+        and puerto in (None, 443)
+        and any(host == h or host.endswith("." + h) for h in CDN_HOSTS)
+    )
 
 
 def _first_image(post: dict[str, Any]) -> str:
@@ -91,6 +181,14 @@ class ApifyInstagramSource:
         self.http = http or httpx.Client(timeout=FETCH_TIMEOUT_S)
 
     def fetch(self, usuario: str) -> ct.InstagramProfile:
+        return self._correr(usuario, self._parse)
+
+    def fetch_perfil(self, usuario: str) -> PerfilIG:
+        """Como `fetch` (mismo request, costo y excepciones), con nombre, web, categoría, foto de
+        perfil y los posts del más nuevo al más viejo: lo que usa el Instagram automático (leads-ig)."""
+        return self._correr(usuario, self._parse_perfil)
+
+    def _correr(self, usuario: str, parse):
         usuario = normalize_instagram_username(usuario)
         if not self.api_token:
             logger.error("Instagram: falta APIFY_TOKEN; no se hace la request")
@@ -98,27 +196,35 @@ class ApifyInstagramSource:
         if not costs.allow(PROVIDER, ESTIMATE_USD):
             logger.warning("Instagram: core.costs.allow() negó la corrida (techo del mes)")
             raise BudgetExceeded("presupuesto del mes agotado (core.costs)")
+        # Si el request llegó a Apify, el actor corre y se cobra aunque después falle algo (un 408
+        # del run-sync, un JSON roto, un timeout nuestro): se registra el costo en todos esos casos.
+        # Solo un error de conexión (no llegó) no se registra.
+        status, posts_n = "error", 0
         try:
-            response = self.http.post(
-                RUN_SYNC_URL,
-                headers={"Authorization": f"Bearer {self.api_token}"},
-                json={"usernames": [usuario]},
-                timeout=FETCH_TIMEOUT_S,
-            )
-        except httpx.HTTPError as exc:
-            # No se incluye `exc`: podría arrastrar la URL/headers.
-            raise InstagramError(f"Apify: error de red ({type(exc).__name__})") from None
-        if response.status_code >= 400:
-            raise InstagramError(f"Apify respondió {response.status_code}")
-        try:
-            items = response.json()
-        except ValueError:
-            raise InstagramError("Apify: respuesta no es JSON") from None
-        status = "ok"
-        posts_n = 0
-        try:
-            profile = self._parse(usuario, items)
-            posts_n = len(profile.posts)
+            try:
+                response = self.http.post(
+                    RUN_SYNC_URL,
+                    headers={"Authorization": f"Bearer {self.api_token}"},
+                    json={"usernames": [usuario]},
+                    timeout=FETCH_TIMEOUT_S,
+                )
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                status = "sin_conexion"
+                raise InstagramError(f"Apify: error de red ({type(exc).__name__})") from None
+            except httpx.HTTPError as exc:
+                # No se incluye `exc`: podría arrastrar la URL/headers.
+                status = "sin_respuesta"
+                raise InstagramError(f"Apify: error de red ({type(exc).__name__})") from None
+            if response.status_code >= 400:
+                status = f"http_{response.status_code}"
+                raise InstagramError(f"Apify respondió {response.status_code}")
+            try:
+                items = response.json()
+            except ValueError:
+                status = "json_invalido"
+                raise InstagramError("Apify: respuesta no es JSON") from None
+            profile = parse(usuario, items)
+            status, posts_n = "ok", len(profile.posts)
             return profile
         except InstagramNotFound:
             status = "not_found"
@@ -127,10 +233,11 @@ class ApifyInstagramSource:
             status = "private"
             raise
         finally:
-            costs.track(PROVIDER, "instagram_profile", ESTIMATE_USD, usuario=usuario, posts=posts_n, status=status)
+            if status != "sin_conexion":
+                costs.track(PROVIDER, "instagram_profile", ESTIMATE_USD, usuario=usuario, posts=posts_n, status=status)
 
     @staticmethod
-    def _parse(usuario: str, items: Any) -> ct.InstagramProfile:
+    def _item(usuario: str, items: Any) -> dict[str, Any]:
         if not isinstance(items, list):
             raise InstagramError("Apify: respuesta inesperada")
         raw = next((i for i in items if isinstance(i, dict) and not i.get("error") and i.get("username")), None)
@@ -138,6 +245,31 @@ class ApifyInstagramSource:
             raise InstagramNotFound(f"no existe @{usuario}")
         if raw.get("private") or raw.get("isPrivate"):
             raise InstagramPrivate(f"@{usuario} es una cuenta privada")
+        return raw
+
+    @classmethod
+    def _parse_perfil(cls, usuario: str, items: Any) -> PerfilIG:
+        raw = cls._item(usuario, items)
+        posts = [p for p in raw.get("latestPosts") or [] if isinstance(p, dict)]
+        # Instagram pone primero los posts fijados aunque sean viejos: acá, del más nuevo al más viejo
+        # (fecha ISO; sin fecha, al final).
+        posts.sort(key=lambda p: str(p.get("timestamp") or ""), reverse=True)
+        imagenes = [url for url in map(_first_image, posts) if url][:MAX_POSTS]
+        followers = raw.get("followersCount")
+        return PerfilIG(
+            usuario=usuario,
+            nombre=str(raw.get("fullName") or ""),
+            bio=str(raw.get("biography") or ""),
+            web=str(raw.get("externalUrl") or ""),
+            categoria=str(raw.get("businessCategoryName") or ""),
+            seguidores=int(followers) if isinstance(followers, (int, float)) else None,
+            foto_url=str(raw.get("profilePicUrlHD") or raw.get("profilePicUrl") or ""),
+            posts=imagenes,
+        )
+
+    @classmethod
+    def _parse(cls, usuario: str, items: Any) -> ct.InstagramProfile:
+        raw = cls._item(usuario, items)
         posts: list[ct.InstagramPost] = []
         for post in raw.get("latestPosts") or []:
             if not isinstance(post, dict):
@@ -166,17 +298,35 @@ class ApifyInstagramSource:
                 out.append(data)
         return out
 
+    def descargar_imagen(self, url: str) -> bytes | None:
+        """Una imagen del CDN de Instagram (`imagen_permitida`), en streaming, con tope de bytes y sin
+        seguir redirecciones; `None` si es de otro host o falla (leads-ig)."""
+        if not imagen_permitida(url):
+            logger.info("Instagram: imagen fuera del CDN de Instagram; no se baja")
+            return None
+        return self._download(url)
+
     def _download(self, url: str) -> bytes | None:
+        """La imagen, o `None`. Se lee en streaming y se corta al pasar `MAX_DOWNLOAD_BYTES`
+        (antes se bajaba entera a memoria y recién después se miraba el tamaño)."""
         try:
-            response = self.http.get(url, timeout=IMAGE_TIMEOUT_S)
+            with self.http.stream("GET", url, timeout=IMAGE_TIMEOUT_S) as response:
+                ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
+                declared = response.headers.get("content-length", "")
+                if response.status_code != 200 or ctype not in ALLOWED_TYPES:
+                    return None
+                if declared.isdigit() and int(declared) > MAX_DOWNLOAD_BYTES:
+                    return None
+                buf = bytearray()
+                for chunk in response.iter_bytes():
+                    buf += chunk
+                    if len(buf) > MAX_DOWNLOAD_BYTES:
+                        return None
         except httpx.HTTPError:
             logger.info("Instagram: no se pudo bajar una imagen")
             return None
-        ctype = response.headers.get("content-type", "").split(";")[0].strip().lower()
-        content = response.content
-        if response.status_code != 200 or ctype not in ALLOWED_TYPES or not content:
-            return None
-        if len(content) > MAX_DOWNLOAD_BYTES:
+        content = bytes(buf)
+        if not content:
             return None
         if _Image is None:
             return content if len(content) <= MAX_RAW_BYTES else None

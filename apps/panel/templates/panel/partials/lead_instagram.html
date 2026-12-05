@@ -1,0 +1,28 @@
+<section class="card ig" aria-label="Instagram">
+  <div class="card__head">
+    <h3 class="card__title">Instagram</h3>
+    <span class="chip chip--ig-{{ ig.estado }}">{{ ig.estado_label }}</span>
+  </div>
+  {% if ig.usuario %}
+  <div class="ig__perfil">
+    {% if ig.foto %}<img class="ig__avatar" src="{{ ig.foto }}" alt="Foto de perfil de @{{ ig.usuario }}" width="64" height="64" loading="lazy">{% endif %}
+    <div class="ig__quien">
+      <a class="ig__usuario" href="{{ ig.url }}" target="_blank" rel="noopener noreferrer">@{{ ig.usuario }}</a>
+      {% if ig.nombre or ig.categoria %}<div class="muted small">{{ ig.nombre }}{% if ig.nombre and ig.categoria %} · {% endif %}{{ ig.categoria }}</div>{% endif %}
+      {% if ig.seguidores is not None %}<div class="muted small mono">{{ ig.seguidores }} seguidores</div>{% endif %}
+    </div>
+  </div>
+  {% if ig.bio %}<p class="ig__bio">{{ ig.bio|linebreaksbr }}</p>{% endif %}
+  {% if ig.web %}<p class="small"><span class="label">Web del perfil</span><br><a href="{{ ig.web }}" target="_blank" rel="noopener noreferrer nofollow">{{ ig.web|truncatechars:48 }}</a></p>{% endif %}
+  {% if ig.privada %}<p class="muted small">Cuenta privada: no se ven sus fotos.</p>{% endif %}
+  {% if ig.posts %}
+  <div class="ig-grid">
+    {% for src in ig.posts %}<a href="{{ ig.url }}" target="_blank" rel="noopener noreferrer"><img class="ig-grid__foto" src="{{ src }}" alt="Foto {{ forloop.counter }} de @{{ ig.usuario }}" loading="lazy"></a>{% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if ig.motivo %}<p class="muted small">{{ ig.motivo|capfirst }}.</p>{% endif %}
+  {% if ig.descartados %}<p class="muted small">Descartados: {{ ig.descartados|join:", " }}</p>{% endif %}
+  {% if ig.detalle %}<p class="muted small">{{ ig.detalle }}</p>{% endif %}
+  {% if ig.ayuda %}<p class="muted small">{{ ig.ayuda }}</p>{% endif %}
+</section>

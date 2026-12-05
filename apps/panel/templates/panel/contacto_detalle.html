@@ -1,0 +1,32 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ contacto.nombre }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="muted small" href="{% url 'panel:contactos' %}">← Contactos</a><h1>{{ contacto.nombre }}</h1></div></div>
+<div class="grid grid--detail">
+  <section class="card"><h3 class="card__title">Editar</h3>
+    <form method="post" class="stack">{% csrf_token %}
+      <div class="form-grid">{% include "panel/partials/campos.html" %}</div>
+      <div class="actions"><button class="btn btn--primary" type="submit">Guardar</button></div>
+    </form></section>
+  <aside class="card"><h3 class="card__title">Ficha</h3>
+    <dl class="dl">
+      <dt>Relación</dt><dd>{{ contacto.relacion|default:"—" }}</dd>
+      <dt>Teléfono</dt><dd class="mono">{{ contacto.telefono|default:"—" }}</dd>
+      <dt>Email</dt><dd>{{ contacto.email|default:"—" }}</dd>
+      <dt>Instagram</dt><dd>{% if contacto.instagram %}<a href="https://instagram.com/{{ contacto.instagram }}" target="_blank" rel="noopener noreferrer">@{{ contacto.instagram }}</a>{% else %}—{% endif %}</dd>
+      <dt>Web</dt><dd>{% if contacto.web %}<span class="mono">{{ contacto.web }}</span>{% if contacto.web_estado == "down" %} <span class="chip">caída</span>{% elif contacto.web_estado == "up" %} <span class="chip">ok</span>{% endif %}{% else %}—{% endif %}</dd>
+      <dt>Cumpleaños</dt><dd>{% if contacto.cumpleanos %}{{ contacto.cumpleanos|date:"j \d\e F" }}{% else %}—{% endif %}</dd>
+      <dt>Lead</dt><dd>{% if contacto.lead %}<a href="{% url 'panel:lead_detalle' contacto.lead.pk %}">{{ contacto.lead.nombre }}</a>{% else %}—{% endif %}</dd>
+      <dt>Consulta</dt><dd>{% if contacto.consulta %}<a href="{% url 'panel:consulta_detalle' contacto.consulta.pk %}">{{ contacto.consulta.nombre }} · {{ contacto.consulta.negocio }}</a>{% else %}—{% endif %}</dd>
+    </dl>
+    <h3 class="card__title">Proyectos y cobrado</h3>
+    <ul class="rows">{% for p in proyectos %}<li><a href="{% url 'panel:proyecto_detalle' p.pk %}">{{ p.nombre }}</a><span class="chip">{{ p.get_estado_display }}</span></li>
+      {% empty %}<li class="muted">Sin proyectos.</li>{% endfor %}</ul>
+    <p><span class="label">Cobrado</span>
+      {% for c in cobrado %}<span class="mono up" data-total="{{ c.moneda }}:{{ c.total|stringformat:'s' }}">{{ c.total|floatformat:"-2g" }} {{ c.moneda }}</span>{% if not forloop.last %} · {% endif %}{% empty %}<span class="muted">nada todavía</span>{% endfor %}
+      · <a href="{% url 'panel:finanzas' %}?cliente={{ contacto.pk }}">ver movimientos</a></p>
+    <div class="actions"><button type="button" class="btn btn--danger" hx-post="{% url 'panel:contacto_borrar' contacto.pk %}" hx-swap="none"
+      hx-confirm="¿Borrar este contacto?">Borrar contacto</button></div>
+  </aside>
+</div>
+{% endblock %}

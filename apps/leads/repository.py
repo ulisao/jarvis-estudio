@@ -27,6 +27,12 @@ def _contracts(qs: QuerySet[Lead]) -> list[ct.Lead]:
     return [lead.to_contract() for lead in qs]
 
 
+def _cap(field: str, value: Any) -> str:
+    """Texto que entra en la columna (`max_length` del modelo): lo que trae el scraping no tiene
+    límite y Postgres rechaza la fila entera (se perdía un lead de una corrida ya paga)."""
+    return str(value or "")[: Lead._meta.get_field(field).max_length]
+
+
 class DjangoLeadRepository:
     """`LeadRepository` con Postgres (SQLite en tests)."""
 
@@ -37,31 +43,37 @@ class DjangoLeadRepository:
             raise LeadNotFound(lead_id) from None
 
     def upsert_from_place(self, place: ct.PlaceData) -> ct.Lead:
+        count = place.user_rating_count
         data = dict(
-            nombre=place.nombre,
-            direccion=place.direccion,
-            telefono=place.telefono,
-            web=place.web,
+            nombre=_cap("nombre", place.nombre),
+            direccion=_cap("direccion", place.direccion),
+            telefono=_cap("telefono", place.telefono),
+            web=_cap("web", place.web),
             rating=place.rating,
-            user_rating_count=place.user_rating_count,
+            user_rating_count=count if isinstance(count, int) and count >= 0 else None,
             types=list(place.types),
             refreshed_at=timezone.now(),
         )
+        place_id = _cap("place_id", place.place_id)
+        rubro, localidad = _cap("rubro", place.rubro), _cap("localidad", place.localidad)
         with transaction.atomic():
-            lead = Lead.objects.select_for_update().filter(place_id=place.place_id).first()
+            lead = Lead.objects.select_for_update().filter(place_id=place_id).first()
             if lead is None:
                 lead = Lead(
-                    place_id=place.place_id,
-                    rubro=place.rubro,
-                    localidad=place.localidad,
+                    place_id=place_id,
+                    rubro=rubro,
+                    localidad=localidad,
                     source=ct.LeadSource.PLACES.value,
                     **data,
                 )
             else:
+                web_anterior = lead.web
                 for key, value in data.items():
                     setattr(lead, key, value)
-                lead.rubro = place.rubro or lead.rubro
-                lead.localidad = place.localidad or lead.localidad
+                lead.rubro = rubro or lead.rubro
+                lead.localidad = localidad or lead.localidad
+                # Sin web en Maps no se borra la que ya tenía (puede venir de su Instagram, leads-ig).
+                lead.web = data["web"] or web_anterior
             lead.save()
         return lead.to_contract()
 
@@ -161,8 +173,9 @@ class DjangoLeadRepository:
     def set_instagram(self, lead_id: int, usuario: str) -> ct.Lead:
         """Guarda el usuario normalizado (`InvalidInstagramUsername` si no vale).
 
-        Si cambia a una cuenta distinta, `brand_profile` se limpia: describía otra cuenta.
-        Con el mismo usuario no se toca.
+        Lo carga Ulises (`/ig <lead> @usuario`): queda `instagram_estado = confirmado` (leads-ig).
+        Si cambia a una cuenta distinta, `brand_profile` e `instagram_perfil` se limpian: describían
+        otra cuenta. Con el mismo usuario no se tocan.
         """
         normalizado = normalize_instagram_username(usuario)
         with transaction.atomic():
@@ -170,12 +183,16 @@ class DjangoLeadRepository:
                 lead = Lead.objects.select_for_update().get(pk=lead_id)
             except Lead.DoesNotExist:
                 raise LeadNotFound(lead_id) from None
-            fields = ["instagram", "updated_at"]
+            fields = ["instagram", "instagram_estado", "updated_at"]
             if lead.instagram != normalizado:
                 if lead.instagram:
                     lead.brand_profile = {}
                     fields.append("brand_profile")
+                lead.instagram_perfil = {}
+                fields.append("instagram_perfil")
                 lead.instagram = normalizado
+            if lead.instagram_estado != Lead.IGEstado.CONFIRMADO or "instagram_perfil" in fields:
+                lead.instagram_estado = Lead.IGEstado.CONFIRMADO
                 lead.save(update_fields=fields)
         return lead.to_contract()
 

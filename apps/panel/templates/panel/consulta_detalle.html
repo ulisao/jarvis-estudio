@@ -1,0 +1,38 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ consulta.nombre }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="muted small" href="{% url 'panel:consultas' %}">← Consultas</a>
+  <h1>{{ consulta.nombre }}{% if consulta.negocio %} <em>· {{ consulta.negocio }}</em>{% endif %}</h1></div>
+  <div id="consulta-estado">{% include "panel/partials/consulta_estado.html" %}</div>
+</div>
+<div class="grid grid--detail">
+  <div class="stack">
+    <section class="card"><h3 class="card__title">Lo que escribió</h3>
+      <p>{{ consulta.detalle|default:"Sin detalle."|linebreaksbr }}</p></section>
+    {% if plan %}
+      <div id="plan-box">{% include "panel/partials/plan.html" %}</div>
+    {% else %}
+      <section class="card"><h3 class="card__title">Plan de trabajo</h3>
+        {% if consulta.plan_url %}<p><a href="{{ consulta.plan_url }}" target="_blank" rel="noopener noreferrer">Abrir el plan externo</a></p>
+        {% else %}<p class="muted">Todavía no hay plan para esta consulta.</p>{% endif %}
+        {% if consulta.plan_error %}<p class="chip chip--down">{{ consulta.plan_error|truncatechars:200 }}</p>{% endif %}
+      </section>
+    {% endif %}
+  </div>
+  <aside class="card"><h3 class="card__title">Datos</h3>
+    <dl class="dl">
+      <dt>Necesidad</dt><dd>{{ consulta.get_necesidad_display }}</dd>
+      <dt>Contacto</dt><dd class="mono">{{ consulta.contacto }}</dd>
+      <dt>Horario</dt><dd>{{ consulta.horario|default:"—" }}</dd>
+      <dt>Instagram</dt><dd>{% if consulta.instagram %}<a href="https://instagram.com/{{ consulta.instagram }}" target="_blank" rel="noopener noreferrer">@{{ consulta.instagram }}</a>{% else %}—{% endif %}</dd>
+      <dt>Canal</dt><dd>{{ consulta.canal|default:"—" }}</dd>
+      <dt>Recibida</dt><dd class="mono">{{ consulta.recibida|date:"d/m/Y H:i" }}</dd>
+      <dt>Costo del plan</dt><dd class="mono">{{ consulta.plan_usd|floatformat:3 }} USD</dd>
+    </dl>
+    <form method="post" action="{% url 'panel:presupuesto_desde_consulta' consulta.pk %}" class="actions">{% csrf_token %}
+      <button class="btn btn--primary" type="submit">Crear presupuesto{% if plan %} desde el plan{% endif %}</button></form>
+    {% for p in consulta.presupuestos.all %}<p class="small"><a href="{% url 'panel:presupuesto_detalle' p.pk %}">Presupuesto {{ p.numero }}</a> · {{ p.get_estado_display }}</p>{% endfor %}
+  </aside>
+</div>
+{% include "panel/partials/archivos.html" %}
+{% endblock %}

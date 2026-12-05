@@ -17,8 +17,8 @@ HTTP directo con httpx (sin librerías de Google): OAuth 2.0 en
 
 Settings (con `getattr(settings, ...)` y si no `os.environ`):
 `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_CALENDAR_ID`
-(default `primary`), `GOOGLE_TOKEN_KEY` (opcional; si falta se deriva de
-`SECRET_KEY`), `CALENDAR_SLOTS` (default `1-5 18:00-21:00`).
+(default `primary`), `GOOGLE_TOKEN_KEY` (obligatoria en prod con Google Calendar; en dev, si
+falta, se deriva de `SECRET_KEY`), `CALENDAR_SLOTS` (default `1-5 18:00-21:00`).
 """
 
 from __future__ import annotations
@@ -26,9 +26,11 @@ from __future__ import annotations
 import base64
 import copy
 import hashlib
+import hmac
 import logging
 import os
 import re
+import secrets
 import threading
 import time as _time
 from dataclasses import dataclass
@@ -181,8 +183,23 @@ def decrypt(value: str) -> str:
 # --- OAuth ----------------------------------------------------------------------
 
 
+# El paso 1 (URL) y el 3 (canje) del comando son dos ejecuciones: el `state` y el `code_verifier`
+# de PKCE quedan en la cache (Redis) hasta el canje, 15 minutos como mucho.
+PENDIENTE_KEY = "gcal:oauth:pendiente"
+PENDIENTE_TTL_S = 15 * 60
+
+
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
 def consent_url(redirect_uri: str = DEFAULT_REDIRECT_URI) -> str:
+    """URL de consentimiento con `state` y PKCE (S256): un `code` interceptado o de otra sesión
+    no se puede canjear sin el `code_verifier`, que nunca sale de acá."""
     cid, _ = client_config()
+    verifier = secrets.token_urlsafe(64)  # 86 caracteres (PKCE: 43 a 128)
+    state = secrets.token_urlsafe(24)
+    cache.set(PENDIENTE_KEY, {"state": state, "verifier": verifier}, PENDIENTE_TTL_S)
     params = {
         "client_id": cid,
         "redirect_uri": redirect_uri,
@@ -191,6 +208,9 @@ def consent_url(redirect_uri: str = DEFAULT_REDIRECT_URI) -> str:
         "access_type": "offline",
         "prompt": "consent",
         "include_granted_scopes": "true",
+        "state": state,
+        "code_challenge": _b64url(hashlib.sha256(verifier.encode()).digest()),
+        "code_challenge_method": "S256",
     }
     return f"{AUTH_URL}?{urlencode(params, quote_via=quote)}"
 
@@ -225,11 +245,27 @@ def _save_tokens(body: dict[str, Any], refresh_token: str | None = None):
     return cred
 
 
-def exchange_code(code: str, redirect_uri: str = DEFAULT_REDIRECT_URI):
-    """Cambia el `code` del consentimiento por tokens y guarda la credencial (cifrada)."""
+def exchange_code(code: str, redirect_uri: str = DEFAULT_REDIRECT_URI, *, state: str | None = None):
+    """Cambia el `code` del consentimiento por tokens y guarda la credencial (cifrada). Exige la
+    autorización en curso de `consent_url` (su `code_verifier`); si vino la URL entera, su `state`
+    tiene que ser el de ese pedido."""
+    pendiente = cache.get(PENDIENTE_KEY)
+    if not pendiente:
+        raise CalendarError(
+            "no hay una autorización en curso (o pasaron más de 15 minutos): "
+            "volvé a correr manage.py google_calendar_auth para sacar una URL nueva"
+        )
+    if state is not None and not hmac.compare_digest(state, pendiente["state"]):
+        raise CalendarError("el state de la URL no es el de este pedido: volvé a empezar desde la URL nueva")
     body = _token_request(
-        {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri}
+        {
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": redirect_uri,
+            "code_verifier": pendiente["verifier"],
+        }
     )
+    cache.delete(PENDIENTE_KEY)
     refresh = body.get("refresh_token")
     if not refresh:
         raise CalendarError(

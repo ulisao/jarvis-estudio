@@ -17,7 +17,7 @@ Registro (desde cualquier módulo de `apps/bot/handlers/`, que se autodescubren)
     @router.message("voice")             # "text" (texto sin /comando), "voice", "audio", ...
     def audio(ctx): ...
 
-`dispatch(update)` descarta todo lo que no venga del chat del owner **sin responder**.
+`dispatch(update)` descarta todo lo que no venga del owner en su chat privado **sin responder**.
 """
 
 from __future__ import annotations
@@ -55,6 +55,8 @@ class Incoming:
     callback_query_id: str = ""
     message: dict[str, Any] = field(default_factory=dict)  # el Message crudo
     raw: dict[str, Any] = field(default_factory=dict)  # el Update crudo
+    chat_type: str = ""  # "private", "group", ... ("" si no vino)
+    from_id: int | None = None  # quién lo mandó (None si no vino)
 
 
 def parse_update(update: dict[str, Any]) -> Incoming:
@@ -62,10 +64,10 @@ def parse_update(update: dict[str, Any]) -> Incoming:
     cq = update.get("callback_query")
     if cq:
         message = cq.get("message") or {}
-        chat_id = (message.get("chat") or {}).get("id") or (cq.get("from") or {}).get("id")
+        chat = message.get("chat") or {}
         return Incoming(
             update_id,
-            chat_id,
+            chat.get("id") or (cq.get("from") or {}).get("id"),
             "callback",
             message_id=message.get("message_id"),
             text=message.get("text", ""),
@@ -73,11 +75,24 @@ def parse_update(update: dict[str, Any]) -> Incoming:
             callback_query_id=str(cq.get("id", "")),
             message=message,
             raw=update,
+            chat_type=str(chat.get("type") or ""),
+            from_id=(cq.get("from") or {}).get("id"),
         )
-    message = update.get("message") or update.get("edited_message") or {}
-    chat_id = (message.get("chat") or {}).get("id")
+    # Solo `message`: un `edited_message` (no está en allowed_updates) no vuelve a ejecutar nada.
+    message = update.get("message") or {}
+    chat = message.get("chat") or {}
     text = message.get("text") or ""
-    inc = Incoming(update_id, chat_id, "", message_id=message.get("message_id"), text=text, message=message, raw=update)
+    inc = Incoming(
+        update_id,
+        chat.get("id"),
+        "",
+        message_id=message.get("message_id"),
+        text=text,
+        message=message,
+        raw=update,
+        chat_type=str(chat.get("type") or ""),
+        from_id=(message.get("from") or {}).get("id"),
+    )
     if text.startswith("/"):
         head, _, rest = text.partition(" ")
         inc.kind = "command"
@@ -91,6 +106,14 @@ def parse_update(update: dict[str, Any]) -> Incoming:
 def is_owner(chat_id: Any) -> bool:
     owner = str(settings.TELEGRAM_OWNER_CHAT_ID or "").strip()
     return bool(owner) and chat_id is not None and str(chat_id) == owner
+
+
+def from_owner(incoming: Incoming) -> bool:
+    """Del owner en su chat privado con el bot: el chat es el del owner y es `private`, y
+    quien lo manda (si viene `from`) es el owner. Un grupo o un tercero no pasan nunca."""
+    if not is_owner(incoming.chat_id) or incoming.chat_type != "private":
+        return False
+    return incoming.from_id is None or is_owner(incoming.from_id)
 
 
 class Context:
@@ -118,10 +141,13 @@ class Context:
     def reply(self, text: str, buttons: ButtonRows | None = None) -> dict[str, Any]:
         return self.bot.send_message(text, buttons, silent=False)
 
-    def edit(self, text: str, buttons: ButtonRows | None = None) -> Any:
-        """Edita el mensaje del botón tocado (solo en callbacks)."""
+    def edit(self, text: str, buttons: ButtonRows | None = None, *, plain: bool = False) -> Any:
+        """Edita el mensaje del botón tocado (solo en callbacks). `plain=True`: sin Markdown
+        (para reusar `self.text`, que viene sin escapes)."""
         if self.incoming.message_id is None:
             raise ValueError("no hay mensaje para editar")
+        if plain:
+            return self.bot.edit_message_text(self.incoming.message_id, text, buttons, plain=True)
         return self.bot.edit_message_text(self.incoming.message_id, text, buttons)
 
     def answer(self, text: str | None = None) -> Any:
@@ -132,36 +158,51 @@ class Context:
         return self.bot.answer_callback_query(self.incoming.callback_query_id, text)
 
 
+DESACTIVADO_TEXT = "Esa función está apagada"
+
+Gate = Callable[[], bool]
+
+
 @dataclass
 class _Command:
     handler: Handler
     description: str
+    enabled: Gate | None = None
+
+    def is_enabled(self) -> bool:
+        return self.enabled is None or self.enabled()
 
 
 class Router:
     def __init__(self) -> None:
         self.commands: dict[str, _Command] = {}
         self.callbacks: list[tuple[str, Handler]] = []
+        self.callback_gates: dict[str, Gate] = {}
         self.messages: dict[str, Handler] = {}
 
     # --- registro -------------------------------------------------------------
-    def command(self, name: str, description: str = "") -> Callable[[Handler], Handler]:
+    def command(self, name: str, description: str = "", enabled: Gate | None = None) -> Callable[[Handler], Handler]:
+        """`enabled`: predicado evaluado en cada despacho; si da False el comando se
+        comporta como desconocido y no sale en `/help` (ver `active_commands`)."""
         name = name.lstrip("/").lower()
 
         def deco(fn: Handler) -> Handler:
             if name in self.commands:
                 raise ValueError(f"comando /{name} ya registrado")
-            self.commands[name] = _Command(fn, description)
+            self.commands[name] = _Command(fn, description, enabled)
             return fn
 
         return deco
 
-    def callback(self, prefix: str) -> Callable[[Handler], Handler]:
-        """Gana el prefijo más largo que matchee `callback_data`."""
+    def callback(self, prefix: str, enabled: Gate | None = None) -> Callable[[Handler], Handler]:
+        """Gana el prefijo más largo que matchee `callback_data`. Con `enabled` que da
+        False, el botón (de un mensaje viejo) solo responde "Esa función está apagada"."""
 
         def deco(fn: Handler) -> Handler:
             if any(p == prefix for p, _ in self.callbacks):
                 raise ValueError(f"callback {prefix!r} ya registrado")
+            if enabled is not None:
+                self.callback_gates[prefix] = enabled
             self.callbacks.append((prefix, fn))
             self.callbacks.sort(key=lambda item: len(item[0]), reverse=True)
             return fn
@@ -180,25 +221,35 @@ class Router:
 
         return deco
 
+    def active_commands(self) -> dict[str, _Command]:
+        return {name: cmd for name, cmd in self.commands.items() if cmd.is_enabled()}
+
     # --- despacho -------------------------------------------------------------
     def dispatch(self, update: dict[str, Any], bot: OwnerBot | None = None) -> bool:
         """Despacha un Update. Devuelve False si se ignoró (otro chat / no reconocido)."""
         incoming = parse_update(update)
-        if not is_owner(incoming.chat_id):
-            log.warning("update %s de chat no autorizado %s: ignorado", incoming.update_id, incoming.chat_id)
+        if not from_owner(incoming):
+            log.warning(
+                "update %s de chat no autorizado %s (%s): ignorado",
+                incoming.update_id, incoming.chat_id, incoming.chat_type or "sin tipo",
+            )
             return False
         ctx = Context(incoming, bot or OwnerBot())
         if incoming.kind == "command":
             cmd = self.commands.get(incoming.command)
-            if cmd is None:
+            if cmd is None or not cmd.is_enabled():
                 ctx.reply(f"No conozco /{incoming.command}. Probá /help.")
                 return True
             cmd.handler(ctx)
             return True
         if incoming.kind == "callback":
-            handler = next((h for p, h in self.callbacks if incoming.callback_data.startswith(p)), None)
+            match = next(((p, h) for p, h in self.callbacks if incoming.callback_data.startswith(p)), None)
+            handler = match[1] if match else None
+            gate = self.callback_gates.get(match[0]) if match else None
             try:
-                if handler is None:
+                if gate is not None and not gate():
+                    ctx.answer(DESACTIVADO_TEXT)
+                elif handler is None:
                     log.info("callback sin handler: %r", incoming.callback_data)
                     ctx.answer("Acción no disponible")
                 else:

@@ -1,0 +1,9 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ plan.titulo }}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  {% if plan.consulta_id %}<a class="muted small" href="{% url 'panel:consulta_detalle' plan.consulta_id %}">← Consulta de {{ plan.consulta.nombre }}</a>
+  {% else %}<a class="muted small" href="{% url 'panel:consultas' %}">← Consultas</a>{% endif %}
+  <h1>Plan de trabajo</h1></div></div>
+<div id="plan-box">{% include "panel/partials/plan.html" %}</div>
+{% endblock %}

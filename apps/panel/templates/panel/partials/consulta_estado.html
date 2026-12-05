@@ -1,0 +1,6 @@
+<form class="inline-form" hx-post="{% url 'panel:consulta_estado' consulta.pk %}" hx-target="#consulta-estado" hx-swap="innerHTML">
+  <select class="input" name="estado" aria-label="Estado de la consulta">
+    {% for v, l in estados %}<option value="{{ v }}"{% if v == consulta.estado %} selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <button class="btn btn--ghost" type="submit">Guardar estado</button>
+</form>

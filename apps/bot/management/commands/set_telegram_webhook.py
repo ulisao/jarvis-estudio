@@ -1,4 +1,6 @@
-"""Registra el webhook en Telegram: `PUBLIC_BASE_URL/tg/<TELEGRAM_WEBHOOK_SECRET>`.
+"""Registra el webhook en Telegram: `PUBLIC_BASE_URL/tg/webhook/`, con el secreto
+`TELEGRAM_WEBHOOK_SECRET` solo en `secret_token` (Telegram lo manda en el header
+`X-Telegram-Bot-Api-Secret-Token`; en el path quedaría en el access log).
 
     docker compose run --rm web python manage.py set_telegram_webhook [--drop-pending]
 """
@@ -18,7 +20,7 @@ _SECRET_RE = re.compile(r"^[A-Za-z0-9_-]{16,256}$")
 
 def webhook_url() -> str:
     base = (settings.PUBLIC_BASE_URL or "").rstrip("/")
-    return f"{base}/tg/{settings.TELEGRAM_WEBHOOK_SECRET}"
+    return f"{base}/tg/webhook/"
 
 
 class Command(BaseCommand):
@@ -45,5 +47,4 @@ class Command(BaseCommand):
             OwnerBot().set_webhook(webhook_url(), secret, drop_pending_updates=options["drop_pending"])
         except TelegramError as exc:
             raise CommandError(f"Telegram rechazó setWebhook: {exc}") from None
-        # No imprimir el secreto completo.
-        self.stdout.write(self.style.SUCCESS(f"Webhook registrado en {base.rstrip('/')}/tg/{secret[:4]}…"))
+        self.stdout.write(self.style.SUCCESS(f"Webhook registrado en {webhook_url()} (secreto en el header)"))

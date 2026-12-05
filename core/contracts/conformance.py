@@ -22,15 +22,13 @@ No depende de pytest ni de Django.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from datetime import datetime, timedelta
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
 from .ports import (
     BatchNotReady,
     CalendarPort,
-    CallLog,
     ContractError,
     InstagramNotFound,
     InstagramPhotoStore,
@@ -42,16 +40,15 @@ from .ports import (
     Notifier,
     PersonalContext,
     PersonalWriter,
-    ServiceBuilder,
+    PiezaRenderer,
+    WorkPlanWriter,
 )
 from .types import (
+    AVISO_PLAN_TRUNCADO,
     BrandProfile,
     Button,
-    Call,
-    Deliverable,
-    DeliverableStatus,
-    GeneratedContent,
-    GeneratedHtml,
+    GuionPieza,
+    IdeasPropuestas,
     InteractionKind,
     Item,
     LeadScore,
@@ -59,6 +56,7 @@ from .types import (
     LeadStatus,
     PlaceData,
     ServiceKind,
+    WorkPlan,
 )
 
 CORDOBA = ZoneInfo("America/Argentina/Cordoba")
@@ -347,48 +345,60 @@ def check_llm_batch_roundtrip(llm: LLMClient) -> None:
         assert isinstance(s, LeadScore) and 0 <= s.score <= 100
 
 
-def check_llm_generate_content(llm: LLMClient) -> None:
-    schema = {"type": "object", "properties": {"nombre": {"type": "string"}}, "required": ["nombre"]}
-    out = llm.generate_content(ServiceKind.LANDING, {"nombre": "Ferretería"}, schema)
-    assert isinstance(out, GeneratedContent)
-    assert isinstance(out.content, dict) and "nombre" in out.content
-    assert out.model in ("haiku", "sonnet")
-
-
 LLM_CLIENT_CHECKS: list[Check] = [
     check_llm_protocol,
     check_llm_complete_returns_text,
     check_llm_batch_roundtrip,
-    check_llm_generate_content,
 ]
 
 
-def check_llm_analyze_brand(llm: LLMClient) -> None:
-    perfil = llm.analyze_brand({"nombre": "Ferretería", "rubro": "ferretería"}, [b"img1", b"img2"])
-    assert isinstance(perfil, BrandProfile)
-    assert all(len(c) == 7 and c.startswith("#") for c in perfil.paleta)
-    assert isinstance(perfil.estilo_fotos, str) and isinstance(perfil.tono, str)
-    assert BrandProfile.from_dict(perfil.to_dict()) == perfil
-
-
-LLM_CLIENT_CHECKS.append(check_llm_analyze_brand)
-
-
-def check_llm_generate_landing_html(llm: LLMClient) -> None:
-    fotos = [("fotos/ig/01.jpg", b"a"), ("fotos/ig/02.jpg", b"b")]
-    out = llm.generate_landing_html({"nombre": "Ferretería"}, fotos, [b"ref"])
-    assert isinstance(out, GeneratedHtml)
+def check_llm_generate_work_plan(llm: LLMClient) -> None:
+    consulta = {
+        "nombre": "Ana", "negocio": "Panadería Sol", "necesidad": "web", "detalle": "quiero vender online",
+        "contacto": "ana@example.com", "horario": "tardes", "canal": "web", "pagina": "/", "creado": "",
+    }
+    out = llm.generate_work_plan(consulta)
+    assert isinstance(out, WorkPlan)
     assert out.model == "sonnet" and out.usd >= 0
-    low = out.html.lower()
-    assert low.lstrip().startswith("<!doctype html>") and 'lang="es"' in low and "<title>" in low
-    assert 'name="robots" content="noindex"' in low
-    assert "[COMPLETAR]" not in out.html
-    for src, _ in fotos:
-        assert f'src="{src}"' in out.html
-    assert "http://" not in low and "https://" not in low  # sin recursos externos
+    assert out.titulo.strip() and out.markdown.strip()
+    assert isinstance(out.truncado, bool)
+    assert not out.truncado or out.markdown.rstrip().endswith(AVISO_PLAN_TRUNCADO)
 
 
-LLM_CLIENT_CHECKS.append(check_llm_generate_landing_html)
+LLM_CLIENT_CHECKS.append(check_llm_generate_work_plan)
+
+
+def check_llm_generate_guion(llm: LLMClient) -> None:
+    pieza = {
+        "idea": "Cinco señales de que necesitás una web", "pilar": "educativo", "formato": "carrusel",
+        "objetivo": "guardados", "rubro": "gastronomía", "texto": "", "cta": "Guardalo", "es_demo": False,
+    }
+    contexto = {"servicios": ["Landing"], "trabajos": [], "assets": []}
+    out = llm.generate_guion(pieza, contexto)
+    assert isinstance(out, GuionPieza)
+    assert out.model == "sonnet" and out.usd >= 0
+    assert isinstance(out.data, dict) and out.data.get("formato") in ("reel", "carrusel")
+
+
+LLM_CLIENT_CHECKS.append(check_llm_generate_guion)
+
+
+def check_llm_proponer_ideas(llm: LLMClient) -> None:
+    from .ideas import validar_idea
+
+    contexto = {
+        "piezas": [{"idea": "Cinco señales de que necesitás una web", "formato": "carrusel", "tema": "senales-web"}],
+        "ranking": {}, "mezcla": {"explotar": 0.7, "explorar": 0.3},
+    }
+    out = llm.proponer_ideas(contexto, cantidad=2)
+    assert isinstance(out, IdeasPropuestas)
+    assert out.model == "haiku" and out.usd >= 0
+    assert isinstance(out.ideas, list) and out.ideas
+    for idea in out.ideas:
+        assert validar_idea(idea) == [], validar_idea(idea)
+
+
+LLM_CLIENT_CHECKS.append(check_llm_proponer_ideas)
 
 
 # --- InstagramSource ------------------------------------------------------------
@@ -498,15 +508,27 @@ def check_notifier_send(notifier: Notifier) -> None:
     buttons = [[Button("Contactar", callback_data="lead:1:contactar"), Button("Maps", url="https://maps.google.com")]]
     msg = notifier.send("Hola *Ulises*", buttons=buttons)
     assert msg.text == "Hola *Ulises*"
-    assert msg.buttons == buttons and not msg.urgent
+    assert msg.buttons == buttons
 
 
-def check_notifier_send_urgent(notifier: Notifier) -> None:
-    msg = notifier.send_urgent("Quiere hablar ahora: Ana (Panadería)", call_link="tel:+5493472555555")
-    assert msg.urgent and msg.call_link == "tel:+5493472555555"
+def check_notifier_send_media(notifier: Notifier) -> None:
+    import tempfile
+    from pathlib import Path
+
+    from .types import MediaItem
+
+    with tempfile.TemporaryDirectory() as tmp:
+        items = []
+        for i in range(3):
+            ruta = Path(tmp) / f"{i}.png"
+            ruta.write_bytes(b"png")
+            items.append(MediaItem(str(ruta), ruta.name, "photo"))
+        enviados = notifier.send_media(items)
+    assert len(enviados) == 1  # tres fotos = un álbum
+    assert [i.name for i in (enviados[0].media or [])] == ["0.png", "1.png", "2.png"]
 
 
-NOTIFIER_CHECKS: list[Check] = [check_notifier_send, check_notifier_send_urgent]
+NOTIFIER_CHECKS: list[Check] = [check_notifier_send, check_notifier_send_media]
 
 
 # --- CalendarPort (franja por defecto lun–vie 18–21 h) --------------------------
@@ -546,40 +568,29 @@ def check_personal_writer_then_context(ctx: Any) -> None:
 PERSONAL_CHECKS: list[Check] = [check_personal_writer_then_context]
 
 
-# --- CallLog --------------------------------------------------------------------
+# --- WorkPlanWriter -------------------------------------------------------------
 
 
-def _call(vapi_id: str, minutes_ago: int, **kw: Any) -> Call:
-    created = datetime(2026, 10, 1, 12, 0, tzinfo=timezone.utc) - timedelta(minutes=minutes_ago)
-    return Call(id=0, vapi_call_id=vapi_id, duracion_seg=120, costo_usd=Decimal("0.21"), created_at=created, **kw)
+def check_work_plan_writer_publish(writer: WorkPlanWriter) -> None:
+    assert isinstance(writer, WorkPlanWriter)
+    url = writer.publish("Plan — Panadería — web", "# Plan\n\n- paso", propiedades={"Estado": "nuevo"})
+    assert isinstance(url, str) and url.startswith("https://")
+    assert writer.publish("Otro plan", "# Otro") != url  # cada publicación es una página nueva
 
 
-def check_call_log_roundtrip(log: CallLog) -> None:
-    assert isinstance(log, CallLog)
-    first = log.record(_call("v1", 30, resultado="info"))
-    log.record(_call("v2", 20, callback_pendiente=True))
-    log.record(_call("v3", 10))
-    again = log.record(_call("v1", 30, resultado="quiere_hablar"))
-    assert again.id == first.id
-    recent = log.recent(2)
-    assert [c.vapi_call_id for c in recent] == ["v3", "v2"]
-    assert isinstance(recent[0].costo_usd, Decimal)
-    assert [c.vapi_call_id for c in log.pending_callbacks()] == ["v2"]
-    assert [c.resultado for c in log.recent(10) if c.vapi_call_id == "v1"] == ["quiere_hablar"]
+WORK_PLAN_WRITER_CHECKS: list[Check] = [check_work_plan_writer_publish]
 
 
-CALL_LOG_CHECKS: list[Check] = [check_call_log_roundtrip]
+# --- PiezaRenderer --------------------------------------------------------------
 
 
-# --- ServiceBuilder -------------------------------------------------------------
+def check_pieza_renderer_render(renderer: PiezaRenderer) -> None:
+    from .fakes import minimal_guion
+
+    assert isinstance(renderer, PiezaRenderer)
+    guion = minimal_guion()
+    rutas = renderer.render(guion, "marketing/piezas/conf-1")
+    assert rutas == [f"marketing/piezas/conf-1/{i:02d}.png" for i in (1, 2, 3)]
 
 
-def check_service_builder_roundtrip(builder: ServiceBuilder, lead_id: int) -> None:
-    """`lead_id` tiene que existir en el repositorio que usa el builder."""
-    assert isinstance(builder, ServiceBuilder)
-    assert isinstance(builder.estimate_usd(ServiceKind.LANDING), Decimal)
-    deliverable = builder.build(ServiceKind.LANDING, lead_id)
-    assert isinstance(deliverable, Deliverable)
-    assert deliverable.lead_id == lead_id and deliverable.kind == ServiceKind.LANDING
-    assert deliverable.estado == DeliverableStatus.BORRADOR
-    assert deliverable.preview_url.startswith("https://")
+PIEZA_RENDERER_CHECKS: list[Check] = [check_pieza_renderer_render]

@@ -8,7 +8,7 @@ class ApiCost(models.Model):
     class Proveedor(models.TextChoices):
         ANTHROPIC = "anthropic", "Anthropic"
         GOOGLE_PLACES = "google_places", "Google Places"
-        VAPI = "vapi", "Vapi"
+        VAPI = "vapi", "Vapi (histórico)"
         APIFY = "apify", "Apify"
 
     fecha = models.DateTimeField(default=timezone.now, db_index=True)

@@ -54,6 +54,7 @@ def _details_url(place_id):
 
 @pytest.fixture(autouse=True)
 def setup(db, settings):
+    settings.LEADS_SOURCE = "places"
     settings.GOOGLE_PLACES_KEY = "test-key-ficticia"
     settings.PLACES_MONTHLY_REQUEST_LIMIT = 900
     SearchTarget.objects.update(activo=False)
@@ -299,8 +300,8 @@ def test_lock_se_libera_si_la_corrida_falla(monkeypatch):
         raise RuntimeError("explotó")
 
     monkeypatch.setattr(tasks, "run_prospection", boom)
-    with pytest.raises(RuntimeError):
-        tasks.prospect_weekly()
+    # Ya no sube la excepción: la tarea manda el resumen con el error (R4) y libera el lock.
+    assert tasks.prospect_weekly()["fatal"] == "RuntimeError"
     assert cache.get(tasks.LOCK_KEY) is None
 
 
@@ -314,7 +315,9 @@ def test_lock_se_libera_si_la_corrida_falla(monkeypatch):
         ("", {"exists": False, "checked_at": "2026-09-20T00:00:00+00:00"}, False),
         ("", {"exists": False, "checked_at": "2026-08-01T00:00:00+00:00"}, True),  # > 30 días
         ("a.example", {"exists": False, "checked_at": "2026-09-20T00:00:00+00:00"}, True),  # apareció web
-        ("a.example", {"exists": True, "url": "a.example", "checked_at": "2026-09-20T00:00:00+00:00"}, False),
+        ("a.example", {"exists": True, "url": "a.example", "instagram": [], "checked_at": "2026-09-20T00:00:00+00:00"}, False),
+        # leads-ig: chequeado antes de que se guardara el Instagram enlazado: se repite (es gratis).
+        ("a.example", {"exists": True, "url": "a.example", "checked_at": "2026-09-20T00:00:00+00:00"}, True),
         ("b.example", {"exists": True, "url": "a.example", "checked_at": "2026-09-20T00:00:00+00:00"}, True),
         ("a.example", {"exists": True, "url": "a.example", "checked_at": "basura"}, True),
     ],

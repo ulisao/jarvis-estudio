@@ -9,7 +9,8 @@ from .conftest import OWNER, SECRET
 
 pytestmark = pytest.mark.urls("apps.bot.tests.urls")
 
-URL = f"/tg/{SECRET}"
+URL = "/tg/webhook/"  # fija: el secreto va solo en el header
+LEGACY = f"/tg/{SECRET}"
 
 
 def post(client, update, url=URL, secret=SECRET):
@@ -53,7 +54,7 @@ def test_owner_start_responde(client, tg_api):
     (call,) = tg_api.calls
     payload = json.loads(call.request.content)
     assert call.request.url.path.endswith("/sendMessage")
-    assert payload["chat_id"] == OWNER and "Jarvis" in payload["text"]
+    assert payload["chat_id"] == OWNER and "Ulisao" in payload["text"]
 
 
 def test_help_lista_comandos(client, tg_api):
@@ -79,7 +80,64 @@ def test_path_invalido_404(client, tg_api):
 def test_sin_secreto_configurado_404(client, tg_api, settings):
     settings.TELEGRAM_WEBHOOK_SECRET = ""
     assert post(client, message_update("/start"), url="/tg/x", secret="").status_code == 404
+    assert post(client, message_update("/start"), secret="").status_code == 404
     assert tg_api.calls.call_count == 0
+
+
+def test_ruta_vieja_con_el_secreto_sigue_andando_con_el_header(client, tg_api):
+    # mientras no se vuelva a correr set_telegram_webhook; sin el header no pasa
+    assert post(client, message_update("/start"), url=LEGACY).status_code == 200
+    assert tg_api.calls.call_count == 1
+    assert post(client, message_update("/start"), url=LEGACY, secret=None).status_code == 403
+    assert tg_api.calls.call_count == 1
+
+
+def test_update_repetido_se_procesa_una_sola_vez(client, tg_api):
+    update = message_update("/start")
+    assert post(client, update).status_code == 200
+    assert post(client, update).status_code == 200  # reintento o replay
+    assert tg_api.calls.call_count == 1
+
+
+def test_callback_repetido_se_procesa_una_sola_vez(client, tg_api):
+    update = callback_update("nada:1")
+    post(client, update)
+    post(client, update)
+    assert len([c for c in tg_api.calls if c.request.url.path.endswith("/answerCallbackQuery")]) == 1
+
+
+def test_mensaje_del_owner_en_un_grupo_se_ignora(client, tg_api):
+    update = message_update("/start", chat={"id": int(OWNER), "type": "group"})
+    assert post(client, update).status_code == 200
+    assert tg_api.calls.call_count == 0
+
+
+def test_callback_desde_un_grupo_se_ignora(client, tg_api):
+    update = callback_update("nada:1")
+    update["callback_query"]["message"]["chat"]["type"] = "supergroup"
+    post(client, update)
+    assert tg_api.calls.call_count == 0
+
+
+def test_mensaje_de_otro_usuario_en_el_chat_del_owner_se_ignora(client, tg_api):
+    update = message_update("/start", **{"from": {"id": 999, "is_bot": False, "first_name": "X"}})
+    assert post(client, update).status_code == 200
+    assert tg_api.calls.call_count == 0
+
+
+def test_mensaje_editado_se_ignora(client, tg_api):
+    update = message_update("/start")
+    update["edited_message"] = update.pop("message")
+    assert post(client, update).status_code == 200
+    assert tg_api.calls.call_count == 0
+
+
+def test_texto_libre_en_un_grupo_no_se_encola(client, tg_api):
+    from unittest import mock
+
+    with mock.patch("apps.bot.tasks.process_natural_text.delay") as delay:
+        post(client, message_update("hola", chat={"id": int(OWNER), "type": "group"}))
+    delay.assert_not_called()
 
 
 def test_get_no_permitido(client, tg_settings):

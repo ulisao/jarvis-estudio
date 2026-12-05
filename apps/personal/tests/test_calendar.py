@@ -16,7 +16,7 @@ from freezegun import freeze_time
 
 from apps.personal import calendar as gcal
 from apps.personal.calendar import GoogleCalendar, NotAuthorized, parse_slots
-from apps.personal.management.commands.google_calendar_auth import extract_code
+from apps.personal.management.commands.google_calendar_auth import extract_code, extract_state
 from apps.personal.models import GoogleCredential
 from core.contracts import CalendarPort, conformance, registry
 
@@ -134,6 +134,19 @@ def test_credencial_guardada_cifrada(cred):
 # --- OAuth / command ----------------------------------------------------------------
 
 
+def _consent_query():
+    return {k: v[0] for k, v in parse_qs(urlsplit(gcal.consent_url()).query).items()}
+
+
+@pytest.fixture
+def pendiente():
+    """Paso 1 del comando (la URL de consentimiento): deja el state y el verifier de PKCE."""
+    from django.core.cache import cache
+
+    cache.delete(gcal.PENDIENTE_KEY)
+    return _consent_query()
+
+
 def test_consent_url():
     url = gcal.consent_url()
     parts = urlsplit(url)
@@ -143,6 +156,46 @@ def test_consent_url():
     assert q["redirect_uri"] == "http://127.0.0.1:8765"
     assert q["access_type"] == "offline" and q["prompt"] == "consent" and q["response_type"] == "code"
     assert q["scope"].split() == list(gcal.SCOPES)
+    # state y PKCE (S256): el code de otra sesión o interceptado no sirve
+    assert q["code_challenge_method"] == "S256" and len(q["code_challenge"]) == 43
+    assert len(q["state"]) >= 20
+
+
+@respx.mock
+def test_el_canje_manda_el_verifier_del_challenge(pendiente):
+    import base64
+    import hashlib
+
+    route = respx.post(gcal.TOKEN_URL).mock(return_value=httpx.Response(200, json=load("token_exchange")))
+    url = f"http://127.0.0.1:8765/?state={pendiente['state']}&code=4/0AVG7fiTESTcode&scope=x"
+    call_command("google_calendar_auth", code=url, stdout=StringIO())
+    verifier = parse_qs(route.calls.last.request.content.decode())["code_verifier"][0]
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    assert challenge == pendiente["code_challenge"]
+
+
+@respx.mock
+def test_state_que_no_coincide_se_rechaza_sin_canjear(pendiente):
+    route = respx.post(gcal.TOKEN_URL).mock(return_value=httpx.Response(200, json=load("token_exchange")))
+    with pytest.raises(CommandError, match="state"):
+        call_command("google_calendar_auth", code="http://127.0.0.1:8765/?state=otro&code=4/0AVG7fiTESTcode", stdout=StringIO())
+    assert not route.called and not GoogleCredential.objects.exists()
+
+
+@respx.mock
+def test_sin_autorizacion_en_curso_no_canjea():
+    from django.core.cache import cache
+
+    cache.delete(gcal.PENDIENTE_KEY)
+    route = respx.post(gcal.TOKEN_URL).mock(return_value=httpx.Response(200, json=load("token_exchange")))
+    with pytest.raises(CommandError, match="en curso"):
+        call_command("google_calendar_auth", code="4/0AVG7fiTESTcode", stdout=StringIO())
+    assert not route.called
+
+
+def test_extract_state():
+    assert extract_state("http://127.0.0.1:8765/?state=abc123&code=x&scope=y") == "abc123"
+    assert extract_state("4/0AVG7fiTESTcode") is None
 
 
 def test_command_sin_client_id(settings, monkeypatch):
@@ -177,7 +230,7 @@ def test_extract_code_error():
 
 
 @respx.mock
-def test_command_code_guarda_credencial_cifrada():
+def test_command_code_guarda_credencial_cifrada(pendiente):
     route = respx.post(gcal.TOKEN_URL).mock(return_value=httpx.Response(200, json=load("token_exchange")))
     out = StringIO()
     call_command("google_calendar_auth", code="http://127.0.0.1:8765/?code=4/0AVG7fiTESTcode&scope=x", stdout=out)
@@ -195,14 +248,14 @@ def test_command_code_guarda_credencial_cifrada():
 
 
 @respx.mock
-def test_command_code_reemplaza_la_credencial(cred):
+def test_command_code_reemplaza_la_credencial(cred, pendiente):
     respx.post(gcal.TOKEN_URL).mock(return_value=httpx.Response(200, json=load("token_exchange")))
     call_command("google_calendar_auth", code="4/0AVG7fiTESTcode", stdout=StringIO())
     assert GoogleCredential.objects.count() == 1
 
 
 @respx.mock
-def test_command_code_sin_refresh_token():
+def test_command_code_sin_refresh_token(pendiente):
     body = load("token_exchange")
     del body["refresh_token"]
     respx.post(gcal.TOKEN_URL).mock(return_value=httpx.Response(200, json=body))
@@ -212,7 +265,7 @@ def test_command_code_sin_refresh_token():
 
 
 @respx.mock
-def test_command_code_invalido():
+def test_command_code_invalido(pendiente):
     respx.post(gcal.TOKEN_URL).mock(return_value=httpx.Response(400, json=load("token_invalid_grant")))
     with pytest.raises(CommandError, match="invalid_grant"):
         call_command("google_calendar_auth", code="viejo", stdout=StringIO())

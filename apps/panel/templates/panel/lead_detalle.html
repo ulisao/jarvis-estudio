@@ -1,0 +1,6 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ lead.nombre }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="muted small" href="{% url 'panel:leads' %}">← Leads</a><h1>{{ lead.nombre }}</h1></div></div>
+<div id="lead-ficha">{% include "panel/partials/lead_ficha.html" %}</div>
+{% endblock %}

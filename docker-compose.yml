@@ -1,33 +1,56 @@
 # Jarvis del Estudio — VPS.
 # Postgres y Redis NO publican puertos (varios worktrees corren tests en paralelo).
 # Funciona sin `.env` (todo tiene default); con `.env` toma las claves de ahí.
-
-include:
-  - apps/personal/voice_local/compose.voice.yml  # stt + tts (4.P4)
-  - apps/factory/compose.builder.yml  # builder con Node para la Fábrica (3.F4)
+#
+# Redes: `backend` es interna (sin salida a internet): Postgres y Redis solo están ahí. `edge` une
+# cloudflared con web. `default` es la salida a internet de web y worker (Telegram, Anthropic,
+# Notion, Apify...). La beat solo habla con Redis.
+# Todos corren sin capacidades de Linux y sin poder escalar privilegios (`no-new-privileges`).
 
 x-app: &app
-  build: .
+  build:
+    context: .
+    args:
+      INSTALL_DEV: ${INSTALL_DEV:-true}  # false en el servidor: imagen sin pytest
   env_file:
     - path: .env
       required: false
   environment:
     DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-core.settings.dev}
     DATABASE_URL: ${DATABASE_URL:-postgres://jarvis:${POSTGRES_PASSWORD:-jarvis}@postgres:5432/jarvis}
-    REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-jarvis}@redis:6379/0}
   volumes:
     - .:/app
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
   restart: unless-stopped
 
 services:
+  # Migraciones una sola vez y antes que nada: el worker y la beat no arrancan sobre tablas viejas.
+  migrate:
+    <<: *app
+    command: python manage.py migrate --noinput
+    restart: "no"
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   web:
     <<: *app
+    # El logger enmascara /tg/llamar/<teléfono> y la ruta vieja del webhook en el access log.
+    # Los argumentos de gunicorn van en UNA línea: el `>` deja los saltos de las líneas más
+    # indentadas y `sh` los toma como fin de comando. El `migrate` de acá ya no hace nada (lo hizo
+    # el servicio `migrate`); queda para `docker compose up web` a secas.
     command: >
       sh -c "python manage.py migrate --noinput &&
-             gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 2 --access-logfile -"
+             exec gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 60 --access-logfile - --logger-class core.gunicorn_logger.MaskedLogger"
     ports:
       - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    networks: [edge, backend, default]
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -36,26 +59,67 @@ services:
   worker:
     <<: *app
     command: celery -A core worker --loglevel=info --concurrency=2
+    # `docker compose stop`/`up --build`: SIGTERM = apagado tibio (termina lo que está haciendo,
+    # devuelve a la cola lo reservado). 5 min alcanza para un plan de Sonnet; después, SIGKILL.
+    stop_grace_period: 5m
+    networks: [backend, default]
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
 
+  # Servicio de render de piezas de Instagram (12.R1): Remotion + Chrome. Solo en la red interna
+  # `backend` (sin salida a internet ni puertos publicados): lo llama el worker en
+  # http://render:3000 (MARKETING_RENDER_URL). Escribe en MEDIA_ROOT: el bind mount ./media es el
+  # mismo directorio que web y worker ven en /app/media (`.:/app`), así el panel sirve los archivos.
+  # Una pieza a la vez; la cola vive en el proceso. Imagen multi-arch (amd64/arm64).
+  render:
+    build:
+      context: apps/marketing/remotion
+    environment:
+      MEDIA_ROOT: /media
+    volumes:
+      - ./media:/media
+    mem_limit: 2g
+    networks: [backend]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+    restart: unless-stopped
+
+  # El estado de la beat (última corrida de cada entrada) en un volumen: en /tmp se perdía con
+  # cada recreación del contenedor.
   beat:
     <<: *app
-    command: celery -A core beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    command: celery -A core beat --loglevel=info --schedule /var/lib/celerybeat/schedule
+    volumes:
+      - .:/app
+      - beatdata:/var/lib/celerybeat
+    networks: [backend]
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 
   # Túnel administrado desde el dashboard de Cloudflare (ingress -> http://web:8000).
   # Opcional: solo arranca con `docker compose --profile tunnel up -d` (necesita token).
   cloudflared:
-    image: cloudflare/cloudflared:2025.8.1
+    image: cloudflare/cloudflared:2026.10.3
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    networks: [edge]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       - web
     restart: unless-stopped
@@ -69,6 +133,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jarvis}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    # Arranca como root para ajustar permisos y baja a `postgres` con gosu: sin cap_drop.
+    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U jarvis -d jarvis"]
       interval: 5s
@@ -76,10 +143,19 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Con contraseña (REDIS_PASSWORD; "jarvis" en desarrollo, prod no la acepta). Persistencia RDB
+  # por defecto: es el broker de Celery y las tareas encoladas (recordatorios a 2 h) sobreviven.
   redis:
     image: redis:7
+    user: redis  # sin root el entrypoint no hace chown ni gosu
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-jarvis}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-jarvis}  # redis-cli (healthcheck) la toma de acá
     volumes:
       - redisdata:/data
+    networks: [backend]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -87,6 +163,12 @@ services:
       retries: 10
     restart: unless-stopped
 
+networks:
+  backend:
+    internal: true
+  edge: {}
+
 volumes:
   pgdata:
   redisdata:
+  beatdata:

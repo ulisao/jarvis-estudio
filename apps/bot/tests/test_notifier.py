@@ -40,38 +40,6 @@ def test_send_silencioso_con_botones_inline(tg_api):
     }
 
 
-def test_send_urgent_suena_y_arma_botones_de_llamada(tg_api):
-    msg = TelegramNotifier().send_urgent("🔴 Quiere hablar ahora: Ana", call_link="tel:+5493472555555")
-    (payload,) = _payloads(tg_api)
-    assert payload["disable_notification"] is False
-    assert "+5493472555555" in payload["text"]  # Telegram lo hace tocable
-    rows = payload["reply_markup"]["inline_keyboard"]
-    assert rows[0] == [
-        {"text": "📞 Llamar", "url": "https://jarvis.example.com/tg/llamar/+5493472555555"},
-        {"text": "💬 WhatsApp", "url": "https://wa.me/5493472555555"},
-    ]
-    assert rows[1] == [{"text": "⏰ Lo llamo después", "callback_data": "llamar_despues:5493472555555"}]
-    assert not any(b.get("url", "").startswith("tel:") for row in rows for b in row)
-    assert msg.urgent and msg.call_link == "tel:+5493472555555"
-    assert msg.text == "🔴 Quiere hablar ahora: Ana\n📞 +5493472555555"
-    assert payload["text"] == msg.text
-
-
-def test_send_urgent_sin_numero_no_lleva_botones(tg_api):
-    TelegramNotifier().send_urgent("Algo urgente")
-    (payload,) = _payloads(tg_api)
-    assert payload["disable_notification"] is False
-    assert "reply_markup" not in payload
-
-
-def test_sin_public_base_https_no_hay_boton_llamar(tg_api, settings):
-    settings.PUBLIC_BASE_URL = "http://localhost:8000"
-    TelegramNotifier().send_urgent("Urgente", call_link="tel:+5493472555555")
-    (payload,) = _payloads(tg_api)
-    urls = [b.get("url") for row in payload["reply_markup"]["inline_keyboard"] for b in row]
-    assert urls == ["https://wa.me/5493472555555", None]
-
-
 def test_boton_tel_en_send_se_convierte(tg_api):
     TelegramNotifier().send("x", buttons=[[Button("Llamar", url="tel:+54 9 3472 55-5555")]])
     (payload,) = _payloads(tg_api)
@@ -128,3 +96,38 @@ def test_cumple_protocol_y_se_puede_registrar(tg_api):
     assert isinstance(notifier, Notifier)
     with registry.override("notifier", notifier):
         assert registry.get_notifier() is notifier
+
+
+def _media_calls(mock, method):
+    return [c for c in mock.calls if c.request.url.path.endswith(method)]
+
+
+def test_send_media_fotos_van_en_album_de_hasta_10(tg_api, tmp_path):
+    from core.contracts.types import MediaItem
+
+    items = []
+    for i in range(12):
+        f = tmp_path / f"{i}.png"
+        f.write_bytes(b"png")
+        items.append(MediaItem(str(f), f"{i}.png", "photo"))
+    enviados = TelegramNotifier().send_media(items)
+    grupos = _media_calls(tg_api, "sendMediaGroup")
+    assert len(grupos) == 2  # 10 + 2
+    cuerpo = grupos[0].request.content
+    assert cuerpo.count(b'filename="') == 10 and b'name="chat_id"' in cuerpo and OWNER.encode() in cuerpo
+    assert len(enviados) == 2
+
+
+def test_send_media_video_y_documento_van_sueltos(tg_api, tmp_path):
+    from core.contracts.types import MediaItem
+
+    v, d, p = tmp_path / "a.mp4", tmp_path / "b.pdf", tmp_path / "c.png"
+    for f in (v, d, p):
+        f.write_bytes(b"data")
+    TelegramNotifier().send_media(
+        [MediaItem(str(v), "a.mp4", "video"), MediaItem(str(d), "b.pdf", "document"), MediaItem(str(p), "c.png", "photo")]
+    )
+    assert len(_media_calls(tg_api, "sendVideo")) == 1
+    assert len(_media_calls(tg_api, "sendDocument")) == 1
+    assert len(_media_calls(tg_api, "sendPhoto")) == 1  # una sola foto no es álbum
+    assert b'filename="b.pdf"' in _media_calls(tg_api, "sendDocument")[0].request.content

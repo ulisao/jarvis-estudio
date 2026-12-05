@@ -42,3 +42,10 @@ piper_voices/
 .DS_Store
 .idea/
 .vscode/
+
+# Local dumps, backups, and tool caches
+*.sql
+*.sql.gz
+*.dump
+.wrangler/
+.atl-backup/

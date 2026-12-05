@@ -1,0 +1,72 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ pieza.idea }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a class="muted small" href="{% url 'panel:contenido' %}">← Contenido</a><h1>{{ pieza.idea }}</h1></div>
+  <span class="chip chip--violet">{{ pieza.get_estado_display }}</span></div>
+{% if parecidas %}<p class="card card--sm form-error" role="alert">Se parece a:
+  {% for otra, similitud in parecidas %}<a href="{% url 'panel:pieza_detalle' otra.pk %}">{{ otra.idea }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+  Revisá que no repita algo ya publicado.</p>{% endif %}
+<div class="grid grid--detail">
+  <section class="card"><h3 class="card__title">Ficha de la pieza</h3>
+    <form method="post" class="stack">{% csrf_token %}
+      <div class="form-grid">{% include "panel/partials/campos.html" %}</div>
+      <div class="actions"><button class="btn btn--primary" type="submit">Guardar</button></div>
+    </form></section>
+  <aside class="card"><h3 class="card__title">Resumen</h3>
+    <dl class="dl">
+      <dt>Pilar</dt><dd>{{ pieza.get_pilar_display|default:"—" }}</dd>
+      <dt>Formato</dt><dd>{{ pieza.get_formato_display|default:"—" }}</dd>
+      <dt>Semana</dt><dd>{{ pieza.get_semana_display|default:"—" }}</dd>
+      <dt>Objetivo</dt><dd>{{ pieza.get_objetivo_display|default:"—" }}</dd>
+      <dt>Fecha</dt><dd class="mono">{{ pieza.fecha|date:"d/m/Y"|default:"—" }}</dd>
+      <dt>Demo</dt><dd>{% if pieza.es_demo %}Sí, identificar como demo{% else %}No{% endif %}</dd>
+      <dt>Link</dt><dd>{% if pieza.link %}<a href="{{ pieza.link }}" target="_blank" rel="noopener noreferrer">{{ pieza.link|truncatechars:34 }}</a>{% else %}—{% endif %}</dd>
+    </dl>
+    <div class="actions"><button type="button" class="btn btn--danger" hx-post="{% url 'panel:pieza_borrar' pieza.pk %}" hx-swap="none"
+      hx-confirm="¿Borrar esta pieza?">Borrar pieza</button></div>
+  </aside>
+</div>
+
+<section class="card" id="publicacion"><h3 class="card__title">Publicación</h3>
+  <p class="small">{% if pieza.enviada_telegram %}Enviada a Telegram {{ pieza.enviada_telegram|date:"d/m/Y H:i" }}.{% else %}Todavía no se envió a Telegram.{% endif %}
+    <span class="muted">Sale sola el día de la fecha a la hora de la pieza (o 19:00) si está <em>Programado</em>.</span></p>
+  <div class="actions">
+    <form method="post" action="{% url 'panel:pieza_reenviar' pieza.pk %}">{% csrf_token %}<button class="btn btn--ghost" type="submit">Reenviar a Telegram</button></form>
+  </div>
+  <form method="post" action="{% url 'panel:pieza_publicada' pieza.pk %}" class="stack stack--sm">{% csrf_token %}
+    <div class="form-grid">{% include "panel/partials/campos.html" with form=publicada_form %}</div>
+    <div class="actions"><button class="btn btn--primary" type="submit">Marcar publicada</button></div>
+  </form></section>
+
+<section class="card caption-box" id="caption"><h3 class="card__title">Caption</h3>
+  <form method="post" action="{% url 'panel:pieza_caption' pieza.pk %}" class="stack stack--sm">{% csrf_token %}
+    <textarea name="caption" id="caption-texto" class="input" rows="8" placeholder="Texto para pegar en Instagram">{{ pieza.caption }}</textarea>
+    <div class="actions"><button class="btn btn--primary" type="submit">Guardar caption</button>
+      <button type="button" class="btn btn--ghost" id="caption-copiar">Copiar</button> <small class="muted" id="caption-ok" hidden>Copiado</small></div>
+  </form>
+  <script>document.getElementById("caption-copiar").addEventListener("click",function(){var t=document.getElementById("caption-texto");
+    (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(function(){t.select();document.execCommand("copy");});
+    document.getElementById("caption-ok").hidden=false;});</script>
+</section>
+{% include "panel/partials/archivos.html" %}
+
+{% if ultimo or pieza.formato == 'carrusel' or pieza.formato == 'historia' %}
+{% include "panel/partials/render_pieza.html" %}
+{% endif %}
+
+<div class="grid grid--2">
+  <section class="card" id="metricas"><h3 class="card__title">Métricas</h3>
+    <p class="muted small">Cargalas a mano desde Instagram. {% if puntaje is not None %}<strong>Puntaje: {{ puntaje|floatformat:"1u" }}</strong>{% if pieza.metricas_actualizadas %} · actualizado {{ pieza.metricas_actualizadas|date:"d/m/Y" }}{% endif %}{% else %}Sin métricas cargadas todavía.{% endif %}</p>
+    <form method="post" action="{% url 'panel:pieza_metricas' pieza.pk %}" class="stack">{% csrf_token %}
+      <div class="form-grid">{% include "panel/partials/campos.html" with form=metricas_form %}</div>
+      <div class="actions"><button class="btn btn--primary" type="submit">Guardar métricas</button></div>
+    </form></section>
+  <section class="card" id="grabacion"><h3 class="card__title">Grabación de pantalla</h3>
+    {% if grabacion %}<p class="small">Subida: <span class="mono">{{ grabacion.name }}</span> ({{ grabacion_mb }} MB). El guion puede usarla en una escena <em>captura</em> como <span class="mono">{{ grabacion.name }}</span>.</p>
+    {% else %}<p class="muted small">Opcional: subí una grabación cruda para que el reel la use en una escena de captura (se recorta a la duración de la escena y se quita el audio).</p>{% endif %}
+    <form method="post" action="{% url 'panel:pieza_grabacion' pieza.pk %}" enctype="multipart/form-data" class="stack">{% csrf_token %}
+      <div class="form-grid">{% include "panel/partials/campos.html" with form=grabacion_form %}</div>
+      <div class="actions"><button class="btn btn--ghost" type="submit">{% if grabacion %}Reemplazar{% else %}Subir{% endif %} grabación</button></div>
+    </form></section>
+</div>
+{% endblock %}

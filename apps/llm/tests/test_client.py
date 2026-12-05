@@ -13,8 +13,10 @@ from core.contracts import conformance
 from core.contracts.ports import BudgetExceeded
 from core.costs.models import ApiCost
 
+from core.contracts.fakes import minimal_guion
+
 from .conftest import FakeSDK, make_message
-from .test_landing import LANDING_OK
+from .test_marketing import IDEA_A, IDEA_B, make_tool_message
 
 
 def gastar(usd):
@@ -189,6 +191,22 @@ def test_sdk_manda_workspace_si_esta_configurado(db, settings, api):
     assert route.calls.last.request.headers["anthropic-workspace-id"] == "wrkspc_test"
 
 
+def test_sdk_reintenta_a_lo_sumo_una_vez(db, settings, api):
+    # Cada reintento de un request que ya llegó se puede cobrar: como mucho uno.
+    settings.ANTHROPIC_API_KEY = "sk-ant-test-no-real"
+    assert AnthropicLLMClient().sdk.max_retries == 1
+    route = api.post(API).mock(return_value=httpx.Response(529, json={"type": "error", "error": {"type": "overloaded_error", "message": "x"}}))
+    with pytest.raises(Exception):
+        AnthropicLLMClient().complete("hola")
+    assert route.call_count == 2  # el intento + un reintento
+
+
+def test_sdk_con_timeout_de_120_y_10_para_conectar(db, settings):
+    settings.ANTHROPIC_API_KEY = "sk-ant-test-no-real"
+    timeout = AnthropicLLMClient().sdk.timeout
+    assert (timeout.read, timeout.connect) == (120.0, 10.0)
+
+
 def test_sdk_sin_workspace_no_manda_el_header(db, settings, api):
     settings.ANTHROPIC_API_KEY = "sk-ant-test-no-real"
     settings.ANTHROPIC_WORKSPACE_ID = ""
@@ -211,30 +229,14 @@ def test_error_http_no_registra_costo(db, api):
 
 # --- conformidad -------------------------------------------------------------
 
-_PENDIENTES: dict[str, str] = {}
-
-
-@pytest.mark.parametrize(
-    "check",
-    [
-        pytest.param(
-            c,
-            id=c.__name__,
-            marks=[pytest.mark.xfail(raises=NotImplementedError, strict=True, reason=_PENDIENTES[c.__name__])]
-            if c.__name__ in _PENDIENTES
-            else [],
-        )
-        for c in conformance.LLM_CLIENT_CHECKS
-    ],
-)
+@pytest.mark.parametrize("check", [pytest.param(c, id=c.__name__) for c in conformance.LLM_CLIENT_CHECKS])
 def test_conformidad(llm, sdk, check):
-    if check is conformance.check_llm_generate_content:
-        # el fake por defecto contesta "hola": acá, un JSON como el que pide el prompt
-        sdk.queue.append(make_message(json.dumps({"nombre": "Ferretería"}), model="claude-sonnet-5"))
-    if check is conformance.check_llm_analyze_brand:
-        sdk.queue.append(make_message(json.dumps({"paleta": ["#1A2B3C"], "estilo_fotos": "cálido", "tono": "cercano"})))
-    if check is conformance.check_llm_generate_landing_html:
-        sdk.queue.append(make_message(LANDING_OK, model="claude-sonnet-5"))
+    if check is conformance.check_llm_generate_work_plan:
+        sdk.queue.append(make_message("# Plan\n\n## Resumen de la consulta\n\nok", model="claude-sonnet-5"))
+    if check is conformance.check_llm_generate_guion:
+        sdk.queue.append(make_tool_message(minimal_guion(), model="claude-sonnet-5"))
+    if check is conformance.check_llm_proponer_ideas:
+        sdk.queue.append(make_tool_message({"ideas": [IDEA_A, IDEA_B]}, name="ideas_pieza"))
     check(llm)
 
 

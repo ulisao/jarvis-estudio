@@ -7,22 +7,13 @@ from __future__ import annotations
 
 from django.conf import settings
 
-from core.contracts.types import Button, ButtonRows, SentMessage
+from core.contracts.types import ButtonRows, MediaItem, SentMessage, chunk_media
 
-from .telegram_api import OwnerBot, call_redirect_url, phone_digits
-from .voice_alerts import normalize_urgent
-
-# Prefijo del callback de "Lo llamo después" (lo atiende 2.T1): `llamar_despues:<digitos>`.
-CALL_LATER_PREFIX = "llamar_despues:"
+from .telegram_api import OwnerBot
 
 
 class TelegramNotifier:
-    """`send` es silencioso (`disable_notification=True`); `send_urgent` suena.
-
-    Telegram no acepta `tel:` en botones inline: el número va en el texto (Telegram lo
-    hace tocable) y el botón "Llamar" apunta a `PUBLIC_BASE_URL/tg/llamar/+<dígitos>`,
-    una página propia que abre `tel:`. Sin `PUBLIC_BASE_URL` https, no hay botón Llamar.
-    """
+    """`send` es silencioso (`disable_notification=True`)."""
 
     def __init__(self, bot: OwnerBot | None = None, public_base_url: str | None = None) -> None:
         self.bot = bot or OwnerBot()
@@ -40,28 +31,10 @@ class TelegramNotifier:
         )
         return SentMessage(int(result["message_id"]), text, buttons)
 
-    def send_urgent(self, text: str, call_link: str | None = None) -> SentMessage:
-        """Texto normalizado con `voice_alerts.normalize_urgent` (prefijo 🔴 y línea 📞,
-        sin duplicarlos si ya vienen, p. ej. de `format_urgent`)."""
-        buttons = self.urgent_buttons(call_link)
-        body = normalize_urgent(text, call_link)
-        result = self.bot.send_message(
-            body, buttons, silent=False, public_base_url=self.public_base_url
-        )
-        return SentMessage(int(result["message_id"]), body, buttons, urgent=True, call_link=call_link)
-
-    def urgent_buttons(self, call_link: str | None) -> ButtonRows | None:
-        """Llamar · WhatsApp / Lo llamo después, según lo que se pueda armar."""
-        if not call_link:
-            return None
-        if not call_link.lower().startswith("tel:"):
-            return [[Button("Abrir", url=call_link)]]
-        digits = phone_digits(call_link)
-        if not digits:
-            return None
-        first_row: list[Button] = []
-        redirect = call_redirect_url(digits, self.public_base_url)
-        if redirect:
-            first_row.append(Button("📞 Llamar", url=redirect))
-        first_row.append(Button("💬 WhatsApp", url=f"https://wa.me/{digits}"))
-        return [first_row, [Button("⏰ Lo llamo después", callback_data=f"{CALL_LATER_PREFIX}{digits}")]]
+    def send_media(self, items: list[MediaItem]) -> list[SentMessage]:
+        enviados = []
+        for grupo in chunk_media(items):
+            result = self.bot.send_media(grupo, silent=True)
+            primero = result[0] if isinstance(result, list) else result
+            enviados.append(SentMessage(int(primero["message_id"]), "", None, list(grupo)))
+        return enviados

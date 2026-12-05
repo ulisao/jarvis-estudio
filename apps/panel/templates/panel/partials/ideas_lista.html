@@ -1,0 +1,13 @@
+{% include "panel/partials/error.html" %}
+<form class="card card--sm" hx-post="{% url 'panel:idea_crear' %}" hx-target="#ideas-lista" hx-swap="innerHTML" method="post" action="{% url 'panel:idea_crear' %}">
+  {% csrf_token %}<input type="hidden" name="filtro" value="{{ filtro }}">
+  <div class="form-row">{% include "panel/partials/campos.html" %}
+    <div class="field field--btn"><button class="btn btn--primary" type="submit">Guardar idea</button></div></div>
+</form>
+<section class="card"><ul class="rows">{% for i in ideas %}
+  <li><span>{{ i.titulo }}{% if i.notas %}<small class="muted block">{{ i.notas|truncatechars:160 }}</small>{% endif %}
+    <small class="mono muted block">{{ i.creada|date:"d/m/Y" }}</small></span>
+    <span class="acciones">{% if i.etiqueta %}<a class="chip" href="?etiqueta={{ i.etiqueta|urlencode }}">{{ i.etiqueta }}</a>{% endif %}
+      {% url 'panel:idea_editar' i.pk as ed %}{% url 'panel:idea_borrar' i.pk as br %}
+      {% include "panel/partials/acciones.html" with editar=ed borrar=br %}</span></li>
+{% empty %}<li class="muted">{% if filtro %}No hay ideas con esa etiqueta.{% else %}Todavía no hay ideas.{% endif %}</li>{% endfor %}</ul></section>

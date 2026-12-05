@@ -1,5 +1,7 @@
 # Troubleshooting de Jarvis
 
+> **Actualización 2026-11-08:** se eliminaron del proyecto la **voz** (Vapi, widget, `/voice/`, `/llamadas`, "Lo llamo después", voz local Whisper/Piper) y la **Fábrica** (`/armar`, `apps/factory`, `templates_repo/`, builder, Cloudflare Pages de previews). Las secciones marcadas *(eliminado)* quedan como nota histórica; las menciones sueltas a esas piezas en el resto de la guía están obsoletas. Ver `docs/CONTEXTO.md`.
+
 Organizado por síntoma. Cada uno sigue el formato **Síntoma → Causas probables → Cómo
 verificar → Cómo arreglar**. Los mensajes de error están copiados del código para que puedas
 buscarlos con `Ctrl+F` (o con `docker compose logs ... | rg "texto"`).
@@ -198,8 +200,9 @@ curl -i https://jarvis.<tu-dominio>/admin/    # por el túnel: 404 (correcto)
 **Cómo arreglar:** abrilo desde el servidor o con túnel SSH
 (`ssh -L 8000:127.0.0.1:8000 usuario@servidor` → `http://127.0.0.1:8000/admin/`). Si de verdad
 querés el admin desde afuera: publicá un hostname **aparte** en Cloudflare protegido con
-Cloudflare Access (Zero Trust → Access → Applications) y poné `ADMIN_VIA_TUNNEL=true` en `.env`
-(`docker compose up -d`). No lo actives sin Access: dejaría el login del admin abierto a internet.
+Cloudflare Access (Zero Trust → Access → Applications) y poné ese hostname en `ADMIN_HOSTS` en
+`.env` (`ADMIN_HOSTS=jarvis-admin.<dominio>`, `docker compose up -d`). No lo actives sin Access:
+dejaría el login del admin abierto a internet. `ADMIN_VIA_TUNNEL=true` solo ya no alcanza.
 
 Si el error es `Invalid HTTP_HOST header: '...'. You may need to add '...' to ALLOWED_HOSTS`
 (400), entraste por un host que no está en `DJANGO_ALLOWED_HOSTS` (por ejemplo, por la IP del
@@ -221,9 +224,11 @@ no está probado en este proyecto. Otras causas: usuario o contraseña mal (¿co
 `docker compose run --rm web python manage.py shell -c "from django.contrib.auth import get_user_model as g; print(g().objects.filter(is_superuser=True).count())"` debe dar 1 o más.
 
 **Cómo arreglar:** entrar por `localhost` en vez de `127.0.0.1` (o al revés), o usar un
-navegador reciente. Como último recurso y **solo para probar**, poner
-`DJANGO_SETTINGS_MODULE=core.settings.dev` en `.env` y `docker compose up -d` (menos estricto). Volvé a
-`prod` después. Si olvidaste la contraseña: `docker compose run --rm web python manage.py changepassword <usuario>`.
+navegador reciente. **No pases el servidor a `core.settings.dev`**: deja `DEBUG=True`, una clave
+pública y `ALLOWED_HOSTS="*"` detrás del túnel (por eso dev ya no arranca si hay
+`CLOUDFLARE_TUNNEL_TOKEN` o `PUBLIC_BASE_URL` https). Si el login sigue sin andar, entrá por
+`https://jarvis-admin.<dominio>/admin/` (Access + `ADMIN_HOSTS`), donde las cookies `Secure` viajan por
+HTTPS. Si olvidaste la contraseña: `docker compose run --rm web python manage.py changepassword <usuario>`.
 
 ---
 
@@ -365,108 +370,17 @@ Un lead solo pasa de `nuevo` a `sugerido` si seguía `nuevo` al cobrar el batch:
 
 ---
 
-## `/armar` falla
+## `/armar` falla *(eliminado)*
 
-**Síntoma:** el mensaje de resultado dice `Sin preview: ...` o `⚠️ ...`, o nunca llega.
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
-Primero, el error crudo está en el admin: **Deliverables** → el borrador → campo `error`
-(`/admin/factory/deliverable/`), y en `docker compose logs worker | rg -i "deliverable|armar|builder"`.
+## Vapi: el webhook da 403 o el sync da 400 *(eliminado)*
 
-| Mensaje | Causa | Cómo verificar / arreglar |
-| --- | --- | --- |
-| `⚠️ No pude encolar el armado (¿está Redis/worker?). Mirá los logs y probá de nuevo.` | Redis caído o el broker no responde | `docker compose exec redis redis-cli ping`; `docker compose up -d redis worker` |
-| El mensaje se queda en `⏳ Armando ...` sin resultado | `worker` caído o ocupado (concurrencia 2), o el build tarda (tope de compilación: 15 min) | `docker compose logs -f worker`; `docker compose exec worker celery -A core inspect active` |
-| `Ya lo estoy armando` | Doble toque; el candado dura 15 minutos por mensaje | Esperar o mandar `/armar` de nuevo (mensaje nuevo, candado nuevo) |
-| `⚠️ Falló el armado de ... (error inesperado, mirá los logs)` | Excepción no prevista | Traceback en `worker` |
-| `⚠️ No pude armar ...: el lead ya no existe.` / `No existe el lead #N.` | Id inexistente | Buscarlo con `/lead <nombre>` |
-| `⛔ No pude armar ...: no queda presupuesto de IA este mes.` | Presupuesto | [Presupuesto agotado](#presupuesto-agotado-qué-se-apaga) |
-| `Sin preview: El contenido no validó contra schema.json (después de un reintento):` + lista | La IA generó un JSON inválido dos veces (se consumen dos llamadas) | Reintentar `/armar` (a veces sale bien); si es sistemático, revisar el prompt en `apps/llm/prompts/content_<plantilla>.md` y el `schema.json` de `templates_repo/<plantilla>/` |
-| `Sin preview: No compiló la plantilla: no se pudo hablar con el builder en http://builder:8787 (...); ¿está levantado el servicio `builder`?` | El servicio `builder` está caído | `docker compose ps`; `docker compose up -d builder`; `docker compose logs builder` |
-| `No compiló la plantilla: el builder devolvió HTTP 4xx/5xx` + log de `npm` | Falló `npm ci`/`npm run` dentro del `builder` (sin internet, sin memoria, dependencia rota) | El log de npm viene en el mensaje (últimos 2000 caracteres); `docker compose logs builder`; verificar RAM y red |
-| `No compiló la plantilla: la compilación no generó ...` | El build terminó sin la salida esperada (`out/`, `dist/flow.json`, `dist/assistant.json`) | Log de npm en el mismo mensaje |
-| `Build local listo, pero no se subió el preview: faltan CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID en .env. Sitio en <ruta>` | Credenciales de Pages ausentes | Ver [01, 3.7](01-puesta-en-marcha.md#37-cloudflare-pages-para-armar) y `docker compose up -d` |
-| `No se pudo subir el preview a Cloudflare Pages: Cloudflare Pages: <paso> falló (HTTP 401/403): ...` | Token sin permiso **Account → Cloudflare Pages → Edit**, o de otra cuenta, o `CLOUDFLARE_ACCOUNT_ID` mal | Regenerar el token con ese permiso; confirmar el Account ID |
-| `No se pudo subir el preview a Cloudflare Pages: ... (HTTP 4xx)` en un paso de upload / `check-missing` / hashes | **Riesgo abierto conocido:** `apps/factory/pages.py::asset_hash` calcula sha256 y `wrangler` usa blake3; la subida directa nunca se probó contra Cloudflare real | Si es el primer intento real y falla la subida de assets: hay que agregar `blake3` a `requirements.txt` y cambiar `asset_hash` (rebuild). Mientras tanto el sitio compilado queda en `builds/<lead>-<fecha>/out` |
-| `Cloudflare Pages: ... el deployment no devolvió una URL https` | Respuesta inesperada de Cloudflare | Mirar el proyecto `jv-...` en Workers & Pages |
-| Bot / recepcionista: "El JSON quedó en el servidor: <ruta>" pero no lo encontrás | Está en `./builds/` del repo del servidor, no en el admin | Ver [03, `/armar`](03-uso.md#el-deliverable-en-el-admin) |
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
-Para reproducir sin Telegram: el comando de shell de
-[01, 3.7](01-puesta-en-marcha.md#37-cloudflare-pages-para-armar) imprime `preview_url`, `campos_completar` y `error`.
-Comprobación rápida del builder: `docker compose exec worker python -c "import urllib.request; print(urllib.request.urlopen('http://builder:8787/health').read())"` → `{"ok": true}`.
+## El widget no aparece o no conecta *(eliminado)*
 
----
-
-## Vapi: el webhook da 403 o el sync da 400
-
-### Webhook 403
-
-**Síntoma:** en el log de Vapi/`Call Logs` las tools no responden; en `docker compose logs web`:
-`webhook de Vapi con secreto ausente o inválido`.
-
-**Causas probables:**
-
-1. `VAPI_WEBHOOK_SECRET` vacío en `.env`: sin secreto el webhook **no acepta nada**.
-2. El secreto del `.env` no es el que subió el asistente a Vapi (cambiaste el `.env` pero no
-   re-sincronizaste). Vapi lo manda en el header `X-Vapi-Secret`.
-
-**Cómo verificar** (probá tu propio endpoint):
-
-```bash
-curl -i -X POST https://jarvis.<tu-dominio>/voice/webhook \
-  -H 'Content-Type: application/json' -H 'X-Vapi-Secret: <el de .env>' \
-  -d '{"message":{"type":"status-update"}}'
-# 200 con {} = el secreto y el túnel están bien; 403 = secreto mal; 400 = falta message.type
-```
-
-**Cómo arreglar:** poné el secreto en `.env`, `docker compose up -d` y
-`docker compose run --rm web python manage.py sync_vapi_assistant --force` (re-sube el header al
-asistente). Confirmá también que el túnel publica `^/voice/.*`.
-
-### Sync 400 o errores del comando
-
-`sync_vapi_assistant` termina con `Vapi rechazó el sync: POST /assistant → 400: <detalle>` (o
-`PATCH /assistant/<id> → 400: ...` al actualizar).
-El detalle dice qué campo rechazó Vapi. Los nombres de campo dudosos (no verificados contra la API
-real) son `server.headers`, `artifactPlan.recordingEnabled`, `model.model` (puede pedir un id con
-fecha), `voice` (`azure` / `es-AR-ElenaNeural`) y `messagePlan`: se editan en `apps/voice/assistant.json`.
-Usá `--dry-run` para ver el JSON resuelto sin mandar nada. Otros mensajes:
-
-| Mensaje | Causa |
-| --- | --- |
-| `Falta VAPI_PRIVATE_KEY en .env (dashboard de Vapi → API Keys → Private)` | Sin clave privada |
-| `PUBLIC_BASE_URL tiene que ser https:// para el webhook de Vapi (es '...')` | Falta el túnel / `PUBLIC_BASE_URL` |
-| `Aviso: VAPI_WEBHOOK_SECRET vacío; el webhook se registra sin header de secreto.` | Cargar el secreto (si no, el webhook va a dar 403) |
-| `assistant.json inválido: ...` | JSON roto en `apps/voice/assistant.json` |
-| `GET /assistant → 401` / `... → 401: ...` | Clave privada incorrecta |
-| `Sin cambios: Jarvis Estudio (...)` | No cambió la config: usá `--force` si querés subir igual |
-
-Si Vapi pide credenciales del modelo, cargalas en el dashboard (Provider Credentials → Anthropic).
-
----
-
-## El widget no aparece o no conecta
-
-**Síntoma:** en la web del estudio no aparece el botón, o aparece "Escribinos por WhatsApp" en vez
-del botón de voz, o el botón falla al tocarlo.
-
-Primero mirá qué dice el estado público:
-
-```bash
-curl -i https://jarvis.<tu-dominio>/voice/status
-```
-
-| Lo que ves | Causa | Arreglo |
-| --- | --- | --- |
-| No aparece nada en la web, y en la consola del navegador hay un error de **CORS** (`blocked by CORS policy`) | El origen de tu web no está en `VOICE_WIDGET_ORIGINS`. Tiene que ser el **origen** exacto (esquema + dominio, sin path ni `/` final); con y sin `www` son dos orígenes | `VOICE_WIDGET_ORIGINS=https://www.<estudio>.com,https://<estudio>.com` en `.env`, `docker compose up -d` |
-| `"enabled": false, "reason": "sin_configurar"` | Falta `VAPI_PUBLIC_KEY`, o no hay asistente sincronizado (ni `VAPI_ASSISTANT_ID`) | Cargar la clave pública y correr `sync_vapi_assistant` |
-| `"enabled": false, "reason": "presupuesto"` | Gasto del mes ≥ USD 9 (o estimación de llamada que no entra) | [Presupuesto agotado](#presupuesto-agotado-qué-se-apaga) |
-| Muestra WhatsApp en vez de voz | Es el modo "deshabilitado": el widget muestra `whatsapp_url` (`VOICE_WHATSAPP_URL`) | Resolver el motivo de arriba. Sin `whatsapp_url` no muestra nada |
-| `curl` no responde, 404 o error de Cloudflare | El túnel no publica `^/voice/.*` o está caído | Revisar *Public Hostnames* y `cloudflared` |
-| El botón aparece pero al tocar falla | SDK de Vapi (`SDK_VERSION` de `web_widget/jarvis-voice.js`, cargado de jsDelivr) no carga, o el micrófono está bloqueado (solo funciona en **https**), o la página del estudio no es https | Abrir `https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.3.8/+esm` (tiene que devolver JS); si no, cambiar `SDK_VERSION`. Probar con `.../voice/widget/demo.html?status=...` |
-| Un cambio en el widget no se ve | El navegador cachea el JS 5 minutos (`max-age=300`) | Recargar sin caché |
-| Las llamadas conectan pero las tools no hacen nada | El webhook no llega (ver [403](#webhook-403)) | Ver arriba |
-
----
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*
 
 ## Google Calendar: `invalid_grant` o no devolvió refresh_token
 
@@ -650,17 +564,6 @@ fuera del VPS** (los snapshots del proveedor no reemplazan un `pg_dump`).
 
 ---
 
-## Voz local (`stt`/`tts`)
+## Voz local (`stt`/`tts`) *(eliminado)*
 
-Solo si activaste el profile `voice` ([01, sección 5](01-puesta-en-marcha.md#5-opcional-voz-local)).
-Recordá que el bot **no usa** estos servicios (audio → `La voz está desactivada por ahora`).
-
-| Síntoma | Causa | Arreglo |
-| --- | --- | --- |
-| `stt`/`tts` en `starting` o `unhealthy` un buen rato | La primera vez descargan modelos (~500 MB Whisper, ~110 MB Piper); el healthcheck espera hasta 10 minutos | Esperar; `docker compose --profile voice logs -f stt` |
-| `unhealthy` después de esperar | Sin internet para bajar los modelos, o sin memoria | Ver logs; revisar red y RAM (`OOMKilled`) |
-| `voice_selftest`: `stt no disponible: ...` / `tts no disponible: ...` | El servicio no está levantado o no responde | `docker compose --profile voice up -d stt tts`; `docker compose --profile voice ps` |
-| `stt respondió <código>: ...` / `tts respondió <código>: ...` | Error interno del servicio | Logs del servicio |
-| `tts no devolvió un .ogg válido` | Falla de Piper/ffmpeg | `docker compose --profile voice logs tts` |
-| `LENTO: ratio ... > 0.5. Poné WHISPER_MODEL=base en .env y docker compose up -d stt` | CPU floja para el modelo `small` | `WHISPER_MODEL=base` en `.env` y `docker compose --profile voice up -d stt` |
-| El servidor se queda sin memoria al activarlas | Whisper + Piper suman RAM | Apagarlas: `docker compose --profile voice stop stt tts` (no afecta nada del bot) |
+*Eliminado el 2026-11-08: esta parte del sistema ya no existe (ver `docs/CONTEXTO.md`).*

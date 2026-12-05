@@ -1,0 +1,8 @@
+{% if s.path %}<svg class="spark spark--{{ tone }}" viewBox="0 0 {{ s.width }} {{ s.height }}" preserveAspectRatio="none" role="img" aria-label="Tendencia">
+  <defs><linearGradient id="g-{{ uid }}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+  <line class="spark__base" x1="0" x2="{{ s.width }}" y1="{{ s.baseline|floatformat:1 }}" y2="{{ s.baseline|floatformat:1 }}"/>
+  <path d="{{ s.area }}" fill="url(#g-{{ uid }})"/>
+  <path class="spark__line" d="{{ s.path }}"/>
+  {% if s.last %}<circle class="spark__glow" cx="{{ s.last.0 }}" cy="{{ s.last.1 }}" r="7"/><circle class="spark__dot" cx="{{ s.last.0 }}" cy="{{ s.last.1 }}" r="3"/>{% endif %}
+</svg>{% endif %}

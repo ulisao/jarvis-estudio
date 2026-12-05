@@ -1,0 +1,65 @@
+[
+  {
+    "searchQuery": {
+      "term": "\"Panadería La Espiga\" Marcos Juárez site:instagram.com",
+      "url": "https://www.google.com/search?q=%22Panader%C3%ADa+La+Espiga%22+Marcos+Ju%C3%A1rez+site%3Ainstagram.com&hl=es&gl=ar",
+      "device": "DESKTOP",
+      "page": 1,
+      "type": "SEARCH",
+      "domain": "google.com",
+      "countryCode": "AR",
+      "languageCode": "es",
+      "locationUule": null
+    },
+    "resultsTotal": 5,
+    "relatedQueries": [],
+    "paidResults": [],
+    "paidProducts": [],
+    "peopleAlsoAsk": [],
+    "organicResults": [
+      {
+        "title": "Panadería La Espiga (@laespiga.mj) • Instagram photos and videos",
+        "url": "https://www.instagram.com/laespiga.mj/",
+        "displayedUrl": "https://www.instagram.com › laespiga.mj",
+        "description": "1520 seguidores · 312 seguidos · 240 publicaciones · Pan artesanal en Marcos Juárez.",
+        "emphasizedKeywords": ["Panadería La Espiga", "Marcos Juárez"],
+        "siteLinks": [],
+        "productInfo": {},
+        "type": "organic",
+        "position": 1
+      },
+      {
+        "title": "Panadería La Espiga on Instagram: \"Hoy salen facturas 🥐\"",
+        "url": "https://www.instagram.com/p/C1abcDEF/",
+        "displayedUrl": "https://www.instagram.com › ...",
+        "description": "12 likes, 2 comments - laespiga.mj on October 3, 2026.",
+        "type": "organic",
+        "position": 2
+      },
+      {
+        "title": "La Espiga (@panaderialaespiga) • Fotos y videos de Instagram",
+        "url": "https://www.instagram.com/panaderialaespiga/?hl=es",
+        "displayedUrl": "https://www.instagram.com › panaderialaespiga",
+        "description": "830 seguidores · Panadería artesanal en Rosario.",
+        "type": "organic",
+        "position": 3
+      },
+      {
+        "title": "#panaderia • Instagram",
+        "url": "https://www.instagram.com/explore/tags/panaderia/",
+        "displayedUrl": "https://www.instagram.com › explore › tags",
+        "description": "Mirá fotos y videos de #panaderia.",
+        "type": "organic",
+        "position": 4
+      },
+      {
+        "title": "Panadería La Espiga (@laespiga.mj) • Instagram reels",
+        "url": "https://www.instagram.com/laespiga.mj/reels/",
+        "displayedUrl": "https://www.instagram.com › laespiga.mj › reels",
+        "description": "Reels de Panadería La Espiga.",
+        "type": "organic",
+        "position": 5
+      }
+    ]
+  }
+]

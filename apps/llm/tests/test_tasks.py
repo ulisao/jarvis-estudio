@@ -114,6 +114,26 @@ def test_sin_presupuesto_loguea_y_no_reintenta(repo, caplog):
     assert status_of(repo, lead.id) == LeadStatus.NUEVO
 
 
+def test_un_error_de_la_api_al_mandar_el_batch_avisa(repo):
+    from django.core.cache import cache
+
+    from core.contracts.fakes import FakeNotifier
+
+    cache.clear()
+    repo.upsert_from_place(place(1))
+
+    class Rota(FakeLLMClient):
+        def score_leads_batch(self, leads):
+            raise ConnectionError("api caída")
+
+    notifier = FakeNotifier()
+    with registry.override("llm_client", Rota()), registry.override("notifier", notifier):
+        assert tasks.score_pending() is None
+    assert "No pude mandar a puntuar 1 lead" in notifier.sent[-1].text
+    assert ScoreBatch.objects.count() == 0
+    cache.clear()
+
+
 def test_batch_vencido_pasa_a_fallido_y_libera_leads(repo):
     lead = repo.upsert_from_place(place(1))
     with use_llm(pending_polls=99) as llm:

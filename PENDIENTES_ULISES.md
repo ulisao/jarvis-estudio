@@ -1,221 +1,226 @@
 # Pendientes para Ulises
 
 Todo lo que los agentes no pueden hacer solos: claves reales, OAuth, pruebas con el
-celular, revisiones y aprobaciones. Lo mantiene el Despachante.
+celular, revisiones y aprobaciones. Lo mantiene el Despachante. Última limpieza: 2026-10-21.
 
-> **Para poner todo en marcha seguí [`docs/guia/01-puesta-en-marcha.md`](docs/guia/01-puesta-en-marcha.md).**
-> Tiene estos pasos ordenados y corregidos (clave secreta sin `$ # %`, chat id de Telegram antes del webhook,
-> `ALLOWED_HOSTS` automático desde `PUBLIC_BASE_URL`). Si algo de acá difiere, vale la guía.
+> Para instalar desde cero seguí [`docs/guia/01-puesta-en-marcha.md`](docs/guia/01-puesta-en-marcha.md).
+> Si algo de acá difiere, vale la guía.
 
-## Urgente
+**Ya hecho en la PC de desarrollo** (no hay que repetirlo salvo al mudarse al VPS, ver [0.0]):
+clave de Anthropic, bot de Telegram con webhook, túnel `jarvis.friese.com.ar`, Notion (fuentes
+cargadas en el admin), token de Cloudflare Pages y Apify.
 
-_(nada por ahora)_
+## Seguridad (blindaje 2026-10-28)
 
-## Claves y cuentas
+Rama `seguridad/blindaje` (sin mergear ni pushear). Detalle de cada cambio en `docs/decisiones.md`
+(líneas `[seguridad]` y `[confiabilidad Rn]`). **El orden importa:** lo de la parte A va antes del
+`git pull`, o algo no arranca.
 
-### [0.0] Contratar el VPS
-- Por qué: decisión del 2026-10-14, Jarvis corre en un VPS pago y no en la PC de la abuela. Todo lo demás se instala ahí.
-- Pasos:
-  1. Elegir proveedor y plan: 4 GB de RAM, 20 GB de disco o más, Linux. Referencia (verificá el precio antes de comprar): Hetzner Cloud CX23 (2 vCPU, 4 GB, 40 GB NVMe) ~EUR 5,49/mes (~USD 6-7); alternativa Contabo Cloud VPS S (8 GB) ~USD 7/mes.
-  2. Imagen Ubuntu 24.04 LTS, con tu clave SSH cargada.
-  3. Anotar la IP pública (se usa en 1.D2) y seguir `docs/guia/01-puesta-en-marcha.md` desde la sección 1.3.
-- Costo: ~USD 6-7/mes fijos, **fuera de `core.costs`** (el tope de USD 10 cubre solo las APIs). Total proyectado ~USD 8-9/mes.
-- Cómo saber que anduvo: `ssh` al servidor y `docker compose version` da 2.20 o más nuevo.
-- Desbloquea: todos los pasos de abajo que se prueban en producción.
-- **Estado (2026-10-15): pendiente, es lo siguiente grande.** Hoy Jarvis corre en la PC de desarrollo (anda solo con la PC prendida).
-- Mudanza desde la PC (lo que ya está configurado en local y no vive en git):
-  1. Copiar el `.env` de la PC al VPS (por `scp`, nunca por git) y pasarlo a prod: `DJANGO_SETTINGS_MODULE=core.settings.prod`, `DJANGO_SECRET_KEY` nuevo.
-  2. **Apagar el túnel de la PC antes de prender el del VPS** (`docker compose stop cloudflared` en la PC): con el mismo token, Cloudflare reparte el tráfico entre los dos conectores.
-  3. En el VPS: `docker compose up -d` y `set_telegram_webhook --drop-pending`.
-  4. Volver a cargar las fuentes de Notion en el admin (viven en la base de datos, no en git; columnas en `docs/CONTEXTO.md`).
-  5. Editar el token `jarvisito-pages` de Cloudflare y restringirlo a la IP fija del VPS.
-  6. Cuando Google destrabe la facturación: restringir la clave de Places a esa misma IP (1.D2).
+### A. Antes del `git pull` en el servidor
+1. En `~/jarvis-estudio/.env` del servidor:
+   - `ADMIN_HOSTS=jarvis-admin.friese.com.ar` — sin esto el admin y el panel por el túnel dan 404
+     (`ADMIN_VIA_TUNNEL=true` solo ya no alcanza; después de deployar se puede borrar).
+   - `PANEL_BASE_URL=https://jarvis-admin.friese.com.ar` (con `PERSONAL_BACKEND=db`: si no, los links "Plan listo" dan 404).
+   - `REDIS_PASSWORD=<valor>` con `python3 -c "import secrets; print(secrets.token_hex(32))"`. Si el `.env`
+     tiene `REDIS_URL`, borrala (se arma sola con la contraseña). Prod no arranca sin ella.
+   - Postgres: si `POSTGRES_PASSWORD` falta o vale `jarvis`, prod no arranca. Generá una con `token_hex(32)` y,
+     **antes de deployar**, cambiala en la base:
+     `docker compose exec postgres psql -U jarvis -d jarvis -c "ALTER USER jarvis PASSWORD '<nueva>'"`;
+     después `POSTGRES_PASSWORD=<nueva>` en el `.env` (si hay `DATABASE_URL`, actualizala o borrala).
+   - Si está `GOOGLE_OAUTH_CLIENT_ID`: `GOOGLE_TOKEN_KEY=<valor actual de DJANGO_SECRET_KEY>` si ya autorizaste
+     Google Calendar (da la misma clave y el token se sigue leyendo), o uno al azar si no. Prod no arranca sin ella.
+   - Confirmar `DJANGO_SETTINGS_MODULE=core.settings.prod` (dev ya no arranca con el túnel).
+   - Opcionales (tienen default): `INSTALL_DEV=false` (imagen sin pytest), `CONSULTAS_MAX_POR_DIA=30`,
+     `PLANES_TOPE_MENSUAL_USD=3`, `APIFY_TOPE_MENSUAL_USD=5`, `CONSULTAS_RETENCION_DIAS=365`.
+2. `chmod 600 ~/jarvis-estudio/.env`.
+3. Los contenedores ya no corren como root (uid 1000): `sudo chown -R 1000:1000 ~/jarvis-estudio/media ~/jarvis-estudio/builds`.
 
-### [0.1] Preparar el `.env` de producción y el superusuario
-- Por qué: el esqueleto corre sin `.env` (modo dev), pero en el VPS tiene que ir con settings de prod.
-- Pasos:
-  1. `cp .env.example .env`
-  2. En `.env`: `DJANGO_SETTINGS_MODULE=core.settings.prod`, un `POSTGRES_PASSWORD` propio (antes del primer `up`) y `DJANGO_SECRET_KEY` generado con
-     `docker compose run --rm --no-deps web python -c "from django.core.management.utils import get_random_secret_key as g;print(g())"`
-  3. `docker compose up -d` y `docker compose run --rm web python manage.py createsuperuser`
-  4. Cuando exista el túnel (0.4): ajustar `DJANGO_ALLOWED_HOSTS` y `PUBLIC_BASE_URL`.
-- Cómo saber que anduvo: entrás a `http://127.0.0.1:8000/admin/` con tu usuario.
-- Desbloquea: nada (los agentes siguen con mocks).
+### B. Deploy
+4. `cd ~/jarvis-estudio && git pull && docker compose up -d --build` (Django 5.2.18, cryptography 50, migración
+   `consultas/0003`; el servicio `migrate` corre antes que web, worker y beat).
+5. `docker compose exec web python manage.py check --deploy`: no tiene que salir `jarvis.E001` (panel en el host
+   público); `jarvis.W003` si falta `CONSULTAS_ORIGINS` (ver [9]).
+6. Probar: `/start` en Telegram, `https://jarvis-admin.friese.com.ar/panel/` (Access + login) y
+   `https://jarvis.friese.com.ar/healthz?deep=1` → `{"status": "ok", "db": "ok", "cache": "ok"}`.
 
-### [1.I1] Clave de Anthropic, tope de gasto y precios
-- Por qué: el cliente está listo pero sin clave no llama a la API. Los precios de `apps/llm/pricing.py` salen del doc y nadie los verificó contra la tabla oficial (sobre todo Sonnet 5).
-- Pasos:
-  1. https://console.anthropic.com → Settings → API Keys → Create Key (`jarvis`) → `.env`: `ANTHROPIC_API_KEY=sk-ant-...`
-  2. Settings → Limits → Spend limit: USD 10/mes (y alerta por mail en USD 8).
-  3. Comparar `PRICES` en `apps/llm/pricing.py` con https://www.anthropic.com/pricing; si difiere, corregir esa tabla (es el único lugar).
-  4. `docker compose up -d` para que `web` y `worker` tomen la clave.
-- Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from core.contracts.registry import get_llm_client as g; print(g().complete('Decí hola'))"` responde y aparece una fila en Admin → Api costs.
-- Desbloquea: nada (todo avanza con mocks).
+### C. Después del deploy
+7. ✅ (hecho) **Rotar el secreto del webhook de Telegram** (el viejo iba en la URL y quedó en el access log):
+   `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `TELEGRAM_WEBHOOK_SECRET=<nuevo>` en `.env` →
+   `docker compose up -d` → `docker compose run --rm web python manage.py set_telegram_webhook` (ahora registra
+   `/tg/webhook/`, con el secreto solo en el header) → probar `/start`. La ruta vieja `/tg/<secreto>` sigue
+   andando hasta este paso; después se puede borrar de `apps/bot/urls.py`.
+8. ✅ (hecho) **Rotar el token del túnel**: en esta sesión un `docker compose config` lo imprimió en la terminal local (no
+   quedó en git). Cloudflare Zero Trust → Networks → Tunnels → `jarvis` → *Refresh token* → nuevo
+   `CLOUDFLARE_TUNNEL_TOKEN` en el `.env` → `docker compose --profile tunnel up -d cloudflared` → `/healthz`
+   desde el celular.
+9. Monitoreo: en healthchecks.io (gratis) crear un check "jarvis" (período 10 min, gracia 20) y poner
+   `HEALTHCHECK_PING_URL=https://hc-ping.com/<uuid>` en `.env` → `docker compose up -d`. Si deja de llegar, mail.
+10. Backups: seguir `docs/guia/01-puesta-en-marcha.md` §6.2 (clave de `age` en la PC, `sudo apt -y install age`
+    en el servidor, cron con `scripts/backup.sh`, `BACKUP_AGE_RECIPIENT` y `BACKUP_PING_URL` de otro check de
+    healthchecks.io con período de 1 día). Sacar el cron viejo del `pg_dump`. Traer copias a la PC una vez por
+    semana y hacer el simulacro de restauración una vez por mes (§6.3).
+11. Servidor: `docs/guia/05-oracle-cloud.md` §3 (frase de paso en la clave SSH) y §5 (SSH sin contraseña ni root,
+    fail2ban, unattended-upgrades con reinicio a las 05:00). Una vez por mes, imágenes al día (§9).
+12. Cloudflare: `docs/guia/05-oracle-cloud.md` §10 — regla WAF `tg-solo-telegram` (POST `/tg/*` solo desde
+    149.154.160.0/20 y 91.108.4.0/22) y rate limit de `POST /api/ulisao/` (5 cada 10 s por IP).
+13. Telegram: `@BotFather` → `/setjoingroups` → el bot → **Disable**.
+14. `.env.example` (los agentes no lo pueden editar): agregar al final
+    ```
+    # Seguridad y confiabilidad (2026-10-28)
+    ADMIN_HOSTS=
+    ALLOW_DEV_WITH_TUNNEL=false
+    REDIS_PASSWORD=
+    BUILDER_TOKEN=
+    INSTALL_DEV=true
+    CONSULTAS_MAX_POR_DIA=30
+    CONSULTAS_RETENCION_DIAS=365
+    PLANES_TOPE_MENSUAL_USD=3
+    APIFY_TOPE_MENSUAL_USD=5
+    HEALTHCHECK_PING_URL=
+    ```
+    y marcar `ADMIN_VIA_TUNNEL` como viejo (ya no abre nada sin `ADMIN_HOSTS`).
+15. PC de desarrollo: el `.env` local tiene `CLOUDFLARE_TUNNEL_TOKEN` y `PUBLIC_BASE_URL` https, así que
+    `core.settings.dev` ya no arranca: sacalos del `.env` local (o `ALLOW_DEV_WITH_TUNNEL=true`, solo para probar,
+    nunca con el túnel del servidor levantado). En Docker de Windows `chown` no persiste: si `media/` o `builds/`
+    dan "Permission denied", `docker compose run --rm --no-deps --user root web chmod -R a+rwX /app/media /app/builds`.
+16. Antes de mergear a `integracion`: revisar la rama (un commit por hallazgo) y correr la suite en Docker.
 
-### [1.D2] Clave de Google Places y alerta de presupuesto
-- **Estado (2026-10-15): bloqueado.** Proyecto `jarvis` creado en Google Cloud, pero la cuenta de facturación falla con `OR_BACR2_59`: el antifraude de Google Payments marcó el alta como no autorizada. Hecho/por hacer: escaneo de malware + cambio de contraseña, revisar pay.google.com por verificación de identidad y esperar el mail de revisión. Si vuelve a fallar: tarjeta a nombre del titular de la cuenta, o soporte de facturación.
-- Por qué: el cliente está listo pero sin clave no busca.
-- Pasos:
-  1. console.cloud.google.com → proyecto "jarvis-estudio" con facturación vinculada (Places lo exige aunque quede en el tier gratis).
-  2. APIs y servicios → Biblioteca → habilitar **Places API (New)** (no la vieja).
-  3. Credenciales → Crear clave de API → Editar: *Restricciones de API* = solo Places API (New); *Restricciones de aplicación* = la IP pública fija del VPS.
+### D. Cuando se prenda la Fábrica (hoy apagada)
+- `BUILDER_TOKEN=<token_hex(32)>` en el `.env` (lo usan el worker y el builder) y
+  `docker compose --profile fabrica up -d builder`. El volumen viejo quedó de root: `docker volume rm jarvis-estudio_factory_npm_cache`.
+- Subir `next` (>= 16.4.1) en `templates_repo/landing/package.json` **y** regenerar su `package-lock.json`
+  (`npm install` en esa carpeta; `npm ci` exige que coincidan).
+- Sumar `Pillow` fijada a `requirements.txt` (achica las fotos de Instagram; hoy se pasan tal cual).
+
+### E. A futuro (recomendado)
+- **Turnstile** de Cloudflare en el chat de la web: widget en `sitio/` + verificación en `POST /api/ulisao/consultas/`.
+- Verificar el `Cf-Access-Jwt-Assertion` de Access en Django (hoy no: PyJWT no está entre las dependencias).
+
+## Leads: 70 por semana + Instagram automático
+
+Rama `leads/instagram-auto`, encima de `seguridad/blindaje` (sin mergear ni pushear): va **después** de los
+pasos de "Seguridad" de arriba. Detalle en `docs/decisiones.md` (líneas `[leads-ig]`). Qué cambia: la
+prospección de Apify trae ~70 lugares por semana (14 búsquedas que rotan entre las 66 activas, ~USD 0,36 en vez de
+1,66) y, después del resumen de siempre, busca el Instagram de los leads de la corrida (lo que enlaza su web o
+Google, validado contra el lead) y manda un segundo resumen con confirmados, dudosos, no encontrados y lo que gastó
+Apify. En el panel, la ficha del lead muestra su Instagram (foto, bio y las 6 fotos más nuevas). `/ig <lead>` lo
+busca a mano y `/ig <lead> @usuario` lo corrige; ahora anda con la Fábrica apagada.
+
+1. Deploy: `git pull && docker compose up -d --build` (migración `leads/0006`; los leads que ya tenían Instagram
+   cargado a mano quedan `confirmado`). Sin variables nuevas obligatorias: todo tiene default.
+2. Opcionales en `.env` (estos son los defaults): `PROSPECCION_LUGARES_SEMANALES=70` (0 = no prospecta),
+   `IG_AUTO_ACTIVO=true` (false = solo con `/ig`), `IG_CANDIDATOS_MAX=1` (perfiles que se leen por lead; **con 2
+   el peor mes pasa el tope de Apify**). Sumarlas también a `.env.example` (los agentes no lo pueden editar).
+3. `PANEL_BASE_URL=https://jarvis-admin.friese.com.ar` (ya está en la parte A de Seguridad): los avisos de `/ig`
+   traen el link a la ficha del panel.
+4. Primera prueba (centavos): `/ig <id>` sobre un lead que conozcas (sin usuario) → llega el aviso con el resultado
+   → abrir la ficha en el panel y ver la tarjeta de Instagram. Después `/ig <id> @usuario` con el usuario correcto si
+   no acertó.
+5. Primera corrida real: esperar el domingo o `/buscar ahora` (ahora avisa hasta ~USD 0,95 entre Maps e Instagram).
+   Al rato llega el segundo resumen ("📸 Instagram de la prospección"). Revisar los **dudosos** en el panel y
+   corregir con `/ig <id> @usuario` los que no sean.
+6. Medir el gasto real: Apify Console → Billing/Usage después de la primera corrida, contra `/gasto`. Google
+   (USD 0,0055 por búsqueda) y el perfil (0,0026; se registra 0,003) se verificaron el 2026-10-29 en el plan Free;
+   Maps (0,005 por lugar + 0,007 por arranque) es la estimación de siempre. Esperado ~USD 3,5/mes; peor caso 4,76
+   un mes de 5 domingos, bajo el tope propio de USD 5. Si Apify cobra distinto, corregir las constantes (`maps_apify`, `google_apify`,
+   `instagram.ESTIMATE_USD` y las de `apps/bot/handlers/commands_prospect.py`).
+7. Calibrar a las 2–3 semanas: cuántos quedan confirmados/dudosos/no encontrados y si hubo algún confirmado
+   equivocado. Los umbrales y pesos están en `apps/leads/ig_match.py` (constantes con nombre).
+8. Los 185 leads que ya estaban sin revisar no se buscan solos (solo los de cada corrida): `/ig <id>` antes de
+   contactarlos (~USD 0,01 cada uno).
+9. Ojo dentro de ~5 semanas: cuando la rotación da la vuelta, cada búsqueda devuelve casi los mismos 5 primeros
+   lugares de Maps y salen pocos leads nuevos. Sumar búsquedas (admin → búsquedas) o subir
+   `APIFY_MAPS_MAX_PER_SEARCH` (y `PROSPECCION_LUGARES_SEMANALES` para que no suba el volumen).
+10. Disco: ~1,2 MB de fotos por lead con Instagram (sin Pillow se guardan tal cual): ~200 MB por mes en `media/`.
+    El backup no incluye `media/` (se pueden volver a bajar con `/ig <id>`).
+
+## Lo próximo
+
+### [9] Terminar la puesta en marcha de las consultas de la web
+- **Hecho el 2026-10-21:** suite en Docker en verde, base "Planes" en Notion (cargada en el admin), ruta `^/api/ulisao/.*` en el túnel, web publicada en https://ulisao-estudio.pages.dev, precios de Anthropic verificados y prueba de punta a punta OK (2 consultas de prueba → 2 planes en Notion, USD 0,05 y 0,03).
+- Lo que falta (a los agentes no se les permite editar `.env*`):
+  1. **`.env`:** agregar `CONSULTAS_ORIGINS=https://estudiobaretta.com.ar,https://www.estudiobaretta.com.ar,https://ulisao-estudio.pages.dev` y correr `docker compose up -d`. Sin esto, el navegador bloquea el envío desde la web (CORS) y el chat ofrece WhatsApp.
+  2. **`.env.example`:** agregar al final:
+     ```
+     # Fase 9: Ulisao
+     FABRICA_ACTIVA=false
+     CONSULTAS_ORIGINS=
+     CONSULTAS_MAX_POR_IP_HORA=5
+     PLANES_MAX_POR_DIA=10
+     ```
+  3. **Borrar las pruebas:** en Notion, las páginas "Prueba de Ulisao (borrar)", "Plan — Prueba — Bot de WhatsApp" y "Plan — Rotisería Ñandú (borrar) — Otra necesidad"; en el admin → Consultas, la #1 y la #2.
+  4. **Dominio `estudiobaretta.com.ar`:** en NIC Argentina → Mis dominios → Delegar, cargar los nameservers `brit.ns.cloudflare.com` y `mack.ns.cloudflare.com` (y sacar cualquier otro). La zona ya está creada en Cloudflare (plan Free) y el dominio y el `www` ya están asociados al proyecto de Pages: se activan solos cuando Cloudflare vea los nameservers (minutos u horas).
+- Cómo saber que anduvo: una consulta desde https://estudiobaretta.com.ar llega por Telegram y después el link al plan.
+- Después: leé un plan real y decime qué ajustar del prompt (`apps/llm/prompts/work_plan.md`).
+
+## Bloqueado por Google
+
+### [1.D2] Clave de Google Places
+- **Estado (2026-10-15): bloqueado.** La cuenta de facturación falla con `OR_BACR2_59` (antifraude de Google Payments). Por hacer: revisar pay.google.com por verificación de identidad y esperar el mail de revisión. Si vuelve a fallar: tarjeta a nombre del titular de la cuenta, o soporte de facturación.
+- Por qué: **sin esto la prospección de leads, que es lo principal del bot, no busca nada.**
+- Pasos (cuando destrabe):
+  1. console.cloud.google.com → proyecto con facturación vinculada (Places lo exige aunque quede en el tier gratis).
+  2. APIs y servicios → Biblioteca → habilitar **Places API (New)**.
+  3. Credenciales → Crear clave de API → *Restricciones de API* = solo Places API (New); *Restricciones de aplicación* = la IP fija del VPS (si todavía no hay VPS, dejala sin restricción de IP y restringila después).
   4. `.env`: `GOOGLE_PLACES_KEY=...` y `docker compose up -d`.
   5. Facturación → Presupuestos y alertas: USD 5 con alertas al 50/90/100 %.
-  6. Places API (New) → Cuotas: Text Search 60/día y Place Details 60/día (tope por si falla el contador local).
-- Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from apps.leads import places; print(places.search('ferretería','Marcos Juárez, Córdoba')[:2])"` devuelve comercios reales.
-- Desbloquea: nada (todo avanza con fixtures).
-
-### [3.F4] Token de Cloudflare Pages y una corrida real (~USD 0,05)
-- Por qué: el builder está testeado con Cloudflare mockeado; la Direct Upload real no se probó.
-- Pasos:
-  1. Cloudflare → My Profile → API Tokens → Create Token → Custom: **Account → Cloudflare Pages → Edit**, solo la cuenta del estudio → `CLOUDFLARE_API_TOKEN` en `.env`.
-  2. Workers & Pages → panel derecho → Account ID → `CLOUDFLARE_ACCOUNT_ID`.
-  3. `docker compose up -d` (levanta también `builder`).
-  4. `docker compose run --rm web python manage.py shell -c "from apps.factory.builder import TemplateServiceBuilder as B; from core.contracts.types import ServiceKind as K; d=B().build(K.LANDING, <lead_id>); print(d.preview_url, d.campos_completar, d.error)"`
-- Cómo saber que anduvo: la URL abre, responde con `X-Robots-Tag: noindex` y el proyecto `jv-...` aparece en Workers & Pages. Si Cloudflare rechaza la subida, revisar `apps/factory/pages.py::asset_hash` (usa sha256; wrangler usa blake3).
-- Después: borrar el proyecto de prueba o esperar el purge de 60 días.
-- Desbloquea: los 3 casos reales de 3.Q.
+  6. Places API (New) → Cuotas: Text Search 60/día y Place Details 60/día.
+- Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from apps.leads import places; print(places.search('gimnasio','Marcos Juárez, Córdoba')[:2])"` devuelve comercios reales.
 
 ### [4.P2] Autorizar Google Calendar
-- Por qué: el calendario real está listo; sin OAuth, la voz usa solo la franja lun–vie 18–21 y no crea eventos.
+- Por qué: sin OAuth, "Hoy" y el brief no ven tu calendario.
 - Pasos:
   1. Google Cloud Console → habilitar **Google Calendar API**.
-  2. OAuth consent screen: External, nombre "Jarvis"; scopes `.../auth/calendar.events` y `.../auth/calendar.freebusy`; tu cuenta como test user. **Ojo:** en modo Testing el refresh token vence a los 7 días; pasala a "In production" sin verificar (uso propio; Google muestra una advertencia al aceptar).
-  3. Clients → Create client → **Desktop app** → `.env`: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (opcionales: `GOOGLE_CALENDAR_ID`, `GOOGLE_TOKEN_KEY`, `CALENDAR_SLOTS`).
+  2. OAuth consent screen: External, nombre "Ulisao"; scopes `.../auth/calendar.events` y `.../auth/calendar.freebusy`; tu cuenta como test user. **Ojo:** en modo Testing el refresh token vence a los 7 días; pasala a "In production" sin verificar (uso propio).
+  3. Clients → Create client → **Desktop app** → `.env`: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`.
   4. `docker compose run --rm web python manage.py google_calendar_auth` → abrir la URL, aceptar; te redirige a `http://127.0.0.1:8765/?code=...` (que no cargue es normal) → copiar la URL entera.
-  5. `docker compose run --rm web python manage.py google_calendar_auth --code '<URL copiada>'` → "Listo: Google Calendar autorizado".
-- Cómo saber que anduvo: `... google_calendar_auth --check` → "OK: calendario 'primary' responde…". Un `schedule_callback` desde el widget crea "Llamar a …" en tu calendario.
-- Desbloquea: nada.
+  5. `docker compose run --rm web python manage.py google_calendar_auth --code '<URL copiada>'`.
+- Cómo saber que anduvo: `... google_calendar_auth --check` → "OK: calendario 'primary' responde…".
 
-### [4.P1] Conectar Notion ("Mi Vida - Jarvis")
-- Por qué: la lectura está lista pero sin token ni ids de las bases no lee nada.
+## Servidor
+
+### [0.0] Mudar Jarvis a Oracle Cloud (gratis)
+- Por qué: hoy Jarvis anda solo con la PC prendida; la web del estudio manda consultas a cualquier hora. Decisión del 2026-10-21: máquina **Always Free** de Oracle (Ampere A1, ARM), USD 0.
+- Pasos: seguir **[`docs/guia/05-oracle-cloud.md`](docs/guia/05-oracle-cloud.md)** de arriba abajo: cuenta (home region São Paulo) → Pay As You Go + budget de USD 1 → clave SSH → máquina Ampere 2 OCPU / 12 GB → Docker → deploy key de GitHub → `.env` y backup de la base desde la PC → apagar la PC → levantar en el servidor.
+- Lo más probable que falle: "Out of capacity" al crear la máquina (guía, sección 4: otro dominio de disponibilidad, 1 OCPU / 6 GB o reintentar de madrugada).
+- Cómo saber que anduvo: con la PC apagada, `/start` responde y una consulta desde la web llega con su plan.
+- Después: restringir el token de Cloudflare Pages (y la clave de Places, cuando exista) a la IP pública de la máquina.
+
+### [11] Prender el panel en el servidor
+- Por qué: el panel (`/panel/`) reemplaza a Notion para lo del negocio; en el servidor todavía no está.
 - Pasos:
-  1. https://www.notion.so/my-integrations → New integration → **Internal**, nombre "Jarvis", workspace de "Mi Vida - Jarvis". Capabilities: **Read content** e **Insert content** (sin Update). Sin acceso a emails.
-  2. Copiar el *Internal Integration Secret* a `NOTION_TOKEN` en `.env` y `docker compose up -d`.
-  3. En Notion, página "Mi Vida - Jarvis" → `···` → Connections → Connect to → "Jarvis".
-  4. Para cada base (Académico, Compromisos y agenda, Trabajo, Rutina y hábitos): abrir como página completa → Copy link → pegar en `/admin/personal/notionsource/` en `database_id`.
-  5. Revisar nombres de propiedades (título, fecha, estado) y `estados_hechos`; marcar `activo`.
-- Cómo saber que anduvo: `docker compose run --rm web python manage.py shell -c "from core.contracts.registry import get_personal_context as g; print(g().today_items(), g().week_deadlines())"` muestra tus items.
-- Desbloquea: nada (4.T1 avanza con fakes).
-- Escritura (4.P3): pegar también el id (o URL) de la base **Ideas** en `/admin/personal/notionsource/` y compartirla con la integración. Puede quedar inactiva (solo se escribe). Académico y Compromisos y agenda ya son escribibles con el id del paso 4.
-
-### [0.4] Crear el túnel de Cloudflare
-- **Estado (2026-10-14): hecho en la PC de desarrollo** con `jarvis.friese.com.ar`. En el VPS hay que repetir los pasos 3–5 (el túnel y las rutas ya existen en Cloudflare). La UI nueva no deja seguir hasta que el conector se conecta: levantar `cloudflared` con Docker (no instalar el `.msi`). En *Published application* la *Service URL* es `http://web:8000`.
-- Por qué: Telegram y Vapi necesitan llegar al VPS desde internet.
-- Pasos:
-  1. Cloudflare Zero Trust → Networks → Tunnels → Create tunnel → Cloudflared, nombre `jarvis`. Copiar el token (lo que va después de `--token`).
-  2. En *Public Hostnames*, tres entradas en `jarvis.<dominio>`, todas `HTTP` → `web:8000`, con path `^/healthz$`, `^/tg/.*` y `^/voice/.*` (esta última podés dejarla para cuando prendas la voz). **No** publicar `/admin` ni el hostname sin path (si querés el admin afuera: Cloudflare Access + `ADMIN_VIA_TUNNEL=true`).
-  3. `.env`: `CLOUDFLARE_TUNNEL_TOKEN=<token>` y `PUBLIC_BASE_URL=https://jarvis.<dominio>`.
-  4. `docker compose --profile tunnel up -d`
-  5. Desde los datos del celular: `curl -i https://jarvis.<dominio>/healthz` → 200 `{"status": "ok"}`; `curl -i https://jarvis.<dominio>/admin/` → 404.
-- Rotar el token: Refresh token en el dashboard → actualizar `.env` → `docker compose --profile tunnel up -d cloudflared` → probar `/healthz` → revocar el viejo.
-- Desbloquea: el webhook real de Telegram (1.T1) y de Vapi (2.V2).
-
-### [1.T1] Crear el bot de Telegram y registrar el webhook
-- **Estado (2026-10-14): hecho y probado** (`/start`, `/help`, `/gasto`). Token rotado una vez. En el VPS: copiar las variables `TELEGRAM_*` y volver a correr `set_telegram_webhook`.
-- Por qué: el bot está listo pero necesita token, tu chat_id y el túnel (0.4).
-- Pasos:
-  1. En Telegram, @BotFather → `/newbot` → nombre y usuario terminado en `bot` → copiar el token a `.env` como `TELEGRAM_BOT_TOKEN=`.
-  2. Mandarle `/start` a tu bot; abrir `https://api.telegram.org/bot<TOKEN>/getUpdates` y copiar `message.chat.id` a `TELEGRAM_OWNER_CHAT_ID=` (o preguntarle a @userinfobot).
-  3. `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `TELEGRAM_WEBHOOK_SECRET=`.
-  4. `PUBLIC_BASE_URL=https://<dominio-del-túnel>` y ese host en `DJANGO_ALLOWED_HOSTS`.
-  5. `docker compose up -d` y `docker compose run --rm web python manage.py set_telegram_webhook --drop-pending`.
-- Cómo saber que anduvo: `/start` desde tu cuenta responde; desde otra cuenta, silencio.
-- Desbloquea: nada (todo avanza con fakes).
-
-### [8.Q] Probar la landing a medida con un lead real (gasta ~USD 0,30–0,50)
-- Por qué: la Fase 8 (Sonnet escribe el HTML) solo se probó con fakes; el prompt nunca vio fotos reales.
-- Pasos:
-  1. `docker compose up -d` (aplica la migración `factory/0002` y levanta todo).
-  2. En Telegram: `/ig 2 @cafe.racerok` (el `/ig` viejo de Cafe Racer es de antes de la Fase 6 y no guardó fotos).
-  3. `/armar landing 2` → la respuesta dice "🎨 Landing a medida" (o que usó la plantilla y por qué) y trae el link `https://<proyecto>.pages.dev`.
-- Cómo saber que anduvo: la página usa las fotos del Instagram, tiene un diseño propio acorde al local (comparar con tu demo de VG Accesorios), no inventa precios ni horarios y se ve bien en el celular.
-- Si no convence: pasame el link y lo que no te gusta; se ajusta `apps/llm/prompts/landing_html.md`. Para volver a la plantilla: `LANDING_MODO=plantilla` en `.env`.
-
-### [7.F2] Revisar las fotos de stock (respaldo)
-- Juegos de hero + 6 en `templates_repo/landing/public/fotos/` (créditos en `CREDITOS.md`). Ya se cambiaron suplementos, regalería, el hero de bazar y "THE LAW". Los más flojos que quedan: inmobiliaria y heladería.
-
-## Revisiones y checkpoints
-
-### [0.3] Revisar los contratos
-- Por qué: todo lo que viene programa contra `docs/CONTRATOS.md`; se amplió respecto del doc original (ver `docs/decisiones.md` [0.3]).
-- Pasos: leer `docs/CONTRATOS.md` en la rama `integracion`; mirar sobre todo los estados de lead, `pending_for_brief` y los puertos nuevos `CallLog` y `PersonalWriter`.
-- Cómo saber que anduvo: si algo no te cierra, anotalo; se cambia vía Despachante.
-- Desbloquea: nada (los agentes ya siguen con estos contratos).
-
-### [3.F2] Revisar el flujo del bot de WhatsApp en tu n8n
-- Por qué: el flujo importa en un n8n limpio, pero no se probó con WhatsApp real.
-- Pasos: 1) `npm ci --prefix templates_repo/bot_whatsapp && npm run render --prefix templates_repo/bot_whatsapp` 2) en tu n8n: Import from File → `templates_repo/bot_whatsapp/dist/flow.json` 3) revisar nodos y textos. Para conectarlo a un cliente real, seguir `templates_repo/bot_whatsapp/README.md` (credencial Header Auth con el token de sistema de Meta, verify token propio, SMTP, webhook en Meta con el campo `messages`).
-- Cómo saber que anduvo: desde otro teléfono, "horarios", "dirección", "precios" y "quiero hablar con una persona" responden bien y llega el email al dueño.
-- Desbloquea: nada.
+  1. En el servidor: `cd ~/jarvis-estudio && git pull && docker compose up -d --build` (web corre `migrate` al arrancar).
+  2. `docker compose exec web python manage.py importar_notion --dry-run` y, si los números cierran, sin `--dry-run`.
+  3. En el `.env` del servidor: `PERSONAL_BACKEND=db` y `PANEL_BASE_URL=https://jarvis-admin.friese.com.ar` (si no, los links "Plan listo" van al host público y dan 404; `manage.py check --deploy` lo marca como `jarvis.E001`) → `docker compose up -d` (recrea web, worker y beat).
+  4. Cloudflare: no hace falta nada. `jarvis-admin.friese.com.ar` está publicado entero (sin path) hacia `web:8000` y la app de Access "jarvis-admin" (política "Solo Ulises") cubre todo el hostname, así que `/panel` y `/static` ya pasan protegidos (verificado el 2026-10-27).
+- Cómo saber que anduvo: `https://jarvis-admin.friese.com.ar/panel/` pide Access, después el login del admin, y muestra el inicio; una idea mandada por Telegram aparece en Ideas; `https://jarvis.friese.com.ar/panel/` da 404.
+- Después: dejar Notion de solo lectura dos semanas como respaldo y recién ahí dejar de usarlo.
 
 ## Pruebas reales
 
-### [1.Q] Corrida real mínima de la Fase 1 (gasta centavos)
-- Por qué: medir el costo real de 1 búsqueda + 1 batch con tus claves.
-- Pasos: 1) `GOOGLE_PLACES_KEY` y `ANTHROPIC_API_KEY` en `.env` (Telegram opcional)  2) `docker compose up -d postgres redis`  3) `docker compose run --rm web python manage.py migrate`  4) `docker compose run --rm -T -e SMOKE_RUBRO="ferretería" -e SMOKE_LOCALIDAD="Marcos Juárez, Córdoba" web python manage.py shell < tests/e2e/smoke_fase1.py` (agregá `-e SMOKE_TELEGRAM=1` para recibir el brief). Espera el batch hasta 90 min.
-- Cómo saber que anduvo: imprime scores, filas de `ApiCost` y `TOTAL corrida: USD ...`. Anotá ese total en `PROGRESS.md` (1.Q) y revisá si los scores tienen sentido.
-- Desbloquea: nada; es el insumo para el criterio de corte de la Fase 1.
-
-### [3.T1] Probar `/armar` con un lead real
-- Requiere: bot de Telegram (1.T1) y token de Cloudflare Pages (3.F4).
-- Pasos: 1) en Telegram, `/armar landing <nombre o id de un lead>` → "Sí, armar"  2) esperar el preview  3) `/armar bot <lead>` y bajar el JSON desde el admin (Entregables).
-- Cómo saber que anduvo: llega el link de preview con los `[COMPLETAR]` listados y el gasto aparece en `/gasto`.
-- Desbloquea: nada; lo repite 3.Q.
-
-### [3.F1] Medir Lighthouse de la plantilla landing
-- Por qué: el criterio es > 90 en móvil y en el entorno de los agentes no hay Chrome.
-- Pasos: 1) `npm ci --prefix templates_repo/landing && npm run build --prefix templates_repo/landing`  2) `npx serve -l 4173 templates_repo/landing/out`  3) en otra terminal `npx lighthouse http://localhost:4173/ --form-factor=mobile --view` (necesita Chrome/Chromium)
-- Cómo saber que anduvo: las 4 categorías > 90. Si alguna no llega, anotalo y se corrige.
-- Desbloquea: nada.
+### [1.Q] Corrida real mínima de prospección (gasta centavos)
+- Requiere: [1.D2].
+- Pasos: `docker compose run --rm -T -e SMOKE_RUBRO="gimnasio" -e SMOKE_LOCALIDAD="Marcos Juárez, Córdoba" web python manage.py shell < tests/e2e/smoke_fase1.py` (agregá `-e SMOKE_TELEGRAM=1` para recibir el brief). El batch puede tardar hasta 90 min.
+- Cómo saber que anduvo: imprime scores y `TOTAL corrida: USD ...`. Anotá ese total en `PROGRESS.md` (1.Q) y fijate si los scores tienen sentido.
 
 ### [4.T2] Medir el lenguaje natural con mensajes reales
-- Por qué: el criterio es que entienda bien 8 de cada 10 mensajes de texto; con mocks no se puede medir.
-- Requiere: bot de Telegram (1.T1), clave de Anthropic (1.I1) y Notion (4.P1).
-- Pasos: mandale 10 mensajes variados en texto libre (preguntas sobre tu día, "anotá que…", ideas) y contá cuántos interpretó bien.
+- Pasos: mandale al bot 10 mensajes variados en texto libre (preguntas sobre tu día, "anotá que…", ideas) y contá cuántos interpretó bien.
 - Cómo saber que anduvo: 8/10 o más. Si no llega, anotá los que falló para ajustar el prompt.
 
 ### [4.Q] Checklist legal a mano
-- Por qué: lo automatizable ya se verificó (ver `docs/decisiones.md` [4.Q]); lo demás es criterio tuyo.
-- Pasos: revisar el uso real de la lista de leads contra la Ley 26.951 (Registro No Llame) y los términos de Google Places sobre guardar datos.
+- Pasos: revisar el uso de la lista de leads contra la Ley 26.951 (Registro No Llame) y los términos de Google Places sobre guardar datos. Ahora suma la web: la consulta guarda nombre y contacto del cliente (la IP solo hasheada); conviene una línea de privacidad en la web, que ya dice "Tus datos se usan solo para responderte".
 - Cómo saber que anduvo: anotás en `PROGRESS.md` (4.Q) que está revisado o qué hay que cambiar.
 
-## Para más adelante: voz (decisión del 2026-10-01)
+## Para más adelante
 
-Vapi y la voz local quedan apagados hasta que Jarvis se pague solo. Sin `VAPI_PUBLIC_KEY`
-el widget responde `enabled: false` y no gasta nada; sin `--profile voice` no arrancan
-Whisper ni Piper. Nada de esto bloquea el resto. Cuando se prenda, seguir estos pasos en orden.
+### Voz (en pausa desde el 2026-10-01)
+Vapi y la voz local quedan apagados hasta que Ulisao se pague solo; no bloquean nada. Cuando se
+prenda: pasos [2.V1] (subir el asistente con `sync_vapi_assistant`, renombrándolo a Ulisao en
+`apps/voice/assistant.json`), [2.V4] (llamada real desde el celular), [2.Q] (20 llamadas de prueba,
+criterio < USD 0,15/min) y [4.P4] (voz local en el VPS). El detalle está en el historial de este
+archivo (`git log -p PENDIENTES_ULISES.md`) y en `docs/guia/`. En la web: completar `vapi` en
+`sitio/js/config.js` y sumar los orígenes de Vapi a `sitio/_headers`.
 
-### [2.V1] Subir el asistente a Vapi
-- Por qué: la config está como código pero necesita la clave privada de Vapi; los nombres de algunos campos no se verificaron contra la API real.
-- Pasos:
-  1. dashboard.vapi.ai → Organization → API Keys: privada → `VAPI_PRIVATE_KEY`, pública → `VAPI_PUBLIC_KEY` en `.env`.
-  2. `python3 -c "import secrets; print(secrets.token_urlsafe(32))"` → `VAPI_WEBHOOK_SECRET`. `PUBLIC_BASE_URL` = URL https del túnel.
-  3. Si Vapi lo pide: Provider Credentials → Anthropic con una clave de Anthropic.
-  4. `docker compose run --rm web python manage.py sync_vapi_assistant --dry-run` (revisar el JSON) y después sin `--dry-run` → "Asistente creado: Jarvis Estudio (<id>)". Una segunda corrida → "Sin cambios".
-  5. Si la API devuelve 400, el comando muestra qué campo; los dudosos son `server.headers`, `artifactPlan.recordingEnabled`, `model.model` (puede pedir el id con fecha), `voice` (azure `es-AR-ElenaNeural`) y `messagePlan`.
-- Cómo saber que anduvo: en Assistants → Jarvis Estudio se ven la primera frase, Haiku, Deepgram `es`, 300 s / 20 s, grabación activada, Server URL `https://.../voice/webhook` y las 3 tools. "Talk to Assistant" responde (las tools funcionan recién con 2.V2 + túnel).
-- Desbloquea: nada (2.V2+ avanzan con payloads grabados).
-
-### [2.Q] Las 20 llamadas de prueba (checkpoint Fase 2)
-- Por qué: el criterio de corte de la Fase 2 (latencia, comprensión del acento, < USD 0,15/min) lo decidís vos.
-- Requiere: [2.V1], [2.V4], túnel y bot.
-- Pasos: 1) `docker compose exec web python manage.py sync_vapi_assistant` y verificar `https://jarvis.<dominio>/voice/status` → `enabled: true`  2) 20 llamadas desde `https://jarvis.<dominio>/voice/widget/demo.html` (amigos/familia; algunas "hablar ahora", otras agendar, alguna que corte)  3) después de cada una, completar `tests/e2e/planilla_llamadas_fase2.csv` (quién, latencia 1–5, errores de comprensión con ejemplo, tools OK, notas)  4) `docker compose exec -T -e RESUMEN_N=20 web python manage.py shell < tests/e2e/resumen_llamadas.py` y pegar duración/costo/costo por minuto.
-- Decisión: si latencia y comprensión son aceptables y < USD 0,15/min, el botón queda activo; si no, se apaga. Anotalo en `PROGRESS.md` (2.Q).
-
-### [2.V4] Llamada real desde el celular
-- Por qué: el widget está testeado con Vapi falso; falta una llamada real de punta a punta.
-- Requiere: túnel (0.4), bot de Telegram (1.T1) y asistente subido (2.V1).
-- Pasos:
-  1. Abrir `https://cdn.jsdelivr.net/npm/@vapi-ai/web@2.3.8/+esm` en el navegador: tiene que devolver JS. Si no, cambiar `SDK_VERSION` en `web_widget/jarvis-voice.js` por la última 2.x de npm.
-  2. `.env`: `VOICE_WIDGET_ORIGINS=https://www.<estudio>.com,https://<estudio>.com`, `VOICE_WHATSAPP_URL=https://wa.me/549XXXXXXXXXX`; `docker compose up -d`.
-  3. En el celular con datos móviles: `https://jarvis.<dominio>/voice/widget/demo.html` → tocar, aceptar micrófono, pedir "que me llamen" y "hablar ahora", cortar.
-  4. En la web del estudio, antes de `</body>`: `<script src="https://jarvis.<dominio>/voice/widget/jarvis-voice.js" data-status-url="https://jarvis.<dominio>/voice/status" defer></script>` y repetir.
-- Cómo saber que anduvo: llamada en Call Logs de Vapi con las tools respondiendo; en Telegram el "🔴 Quiere hablar ahora" y el resumen al cortar; en el admin el `Call` y el lead.
-- Desbloquea: las 20 llamadas de prueba de 2.Q.
-
-### [4.P4] Probar la voz local en el VPS
-- Por qué: se midió en la máquina de desarrollo; un VPS de 4 GB puede ser más lento y queda justo de RAM.
-- Pasos: 1) `docker compose up -d --build stt tts` (baja ~500 MB de Whisper y ~110 MB de Piper la primera vez)  2) esperar `healthy` en `docker compose ps`  3) `docker compose run --rm web python manage.py voice_selftest`  4) si dice `LENTO`, poner `WHISPER_MODEL=base` en `.env` y `docker compose up -d stt`.
-- Cómo saber que anduvo: el selftest muestra la transcripción y un tiempo < 15 s para 30 s de audio.
-- Desbloquea: nada.
+### Fábrica (apagada desde el 2026-10-21)
+`/armar`, `/ig` y las landings automáticas quedan apagados (`FABRICA_ACTIVA=false`). Sus pruebas
+pendientes (landing a medida, fotos de stock, Lighthouse, bot de n8n) no hacen falta mientras siga así.

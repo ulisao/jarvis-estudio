@@ -1,7 +1,7 @@
 """4.Q — Integración Fase 4: el asistente personal de punta a punta.
 
 Implementaciones **reales** en el registry (`NotionPersonalContext` para contexto y escritura,
-`DjangoLeadRepository`, `DjangoCallLog`, `AnthropicLLMClient`, `TelegramNotifier`) y todo el
+`DjangoLeadRepository`, `AnthropicLLMClient`, `TelegramNotifier`) y todo el
 HTTP externo mockeado con respx (`assert_all_mocked=True`): Notion (con el `NotionSim` con
 estado de 4.P3), Google Calendar (`GET /events`), Messages API de Anthropic y Bot API de
 Telegram. Nada sale a la red.
@@ -14,9 +14,8 @@ sin ninguna llamada al LLM, a la transcripción ni a Notion.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 
 import anthropic  # noqa: F401  (importarlo antes de congelar el reloj: pydantic.v1 revienta con FakeDate)
@@ -36,7 +35,6 @@ from apps.personal.tests.notion_sim import load as notion_load
 from conftest import (
     OWNER,
     REAL_PORTS,
-    VOICE_PORTS,
     AnthropicMessages,
     as_incoming,
     last_sent,
@@ -46,12 +44,11 @@ from conftest import (
 )
 from core import costs
 from core.contracts import registry
-from core.contracts.types import Call, InteractionKind, LeadScore, LeadStatus, PlaceData, ServiceKind
+from core.contracts.types import InteractionKind, LeadScore, LeadStatus, PlaceData, ServiceKind
 from core.costs.models import ApiCost
 
 pytestmark = pytest.mark.django_db
 
-ROOT = Path(__file__).resolve().parents[2]
 GCAL_EVENTS = f"{gcal.API}/calendars/primary/events"
 INTRUDER = "999000111"
 
@@ -180,7 +177,7 @@ def clock():
 def assistant(real_ports, clock, telegram, http_mock, settings):
     """Puertos reales de Fase 4 + Notion simulado con estado + Google Calendar mockeado."""
     settings.JARVIS_PORTS = {
-        **VOICE_PORTS,
+        **REAL_PORTS,
         "personal_context": "apps.personal.context.NotionPersonalContext",
         "personal_writer": "apps.personal.context.NotionPersonalContext",
     }
@@ -221,14 +218,9 @@ def set_answers(llm: AnthropicMessages, *answers: dict[str, Any]) -> None:
 
 
 def seed_brief_world() -> dict[str, int]:
-    """4 leads sugeridos (el top 3 es 95/88/70) y una llamada para devolver."""
+    """4 leads sugeridos (el top 3 es 95/88/70)."""
     ids = {name: make_lead(name, score) for name, score in
            (("Ferretería La Tuerca", 95), ("Panadería El Trigal", 88), ("Kiosco Sol", 70), ("Corralón Ruta 9", 40))}
-    registry.get_call_log().record(
-        Call(id=0, vapi_call_id="v-ana", duracion_seg=185, costo_usd=Decimal("0.14"), nombre="Ana Pérez",
-             telefono="+5493472555111", resultado="callback_agendado", callback_pendiente=True,
-             created_at=THURSDAY_8AM - timedelta(hours=20))
-    )
     return ids
 
 
@@ -242,7 +234,7 @@ def run_brief():
 
 
 def test_brief_unificado_de_punta_a_punta(assistant, llm, telegram, http_mock):
-    for port in ("lead_repository", "llm_client", "notifier", "personal_context", "personal_writer", "call_log"):
+    for port in ("lead_repository", "llm_client", "notifier", "personal_context", "personal_writer"):
         assert not registry.is_fake(port), port
     ids = seed_brief_world()
 
@@ -256,7 +248,7 @@ def test_brief_unificado_de_punta_a_punta(assistant, llm, telegram, http_mock):
     assert llm.route.call_count == 1
     (req,) = llm.requests
     assert req["model"] == "claude-haiku-4-5"
-    for dato in ("Parcial Análisis II", "Dentista", "Llamada con cliente", "Ana Pérez", "Ferretería La Tuerca"):
+    for dato in ("Parcial Análisis II", "Dentista", "Llamada con cliente", "Ferretería La Tuerca"):
         assert dato in req["messages"][0]["content"]
     assert "📝 Hoy tenés parcial y dentista.\nEl jueves entregás el TP.\nAna espera tu llamada." in text
 
@@ -280,14 +272,13 @@ def test_brief_unificado_de_punta_a_punta(assistant, llm, telegram, http_mock):
     ]
     assert "Final de Álgebra" not in text
 
-    # Top 3 leads por score (el 4º no entra) con sus botones, llamadas por devolver y gasto.
-    leads = text.split("🎯 *Top leads*")[1].split("📌")[0]
+    # Top 3 leads por score (el 4º no entra) con sus botones y gasto.
+    leads = text.split("🎯 *Top leads*")[1].split("💰")[0]
     assert leads.index("Ferretería La Tuerca") < leads.index("Panadería El Trigal") < leads.index("Kiosco Sol")
     assert "Corralón Ruta 9" not in text
     callbacks = {b["callback_data"] for row in sent["reply_markup"]["inline_keyboard"] for b in row}
     assert f"lead:{ids['Ferretería La Tuerca']}:contactar" in callbacks
     assert not any(f"lead:{ids['Corralón Ruta 9']}:" in c for c in callbacks)
-    assert "📌 *Para devolver* (1)" in text and "Ana Pérez" in text
     spent = costs.month_total()
     assert 0 < spent < Decimal("0.01")  # solo el resumen de Haiku
     assert "💰 Gasto del mes: USD 0,00 de 10,00" in text
@@ -343,12 +334,12 @@ def test_brief_sin_notion_sigue_con_el_calendario_y_el_crm(assistant, llm, teleg
     assert "• 11:00 Llamada con cliente (Calendario)" in text
     assert "Parcial Análisis II" not in text
     assert "No pude leer los vencimientos" in text and "⚠️ No pude leer Notion" in text  # 4.P6
-    assert "Ferretería La Tuerca" in text and "Ana Pérez" in text
+    assert "Ferretería La Tuerca" in text
 
 
 @pytest.mark.parametrize(
     ("port", "seccion"),
-    [("personal_context", "Notion ni el calendario"), ("call_log", "las llamadas"), ("lead_repository", "los leads")],
+    [("personal_context", "Notion ni el calendario"), ("lead_repository", "los leads")],
 )
 def test_puerto_caido_solo_degrada_su_seccion(assistant, llm, telegram, port, seccion):
     seed_brief_world()
@@ -368,8 +359,6 @@ def test_puerto_caido_solo_degrada_su_seccion(assistant, llm, telegram, port, se
     assert "💰 Gasto del mes" in text  # el resto del brief sale igual
     if port != "lead_repository":
         assert "Ferretería La Tuerca" in text
-    if port != "call_log":
-        assert "Ana Pérez" in text
     if port != "personal_context":
         assert "Parcial Análisis II" in text
 
@@ -380,7 +369,7 @@ def test_brief_sin_presupuesto_sale_con_resumen_de_plantilla(assistant, llm, tel
     run_brief()
     text = last_sent(telegram)["text"]
     assert llm.route.call_count == 0
-    assert "📝 Hoy tenés 5 cosas agendadas.\nVencimientos esta semana: 3.\nLeads para revisar: 3. Llamadas para devolver: 1." in text
+    assert "📝 Hoy tenés 5 cosas agendadas.\nVencimientos esta semana: 3.\nLeads para revisar: 3." in text
     assert "Parcial Análisis II" in text and "USD 10,00 de 10,00" in text
 
 
@@ -549,18 +538,14 @@ def test_nota_de_lead_sin_match_o_sin_nombre_no_guarda_nada(assistant, llm, tele
 
 def test_pregunta_responde_con_notion_calendario_y_crm(assistant, llm, telegram, http_mock, client):
     make_lead("Ferretería La Tuerca", 95)
-    registry.get_call_log().record(
-        Call(id=0, vapi_call_id="v-ana", duracion_seg=60, costo_usd=Decimal("0.1"), nombre="Ana Pérez",
-             callback_pendiente=True, created_at=THURSDAY_8AM - timedelta(hours=2))
-    )
-    answer = "Hoy tenés el parcial a las 10 y el dentista a las 15. Ana Pérez espera tu llamada."
+    answer = "Hoy tenés el parcial a las 10 y el dentista a las 15."
     set_answers(llm, intent("pregunta", lead="Tuerca"), haiku(answer))
-    say(client, "¿qué tengo hoy y a quién tengo que llamar?")
+    say(client, "¿qué tengo hoy?")
 
     assert llm.route.call_count == 2  # clasificar + responder
     context = llm.requests[1]["messages"][0]["content"]
     for dato in ("Parcial Análisis II", "Dentista", "Llamada con cliente", "Entrega TP Base de Datos",
-                 "Ferretería La Tuerca", "Ana Pérez"):
+                 "Ferretería La Tuerca"):
         assert dato in context
     assert texts(telegram) == [answer]
     assert [c.proveedor for c in ApiCost.objects.order_by("id")] == ["anthropic"] * 2
@@ -608,7 +593,7 @@ def test_sin_presupuesto_el_texto_libre_avisa_y_no_llama_a_nada(assistant, llm, 
 
 
 def test_con_9_50_de_gasto_haiku_sigue_atendiendo(assistant, llm, telegram, http_mock, client):
-    costs.track("vapi", "gasto previo", "9.50")  # Voz/Sonnet cortados, Haiku no (techo 10)
+    costs.track("anthropic:sonnet", "gasto previo", "9.50")  # Sonnet cortado, Haiku no (techo 10)
     set_answers(llm, intent("idea", titulo="Una idea"))
     say(client, "idea: una idea")
     assert texts(telegram) == ["💡 Anotado en Ideas: «Una idea»"]
@@ -670,9 +655,9 @@ def test_costos_del_mes_completo_con_todas_las_fases_bajo_10_usd(assistant, llm,
     assert fase4 + fases_1_a_3 < costs.limit_for("anthropic:haiku")  # < USD 10: no hace falta recortar nada
 
 
-def test_los_techos_de_gasto_cortan_voz_y_sonnet_pero_no_haiku(assistant):
-    costs.track("vapi", "gasto previo", "9")
-    assert not costs.allow("vapi", "0.60") and not costs.allow("anthropic:sonnet", "0.05")
+def test_los_techos_de_gasto_cortan_sonnet_pero_no_haiku(assistant):
+    costs.track("anthropic:sonnet", "gasto previo", "9")
+    assert not costs.allow("anthropic:sonnet", "0.05")
     assert costs.allow("anthropic:haiku", "0.01")
     costs.track("anthropic:haiku", "gasto previo", "1")
     assert not costs.allow("anthropic:haiku", "0.01")  # ni Haiku pasa de USD 10
@@ -707,13 +692,6 @@ def test_legal_notion_solo_crea_paginas_nunca_edita_ni_borra(assistant, llm, tel
     for method, path in notion_calls(http_mock):
         assert method in ("GET", "POST"), (method, path)
         assert method == "POST" or path.startswith("/v1/databases/"), (method, path)
-
-
-def test_legal_asistente_de_voz_se_presenta_y_avisa_que_graba():
-    config = json.loads((ROOT / "apps" / "voice" / "assistant.json").read_text(encoding="utf-8"))
-    assert config["firstMessageMode"] == "assistant-speaks-first"
-    first = config["firstMessage"].lower()
-    assert "asistente automático" in first and "grabada" in first
 
 
 def test_legal_places_guarda_el_place_id_para_refrescar(real_ports):

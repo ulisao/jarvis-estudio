@@ -56,23 +56,29 @@ class LeadAdmin(admin.ModelAdmin):
         "next_action_at",
         "telefono",
         "instagram",
+        "instagram_estado",
         "maps_link",
     )
-    list_filter = ("status", "rubro", "localidad", ScoreRangeFilter, "source", "servicio_sugerido")
+    list_filter = (
+        "status", "rubro", "localidad", ScoreRangeFilter, "source", "servicio_sugerido", "instagram_estado"
+    )
     search_fields = ("nombre", "telefono", "telefono_normalizado", "direccion", "web", "place_id", "instagram")
     ordering = (F("score").desc(nulls_last=True), "id")
     list_per_page = 50
     date_hierarchy = "created_at"
     actions = ["marcar_descartado"]
     inlines = [InteractionInline]
-    readonly_fields = ("maps_link", "telefono_normalizado", "brand_profile", "created_at", "updated_at", "refreshed_at")
+    readonly_fields = (
+        "maps_link", "telefono_normalizado", "brand_profile", "instagram_perfil", "created_at", "updated_at",
+        "refreshed_at",
+    )
     fieldsets = (
         (None, {"fields": ("nombre", "status", "next_action_at", "rubro", "localidad", "source")}),
         (
             "Contacto",
             {"fields": ("telefono", "telefono_normalizado", "direccion", "web", "maps_link")},
         ),
-        ("Instagram y marca", {"fields": ("instagram", "brand_profile")}),
+        ("Instagram y marca", {"fields": ("instagram", "instagram_estado", "instagram_perfil", "brand_profile")}),
         ("Puntuación (IA)", {"fields": ("score", "motivo", "servicio_sugerido")}),
         (
             "Datos de Places",

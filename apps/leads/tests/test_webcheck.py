@@ -80,6 +80,21 @@ class _Handler(BaseHTTPRequestHandler):
         elif path == "/lenta":
             time.sleep(1.0)
             self._send(200, MODERNA)
+        elif path == "/goteo":  # headers enseguida y el cuerpo de a un byte (nunca da read timeout)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            try:
+                for _ in range(100):
+                    self.wfile.write(b"x")
+                    self.wfile.flush()
+                    time.sleep(0.1)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+        elif path == "/a-privada":
+            port = self.server.server_address[1]
+            self._send(302, "", {"Location": f"http://10.0.0.1:{port}/moderna"})
         elif path == "/grande":
             head = '<html><body><a href="https://wa.me/549">wa</a>'
             tail = '<meta name="viewport" content="width=device-width"><footer>© 2025</footer></body></html>'
@@ -106,6 +121,8 @@ def server():
 def check(url, **kwargs):
     kwargs.setdefault("now", NOW)
     kwargs.setdefault("timeout", 2.0)
+    # El servidor falso está en 127.0.0.1 y un puerto al azar: el guard de SSRF lo frenaría.
+    kwargs.setdefault("solo_publicas", False)
     return webcheck.check_website(url, **kwargs)
 
 
@@ -125,7 +142,9 @@ def test_web_moderna(server):
         "response_ms": result["response_ms"],
         "whatsapp_link": True,
         "footer_year": 2026,  # el "2031" del <script> no cuenta (y además es futuro)
+        "anuncios": [],
         "social_profile": None,
+        "instagram": [],
         "error": None,
         "checked_at": "2026-09-26T05:00:00+00:00",
     }
@@ -318,6 +337,56 @@ def test_url_invalida():
     assert result["exists"] is True and result["error"] == "invalid_url"
 
 
+# --- Instagram enlazado (leads-ig) -----------------------------------------------
+
+CON_IG = """<html><head><meta name="viewport" content="width=device-width"></head><body>
+<header><a href="https://www.instagram.com/laespiga.mj/">IG</a></header>
+<script>var x = '<a href="https://instagram.com/del.script">';</script>
+<a href="https://instagram.com/p/C1abc/">un post</a>
+<a href="https://www.instagram.com/LaEspiga.MJ?igsh=x">otra vez el mismo</a>
+<footer>Hecho por <a href="https://instagram.com/pixel.agencia">@pixel.agencia</a>
+<a href="https://instagram.com/tercero">x</a><a href="https://instagram.com/cuarto">y</a></footer>
+</body></html>"""
+
+
+def test_parse_html_junta_los_instagram_enlazados_en_orden_y_sin_repetir():
+    assert webcheck.parse_html(CON_IG, max_year=2026)["instagram"] == ["laespiga.mj", "pixel.agencia", "tercero"]
+    assert webcheck.parse_html(MODERNA, max_year=2026)["instagram"] == []
+
+
+def test_check_website_guarda_el_instagram_que_enlaza_la_pagina():
+    result = check("https://negocio.com.ar", client=_client(lambda r: httpx.Response(200, html=CON_IG)))
+    assert result["instagram"] == ["laespiga.mj", "pixel.agencia", "tercero"]
+    assert result["social_profile"] is None
+
+
+def test_la_web_es_un_perfil_de_instagram():
+    result = check("https://www.instagram.com/LaEspiga.MJ/", client=_client(lambda r: httpx.Response(200, html=CON_IG)))
+    assert result["social_profile"] == "instagram"
+    assert result["instagram"] == ["laespiga.mj"]  # la página de Instagram no se lee
+
+
+def test_perfil_de_instagram_que_no_responde_igual_da_el_usuario():
+    handler, _ = _raiser(lambda r: httpx.ConnectError("[Errno -2] Name or service not known", request=r))
+    result = check("instagram.com/laespiga.mj", client=_client(handler))
+    assert result["error"] == "dns" and result["instagram"] == ["laespiga.mj"]
+
+
+def test_web_que_redirige_a_su_instagram():
+    def handler(request):
+        if request.url.host == "negocio.com.ar":
+            return httpx.Response(302, headers={"Location": "https://www.instagram.com/laespiga.mj/"})
+        return httpx.Response(200, html=CON_IG)
+
+    result = check("https://negocio.com.ar", client=_client(handler))
+    assert result["social_profile"] == "instagram" and result["instagram"] == ["laespiga.mj"]
+
+
+def test_con_4xx_no_lee_los_enlaces():
+    result = check("https://negocio.com.ar", client=_client(lambda r: httpx.Response(404, html=CON_IG)))
+    assert result["instagram"] == []
+
+
 def test_now_naive_rechazado():
     with pytest.raises(ValueError):
         webcheck.check_website("", now=datetime(2026, 1, 1))
@@ -329,7 +398,7 @@ def test_now_naive_rechazado():
 @pytest.mark.django_db
 def test_check_lead_guarda_en_web_check(server):
     lead = Lead.objects.create(nombre="Moderna", web=f"{server}/moderna")
-    result = webcheck.check_lead(lead.pk, now=NOW, timeout=2.0)
+    result = webcheck.check_lead(lead.pk, now=NOW, timeout=2.0, solo_publicas=False)
     lead.refresh_from_db()
     assert lead.web_check == result
     assert lead.web_check["viewport"] is True
@@ -351,10 +420,113 @@ def test_check_leads_varios_con_y_sin_web(server):
     caida = Lead.objects.create(nombre="Caída", web=f"{server}/500")
     contrato = DjangoLeadRepository().get(vieja.pk)  # también acepta ct.Lead
 
-    out = webcheck.check_leads([sin_web, contrato, caida.pk, 123_456], now=NOW, timeout=2.0)
+    out = webcheck.check_leads([sin_web, contrato, caida.pk, 123_456], now=NOW, timeout=2.0, solo_publicas=False)
 
     assert set(out) == {sin_web.pk, vieja.pk, caida.pk}
     sin_web.refresh_from_db(), vieja.refresh_from_db(), caida.refresh_from_db()
     assert sin_web.web_check == {"exists": False, "checked_at": "2026-09-26T05:00:00+00:00"}
     assert vieja.web_check["footer_year"] == 2014 and vieja.web_check["viewport"] is False
     assert caida.web_check["exists"] is True and caida.web_check["error"] == "http_5xx"
+
+
+# --- SSRF y tiempo total (blindaje 2026-10-28) --------------------------------------
+
+
+@pytest.mark.parametrize(
+    "ip, publica",
+    [
+        ("127.0.0.1", False), ("10.1.2.3", False), ("172.16.0.1", False), ("192.168.1.1", False),
+        ("169.254.169.254", False), ("100.64.0.1", False), ("0.0.0.0", False), ("224.0.0.1", False),
+        ("240.0.0.1", False), ("::1", False), ("fe80::1", False), ("fc00::1", False),
+        ("::ffff:127.0.0.1", False), ("2002:7f00:1::", False), ("64:ff9b::a00:1", False), ("ff02::1", False),
+        ("8.8.8.8", True), ("200.45.12.3", True), ("2001:4860:4860::8888", True),
+    ],
+)
+def test_ip_publica(ip, publica):
+    assert webcheck.ip_publica(ip) is publica
+
+
+def test_por_defecto_no_se_conecta_a_la_red_local(server):
+    result = webcheck.check_website(f"{server}/moderna", now=NOW, timeout=2.0)
+    assert result["exists"] is True and result["error"] == "invalid_url"
+    assert result["status"] is None and result["final_url"] is None
+    assert _Handler.seen == []  # ni siquiera llegó el request
+
+
+def test_hostname_que_resuelve_a_una_ip_privada_se_frena_antes_de_conectar(monkeypatch):
+    real = webcheck.socket.getaddrinfo
+
+    def fake(host, port, *args, **kwargs):
+        if host == "interna.example":
+            return [(2, 1, 6, "", ("10.0.0.5", port))]
+        if host == "mixta.example":  # un registro público y uno privado: no pasa
+            return [(2, 1, 6, "", ("8.8.8.8", port)), (2, 1, 6, "", ("192.168.0.2", port))]
+        return real(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(webcheck.socket, "getaddrinfo", fake)
+    for host in ("interna.example", "mixta.example"):
+        result = webcheck.check_website(f"http://{host}/", now=NOW, timeout=1.0)
+        assert result["error"] == "invalid_url", host
+
+
+def test_puerto_que_no_es_80_ni_443_se_frena(monkeypatch):
+    monkeypatch.setattr(webcheck, "ip_publica", lambda ip: True)  # aunque la IP pasara
+    result = webcheck.check_website("http://127.0.0.1:8080/", now=NOW, timeout=1.0)
+    assert result["error"] == "invalid_url"
+
+
+def test_cada_redireccion_se_vuelve_a_validar(server, monkeypatch):
+    port = int(server.rsplit(":", 1)[1])
+    # El primer salto (al servidor falso) pasa; la redirección a 10.0.0.1 no llega a conectarse.
+    monkeypatch.setattr(webcheck, "ALLOWED_PORTS", (port,))
+    monkeypatch.setattr(webcheck, "ip_publica", lambda ip: ip == "127.0.0.1")
+    result = webcheck.check_website(f"{server}/a-privada", now=NOW, timeout=1.0)
+    assert result["error"] == "invalid_url"
+    assert [s["path"] for s in _Handler.seen] == ["/a-privada"]
+    assert webcheck.check_website(f"{server}/moderna", now=NOW, timeout=1.0)["status"] == 200
+
+
+def test_pagina_que_gotea_corta_por_el_tiempo_total(server):
+    start = time.perf_counter()
+    result = check(f"{server}/goteo", deadline_s=0.5)
+    elapsed = time.perf_counter() - start
+    assert result["error"] == "timeout"
+    assert elapsed < 3
+    assert _Handler.counts["/goteo"] == 1  # pasado el tiempo total no se reintenta
+
+
+def test_final_url_larga_se_recorta():
+    largo = "https://negocio.com.ar/" + "a" * 3000
+    result = check(largo, client=_client(lambda r: httpx.Response(200, html=MODERNA)))
+    assert len(result["final_url"]) == webcheck.FINAL_URL_MAX
+
+
+# --- Píxeles de publicidad (anuncios) ----------------------------------------------
+
+CON_PIXELES = """<html><head>
+<script>!function(f,b,e,v,n,t,s){}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '123456789012345');</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-987654321"></script>
+<script>gtag('config', 'AW-987654321');</script>
+<script>ttq.load('C1234567890');</script>
+</head><body>Hola</body></html>"""
+
+SOLO_ANALYTICS = """<html><head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ"></script>
+<script>gtag('config', 'G-ABC123XYZ');</script></head><body>Hola</body></html>"""
+
+
+def test_anuncios_detecta_meta_google_ads_y_tiktok_en_orden():
+    assert webcheck.anuncios(CON_PIXELES) == ["meta", "google_ads", "tiktok"]
+    assert webcheck.parse_html(CON_PIXELES, max_year=2026)["anuncios"] == ["meta", "google_ads", "tiktok"]
+
+
+def test_anuncios_ignora_google_analytics_solo_y_paginas_sin_pixel():
+    assert webcheck.anuncios(SOLO_ANALYTICS) == []
+    assert webcheck.parse_html(MODERNA, max_year=2026)["anuncios"] == []
+    assert webcheck.anuncios("") == []
+
+
+def test_anuncios_detecta_pixel_de_meta_por_imagen_noscript():
+    html = '<noscript><img src="https://www.facebook.com/tr?id=123&ev=PageView&noscript=1"/></noscript>'
+    assert webcheck.anuncios(html) == ["meta"]

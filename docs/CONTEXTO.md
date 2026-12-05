@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-10-18.
+está acá o en los archivos que se enlazan. Última actualización: 2026-11-08.
 
 ## Qué es y en qué estado está
 
@@ -61,9 +61,33 @@ texto).
   entero** a partir de las fotos útiles, el perfil de marca y 2–3 referencias de `inspo/`, con
   validador, un reintento y la plantilla como respaldo. Suite: 1297 passed, 5 skipped. Falta la
   prueba real (`PENDIENTES_ULISES.md` [8.Q]).
-- **Próxima sesión:** prueba real de la Fase 8 con Cafe Racer (`/ig 2 @cafe.racerok` y
-  `/armar landing 2`) y ajustar el prompt `apps/llm/prompts/landing_html.md` según el
-  resultado. Pendiente aparte: destrabar Google o contratar el VPS.
+- **2026-10-21: cambio de rumbo (Fase 9).** La Fábrica se **apaga**: Ulises hace las páginas a
+  mano porque nada de lo generado lo convenció. Jarvis queda en tres cosas: **prospección de
+  leads**, **asistente personal** (Notion/Calendar) y **consultas desde la web del estudio**
+  (`sitio/`, publicada en Cloudflare Pages con dominio propio): el chat guiado de la web manda la
+  consulta a Django, llega aviso por Telegram y **Sonnet arma un plan de trabajo** (etapas, prompts
+  para Claude Code, recomendaciones) en una página de Notion que Ulises ajusta. El asistente
+  pasa a llamarse **Ulisao** (solo en lo visible; nombres internos `jarvis` quedan). Plan y tareas
+  en `docs/COLA.md` → Fase 9.
+  **Fase 9 completa el mismo día:** suite 1443 passed, 4 skipped (venv local; falta correrla en Docker).
+- **2026-10-28: blindaje de seguridad y confiabilidad** (rama `seguridad/blindaje`, sin mergear): 19 hallazgos de 4 auditorías de seguridad + 10 de confiabilidad (topes de planes y de Apify, endpoint de consultas, webhook de Telegram por header, admin solo en `ADMIN_HOSTS`, contenedores sin root y con redes separadas, Redis con contraseña, SSRF del chequeo de webs, reintentos y avisos de tareas). **Antes de deployar** hay pasos en `.env` del servidor: `PENDIENTES_ULISES.md` → "Seguridad (blindaje 2026-10-28)". Decisiones en `docs/decisiones.md` (`[seguridad]`, `[confiabilidad Rn]`).
+- **2026-10-29: leads, 70 por semana + Instagram automático** (rama `leads/instagram-auto`, encima de
+  `seguridad/blindaje`, sin mergear): Ulises contacta ~10 por día y tenía 185 sin revisar, así que la prospección
+  de Apify baja a ~70 lugares por semana (14 búsquedas que rotan entre las 66 activas, ~USD 0,36). Después del
+  resumen de siempre, Jarvis busca el Instagram de cada lead de la corrida (lo que enlaza su web, o Google vía
+  Apify), lo valida contra el lead (nombre, pueblo, teléfono, web, rubro) y lo deja `confirmado`, `dudoso` o
+  `no_encontrado`; baja la foto de perfil, la bio y las 6 fotos más nuevas, y manda un segundo resumen. La ficha
+  del lead en el panel muestra todo; `/ig <lead>` lo busca a mano y `/ig <lead> @usuario` lo corrige (ya no
+  depende de la Fábrica). Apify esperado ~USD 3,5/mes (tope 5). Pasos: `PENDIENTES_ULISES.md` → "Leads: 70 por
+  semana + Instagram automático".
+- **2026-10-29: agente de marketing charlado y aprobado para construir** (sin plan todavía): reels y carruseles generados desde las ideas del panel (Remotion + guion JSON con Sonnet, estética del canvas de historias), aprobados en el panel y subidos a mano por Ulises. Todo en `docs/IDEAS.md` → "Agente de marketing". Costo estimado ~USD 1–4/mes; ojo con el techo general de USD 10 (suma Apify). Plata real hoy: solo Anthropic (~USD 1,5–5/mes; con marketing ~3–9); Oracle, Cloudflare y Apify (dentro de sus USD 5 gratis) no cobran.
+- **2026-11-06: agente de marketing completo en la rama `fase12/marketing/completar`** (sin mergear a `integracion`). Hecho: render Remotion (reel, carrusel e historia con `stickers.txt`), guion con Sonnet, pipeline Generar/Rehacer/Aprobar/Rechazar en el panel, subida de grabación, métricas cargadas a mano, catálogo de las 48 piezas de los dos zips (`cargar_catalogo`), estrategia 70/30 sin repetir y tanda semanal de ideas (lunes 08:00, Haiku). Suite completa en verde, e2e en `tests/e2e/test_flujo_fase12.py`. Sigue (parte humana): probar el render en Oracle arm64 real, correr `python manage.py cargar_catalogo` en el VPS, levantar el servicio `render`, prender `MARKETING_ACTIVO` y cargar métricas a mano. Guía: `apps/marketing/README.md`.
+- **2026-11-07: el agente de marketing ya no hace reels** (pedido de Ulises: los que tenía generados no le gustan, los hace a mano y no se toman en cuenta). Solo carrusel e historia: no se generan ni se proponen (contrato `validar_idea`, prompts, panel sin Generar), los reels existentes quedan fuera del contexto de no repetir, similitud, ranking, mix y temas, y el catálogo pasó de 48 a 36 piezas. La composición Remotion de reel se conserva.
+- **2026-11-08: se eliminan la voz y la Fábrica** (rama `mejoras/panel-bot`, pedido de Ulises: "los pdfs dejalos, el resto borra todo"). Fuera: Vapi (`apps/voice`, `web_widget/`, `/voice/`, `/llamadas`, "Lo llamo después", avisos de voz, `CallLog`), voz local Whisper/Piper (`compose.voice.yml`, `voice_selftest`) y la Fábrica (`apps/factory`, `templates_repo/`, `inspo/`, `/armar`, `compose.builder.yml`, prompts y métodos de landing/contenido/marca del LLM, `ServiceBuilder`, settings `FABRICA_ACTIVA`/`LANDING_*`/`BUILDS_DIR`/`FACTORY_*`/`BUILDER_TOKEN`/`CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`). Quedan: `/ig` de leads, el túnel (`CLOUDFLARE_TUNNEL_TOKEN`), el audio del bot que responde "la voz está desactivada", `Lead.brand_profile` con datos viejos y las filas históricas `vapi` de `ApiCost` (etiqueta "Vapi (histórico)"). **Base de datos:** la migración `core/costs/0003_baja_voz_y_fabrica` borra con `DROP TABLE IF EXISTS` las tablas `voice_call`, `voice_vapiassistant` y `factory_deliverable` (más filas huérfanas de content types, permisos, log del admin y `django_migrations` de `voice`/`factory`); corre sola con el `migrate` del arranque de `web`, sirve en Postgres y SQLite, es idempotente y **no se puede revertir** (se pierden las llamadas y borradores viejos: hacer backup antes del deploy). Un solo deploy, no hace falta pasar por una migración intermedia de las apps. En el servidor, sacar del `.env` las variables `VAPI_*`, `VOICE_*`, `STT_URL`, `TTS_URL`, `WHISPER_*`, `PIPER_*`, `FACTORY_*`, `BUILDER_TOKEN`, `FABRICA_ACTIVA`, `LANDING_*`, `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, y borrar la carpeta `builds/` y los volúmenes `voice_models` y `factory_npm_cache` (`docker volume rm`). La guía `docs/guia/` marca como *(eliminado)* las secciones de esas piezas; `docs/fases/` y `docs/COLA.md` siguen como historia.
+- **Próxima sesión:** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
+  ruta del túnel, Pages con dominio propio, `CONSULTAS_ORIGINS`), primer plan real y ajuste del
+  prompt `apps/llm/prompts/work_plan.md`. Cuando Ulises compre el dominio: cambiar el endpoint en
+  `sitio/js/config.js` y `sitio/_headers`. Pendiente aparte: destrabar Google o contratar el VPS.
 
 ## Decisiones vigentes (tomadas en chats, no están en el spec original)
 
@@ -84,6 +108,20 @@ texto).
 | 2026-10-18 | Rubros de prospección: se suman cosméticos, abogados, arquitectura, bazar, suplementos deportivos, regalería y mueblería; ferretería, estética, veterinaria y taller quedan desactivados | Migración `leads/0005`; se prenden o apagan desde el admin (`SearchTarget`). Las carpetas de `inspo/` siguen estos rubros |
 | 2026-10-18 | Fase 6: 6 estilos transversales (oscuro, editorial, cálido, color, profesional, tipográfico) | `inspo/ESTILOS.md`; el rubro queda como estilo por defecto si el Instagram no da señales |
 | 2026-10-19 | **Fase 8: la landing la escribe Sonnet (HTML completo a medida)**, reemplaza lo descartado el 2026-10-17. Costo aceptado ~USD 0,30–0,50 por landing (estimado del bot: 0,50); con el techo de Sonnet en USD 9 son ~20 por mes | `LANDING_MODO=html` (default) o `plantilla`; la plantilla Next queda de respaldo. El preview que manda el bot es la URL del proyecto de Pages (`<proyecto>.pages.dev`), no la del deploy |
+| 2026-10-21 | **Fábrica apagada** (no borrada): `FABRICA_ACTIVA=false` saca `/armar` y `/ig` del bot. Reemplaza las decisiones de landings del 2026-10-17 y 2026-10-19 | El código de `apps/factory/` y `templates_repo/` queda; se puede volver a prender |
+| 2026-10-21 | El asistente se llama **Ulisao** en todo lo visible (bot, web, Notion, docs) | Paquetes, contenedores, `JARVIS_PORTS` y el repo siguen como `jarvis` |
+| 2026-10-21 | Web del estudio en el repo (`sitio/`), publicada en **Cloudflare Pages con dominio propio**. Su chat guiado (sin LLM, USD 0) hace `POST` a `${PUBLIC_BASE_URL}/api/ulisao/consultas/` (CORS solo para el dominio de la web) | La web sigue en línea aunque se caiga el servidor; si el POST falla, el chat ofrece WhatsApp |
+| 2026-10-21 | Cada consulta de la web genera un **plan de trabajo con Sonnet** en una página de Notion (base "Planes"); por Telegram llega el aviso y el link. Sonnet (no Haiku) por pedido de Ulises: más completo | Usa el techo de Sonnet que liberó la Fábrica. El endpoint es público: límite por IP y tope diario de planes para que el spam no queme presupuesto |
+| 2026-10-21 | Dominio de la web: **estudiobaretta.com.ar** (NIC Argentina), zona en Cloudflare (Free) y asociado al proyecto de Pages `ulisao-estudio` junto con `www`. El endpoint de consultas sigue en `jarvis.friese.com.ar` | Mover el endpoint a `api.estudiobaretta.com.ar` es opcional: exige ruta nueva en el túnel, `DJANGO_ALLOWED_HOSTS` y cambiar `sitio/js/config.js` y `sitio/_headers` |
+| 2026-10-21 | **Servidor: Oracle Cloud Always Free** (Ampere A1 ARM, 2 OCPU / 12 GB, Ubuntu 24.04, región São Paulo), en vez de un VPS pago. Reemplaza la fila del 2026-10-14 | Costo del servidor USD 0; el presupuesto queda solo en las APIs. Cuenta en Pay As You Go para que Oracle no recupere la máquina por inactividad, con budget de USD 1 como alarma. Todas las imágenes de Docker del repo tienen versión arm64. Paso a paso: `docs/guia/05-oracle-cloud.md` |
+| 2026-10-27 | **Panel Ulisao (Fase 11): lo del negocio sale de Notion** a modelos propios (`apps/estudio`) y a un panel en `/panel/` (Django templates + HTMX, estética de dashboard oscuro). Entran Trabajo, Compromisos, Ideas, Planes, Contactos, Finanzas, Proyectos personales y Contenido; Académico, Rutina, Fitness, Ocio y Lecturas siguen en Notion | `PERSONAL_BACKEND=db` en el `.env` lo activa; `importar_notion` trae lo de Notion sin duplicar. Notion queda de solo lectura dos semanas como respaldo. Pasos en `PENDIENTES_ULISES.md` [11] |
+| 2026-10-29 | **Prospección de ~70 lugares por semana** (rotan las búsquedas) e **Instagram automático** de los leads de cada corrida, validado contra el lead; sin capturas de pantalla (se ve en el panel) | `PROSPECCION_LUGARES_SEMANALES`, `IG_AUTO_ACTIVO`, `IG_CANDIDATOS_MAX`; Apify esperado ~USD 3,5/mes dentro de su tope de 5. `/ig` pasa a ser de leads |
+| 2026-10-29 | **Agente de marketing (Fase 12)**: reels y carruseles con Remotion desde un guion JSON de Sonnet, render en un contenedor aparte en Oracle, aprobados en el panel y subidos a mano. Tope propio `MARKETING_TOPE_MENSUAL_USD` (3), apagado con `MARKETING_ACTIVO=false` | Plan en `docs/COLA.md` → Fase 12. Primero el prototipo de componentes (12.M1) y Ulises aprueba la estética |
+| 2026-10-29 | **El techo general de USD 10 de `core.costs` mide solo Anthropic**: los proveedores con tope propio (Apify, 5) dejan de sumar | Anthropic: planes ≤ 3 + marketing ≤ 3 + Haiku ~1–2. Peor caso de plata real USD 15 solo si Apify pasa a cobrar. Lo implementa 12.0 |
+| 2026-11-08 | **Se eliminan la voz (Vapi + local) y la Fábrica** del código y la base. Reemplaza las filas de voz y Fábrica de arriba (2026-09-30, 2026-10-01, 2026-10-17 a 2026-10-21) | Ver la entrada del 2026-11-08 arriba. Migración `core/costs/0003_baja_voz_y_fabrica` (DROP TABLE IF EXISTS) |
+| 2026-12-05 | **Dossier + demo automática de los 3 mejores leads por semana** (lunes 06:00). Haiku con búsqueda web arma el dossier (dolores con fuente, qué necesita, objeciones, frase de apertura); según la necesidad se arma una landing con Sonnet (método del skill diseno-wow y fotos de su Instagram) o una demo de bot de WhatsApp. **Si necesita e-commerce no se construye**: llega el aviso con el botón "Construir igual". El techo de Claude sube de **USD 10 a 15** (`MONTHLY_BUDGET_USD=15`, `BUDGET_HARD_STOP_USD=14`), con tope propio de demos `DEMOS_TOPE_MENSUAL_USD` (6) | `apps/leads/demos.py`, `apps/llm/dossier.py`; demo en `MEDIA_ROOT/demos/<id>/index.html`, adjunta en Telegram y en el panel (`/panel/leads/<id>/demo/`). Apagar con `DEMOS_ACTIVO=false` |
+| 2026-11-09 | **Archivos adjuntos en el panel** (pieza, proyecto, consulta) en `MEDIA_ROOT/adjuntos`, servidos solo por vistas staff (sin MEDIA_URL público); caption editable con botón Copiar en la pieza; tope `ADJUNTOS_MAX_MB` (100) | App `apps/archivos`. Importar los paquetes de Instagram: `python manage.py importar_adjuntos <zip o carpeta>...` (idempotente; reels sin catálogo se crean; perfil y destacadas se suben a mano) |
+| 2026-12-05 | **Radar de competencia + métricas automáticas de Instagram** (rama `marketing/radar-metricas`): domingo 21:10 Apify lee 8 cuentas de la competencia directa y Sonnet escribe un brief que alimenta las ideas del lunes; cada día 05:10 la API de Instagram trae alcance, guardados, compartidos y vistas del estudio y los copia a las piezas | `RADAR_ACTIVO`, `RADAR_TOPE_MENSUAL_USD` (1), `INSTAGRAM_ACCESS_TOKEN`. Costo extra ~USD 0,10 de Apify + ~0,40 de Sonnet por mes. Pasos en `apps/marketing/README.md` |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
@@ -122,15 +160,39 @@ El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones
 
 ## Qué sigue
 
-1. Contratar un VPS (4 GB de RAM, Linux, p. ej. Ubuntu 24.04 LTS) e instalar Jarvis
-   siguiendo `docs/guia/01-puesta-en-marcha.md`.
+1. ~~Crear la máquina gratis de Oracle Cloud y mudar Jarvis~~ **Hecho el 2026-10-26**: Jarvis
+   corre en Oracle (instancia `ulisao`, VM.Standard.A1.Flex, cuenta en Pay As You Go con
+   budget de USD 1), base restaurada desde la PC, túnel y Telegram OK. La PC quedó apagada
+   (`docker compose down`, sin `-v`) como respaldo. Claves del `.env` rotadas el mismo día
+   (habían quedado expuestas en un chat). Backup diario por cron a las 04:00 en
+   `~/backups` del servidor, con limpieza de los de más de 30 días; bajar copias a la PC cada
+   tanto con `scp`.
+   **2026-10-26: leads desde Apify (10.D1).** La facturación de Google sigue trabada
+   (`OR_BACR2_59`), así que la prospección semanal usa el Google Maps Scraper de Apify
+   (`LEADS_SOURCE=apify`, default): una corrida para todas las búsquedas, máx. 5 lugares por
+   búsqueda (~1.000/mes, dentro de los USD 5 gratis de Apify), sin refresco de leads viejos.
+   `LEADS_SOURCE=places` vuelve a Google Places si algún día se destraba.
+   **2026-10-26: admin publicado** en `https://jarvis-admin.friese.com.ar/admin/`, detrás de
+   Cloudflare Access (app `jarvis-admin`, política "Solo Ulises": solo su email) y con
+   `ADMIN_VIA_TUNNEL=true` en el `.env` del servidor. `jarvis.friese.com.ar` sigue sin ruta a
+   `/admin` (404).
 2. Cargar claves en este orden: `.env` de prod → Anthropic → Telegram + túnel →
    Google Places → Notion → Google Calendar → Cloudflare Pages. (Anthropic, Telegram y
    túnel ya probados en local el 2026-10-14; lo próximo en local es Google Places.)
 3. Pruebas reales: corrida mínima de 1.Q (medir costo), `/armar` real (3.T1),
    Lighthouse (3.F1), 8/10 de lenguaje natural (4.T2), checklist legal (4.Q).
 4. Anotar resultados reales en `PROGRESS.md`.
-5. Más adelante: ampliar zona de prospección y prender la voz (`docs/IDEAS.md`).
+5. Más adelante: ampliar zona de prospección (`docs/IDEAS.md`). La voz ya no existe (2026-11-08).
+6. **Deploy de la rama `mejoras/panel-bot` (2026-11-08)** — adjuntos, publicación del día, Hoy/embudo,
+   presupuestos/cobros/horas y agentes (seguimiento, revisión semanal, monitor de webs). Ver
+   `odd/tasks/mejoras-panel-bot.md`. En el servidor: merge a `integracion`/`main`, `git pull`,
+   `docker compose up -d --build` (dependencias nuevas: fpdf2 + Pillow), `docker compose run --rm web
+   python manage.py migrate` (voz y fábrica borran tablas; estudio 0006 y 0007), backup antes.
+   Variables nuevas opcionales en `.env`: `ESTUDIO_DATOS` (JSON con CUIT, email, teléfono del PDF),
+   `SEGUIMIENTO_ACTIVO`, `SEGUIMIENTO_DIAS` (3), `SEGUIMIENTO_MAX_POR_CORRIDA` (5),
+   `REVISION_SEMANAL_ACTIVA`, `MONITOR_WEBS_ACTIVO`, `MONITOR_WEBS_TIMEOUT_S` (10); sacar las de
+   Vapi y fábrica. Después: `importar_adjuntos` con los zips de Descargas y cargar la web de
+   cada cliente en su Contacto para el monitor.
 
 ## Migración a Windows (2026-10)
 

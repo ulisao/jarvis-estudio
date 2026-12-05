@@ -19,15 +19,15 @@ from typing import Any, Callable, Iterator
 from . import fakes
 from .ports import (
     CalendarPort,
-    CallLog,
     InstagramPhotoStore,
     InstagramSource,
     LeadRepository,
     LLMClient,
     Notifier,
     PersonalContext,
+    PiezaRenderer,
     PersonalWriter,
-    ServiceBuilder,
+    WorkPlanWriter,
 )
 
 PORTS: dict[str, type] = {
@@ -37,10 +37,10 @@ PORTS: dict[str, type] = {
     "calendar": CalendarPort,
     "personal_context": PersonalContext,
     "personal_writer": PersonalWriter,
-    "call_log": CallLog,
-    "service_builder": ServiceBuilder,
     "instagram_source": InstagramSource,
     "instagram_photo_store": InstagramPhotoStore,
+    "work_plan_writer": WorkPlanWriter,
+    "pieza_renderer": PiezaRenderer,
 }
 
 
@@ -58,12 +58,10 @@ FALLBACKS: dict[str, Callable[[], Any]] = {
     "calendar": fakes.FakeCalendar,
     "personal_context": fakes.FakePersonalContext,
     "personal_writer": _fake_personal_writer,
-    "call_log": fakes.FakeCallLog,
-    "service_builder": lambda: fakes.FakeServiceBuilder(
-        repo=get("lead_repository"), llm=get("llm_client")
-    ),
     "instagram_source": fakes.FakeInstagramSource,
     "instagram_photo_store": fakes.FakeInstagramPhotoStore,
+    "work_plan_writer": fakes.FakeWorkPlanWriter,
+    "pieza_renderer": fakes.FakePiezaRenderer,
 }
 
 _instances: dict[str, Any] = {}
@@ -155,17 +153,17 @@ def get_personal_writer() -> PersonalWriter:
     return get("personal_writer")
 
 
-def get_call_log() -> CallLog:
-    return get("call_log")
-
-
-def get_service_builder() -> ServiceBuilder:
-    return get("service_builder")
-
-
 def get_instagram_source() -> InstagramSource:
     return get("instagram_source")
 
 
 def get_instagram_photo_store() -> InstagramPhotoStore:
     return get("instagram_photo_store")
+
+
+def get_work_plan_writer() -> WorkPlanWriter:
+    return get("work_plan_writer")
+
+
+def get_pieza_renderer() -> PiezaRenderer:
+    return get("pieza_renderer")

@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estudio Baretta</title>
+<meta name="description" content="Estudio de software en Marcos Juárez, Córdoba. Webs, tiendas online, bots de WhatsApp, sistemas a medida y asistentes con IA para comercios y pymes.">
+<meta name="theme-color" content="#09090c">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:title" content="Estudio Baretta">
+<meta property="og:description" content="Estudio de software en Marcos Juárez, Córdoba. Webs, tiendas online, bots de WhatsApp, sistemas a medida y asistentes con IA para comercios y pymes.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%237fe6ff%27/%3E%3Cstop%20offset%3D%27.5%27%20stop-color%3D%27%239d82ff%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23ffbd7f%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%2710.5%27%20fill%3D%27none%27%20stroke%3D%27url%28%23g%29%27%20stroke-width%3D%275%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="css/estilos.css?v=20261022b">
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="brand" href="#inicio" aria-label="Baretta, estudio de software. Ir al inicio">
+      <span class="glyph" aria-hidden="true"></span>Baretta<small>Estudio de software</small>
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#servicios">Servicios</a>
+      <a href="#trabajos">Trabajos</a>
+      <a href="#ulisao">Ulisao</a>
+      <a href="#precios">Precios</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <div class="hdr-cta">
+      <a class="btn btn-solid btn-sm" href="#ulisao" data-ulisao><span><span class="hide-sm">Hablar con </span>Ulisao</span><span class="ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" id="menu-btn">Menú</button>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <a href="#servicios">Servicios <span>01</span></a>
+      <a href="#trabajos">Trabajos <span>02</span></a>
+      <a href="#ulisao">Ulisao <span>03</span></a>
+      <a href="#precios">Precios <span>04</span></a>
+      <a href="#contacto">Contacto <span>05</span></a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="inicio" aria-labelledby="hero-t">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow"><span>Estudio de software</span><span>Marcos Juárez, Córdoba</span></p>
+          <h1 id="hero-t">Software <em class="s">a medida,</em> hecho <em class="s">a la vuelta</em> de tu negocio.</h1>
+          <p class="lead">Webs, tiendas online, bots de WhatsApp y sistemas para comercios y pymes de la zona. Lo diseño, lo programo y lo mantengo yo. <b>Si algo falla, voy a tu local.</b></p>
+          <div class="ctas">
+            <a class="btn btn-solid" href="#ulisao" data-ulisao>Hablar con Ulisao<span class="ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></a>
+            <a class="btn btn-line" href="https://wa.me/5493472430136" target="_blank" rel="noopener" data-wa>Escribir por WhatsApp</a>
+          </div>
+          <ul class="proof" aria-label="Cómo trabajo">
+            <li>Atención presencial</li>
+            <li>Presupuesto cerrado</li>
+            <li>Cada entrega, revisada por mí</li>
+          </ul>
+        </div>
+
+        <div class="stage-wrap">
+          <div class="stage">
+            <button class="orb-btn" type="button" id="orb-hero-btn" aria-label="Hablar con Ulisao, el asistente del estudio">
+              <canvas id="orb-hero" aria-hidden="true"></canvas>
+            </button>
+            <div class="stage-tag" aria-hidden="true">
+              <span>Ulisao · asistente del estudio</span>
+              <span class="status" data-status><i></i><span>Vista previa</span></span>
+            </div>
+            <p class="stage-cap" aria-hidden="true">Tocá el círculo para hablar con Ulisao</p>
+          </div>
+          <figure class="bubble">
+            <figcaption>Así atiende Ulisao</figcaption>
+            <p class="b-u">Quiero que mi rotisería tome pedidos por WhatsApp.</p>
+            <p class="b-j">Dale. ¿Cuántos pedidos tomás por día, más o menos?</p>
+          </figure>
+        </div>
+      </div>
+
+      <div class="hero-foot">
+        <span>32°42′S · 62°06′O · Marcos Juárez</span>
+        <span>Ulisao atiende por chat las 24 h</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HERRAMIENTAS ============ -->
+  <div class="band">
+    <div class="wrap band-in">
+      <p class="label">Con qué trabajo</p>
+      <div class="marquee">
+        <div class="track">
+          <ul>
+            <li>Python</li><li>Django</li><li>Django REST</li><li>Node.js</li><li>Fastify</li><li>React</li><li>Next.js</li><li>PostgreSQL</li><li>Docker</li><li>Linux</li><li>Cloudflare</li><li>Mercado Pago</li><li>WhatsApp Business</li><li>Odoo</li><li>n8n</li><li>Telegram</li><li>Claude API</li>
+          </ul>
+          <ul aria-hidden="true">
+            <li>Python</li><li>Django</li><li>Django REST</li><li>Node.js</li><li>Fastify</li><li>React</li><li>Next.js</li><li>PostgreSQL</li><li>Docker</li><li>Linux</li><li>Cloudflare</li><li>Mercado Pago</li><li>WhatsApp Business</li><li>Odoo</li><li>n8n</li><li>Telegram</li><li>Claude API</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ESTUDIO ============ -->
+  <section class="sec" id="estudio" aria-labelledby="estudio-t">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Estudio</p>
+        <h2 id="estudio-t">Un estudio de una persona, <em class="s">aumentado.</em></h2>
+      </div>
+      <div class="split">
+        <aside class="founder" aria-label="Quién está detrás">
+          <div class="avatar" aria-hidden="true">UB</div>
+          <div>
+            <h3>Ulises Baretta</h3>
+            <p class="role">Fundador y desarrollador</p>
+          </div>
+          <p class="bio">Backend en Python, Django y Node. Más de cinco años en soporte IT y estudiante avanzado de la Licenciatura en Informática.</p>
+          <p class="links">
+            <a href="https://github.com/ulisao" target="_blank" rel="noopener">GitHub ↗</a>
+            <a href="https://www.linkedin.com/in/ulises-baretta/" target="_blank" rel="noopener">LinkedIn ↗</a>
+          </p>
+        </aside>
+        <div>
+          <p class="say"><b>Hablás conmigo, decidimos juntos qué conviene hacer y cada entrega la reviso yo.</b> El trabajo repetitivo lo hace un equipo de agentes de IA: prototipos, pruebas y documentación. <b>Así puedo entregar rápido y a precio de pyme, sin tercerizar nada.</b></p>
+          <ul class="facts">
+            <li><p class="label">Presencial</p><p>Si algo deja de andar, voy al local. Sin tickets ni call center.</p></li>
+            <li><p class="label">Con IA</p><p>Los agentes aceleran el desarrollo, y eso se nota en el precio final.</p></li>
+            <li><p class="label">Revisado</p><p>Ninguna entrega llega a tu negocio sin que yo la pruebe antes.</p></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SERVICIOS ============ -->
+  <section class="sec" id="servicios" aria-labelledby="servicios-t">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Servicios</p>
+        <h2 id="servicios-t">Qué puedo resolverte</h2>
+        <p class="intro">Elegí uno para ver qué incluye y para quién sirve.</p>
+      </div>
+
+      <div class="svc">
+        <button class="svc-btn" type="button" style="--r:1" id="svc-b-web" aria-expanded="true" aria-controls="svc-p-web"><span class="glyph" aria-hidden="true"></span>Webs y tiendas<span class="pm" aria-hidden="true">+</span></button>
+        <div class="svc-panel" id="svc-p-web" role="region" aria-labelledby="svc-b-web">
+          <p class="svc-desc">Una web rápida que te haga aparecer en Google y venda por vos. Desde una página simple hasta una tienda con Mercado Pago.</p>
+          <div>
+            <p class="mini">Incluye</p>
+            <ul class="checks">
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Diseño propio para tu marca</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Dominio .com.ar y hosting</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Ficha de Google Maps optimizada</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Cobros con Mercado Pago</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Carga inicial de productos</li>
+            </ul>
+          </div>
+          <div><p class="mini">Ideal para</p><p class="svc-for">Comercios, marcas de ropa, gastronomía y profesionales.</p></div>
+          <div class="svc-foot"><p class="svc-price">Plan Presencia · desde <b>$ 250.000</b></p><a class="link-arrow" href="#ulisao" data-ulisao="web">Consultar con Ulisao →</a></div>
+        </div>
+
+        <button class="svc-btn" type="button" style="--r:2" id="svc-b-bot" aria-expanded="false" aria-controls="svc-p-bot"><span class="glyph" aria-hidden="true"></span>Bots de WhatsApp<span class="pm" aria-hidden="true">+</span></button>
+        <div class="svc-panel" id="svc-p-bot" role="region" aria-labelledby="svc-b-bot" hidden>
+          <p class="svc-desc">Responde consultas, toma pedidos y da turnos a cualquier hora. Lo que no sabe resolver, te lo pasa a vos.</p>
+          <div>
+            <p class="mini">Incluye</p>
+            <ul class="checks">
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Menú de consultas y pedidos</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Turnos y recordatorios</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Derivación a una persona</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Reporte mensual de consultas</li>
+            </ul>
+          </div>
+          <div><p class="mini">Ideal para</p><p class="svc-for">Rotiserías, peluquerías, consultorios y talleres.</p></div>
+          <div class="svc-foot"><p class="svc-price">Plan Atención · desde <b>$ 400.000</b></p><a class="link-arrow" href="#ulisao" data-ulisao="bot">Consultar con Ulisao →</a></div>
+        </div>
+
+        <button class="svc-btn" type="button" style="--r:3" id="svc-b-sis" aria-expanded="false" aria-controls="svc-p-sis"><span class="glyph" aria-hidden="true"></span>Software a medida<span class="pm" aria-hidden="true">+</span></button>
+        <div class="svc-panel" id="svc-p-sis" role="region" aria-labelledby="svc-b-sis" hidden>
+          <p class="svc-desc">Si hoy lo hacés en papel o en un Excel, se puede convertir en un sistema: stock, pedidos internos, órdenes de producción o reportes.</p>
+          <div>
+            <p class="mini">Incluye</p>
+            <ul class="checks">
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Relevamiento en tu negocio</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Sistema web con usuarios y permisos</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Migración de tus datos actuales</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Integración con Odoo, Mercado Pago o WhatsApp</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Capacitación a tu equipo</li>
+            </ul>
+          </div>
+          <div><p class="mini">Ideal para</p><p class="svc-for">Pymes, industria, distribuidoras y comercios con varios empleados.</p></div>
+          <div class="svc-foot"><p class="svc-price">Presupuesto <b>a medida</b></p><a class="link-arrow" href="#ulisao" data-ulisao="sistema">Consultar con Ulisao →</a></div>
+        </div>
+
+        <button class="svc-btn" type="button" style="--r:4" id="svc-b-ia" aria-expanded="false" aria-controls="svc-p-ia"><span class="glyph" aria-hidden="true"></span>Asistentes con IA<span class="pm" aria-hidden="true">+</span></button>
+        <div class="svc-panel" id="svc-p-ia" role="region" aria-labelledby="svc-b-ia" hidden>
+          <p class="svc-desc">Un recepcionista virtual como Ulisao, el de esta página. Atiende en tu web, junta los datos del cliente y te avisa al celular.</p>
+          <div>
+            <p class="mini">Incluye</p>
+            <ul class="checks">
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span data-voz="off">Chat en tu web</span><span data-voz="on" hidden>Chat y voz en tu web</span></li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Respuestas con la información de tu negocio</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Aviso por Telegram o WhatsApp</li>
+              <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Panel con todas las consultas</li>
+            </ul>
+          </div>
+          <div><p class="mini">Ideal para</p><p class="svc-for">Negocios que pierden consultas fuera de horario.</p></div>
+          <div class="svc-foot"><p class="svc-price">Presupuesto <b>a medida</b></p><a class="link-arrow" href="#ulisao" data-ulisao="asistente">Probalo con Ulisao →</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRABAJOS ============ -->
+  <section class="sec" id="trabajos" aria-labelledby="trabajos-t">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Trabajos</p>
+        <h2 id="trabajos-t">Cosas que ya construí</h2>
+        <p class="intro">Algunos de los proyectos en los que trabajé.</p>
+      </div>
+
+      <article class="feat">
+        <div class="work">
+          <h3>Friese</h3>
+          <p class="sub">Remitos digitales con respaldo fotográfico para empresas que hacen envíos.</p>
+          <p class="body">Al despachar, el operario saca las fotos con la cámara en vivo. El servidor les pone fecha y hora y guarda una huella SHA-256 de cada una, así nadie puede cambiarlas después. Si llega un reclamo por faltante o rotura, el respaldo está.</p>
+          <ul class="tags"><li>Django</li><li>DRF</li><li>PostgreSQL</li><li>React</li><li>Cloudflare R2</li><li>Mercado Pago</li></ul>
+        </div>
+        <div class="mock mock-shot mock-shot-feat" aria-hidden="true"><img src="img/trabajos/friese.webp" alt="" width="640" height="800" loading="lazy" decoding="async"></div>
+      </article>
+
+      <div class="cards">
+        <article class="card">
+          <div class="mock mock-shot" aria-hidden="true"><img src="img/trabajos/canchaclick.webp" alt="" width="960" height="640" loading="lazy" decoding="async"></div>
+          <div class="work">
+            <h3>CanchaClick</h3>
+            <p class="body">Gestión para complejos deportivos: reservas online las 24 horas, cantina digital y torneos en un solo sistema.</p>
+            <ul class="tags"><li>Next.js</li><li>Convex</li><li>Vercel</li></ul>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="mock mock-shot" aria-hidden="true"><img src="img/trabajos/humo-burger.webp" alt="" width="960" height="640" loading="lazy" decoding="async"></div>
+          <div class="work">
+            <h3>Humo Burger</h3>
+            <p class="sub">Pedidos y cocina para una hamburguesería.</p>
+            <p class="body">El cliente pide desde el celular sin registrarse, recibe un código corto (A-47) y sigue el pedido en vivo: recibido, en cocina, listo, en camino. La cocina ve los pedidos en una pantalla con PIN, edita el menú y las promos, y la espera se estima con la cola real. Se paga al retirar o al recibir.</p>
+            <ul class="tags"><li>Next.js</li><li>Convex</li><li>PWA</li><li>Pago presencial</li></ul>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="mock mock-shot" aria-hidden="true"><img src="img/trabajos/centro-universitario.webp" alt="" width="960" height="640" loading="lazy" decoding="async"></div>
+          <div class="work">
+            <h3>Centro Universitario Marcos Juárez</h3>
+            <p class="sub">Sitio institucional con oferta académica.</p>
+            <p class="body">Cada persona encuentra su carrera por área (Salud, Tecnología, Economía y negocios, Agro) o por universidad asociada, ve los pasos para inscribirse, las novedades y las preguntas frecuentes, con el contacto siempre a mano.</p>
+            <ul class="tags"><li>Next.js</li><li>React</li><li>TypeScript</li><li>CSS Modules</li><li>Vitest</li></ul>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="mock mock-shot" aria-hidden="true"><img src="img/trabajos/reclamos.webp" alt="" width="960" height="640" loading="lazy" decoding="async"></div>
+          <div class="work">
+            <h3>Reclamos urbanos</h3>
+            <p class="body">Los vecinos reportan un bache o una luminaria rota con una foto, sin crear cuenta, y cualquiera puede ver cómo va. Quien lo gestiona lo maneja desde un panel con roles y áreas, y lo cierra con la foto del después.</p>
+            <ul class="tags"><li>Django</li><li>DRF</li><li>PostgreSQL</li><li>Next.js</li><li>Cloudflare R2</li></ul>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="mock mock-precio" aria-hidden="true">
+            <div class="alert">
+              <p class="alert-top"><span>Alerta de precio</span><span>08:02</span></p>
+              <p><b>Descuento real −32%.</b> Habitual en 90 días: $84.900 (ajustado por inflación).</p>
+            </div>
+            <div class="alert muted">
+              <p class="alert-top"><span>Sin alerta</span><span>08:02</span></p>
+              <p><b>Precio inflado.</b> Subió 40% días antes de la oferta.</p>
+            </div>
+          </div>
+          <div class="work">
+            <h3>Monitor de precios</h3>
+            <p class="body">Guarda el historial diario de precios y distingue los descuentos reales de los precios inflados días antes de la oferta. Ajusta por inflación y avisa por Telegram con el precio que te corresponde a vos: medio de pago, promos de bancos, cuotas y envío.</p>
+            <ul class="tags"><li>Python</li><li>PostgreSQL</li><li>SQLAlchemy</li><li>Telegram</li></ul>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="mock mock-shot" aria-hidden="true"><img src="img/trabajos/simulador.webp" alt="" width="960" height="640" loading="lazy" decoding="async"></div>
+          <div class="work">
+            <h3>Simulador de inversiones</h3>
+            <p class="body">Probás una estrategia en papel antes de arriesgar plata: cargás cada señal y calcula comisiones, resultado neto y rendimiento, con un tablero que muestra si la estrategia funciona. También rastrea señales y manda alertas por Telegram.</p>
+            <ul class="tags"><li>FastAPI</li><li>Next.js</li><li>SQLite</li><li>Telegram</li></ul>
+          </div>
+        </article>
+
+        <article class="card card-wide">
+          <div class="mock mock-shot" aria-hidden="true"><img src="img/trabajos/ulisao.webp" alt="" width="960" height="512" loading="lazy" decoding="async"></div>
+          <div class="work">
+            <h3>Ulisao</h3>
+            <p class="body">El asistente de este estudio. Atiende en esta web, arma cada consulta y me avisa por Telegram. Corre en un servidor propio.</p>
+            <ul class="tags"><li>Django</li><li>Claude API</li><li>Vapi</li><li>Telegram</li></ul>
+            <div class="wlinks"><a class="link-arrow" href="#ulisao" data-ulisao>Hablar con Ulisao →</a></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ULISAO ============ -->
+  <section class="sec sec-ulisao" id="ulisao" aria-labelledby="ulisao-t">
+    <div class="wrap j-grid">
+      <div>
+        <p class="label">Ulisao</p>
+        <h2 id="ulisao-t">Contale a Ulisao qué necesitás. <em class="s">Yo me entero al toque.</em></h2>
+        <p class="j-lead">Ulisao es el asistente automático del estudio. Te hace unas preguntas cortas, arma tu consulta y me la manda al celular. Después te escribo yo, en el horario que elijas.</p>
+        <ol class="steps">
+          <li><b data-voz="off">Escribís</b><b data-voz="on" hidden>Hablás o escribís</b><span data-voz="off">Por chat, a cualquier hora.</span><span data-voz="on" hidden>Por chat o por voz, a cualquier hora.</span></li>
+          <li><b>Ulisao arma la consulta</b><span>Qué necesitás, para qué negocio y cómo te contacto.</span></li>
+          <li><b>Te escribo yo</b><span>Por WhatsApp o email, en el horario que elegiste.</span></li>
+        </ol>
+        <p class="note"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.2v4M8 4.9v.1"/></svg><span>Ulisao no es una persona y no cierra presupuestos.<span data-voz="on" hidden> Si hablás por voz, la conversación se graba para que yo la escuche.</span> Tus datos se usan solo para responderte.</span></p>
+      </div>
+
+      <div class="console" id="console" aria-label="Conversación con Ulisao">
+        <div class="c-top">
+          <span class="status" data-status><i></i><span>Vista previa</span></span>
+          <button class="c-reset" type="button" id="c-reset" aria-label="Empezar de nuevo" title="Empezar de nuevo"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10a6.5 6.5 0 1 0 1.9-4.6M3.5 3.5v3.6h3.6"/></svg></button>
+          <canvas class="c-orb" id="orb-console" aria-hidden="true"></canvas>
+          <p class="c-name">Ulisao</p>
+          <p class="c-sub">Asistente automático · Estudio Baretta</p>
+        </div>
+        <div class="c-log" id="c-log" role="log" aria-live="polite" aria-label="Mensajes"></div>
+        <div class="c-chips" id="c-chips"></div>
+        <form class="c-form" id="c-form" autocomplete="off">
+          <button class="ic-btn" type="button" id="c-mic" hidden aria-pressed="false" aria-label="Hablar por voz"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="7" y="2.5" width="6" height="10" rx="3"/><path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5"/></svg></button>
+          <label class="sr" for="c-input">Tu respuesta para Ulisao</label>
+          <input id="c-input" name="mensaje" type="text" maxlength="280" placeholder="Tu nombre" enterkeyhint="send">
+          <button class="ic-btn send" type="submit" id="c-send" aria-label="Enviar"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9"/></svg></button>
+        </form>
+        <p class="c-foot" id="c-foot">Vista previa: Ulisao todavía no está conectado y nada de lo que escribas se envía.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROCESO ============ -->
+  <section class="sec" id="proceso" aria-labelledby="proceso-t">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Proceso</p>
+        <h2 id="proceso-t">Cómo trabajo</h2>
+      </div>
+      <div class="proc-wrap">
+      <span class="proc-line" aria-hidden="true"></span>
+      <ol class="proc">
+        <li><h3>Charla</h3><p>Nos juntamos en tu negocio o hablamos por WhatsApp. Me contás cómo trabajás hoy. No tiene costo.</p></li>
+        <li><h3>Propuesta</h3><p>Te paso por escrito qué voy a hacer, cuánto cuesta y cuándo lo entrego.</p></li>
+        <li><h3>Construcción</h3><p>Trabajo por etapas y te muestro los avances en un link de prueba.</p></li>
+        <li><h3>Entrega y soporte</h3><p>Te enseño a usarlo. Si algo falla lo arreglo, y si hace falta voy al local.</p></li>
+      </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRECIOS ============ -->
+  <section class="sec" id="precios" aria-labelledby="precios-t">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Precios</p>
+        <h2 id="precios-t">Planes para arrancar</h2>
+        <p class="intro">Precios de referencia. El presupuesto final te lo paso por escrito antes de empezar.</p>
+      </div>
+      <div class="plans">
+        <article class="plan">
+          <div class="plan-h"><h3>Presencia</h3><p>Para que te encuentren.</p></div>
+          <p class="price"><strong>$ 250.000</strong><span>Pago inicial · después $ 25.000 por mes</span></p>
+          <ul class="checks">
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Landing con diseño propio</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Dominio .com.ar</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Ficha de Google Maps optimizada</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Botón de WhatsApp</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Hosting y mantenimiento</li>
+          </ul>
+          <a class="btn btn-line" href="#ulisao" data-ulisao="web">Consultar por Presencia <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        </article>
+        <article class="plan">
+          <div class="plan-h"><h3>Atención</h3><p>Para que nadie se quede sin respuesta.</p></div>
+          <p class="price"><strong>$ 400.000</strong><span>Pago inicial · después $ 45.000 por mes</span></p>
+          <ul class="checks">
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Bot de WhatsApp para consultas y pedidos</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Derivación a una persona</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Mantenimiento y ajustes del bot</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Reporte mensual de consultas</li>
+          </ul>
+          <a class="btn btn-line" href="#ulisao" data-ulisao="bot">Consultar por Atención <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        </article>
+        <article class="plan">
+          <div class="plan-h"><h3>A medida</h3><p>Tiendas, sistemas y asistentes con IA.</p></div>
+          <p class="price"><strong>Presupuesto</strong><span>Cerrado y por escrito, según el alcance</span></p>
+          <ul class="checks">
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Relevamiento en tu negocio</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Propuesta con plazos</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Entregas por etapas</li>
+            <li><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>Capacitación y soporte presencial</li>
+          </ul>
+          <a class="btn btn-line" href="#ulisao" data-ulisao="sistema">Contar mi proyecto <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        </article>
+      </div>
+      <p class="fine">Valores en pesos argentinos, octubre de 2026. El abono mensual cubre hosting y mantenimiento.</p>
+    </div>
+  </section>
+
+  <!-- ============ PREGUNTAS ============ -->
+  <section class="sec" id="preguntas" aria-labelledby="preguntas-t">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Preguntas</p>
+        <h2 id="preguntas-t">Lo que me suelen preguntar</h2>
+      </div>
+      <div class="split">
+        <div></div>
+        <div class="faq">
+          <details>
+            <summary>¿Trabajás solo en Marcos Juárez?<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></summary>
+            <p>Atiendo presencial en Marcos Juárez y la zona. Si estás más lejos, trabajamos por videollamada y WhatsApp.</p>
+          </details>
+          <details>
+            <summary>¿Usás inteligencia artificial para programar?<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></summary>
+            <p>Sí. Un equipo de agentes de IA hace buena parte del trabajo repetitivo. Yo diseño, decido y pruebo cada entrega antes de que llegue a vos. Por eso puedo cobrar menos y entregar antes.</p>
+          </details>
+          <details>
+            <summary>¿Qué pasa si algo deja de funcionar?<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></summary>
+            <p>Me escribís y lo resuelvo. Si no se puede a distancia, voy a tu local.</p>
+          </details>
+          <details>
+            <summary>¿Quién es Ulisao?<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></summary>
+            <p>El asistente automático del estudio. Toma tu consulta cuando yo no puedo atender y me la pasa al celular. No es una persona y no cierra presupuestos.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONTACTO ============ -->
+  <section class="contact" id="contacto" aria-labelledby="contacto-t">
+    <div class="wrap">
+      <p class="label">Contacto</p>
+      <h2 class="mega" id="contacto-t">¿Arrancamos?</h2>
+      <div class="c-grid">
+        <div>
+          <p class="lead">Contame qué necesita tu negocio. Te respondo yo.</p>
+          <div class="ctas">
+            <a class="btn btn-solid" href="#ulisao" data-ulisao>Hablar con Ulisao<span class="ico" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></a>
+            <a class="btn btn-line" href="https://wa.me/5493472430136" target="_blank" rel="noopener" data-wa>Escribir por WhatsApp</a>
+          </div>
+        </div>
+        <ul class="contact-list">
+          <li><span class="k">WhatsApp</span><span class="v" id="v-wa">3472 43-0136</span><button class="copy" type="button" data-copy="+5493472430136" data-sel="#v-wa">Copiar</button></li>
+          <li><span class="k">Email</span><span class="v" id="v-mail">ulisessbaretta@gmail.com</span><button class="copy" type="button" data-copy="ulisessbaretta@gmail.com" data-sel="#v-mail">Copiar</button></li>
+          <li><span class="k">GitHub</span><a class="v" href="https://github.com/ulisao" target="_blank" rel="noopener">github.com/ulisao</a><span aria-hidden="true">↗</span></li>
+          <li><span class="k">LinkedIn</span><a class="v" href="https://www.linkedin.com/in/ulises-baretta/" target="_blank" rel="noopener">in/ulises-baretta</a><span aria-hidden="true">↗</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="ftr">
+  <div class="wrap ftr-in">
+    <span>Baretta · Estudio de software</span>
+    <span>Marcos Juárez, Córdoba, Argentina · 32°42′S 62°06′O</span>
+    <span>© 2026 Ulises Baretta · <a href="#inicio">Volver arriba ↑</a></span>
+  </div>
+</footer>
+
+<button class="fab" type="button" id="fab" aria-label="Hablar con Ulisao"><span class="glyph" aria-hidden="true"></span>Ulisao</button>
+
+<script src="js/config.js?v=20261022b"></script>
+<script src="js/logica.js?v=20261022b"></script>
+<script src="js/ulisao.js?v=20261022b"></script>
+</body>
+</html>

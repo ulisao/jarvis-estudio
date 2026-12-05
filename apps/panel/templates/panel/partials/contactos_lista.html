@@ -1,0 +1,15 @@
+{% include "panel/partials/error.html" %}
+<form class="card card--sm" hx-post="{% url 'panel:contacto_crear' %}" hx-target="#contactos-lista" hx-swap="innerHTML" method="post" action="{% url 'panel:contacto_crear' %}">
+  {% csrf_token %}
+  <div class="form-row">{% include "panel/partials/campos.html" %}
+    <div class="field field--btn"><button class="btn btn--primary" type="submit">Agregar contacto</button></div></div>
+</form>
+<section class="card card--flush"><div class="table-wrap"><table class="table">
+  <thead><tr><th>Nombre</th><th>Relación</th><th>Contacto</th><th>Ligado a</th></tr></thead><tbody>
+  {% for c in contactos %}<tr>
+    <td><a href="{% url 'panel:contacto_detalle' c.pk %}">{{ c.nombre }}</a></td>
+    <td>{{ c.relacion|default:"—" }}</td>
+    <td class="mono">{{ c.telefono|default:c.email|default:"—" }}</td>
+    <td>{% if c.lead %}<a class="chip" href="{% url 'panel:lead_detalle' c.lead.pk %}">Lead</a>{% endif %}
+      {% if c.consulta %}<a class="chip" href="{% url 'panel:consulta_detalle' c.consulta.pk %}">Consulta</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="muted">No hay contactos.</td></tr>{% endfor %}</tbody></table></div></section>

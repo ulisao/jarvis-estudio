@@ -7,7 +7,8 @@ Flujo "loopback" sin navegador en el servidor:
    `http://127.0.0.1:8765/?code=...&scope=...`; la página no carga (no hay nada
    escuchando) y está bien: copiar la URL entera de la barra de direcciones.
 3. `python manage.py google_calendar_auth --code '<URL o code>'` cambia el code por
-   tokens y guarda el refresh token cifrado en `GoogleCredential`.
+   tokens y guarda el refresh token cifrado en `GoogleCredential`. Tiene que ser dentro de los
+   15 minutos del paso 1: ahí quedan el `state` y el `code_verifier` de PKCE (en Redis).
 4. `python manage.py google_calendar_auth --check` prueba un freeBusy de 24 h.
 """
 
@@ -20,6 +21,16 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.personal import calendar as gcal
+
+
+def extract_state(value: str) -> str | None:
+    """El `state` de la URL de redirección (`None` si se pegó el code suelto)."""
+    value = (value or "").strip()
+    if "?" not in value and "state=" not in value:
+        return None
+    query = value.split("?", 1)[1] if "?" in value else value
+    states = parse_qs(query.split("#", 1)[0]).get("state")
+    return states[0] if states else None
 
 
 def extract_code(value: str) -> str:
@@ -55,7 +66,8 @@ class Command(BaseCommand):
             if check:
                 return self._check()
             if code:
-                gcal.exchange_code(extract_code(code), redirect_uri=redirect_uri)
+                # El paso 1 dejó el state y el verifier de PKCE en la cache (15 min).
+                gcal.exchange_code(extract_code(code), redirect_uri=redirect_uri, state=extract_state(code))
                 self.stdout.write(self.style.SUCCESS(
                     "Listo: Google Calendar autorizado (refresh token guardado cifrado). "
                     "Probalo con --check."

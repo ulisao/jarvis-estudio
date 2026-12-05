@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 PROVIDER_LABELS = {
     "anthropic": "🤖 Anthropic (IA)",
     "google_places": "📍 Google Places",
-    "vapi": "📞 Vapi (voz)",
+    "vapi": "📞 Vapi (histórico)",
 }
 MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
           "septiembre", "octubre", "noviembre", "diciembre")
@@ -63,10 +63,10 @@ def places_requests_left(now: datetime | None = None) -> int | None:
 def budget_status(total: Decimal, budget: Decimal, hard_stop: Decimal) -> str:
     """Qué queda prendido según el total del mes (misma regla que `costs.allow` con 0)."""
     if total >= budget:
-        return "⛔ Llegaste al presupuesto: está todo apagado (IA, Places y voz) hasta el mes que viene."
+        return "⛔ Llegaste al presupuesto: está todo apagado (IA y Places) hasta el mes que viene."
     if total >= hard_stop:
         return (
-            f"⚠️ Pasaste el corte de USD {format_usd(hard_stop)}: apagados voz (Vapi), Sonnet y Places. "
+            f"⚠️ Pasaste el corte de USD {format_usd(hard_stop)}: apagados Sonnet y Places. "
             f"Solo sigue Haiku hasta USD {format_usd(budget)}."
         )
     return f"✅ Todo prendido. Quedan USD {format_usd(hard_stop - total)} hasta el corte de USD {format_usd(hard_stop)}."
@@ -74,7 +74,7 @@ def budget_status(total: Decimal, budget: Decimal, hard_stop: Decimal) -> str:
 
 def render_gasto(now: datetime) -> str:
     by_provider = costs.month_by_provider(now)
-    total = costs.month_total(now)
+    total = costs.month_total_general(now)  # sin Apify: tiene su tope propio
     budget = _usd(settings.MONTHLY_BUDGET_USD)
     hard_stop = _usd(settings.BUDGET_HARD_STOP_USD)
     local = now.astimezone(local_tz())
@@ -95,8 +95,11 @@ def render_gasto(now: datetime) -> str:
             left = places_requests_left(now)
             if left is not None:
                 lines.append(f"   · {places_requests_used(now)} requests, quedan {left} este mes")
+        cap = costs.provider_cap(provider)
+        if cap is not None and amount:
+            lines.append(f"   · tope propio USD {format_usd(cap)} (quedan USD {format_usd(max(cap - amount, 0))})")
     pct = int(total * 100 / budget) if budget else 0
-    lines += ["", f"*Total: USD {format_usd(total)} de {format_usd(budget)}* ({pct}%)", budget_status(total, budget, hard_stop)]
+    lines += ["", f"*Total sin Apify: USD {format_usd(total)} de {format_usd(budget)}* ({pct}%)", budget_status(total, budget, hard_stop)]
     return "\n".join(lines)
 
 
