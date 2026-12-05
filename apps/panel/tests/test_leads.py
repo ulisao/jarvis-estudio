@@ -215,3 +215,23 @@ def test_una_ruta_trucada_en_el_perfil_no_sale_de_media(staff_client, con_instag
     perfil = {**con_instagram.instagram_perfil, "foto_perfil": "instagram/../secreto.png"}
     Lead.objects.filter(pk=con_instagram.pk).update(instagram_perfil=perfil)
     assert staff_client.get(foto_url(con_instagram, "perfil")).status_code == 404
+
+
+def test_demo_del_lead_se_sirve_aislada(staff_client, db, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    (tmp_path / "demos" / "1").mkdir(parents=True)
+    (tmp_path / "demos" / "1" / "index.html").write_text("<!doctype html><html>demo</html>")
+    lead = Lead.objects.create(nombre="Roble", score=90, demo={"estado": "lista", "archivo": "demos/1/index.html"},
+                               dossier={"resumen": "Mueblería", "necesidad": "landing", "dolores": []})
+    r = staff_client.get(reverse("panel:lead_demo", args=[lead.pk]))
+    assert r.status_code == 200 and b"demo" in r.content
+    assert r["Content-Security-Policy"] == "sandbox allow-scripts"
+    ficha = staff_client.get(reverse("panel:lead_detalle", args=[lead.pk]))
+    assert "Dossier" in ficha.content.decode() and reverse("panel:lead_demo", args=[lead.pk]) in ficha.content.decode()
+
+
+def test_demo_inexistente_o_fuera_de_la_carpeta_da_404(staff_client, db, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    (tmp_path / "secreto.html").write_text("x")
+    lead = Lead.objects.create(nombre="X", demo={"estado": "lista", "archivo": "demos/../secreto.html"})
+    assert staff_client.get(reverse("panel:lead_demo", args=[lead.pk])).status_code == 404

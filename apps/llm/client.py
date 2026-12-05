@@ -43,7 +43,7 @@ from core.contracts.types import (
     comandos_a_revisar,
 )
 
-from . import marketing, scoring, workplan
+from . import dossier, marketing, scoring, workplan
 from .pricing import MODEL_IDS, ModelAlias, TokenUsage, cost_usd, model_id, price_for
 from .tokens import estimate_cost_usd
 
@@ -460,3 +460,80 @@ class AnthropicLLMClient:
             error = "\n".join(f"- {m}" for m in motivos) or "no devolvió ideas por la herramienta"
             logger.warning("proponer_ideas: sin ideas válidas (intento %d): %s", attempt, error)
         raise marketing.InvalidIdeas(f"ninguna idea válida dos veces:\n{error}")
+
+    # --- Dossier y demo de los mejores leads (13.I1) ----------------------------
+
+    def _create(self, **params: Any) -> Any:
+        try:
+            return self.sdk.messages.create(**params)
+        except Exception as exc:
+            if _pasajero(exc):
+                raise LLMUnavailable(f"Anthropic no respondió ({type(exc).__name__})") from exc
+            raise
+
+    def investigar_lead(self, lead: dict[str, Any], *, max_busquedas: int = 4) -> dict[str, Any]:
+        """Dossier de un lead con Haiku + `web_search` (ver `apps.llm.dossier`).
+
+        Devuelve el dossier validado más `fuentes` (URLs de los resultados), `busquedas` y `usd`.
+        Sin presupuesto: `BudgetExceeded`. Respuesta sin dossier válido: `dossier.DossierInvalido`
+        (el costo ya quedó registrado)."""
+        self.sdk
+        prompt = dossier.load(dossier.DOSSIER_PROMPT)
+        user = dossier.dossier_user_message(lead)
+        estimate = dossier.dossier_estimate(user, prompt.text, max_busquedas)
+        if not costs.allow(budget_key("haiku"), estimate):
+            raise BudgetExceeded(f"sin presupuesto para el dossier (estimado USD {estimate})")
+        params = self.message_params("haiku", user, max_tokens=dossier.DOSSIER_MAX_TOKENS, system=prompt.text)
+        params["tools"] = [dossier.web_search_tool(max_busquedas)]
+        messages = list(params["messages"])
+        usage: TokenUsage | None = None
+        busquedas = 0
+        content: list[Any] = []
+        for _ in range(dossier.MAX_CONTINUACIONES + 1):
+            message = self._create(**{**params, "messages": messages})
+            usage = _add_usage(usage, TokenUsage.from_usage(message.usage))
+            busquedas += dossier.busquedas_de(message.usage)
+            content.extend(getattr(message, "content", None) or [])
+            if getattr(message, "stop_reason", None) != "pause_turn":
+                break
+            messages = [*messages, {"role": "assistant", "content": message.content}]
+        usd = self.track_usage("haiku", dossier.DOSSIER_CONCEPTO, usage, prompt_version=prompt.version)
+        if busquedas:
+            busq_usd = dossier.USD_POR_BUSQUEDA * busquedas
+            costs.track(budget_key("haiku"), "dossier_busquedas", busq_usd, busquedas=busquedas)
+            usd += busq_usd
+        texto = "".join(getattr(b, "text", "") for b in content if getattr(b, "type", None) == "text")
+        data = dossier.parse_dossier(texto)
+        return {**data, "fuentes": dossier.fuentes_de(content), "busquedas": busquedas, "usd": float(usd)}
+
+    def generar_demo_landing(
+        self, contexto: dict[str, Any], fotos: list[tuple[str, str]] | None = None
+    ) -> tuple[str, float]:
+        """HTML de la demo de landing con Sonnet (solo Sonnet: sin presupuesto `BudgetExceeded`).
+        `fotos`: `(media_type, base64)`; el HTML vuelve con marcadores `{{FOTO_N}}`. HTML que no
+        valida: `dossier.DemoInvalida` (el costo ya quedó registrado)."""
+        self.sdk
+        fotos = list(fotos or [])[: dossier.MAX_FOTOS]
+        prompt = dossier.load(dossier.LANDING_PROMPT)
+        estimate = dossier.landing_estimate(contexto, prompt.text, len(fotos))
+        if not costs.allow(budget_key("sonnet"), estimate):
+            raise BudgetExceeded(f"sin presupuesto para la demo (estimado USD {estimate})")
+        params = self.message_params("sonnet", "", max_tokens=dossier.LANDING_MAX_TOKENS, system=prompt.text)
+        params["messages"] = [{"role": "user", "content": dossier.landing_user_content(contexto, fotos)}]
+        message = self._create(**params)
+        usd = self.track_usage("sonnet", dossier.LANDING_CONCEPTO, message.usage, prompt_version=prompt.version)
+        return dossier.limpiar_html(self.text_of(message), len(fotos)), float(usd)
+
+    def generar_demo_bot(self, contexto: dict[str, Any]) -> tuple[dict[str, Any], float]:
+        """Demo de bot de WhatsApp con Haiku (tool use `demo_bot`), validada."""
+        self.sdk
+        prompt = dossier.load(dossier.BOT_PROMPT)
+        user = dossier.bot_user_message(contexto)
+        data, usd = self._tool_call(
+            "haiku", prompt.text, user, dossier.BOT_TOOL,
+            max_tokens=dossier.BOT_MAX_TOKENS,
+            estimate=dossier.bot_estimate(user, prompt.text),
+            concepto=dossier.BOT_CONCEPTO,
+            prompt_version=prompt.version,
+        )
+        return dossier.validar_bot(data), float(usd)

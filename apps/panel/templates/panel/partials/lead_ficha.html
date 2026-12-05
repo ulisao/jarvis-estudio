@@ -25,6 +25,22 @@
 
     {% include "panel/partials/lead_instagram.html" %}
 
+    {% if lead.dossier and not lead.dossier.error %}
+    <section class="card">
+      <h3 class="card__title">Dossier</h3>
+      <p>{{ lead.dossier.resumen }}</p>
+      <p><span class="label">Necesita</span><br>{{ lead.dossier.necesidad }}{% if lead.dossier.por_que %}: {{ lead.dossier.por_que }}{% endif %}</p>
+      {% if lead.dossier.dolores %}<p class="label">Dolores</p>
+      <ul>{% for d in lead.dossier.dolores %}<li>{{ d.texto }}{% if d.fuente %} <small class="muted">({{ d.fuente|truncatechars:60 }})</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      {% if lead.dossier.objeciones %}<p class="label">Objeciones</p>
+      <ul>{% for o in lead.dossier.objeciones %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
+      {% if lead.dossier.apertura %}<p><span class="label">Para arrancar</span><br>{{ lead.dossier.apertura }}</p>{% endif %}
+      {% if lead.demo.estado == "lista" %}<a class="btn btn--primary btn--sm" href="{% url 'panel:lead_demo' lead.pk %}" target="_blank" rel="noopener">Ver demo</a>
+      {% elif lead.demo.estado == "a_confirmar" %}<p class="muted">Necesita tienda online: confirmala desde Telegram ("Construir igual").</p>
+      {% elif lead.demo.estado == "error" %}<p class="muted">La demo falló: {{ lead.demo.error }}</p>{% endif %}
+    </section>
+    {% endif %}
+
     <section class="card">
       <h3 class="card__title">Historial</h3>
       <form hx-post="{% url 'panel:lead_nota' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML" class="stack stack--sm">

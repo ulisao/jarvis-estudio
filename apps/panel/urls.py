@@ -111,6 +111,7 @@ urlpatterns = [
     path("leads/<int:pk>/estado/", views_leads.lead_estado, name="lead_estado"),
     path("leads/<int:pk>/descartar/", views_leads.lead_descartar, name="lead_descartar"),
     path("leads/<int:pk>/nota/", views_leads.lead_nota, name="lead_nota"),
+    path("leads/<int:pk>/demo/", views_leads.lead_demo, name="lead_demo"),
     path("leads/<int:pk>/instagram/<str:archivo>", views_leads.lead_instagram_foto, name="lead_instagram_foto"),
     # Consultas y planes (11.P2)
     path("consultas/", views_consultas.consultas, name="consultas"),

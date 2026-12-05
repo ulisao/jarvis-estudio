@@ -50,6 +50,9 @@ class Lead(models.Model):
     # Lo que se vio del perfil (nombre, bio, web, fotos guardadas, fuente, puntaje): `ig_enriquecer`.
     instagram_perfil = models.JSONField("perfil de Instagram", default=dict, blank=True)
     brand_profile = models.JSONField("perfil de marca (IA)", default=dict, blank=True)
+    # 13.D2: investigación de los mejores leads (`apps.leads.demos`) y demo armada para la visita.
+    dossier = models.JSONField("dossier (IA)", default=dict, blank=True)
+    demo = models.JSONField("demo", default=dict, blank=True)
     score = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(100)]
     )

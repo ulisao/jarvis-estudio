@@ -198,6 +198,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.llm.tasks.collect_scores",
         "schedule": crontab(minute="*/30"),
     },
+    "dossiers_semanales": {
+        "task": "apps.leads.tasks.dossiers_semanales",
+        "schedule": crontab(hour=6, minute=0, day_of_week="mon"),
+    },
     "anonimizar_consultas": {
         "task": "apps.consultas.tasks.anonimizar_consultas_viejas",
         "schedule": crontab(hour=3, minute=50),
@@ -271,8 +275,9 @@ PLANES_MAX_POR_DIA = int(env_or("PLANES_MAX_POR_DIA", "10"))
 PLANES_TOPE_MENSUAL_USD = float(env_or("PLANES_TOPE_MENSUAL_USD", "3"))
 
 # --- Presupuesto --------------------------------------------------------------
-MONTHLY_BUDGET_USD = float(env_or("MONTHLY_BUDGET_USD", "10"))
-BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "9"))
+# 2026-12-05: sube de 10/9 a 15/14 para el dossier y la demo automática de los mejores leads.
+MONTHLY_BUDGET_USD = float(env_or("MONTHLY_BUDGET_USD", "15"))
+BUDGET_HARD_STOP_USD = float(env_or("BUDGET_HARD_STOP_USD", "14"))
 # Tope propio de Apify (lo que gasta él solo): la prospección no se come lo de Anthropic.
 APIFY_TOPE_MENSUAL_USD = float(env_or("APIFY_TOPE_MENSUAL_USD", "5"))
 
@@ -339,6 +344,13 @@ IG_AUTO_ACTIVO = env_bool("IG_AUTO_ACTIVO", True)
 IG_CANDIDATOS_MAX = int(env_or("IG_CANDIDATOS_MAX", "1"))
 APIFY_MAPS_POLL_INTERVAL = int(env_or("APIFY_MAPS_POLL_INTERVAL", "10"))
 APIFY_MAPS_TIMEOUT_S = int(env_or("APIFY_MAPS_TIMEOUT_S", "1200"))
+# Dossier + demo de los mejores leads (13.D2): lunes 06:00, los DEMOS_POR_SEMANA de mejor puntaje
+# (>= DEMOS_SCORE_MIN) sin dossier. Tope propio de lo que gastan en Claude (dentro del general).
+DEMOS_ACTIVO = env_bool("DEMOS_ACTIVO", True)
+DEMOS_POR_SEMANA = int(env_or("DEMOS_POR_SEMANA", "3"))
+DEMOS_SCORE_MIN = int(env_or("DEMOS_SCORE_MIN", "70"))
+DEMOS_TOPE_MENSUAL_USD = float(env_or("DEMOS_TOPE_MENSUAL_USD", "6"))
+DOSSIER_BUSQUEDAS_MAX = int(env_or("DOSSIER_BUSQUEDAS_MAX", "4"))
 
 # Google Calendar (4.P2): OAuth de una cuenta; el token se guarda cifrado con GOOGLE_TOKEN_KEY
 # (obligatoria en prod si hay GOOGLE_OAUTH_CLIENT_ID; en dev, vacía = SECRET_KEY). Franjas: días
