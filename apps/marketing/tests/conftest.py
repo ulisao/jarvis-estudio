@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+import respx
 from django.core.cache import cache
 
 from apps.estudio.models import PiezaContenido
@@ -56,3 +57,10 @@ def crear_pieza(idea="Idea de prueba", **kw):
     datos = dict(estado="idea", formato="carrusel", pilar="educacion", objetivo="utilidad", tema="tema x")
     datos.update(kw)
     return PiezaContenido.objects.create(idea=idea, **datos)
+
+
+@pytest.fixture
+def rx():
+    """Router de respx sin exigir que se usen todas las rutas (HTTP externo siempre mockeado)."""
+    with respx.mock(assert_all_called=False) as router:
+        yield router

@@ -252,7 +252,7 @@ def test_ideas_piezas_existentes_en_el_mensaje(db):
     AnthropicLLMClient(client=sdk).proponer_ideas(ctx, cantidad=1)
     user = sdk.calls[0]["messages"][0]["content"]
     assert "Idea vieja" in user and "web propia" in user and "presupuesto" in user
-    assert "tema" in marketing.load_ideas_prompt().text and marketing.load_ideas_prompt().version == 1
+    assert "tema" in marketing.load_ideas_prompt().text and marketing.load_ideas_prompt().version == 2
 
 
 def test_ideas_descarta_tema_repetido_sin_acentos_ni_mayusculas(db):
