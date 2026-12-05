@@ -64,7 +64,7 @@ def mock_batch(api, results_file, *, status_file="batch_ended.json"):
 
 def test_prompt_versionado_sin_encabezado_en_el_texto():
     prompt = scoring.load_prompt()
-    assert prompt.version == 4
+    assert prompt.version == 5
     assert not prompt.text.startswith("---") and "version:" not in prompt.text
     for criterio in ("Sin web", "franquicia", "Pocas reseñas", "landing", "bot_whatsapp", "recepcionista", "ninguno"):
         assert criterio in prompt.text
@@ -285,7 +285,7 @@ def test_collect_batch_registra_costo_batch_una_sola_vez(db, api, http_llm):
     assert cost.metadata["batch"] is True
     assert cost.metadata["batch_id"] == BATCH_ID
     assert cost.metadata["respuestas"] == 10
-    assert cost.metadata["prompt_version"] == 4
+    assert cost.metadata["prompt_version"] == 5
     assert cost.metadata["input_tokens"] == total.input_tokens
     # segunda cobranza (reintento de 1.I3): mismos scores, sin duplicar el costo
     assert len(http_llm.collect_batch(BATCH_ID)) == 10

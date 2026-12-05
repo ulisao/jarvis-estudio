@@ -24,6 +24,7 @@ from core.contracts.types import Button, ButtonRows, Interaction, InteractionKin
 log = logging.getLogger(__name__)
 
 FICHA_PREFIX = "ficha:"
+ANUNCIOS_LABELS = {"meta": "Meta", "google_ads": "Google Ads", "tiktok": "TikTok"}
 MAX_CHOICES = 8  # botones en la lista de /lead con varios resultados
 HISTORY_SIZE = 5  # últimas interacciones en la ficha
 NOTE_MAX = 2000
@@ -87,6 +88,8 @@ def web_check_summary(lead: Lead) -> str:
     for key, label in (("https", "HTTPS"), ("viewport", "mobile"), ("whatsapp_link", "WhatsApp")):
         if key in check:
             parts.append(f"{label} {'✓' if check[key] else '✗'}")
+    if check.get("anuncios"):
+        parts.append("paga anuncios: " + ", ".join(ANUNCIOS_LABELS.get(a, str(a)) for a in check["anuncios"]))
     return ", ".join(parts) or "chequeada"
 
 

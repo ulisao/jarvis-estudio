@@ -142,6 +142,7 @@ def test_web_moderna(server):
         "response_ms": result["response_ms"],
         "whatsapp_link": True,
         "footer_year": 2026,  # el "2031" del <script> no cuenta (y además es futuro)
+        "anuncios": [],
         "social_profile": None,
         "instagram": [],
         "error": None,
@@ -498,3 +499,34 @@ def test_final_url_larga_se_recorta():
     largo = "https://negocio.com.ar/" + "a" * 3000
     result = check(largo, client=_client(lambda r: httpx.Response(200, html=MODERNA)))
     assert len(result["final_url"]) == webcheck.FINAL_URL_MAX
+
+
+# --- Píxeles de publicidad (anuncios) ----------------------------------------------
+
+CON_PIXELES = """<html><head>
+<script>!function(f,b,e,v,n,t,s){}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '123456789012345');</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-987654321"></script>
+<script>gtag('config', 'AW-987654321');</script>
+<script>ttq.load('C1234567890');</script>
+</head><body>Hola</body></html>"""
+
+SOLO_ANALYTICS = """<html><head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABC123XYZ"></script>
+<script>gtag('config', 'G-ABC123XYZ');</script></head><body>Hola</body></html>"""
+
+
+def test_anuncios_detecta_meta_google_ads_y_tiktok_en_orden():
+    assert webcheck.anuncios(CON_PIXELES) == ["meta", "google_ads", "tiktok"]
+    assert webcheck.parse_html(CON_PIXELES, max_year=2026)["anuncios"] == ["meta", "google_ads", "tiktok"]
+
+
+def test_anuncios_ignora_google_analytics_solo_y_paginas_sin_pixel():
+    assert webcheck.anuncios(SOLO_ANALYTICS) == []
+    assert webcheck.parse_html(MODERNA, max_year=2026)["anuncios"] == []
+    assert webcheck.anuncios("") == []
+
+
+def test_anuncios_detecta_pixel_de_meta_por_imagen_noscript():
+    html = '<noscript><img src="https://www.facebook.com/tr?id=123&ev=PageView&noscript=1"/></noscript>'
+    assert webcheck.anuncios(html) == ["meta"]
