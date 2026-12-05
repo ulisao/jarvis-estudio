@@ -227,3 +227,19 @@ def lead_nota(request, pk: int):
     Interaction.objects.create(lead=lead, kind=ct.InteractionKind.NOTA.value, text=texto[:4000],
                                extra={"origen": "panel"})
     return _responder_ficha(request, lead)
+
+
+@staff_member_required
+@require_GET
+def lead_demo(request, pk: int):
+    """La demo armada para el lead (13.D2), servida aislada: sandbox sin mismo origen."""
+    from apps.leads import demos
+
+    lead = get_object_or_404(Lead, pk=pk)
+    path = demos.ruta_demo(lead)
+    if path is None:
+        raise Http404("sin demo")
+    response = HttpResponse(path.read_text(encoding="utf-8"), content_type="text/html; charset=utf-8")
+    response["Content-Security-Policy"] = "sandbox allow-scripts"
+    response["X-Robots-Tag"] = "noindex"
+    return response
