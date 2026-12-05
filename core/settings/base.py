@@ -234,6 +234,14 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.estudio.tasks.monitor_webs",
         "schedule": crontab(minute="*/15"),
     },
+    "marketing_metricas_ig": {
+        "task": "apps.marketing.tasks.sincronizar_metricas_ig",
+        "schedule": crontab(hour=5, minute=10),
+    },
+    "marketing_radar_semanal": {
+        "task": "apps.marketing.tasks.radar_semanal",
+        "schedule": crontab(hour=21, minute=10, day_of_week="sun"),
+    },
     "ping_healthcheck": {
         "task": "core.tasks.ping_healthcheck",
         "schedule": crontab(minute="*/10"),
@@ -279,6 +287,18 @@ MARKETING_TOPE_MENSUAL_USD = float(env_or("MARKETING_TOPE_MENSUAL_USD", "3"))
 MARKETING_IDEAS_POR_SEMANA = int(env_or("MARKETING_IDEAS_POR_SEMANA", "5"))
 MARKETING_RENDER_URL = env_or("MARKETING_RENDER_URL", "http://render:3000")
 MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "600"))
+# Radar de competencia (2026-12): cada domingo lee con Apify los últimos 12 posts de las cuentas de
+# referencia (admin -> Cuentas de referencia), marca los que rinden muy por encima de la mediana de su
+# cuenta y Sonnet escribe un brief que llega por Telegram y alimenta las ideas del lunes.
+# Costo: un perfil de Apify por cuenta (~USD 0,003) + un brief de Sonnet (~USD 0,10) por semana.
+RADAR_ACTIVO = env_bool("RADAR_ACTIVO", False)
+RADAR_CUENTAS_MAX = int(env_or("RADAR_CUENTAS_MAX", "12"))
+RADAR_TOPE_MENSUAL_USD = float(env_or("RADAR_TOPE_MENSUAL_USD", "1"))
+# Métricas automáticas del Instagram del estudio (API de Instagram con login de Instagram). El token
+# largo (60 días) se genera en el panel de Meta; Jarvis lo guarda cifrado y lo renueva solo.
+INSTAGRAM_ACCESS_TOKEN = env("INSTAGRAM_ACCESS_TOKEN", default="")
+INSTAGRAM_API_VERSION = env_or("INSTAGRAM_API_VERSION", "v26.0")
+INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
 # Publicación del día: Ulisao manda a Telegram las placas y el caption de las piezas programadas
 # para hoy (hora de Córdoba) a la hora de la pieza, o a esta si no tiene. Independiente de MARKETING_ACTIVO.
 PUBLICACION_AVISOS_ACTIVO = env_bool("PUBLICACION_AVISOS_ACTIVO", True)

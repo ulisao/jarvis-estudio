@@ -70,3 +70,36 @@ entonces el mix es todo explorar.
 Todo gasto pasa por `core.costs`: guiones de Sonnet (concepto `marketing_guion`, con tope mensual
 `MARKETING_TOPE_MENSUAL_USD`, 3 por defecto) e ideas de Haiku (`marketing_ideas`). Contenido
 muestra el gasto del mes contra el tope. El render no cuesta API.
+
+## Radar de competencia (2026-12)
+
+Cada **domingo 21:10** (`RADAR_ACTIVO=true`) Jarvis lee con Apify los últimos 12 posts de las cuentas de
+**Admin → Cuentas de referencia** (vienen cargadas 8 de la competencia directa; se prenden, apagan o
+agregan ahí o con `manage.py radar --agregar @usuario`), marca los posts que rinden el doble o más de la
+mediana de su propia cuenta y Sonnet escribe un **brief** (qué funcionó afuera, huecos, tu semana e ideas
+para probar). Llega por Telegram, queda en **Briefs semanales** y la tanda de ideas del lunes lo recibe
+como `brief_mercado`.
+
+- Costo: un perfil de Apify por cuenta (~USD 0,003; 8 cuentas ≈ USD 0,10 por mes, dentro del tope de
+  Apify que comparte con la prospección) + un brief de Sonnet por semana con tope propio
+  `RADAR_TOPE_MENSUAL_USD` (1).
+- A mano: `docker compose run --rm web python manage.py radar` (o `--solo-leer`, sin Sonnet).
+
+## Métricas automáticas de Instagram (2026-12)
+
+Cada día a las **05:10** Jarvis trae las publicaciones de los últimos `INSTAGRAM_METRICAS_DIAS` (90) días
+con la API de Instagram (alcance, guardados, compartidos, vistas, likes, comentarios y, en reels, tiempo
+medio de visualización) a **Publicaciones de Instagram**, y las copia a la pieza que corresponde: por el
+link de la pieza o, si ese día hay una sola pieza publicada/programada sin link, por la fecha (y le
+completa el link). `consultas` sigue siendo a mano. Sin costo de API.
+
+Puesta en marcha (una vez):
+
+1. El Instagram del estudio tiene que ser **cuenta profesional** (empresa o creador).
+2. developers.facebook.com → Crear app → tipo **Business** → agregar el producto **Instagram** →
+   *API setup with Instagram business login* → **Generate token** junto a la cuenta → copiar el token.
+3. En `.env` del servidor: `INSTAGRAM_ACCESS_TOKEN=<token>`; reiniciar `worker` y `beat`. O directo:
+   `docker compose run --rm web python manage.py metricas_ig --token <token>` (lo guarda cifrado y
+   sincroniza en el momento).
+4. El token dura 60 días: Jarvis lo renueva solo una vez por semana y guarda el nuevo cifrado
+   (`CredencialInstagram`). Si pasan más de 60 días sin renovar, generar otro y repetir el paso 3.
