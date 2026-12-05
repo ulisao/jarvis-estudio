@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import RenderPieza
+from .models import BriefSemanal, CuentaReferencia, PostReferencia, PublicacionIG, RenderPieza
 
 
 @admin.register(RenderPieza)
@@ -10,3 +10,35 @@ class RenderPiezaAdmin(admin.ModelAdmin):
     search_fields = ("pieza__idea", "error", "motivo_rechazo")
     readonly_fields = ("creado", "actualizado")
     raw_id_fields = ("pieza",)
+
+
+@admin.register(CuentaReferencia)
+class CuentaReferenciaAdmin(admin.ModelAdmin):
+    list_display = ("usuario", "nombre", "tipo", "activa", "seguidores", "ultima_lectura", "error")
+    list_editable = ("activa", "tipo")
+    list_filter = ("tipo", "activa")
+    search_fields = ("usuario", "nombre", "notas")
+    readonly_fields = ("seguidores", "ultima_lectura", "error")
+
+
+@admin.register(PostReferencia)
+class PostReferenciaAdmin(admin.ModelAdmin):
+    list_display = ("cuenta", "fecha", "tipo", "es_reel", "likes", "comentarios", "vistas", "factor", "es_outlier")
+    list_filter = ("es_outlier", "es_reel", "cuenta")
+    search_fields = ("caption", "shortcode", "cuenta__usuario")
+    readonly_fields = [f.name for f in PostReferencia._meta.fields]
+
+
+@admin.register(BriefSemanal)
+class BriefSemanalAdmin(admin.ModelAdmin):
+    list_display = ("semana", "usd", "creado")
+    readonly_fields = ("semana", "datos", "usd", "creado")
+
+
+@admin.register(PublicacionIG)
+class PublicacionIGAdmin(admin.ModelAdmin):
+    list_display = ("fecha", "producto", "tipo", "alcance", "guardados", "compartidos", "likes", "vistas", "pieza")
+    list_filter = ("producto", "tipo")
+    search_fields = ("caption", "permalink")
+    raw_id_fields = ("pieza",)
+    readonly_fields = [f.name for f in PublicacionIG._meta.fields if f.name != "pieza"]

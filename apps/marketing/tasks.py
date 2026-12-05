@@ -28,3 +28,31 @@ def limpiar_renders_viejos() -> int:
 def proponer_ideas_semanales() -> list[int] | None:
     """Beat semanal (lunes a la mañana): ideas nuevas al banco. Devuelve los ids creados."""
     return pipeline.proponer_ideas_semana()
+
+
+@shared_task(name="apps.marketing.tasks.radar_semanal", soft_time_limit=600, time_limit=660)
+def radar_semanal() -> int | None:
+    """Beat semanal (domingo 21:10): radar de competencia + brief. Devuelve el id del brief."""
+    from . import radar
+
+    brief = radar.radar_semanal()
+    return brief.pk if brief else None
+
+
+@shared_task(name="apps.marketing.tasks.sincronizar_metricas_ig")
+def sincronizar_metricas_ig() -> int | None:
+    """Beat diario (05:10): métricas del Instagram del estudio. Devuelve cuántas publicaciones leyó."""
+    import logging
+
+    from . import instagram_api
+
+    if not instagram_api.configurado():
+        return None
+    try:
+        return instagram_api.sincronizar().publicaciones
+    except instagram_api.InstagramApiError as exc:
+        logging.getLogger(__name__).warning("métricas de Instagram: %s", exc)
+        from . import radar
+
+        radar._avisar(f"⚠️ No pude traer las métricas de Instagram: {exc}")
+        return None

@@ -24,7 +24,7 @@ from core.contracts import BudgetExceeded, RenderError, registry
 from core.contracts.guion import validar_guion
 from core.contracts.ideas import FORMATOS, OBJETIVOS, PILARES, validar_idea
 
-from . import contexto, estrategia
+from . import contexto, estrategia, radar
 from .models import RenderPieza
 
 log = logging.getLogger(__name__)
@@ -252,7 +252,7 @@ def limpiar_renders(dias: int = RETENCION_DIAS) -> int:
 
 
 def contexto_ideas(cantidad: int) -> dict[str, Any]:
-    return {
+    ctx: dict[str, Any] = {
         "piezas_existentes": contexto.piezas_existentes(),
         "ranking": estrategia.ranking(),
         "mix": estrategia.mix(cantidad),
@@ -260,6 +260,10 @@ def contexto_ideas(cantidad: int) -> dict[str, Any]:
         "menos_usados": estrategia.menos_usados(),
         "valores_permitidos": {"pilar": list(PILARES), "formato": list(FORMATOS), "objetivo": list(OBJETIVOS)},
     }
+    brief = radar.brief_vigente()
+    if brief:
+        ctx["brief_mercado"] = brief
+    return ctx
 
 
 def proponer_ideas_semana() -> list[int] | None:
