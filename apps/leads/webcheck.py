@@ -28,6 +28,8 @@ Formato de `Lead.web_check` (lo lee 1.I2 para puntuar):
           "whatsapp_link": true,                 # link a wa.me / api.whatsapp.com / whatsapp://send
           "footer_year": 2019,                   # mayor año 1995..hoy cerca de ©/copyright o en <footer>; null si no hay
           "social_profile": null,                # "facebook" | "instagram" | ... si la "web" es un perfil de red social
+          "anuncios": ["meta"],                  # píxeles de publicidad en la home: "meta" | "google_ads" | "tiktok"
+                                                 # (quien ya paga anuncios tiene presupuesto para lo digital)
           "instagram": ["negocio.ok"],           # perfiles de Instagram que enlaza la home (hasta 3, en orden); si la
                                                  # "web" es un perfil de Instagram, ese usuario (leads-ig)
           "error": null,                         # null | "timeout" | "dns" | "ssl" | "connection" | "http_5xx" | "invalid_url"
@@ -36,7 +38,7 @@ Formato de `Lead.web_check` (lo lee 1.I2 para puntuar):
 
 Notas:
 - Un 4xx (404, 403 anti-bot) NO es `error`: queda en `status`. Con 4xx/5xx no se
-  parsea el cuerpo (viewport/whatsapp_link en false, footer_year null).
+  parsea el cuerpo (viewport/whatsapp_link en false, footer_year null, anuncios []).
 - Solo un GET a la home, `follow_redirects` (hasta 5), timeout 8 s, 1 reintento solo en
   timeout / error de conexión / 5xx. Se leen como mucho 512 KB y todo el chequeo tiene un
   tiempo total (`DEADLINE_S`): una página que gotea un byte por vez no cuelga la prospección.
@@ -104,6 +106,13 @@ SOCIAL_HOSTS = {
 }
 
 _WHATSAPP_RE = re.compile(r"wa\.me/|api\.whatsapp\.com/|web\.whatsapp\.com/send|whatsapp://send", re.I)
+# Píxeles de publicidad paga en el HTML de la home (orden fijo de salida). Google Analytics solo no
+# cuenta: mide visitas, no prueba que pague anuncios.
+_ANUNCIOS_RES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("meta", re.compile(r"connect\.facebook\.net/[^\"' ]*/fbevents\.js|\bfbq\(\s*['\"]init['\"]|facebook\.com/tr\?id=", re.I)),
+    ("google_ads", re.compile(r"googleadservices\.com|googleads\.g\.doubleclick\.net|['\"]AW-\d{6,}['\"]|[?&]id=AW-\d{6,}", re.I)),
+    ("tiktok", re.compile(r"analytics\.tiktok\.com|\bttq\.load\(", re.I)),
+)
 _YEAR_RE = re.compile(r"(?<!\d)(19\d{2}|20\d{2})(?!\d)")
 _COPYRIGHT_RE = re.compile(r"©|\(c\)|copyright|todos los derechos", re.I)
 _DNS_HINTS = (
@@ -181,9 +190,14 @@ def _instagram_enlazados(hrefs: list[str]) -> list[str]:
     return usuarios
 
 
+def anuncios(html: str) -> list[str]:
+    """Plataformas de publicidad paga cuyo píxel aparece en el HTML: `meta`, `google_ads`, `tiktok`."""
+    return [nombre for nombre, regex in _ANUNCIOS_RES if regex.search(html or "")]
+
+
 def parse_html(html: str, *, max_year: int) -> dict[str, Any]:
-    """`viewport`, `whatsapp_link`, `footer_year` e `instagram` (perfiles enlazados) de un HTML
-    (puede venir cortado)."""
+    """`viewport`, `whatsapp_link`, `footer_year`, `anuncios` (píxeles de publicidad) e `instagram`
+    (perfiles enlazados) de un HTML (puede venir cortado)."""
     parser = _PageParser()
     try:
         parser.feed(html)
@@ -194,6 +208,7 @@ def parse_html(html: str, *, max_year: int) -> dict[str, Any]:
         "viewport": parser.viewport,
         "whatsapp_link": bool(_WHATSAPP_RE.search(html)),
         "footer_year": _footer_year(parser, max_year),
+        "anuncios": anuncios(html),
         "instagram": _instagram_enlazados(parser.hrefs),
     }
 
@@ -418,6 +433,7 @@ def check_website(
         "response_ms": None,
         "whatsapp_link": False,
         "footer_year": None,
+        "anuncios": [],
         "social_profile": _social(requested),
         "instagram": [propio] if propio else [],
         "error": None,

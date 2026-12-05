@@ -431,3 +431,15 @@ def test_notifier_no_se_usa_en_comandos(repo, bot, notifier):
     add_lead(repo, "Kiosco", status=LeadStatus.CONTACTAR)
     cmd("/pendientes", bot)
     assert notifier.sent == []  # responden por el bot del contexto, no por el Notifier
+
+
+def test_web_check_summary_muestra_los_anuncios_pagos():
+    from core.contracts.types import Lead
+
+    lead = Lead(id=1, nombre="X", web="x.com", web_check={
+        "exists": True, "status": 200, "https": True, "viewport": True, "whatsapp_link": False,
+        "anuncios": ["meta", "google_ads"],
+    })
+    assert commands_leads.web_check_summary(lead).endswith("paga anuncios: Meta, Google Ads")
+    lead.web_check = {**lead.web_check, "anuncios": []}
+    assert "anuncios" not in commands_leads.web_check_summary(lead)
