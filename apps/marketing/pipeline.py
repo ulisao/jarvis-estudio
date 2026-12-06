@@ -203,6 +203,17 @@ def aprobar(render: RenderPieza) -> RenderPieza:
             raise ValueError(f"solo se aprueba un render listo (está {actual.estado})")
         actual.estado = R.APROBADO
         actual.save()
+        # Si el plan semanal ya le dio día y hora, aprobar = programar: la publicación del día la
+        # manda a Telegram a esa hora y el lugar del plan queda listo.
+        PiezaContenido.objects.filter(
+            pk=actual.pieza_id, fecha__isnull=False,
+            estado__in=(PiezaContenido.Estado.IDEA, PiezaContenido.Estado.BORRADOR),
+        ).update(estado=PiezaContenido.Estado.PROGRAMADO)
+        from .models import SlotPublicacion
+
+        SlotPublicacion.objects.filter(pieza_id=actual.pieza_id, estado=SlotPublicacion.Estado.SUGERIDO).update(
+            estado=SlotPublicacion.Estado.LISTO
+        )
     render.estado = R.APROBADO
     return render
 
@@ -263,6 +274,11 @@ def contexto_ideas(cantidad: int) -> dict[str, Any]:
     brief = radar.brief_vigente()
     if brief:
         ctx["brief_mercado"] = brief
+    from . import tendencias
+
+    virales = tendencias.vigentes()
+    if virales.get("posts"):
+        ctx["virales_del_nicho"] = virales["posts"][:5]
     return ctx
 
 

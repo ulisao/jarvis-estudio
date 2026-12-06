@@ -57,6 +57,11 @@ def _datos(cantidad: int) -> dict[str, Any]:
     propio = instagram_api.resumen_propio()
     if propio:
         datos["propio"] = propio
+    from . import tendencias
+
+    virales = tendencias.vigentes()
+    if virales:
+        datos["virales_del_nicho"] = {"reels": virales.get("reels", [])[:4], "sonidos": virales.get("sonidos", [])[:3]}
     return datos
 
 

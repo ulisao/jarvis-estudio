@@ -139,3 +139,34 @@ del calendario, dejar la pantalla de consentimiento en *In production* (en *Test
 los 7 días), volver a correr `manage.py google_calendar_auth` (ahora pide también Drive) y poner
 `DRIVE_ACTIVO=true` en `.env`. Whisper baja su modelo (`VIDEO_WHISPER_MODELO`, *small*, ~460 MB) la
 primera vez a `.cache/whisper`.
+
+## Equipo de marketing (2026-12): cuándo, qué formato y qué está explotando
+
+**Domingo 21:10 · radar + virales.** Además de la competencia, el radar busca en los hashtags de
+`TENDENCIAS_HASHTAGS` los reels y posts que más explotan (interacción por día desde que salieron) y
+los **sonidos** que se repiten en esos reels. Todo va al brief (sección *VIRALES DEL NICHO*), a las
+ideas del lunes y a los guiones de reels. Admin → *Tendencias*. Costo: Apify USD 0,0026 por resultado,
+~USD 0,16 por semana con los defaults.
+
+**Lunes 08:50 · plan de la semana.** `PLAN_FEED_POR_SEMANA` (4) publicaciones de feed, de las que
+`PLAN_REELS_POR_SEMANA` (2) son reels hablados, y `PLAN_HISTORIAS_POR_SEMANA` (3) historias:
+
+- Días y horas: puntaje por día y franja (`calendario.py`) con tus métricas (pesan doble), los posts
+  de la competencia y un punto de partida (mediodía y 19 h en días hábiles; finde más flojo) que se
+  diluye a medida que hay datos. La API de Instagram ya no da la actividad de seguidores por hora.
+- Formato: los reels van a los mejores lugares (llegan a gente nueva); si tus reels rinden 1,3 veces
+  más que el feed se suma uno, si rinden 0,7 o menos se resta. Las historias, a días sin feed.
+- Cada lugar lleva su guion (reel) o la pieza del banco (carrusel/historia), con fecha y hora puestas.
+  **Aprobar el render = programarla**: la publicación del día te la manda a esa hora.
+- Los días que quedan sin nada son descanso, y el plan dice por qué.
+
+Llega por Telegram, queda como *0 · Plan de la semana* en Drive y en Admin → *Plan de publicación*.
+A las **09:00** de cada día te avisa qué toca hoy (con el gancho del reel y el sonido sugerido). Con las
+métricas de las 05:10, lo que Instagram muestra publicado queda *publicado*; lo de feed sin publicar
+de hace más de 2 días, *salteado*.
+
+```bash
+docker compose run --rm web python manage.py plan_semana             # rehace el plan (lo sugerido)
+docker compose run --rm web python manage.py plan_semana --ver --horarios   # ver plan + tabla de horarios
+docker compose run --rm web python manage.py tendencias               # buscar virales ya (gasta Apify)
+```

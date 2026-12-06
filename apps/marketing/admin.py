@@ -8,6 +8,8 @@ from .models import (
     PostReferencia,
     PublicacionIG,
     RenderPieza,
+    SlotPublicacion,
+    Tendencia,
     VideoEditado,
 )
 
@@ -74,3 +76,20 @@ class VideoEditadoAdmin(admin.ModelAdmin):
 class EntregaSemanalAdmin(admin.ModelAdmin):
     list_display = ("semana", "link", "error", "actualizado")
     readonly_fields = ("carpeta_id", "link", "subidos", "error", "creado", "actualizado")
+
+
+@admin.register(SlotPublicacion)
+class SlotPublicacionAdmin(admin.ModelAdmin):
+    list_display = ("fecha", "hora", "formato", "estado", "pieza", "guion", "motivo")
+    list_editable = ("estado",)
+    list_filter = ("semana", "formato", "estado")
+    raw_id_fields = ("pieza", "guion")
+    date_hierarchy = "fecha"
+
+
+@admin.register(Tendencia)
+class TendenciaAdmin(admin.ModelAdmin):
+    list_display = ("semana", "tipo", "cuenta", "fuente", "puntaje", "likes", "vistas", "cancion", "usos")
+    list_filter = ("semana", "tipo")
+    search_fields = ("cuenta", "caption", "cancion", "artista")
+    readonly_fields = [f.name for f in Tendencia._meta.fields if f.name != "idea"]
