@@ -13,6 +13,22 @@ from .views import render_panel
 NOMBRES = {"anthropic": "Anthropic", "google_places": "Google Places", "vapi": "Vapi (histórico)", "apify": "Apify"}
 
 
+def _por_area() -> list[dict]:
+    """Topes propios de cada equipo dentro del presupuesto general (lo que cada uno puede gastar)."""
+    from apps.leads import demos
+
+    from .views_marketing import gasto_del_mes
+
+    mk = gasto_del_mes()
+    filas = [
+        {"area": "Ventas", "nombre": "Dossiers y demos de leads", "gasto": demos.gastado_mes(), "limite": demos.tope_mes()},
+        {"area": "Marketing", "nombre": "Guiones, piezas y brief", "gasto": mk["guiones"], "limite": mk["tope"]},
+    ]
+    for f in filas:
+        f["pct"] = charts.percent(f["gasto"], f["limite"])
+    return filas
+
+
 @staff_member_required
 def costos(request):
     por_proveedor = costs.month_by_provider()
@@ -23,10 +39,11 @@ def costos(request):
         filas.append({"proveedor": proveedor, "nombre": NOMBRES[proveedor], "gasto": gasto, "limite": limite,
                       "pct": charts.percent(gasto, limite)})
     total, tope = costs.month_total_general(), costs.limit_for("anthropic:haiku")
+    areas = _por_area()
     inicio, fin = costs.month_bounds()
     return render_panel(
         request, "panel/costos.html", "costos",
-        filas=filas, total=total, tope=tope, pct=charts.percent(total, tope),
+        filas=filas, areas=areas, total=total, tope=tope, pct=charts.percent(total, tope),
         freno=costs.limit_for("anthropic:sonnet"),
         movimientos=list(ApiCost.objects.filter(fecha__gte=inicio, fecha__lt=fin).order_by("-fecha", "-id")[:25]),
     )

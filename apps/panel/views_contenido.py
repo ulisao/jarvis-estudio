@@ -17,6 +17,7 @@ from apps.estudio.models import PiezaContenido
 
 from . import crud, views_marketing
 from .forms import PiezaForm, PiezaRapidaForm, PublicadaForm
+from .nav import MARKETING_TABS
 from .views import render_panel
 
 log = logging.getLogger(__name__)
@@ -67,7 +68,8 @@ def contenido(request):
     vista = request.GET.get("vista")
     if vista not in dict(VISTAS):
         vista = "calendario"
-    ctx = {"vista": vista, "vistas": VISTAS, "form": PiezaRapidaForm(), "marketing_gasto": views_marketing.gasto_del_mes()}
+    ctx = {"vista": vista, "vistas": VISTAS, "form": PiezaRapidaForm(), "marketing_gasto": views_marketing.gasto_del_mes(),
+           "tabs": MARKETING_TABS, "tab_activa": "contenido"}
     if vista == "calendario":
         ctx.update(_calendario_ctx(crud.parse_mes(request.GET.get("mes"), timezone.localdate())))
     elif vista == "tablero":
@@ -146,5 +148,5 @@ def pieza_borrar(request, pk: int):
 
 @staff_member_required
 def estrategia(request):
-    return render_panel(request, "panel/estrategia.html", "contenido", **views_marketing.estrategia_ctx(
-        encolado=request.GET.get("ideas") == "encolado"))
+    return render_panel(request, "panel/estrategia.html", "marketing", tabs=MARKETING_TABS, tab_activa="estrategia",
+                        **views_marketing.estrategia_ctx(encolado=request.GET.get("ideas") == "encolado"))

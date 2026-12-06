@@ -1,0 +1,54 @@
+{% extends "panel/base.html" %}
+{% load panel_tags %}
+{% block title %}Marketing · Guiones y videos{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Marketing · producción</span><h1>Guiones y <em>videos</em></h1>
+  <p class="muted lede">Guiones de reels para cuando salís hablando, los videos que subiste a Drive ya editados y las carpetas de cada semana.</p></div></div>
+{% include "panel/partials/marketing_tabs.html" %}
+
+<div class="grid grid--detail">
+  <div class="stack">
+    {% for s in semanas_guiones %}
+    <section class="stack stack--sm">
+      <h2 class="section-title">Semana del {{ s.semana|date:"j/n" }}{% if s.semana == esta_semana %} <span class="chip chip--violet">esta semana</span>{% endif %}</h2>
+      {% for g, html in s.guiones %}
+      <details class="card guion"{% if s.semana == esta_semana and not g.grabado %} open{% endif %}>
+        <summary>
+          <span class="guion__n mono">#{{ g.numero }}</span>
+          <span class="guion__t"><strong{% if g.grabado %} class="is-done"{% endif %}>{{ g.titulo }}</strong>{% if g.gancho %}<small class="muted block">«{{ g.gancho }}»</small>{% endif %}</span>
+          {% if g.duracion_s %}<span class="chip mono">{{ g.duracion_s }} s</span>{% endif %}
+          {% if g.grabado %}<span class="chip chip--up">grabado</span>{% endif %}
+        </summary>
+        <div class="md">{{ html }}</div>
+        {% if g.caption %}<div class="codeblock"><div class="codeblock__bar"><span>caption</span><button type="button" class="btn btn--ghost btn--sm" data-copy>Copiar</button></div><pre><code>{{ g.caption }}</code></pre></div>{% endif %}
+        <form method="post" action="{% url 'panel:guion_grabado' g.pk %}" class="actions">{% csrf_token %}
+          <button class="btn {% if g.grabado %}btn--ghost{% else %}btn--primary{% endif %} btn--sm" type="submit">{% if g.grabado %}Desmarcar{% else %}Ya lo grabé{% endif %}</button></form>
+      </details>
+      {% endfor %}
+    </section>
+    {% empty %}
+    <section class="card"><p class="muted">Todavía no hay guiones. Se escriben solos los lunes a las 08:20 (con Sonnet, dentro del tope de marketing).</p></section>
+    {% endfor %}
+  </div>
+
+  <aside class="stack">
+    <section class="card">
+      <h3 class="card__title">Videos editados</h3>
+      <p class="muted small">Subí el video crudo a la carpeta <strong>Entrada</strong> de Drive: cada 30 min se corta, se pasa a vertical y se subtitula.</p>
+      <ul class="rows">{% for v in videos %}
+        <li><span>{{ v.nombre|truncatechars:40 }}<small class="muted block mono">{% if v.duracion_original_s %}{{ v.duracion_original_s|floatformat:0 }} s → {{ v.duracion_final_s|floatformat:0 }} s · {% endif %}{{ v.creado|date:"d/m" }}</small>
+          {% if v.error %}<small class="down block">{{ v.error|truncatechars:90 }}</small>{% endif %}</span>
+          <span class="acciones"><span class="chip chip--{% if v.estado == 'listo' %}up{% elif v.estado == 'fallido' %}down{% else %}programado{% endif %}">{{ v.get_estado_display }}</span>
+          {% if v.drive_link %}<a class="btn btn--ghost btn--sm" href="{{ v.drive_link }}" target="_blank" rel="noopener">Drive</a>{% endif %}</span></li>
+      {% empty %}<li class="muted">Ningún video todavía.</li>{% endfor %}</ul>
+    </section>
+    <section class="card">
+      <h3 class="card__title">Carpetas por semana</h3>
+      <ul class="rows">{% for e in entregas %}
+        <li><span>Semana del {{ e.semana|date:"j/n" }}{% if e.error %}<small class="down block">{{ e.error|truncatechars:80 }}</small>{% endif %}</span>
+          {% if e.link %}<a class="btn btn--ghost btn--sm" href="{{ e.link }}" target="_blank" rel="noopener">Abrir {% icon 'arrow' 12 %}</a>{% endif %}</li>
+      {% empty %}<li class="muted">Se arman los lunes a las 10:00 cuando Drive está conectado.</li>{% endfor %}</ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}
