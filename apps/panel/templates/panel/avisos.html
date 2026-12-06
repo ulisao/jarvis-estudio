@@ -1,0 +1,23 @@
+{% extends "panel/base.html" %}
+{% block title %}Avisos{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Avisos de Jarvis</span><h1>Lo que <em>pasó</em></h1>
+  <p class="muted lede">Todo lo que Jarvis antes mandaba por Telegram queda acá, con sus botones.</p></div>
+  {% if sin_leer %}<form method="post" action="{% url 'panel:avisos_leidos' %}">{% csrf_token %}<button class="btn btn--ghost" type="submit">Marcar {{ sin_leer }} como leído{{ sin_leer|pluralize }}</button></form>{% endif %}
+</div>
+<section class="avisos">
+  {% for a in avisos %}
+  <article class="card aviso{% if not a.leido %} is-nuevo{% endif %}" id="aviso-{{ a.pk }}">
+    <header class="aviso__head"><span class="mono muted small">{{ a.creado|date:"D d/m H:i" }}</span>{% if not a.leido %}<span class="chip chip--violet">nuevo</span>{% endif %}</header>
+    {% if a.texto %}<div class="aviso__txt">{{ a.texto|linebreaksbr }}</div>{% endif %}
+    {% if a.archivos %}<div class="chips">{% for f in a.archivos %}<a class="chip" href="{% url 'panel:aviso_archivo' a.pk forloop.counter0 %}">{{ f.name }}</a>{% endfor %}</div>{% endif %}
+    {% if a.botones %}<div class="aviso__btns">{% for fila in a.botones %}{% for b in fila %}
+      {% if b.url %}<a class="btn btn--ghost btn--sm" href="{{ b.url }}" target="_blank" rel="noopener noreferrer">{{ b.text }}</a>
+      {% else %}<form method="post" action="{% url 'panel:aviso_boton' a.pk %}">{% csrf_token %}<input type="hidden" name="data" value="{{ b.callback_data }}">
+        <button class="btn btn--ghost btn--sm" type="submit">{{ b.text }}</button></form>{% endif %}
+    {% endfor %}{% endfor %}</div>{% endif %}
+    {% if a.respuesta %}<p class="small up">→ {{ a.respuesta }}</p>{% endif %}
+  </article>
+  {% empty %}<section class="card"><p class="muted">Sin avisos todavía.</p></section>{% endfor %}
+</section>
+{% endblock %}

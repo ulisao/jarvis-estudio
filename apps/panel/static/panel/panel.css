@@ -440,3 +440,11 @@ form.card .form-row { width:100%; }
   .board { grid-auto-columns:minmax(78%,1fr); }
 }
 @media (max-width:900px) { .filters .input, .filters .input--num, .filters .btn { width:100%; min-width:0; } }
+
+/* Avisos (2026-12): lo que antes llegaba por Telegram */
+.avisos { display:flex; flex-direction:column; gap:10px; max-width:860px; }
+.aviso { padding:16px 20px; display:flex; flex-direction:column; gap:10px; }
+.aviso.is-nuevo { border-color:rgba(157,130,255,.4); }
+.aviso__head { display:flex; justify-content:space-between; align-items:center; }
+.aviso__txt { font-size:14.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; }
+.aviso__btns { display:flex; flex-wrap:wrap; gap:8px; }

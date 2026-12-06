@@ -49,6 +49,12 @@ def icon(name: str, size: int = 18):
     return mark_safe(f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" {_P} aria-hidden="true">{body}</svg>')
 
 
+def _avisos_sin_leer() -> int:
+    from apps.bot.models import Aviso
+
+    return Aviso.objects.filter(leido__isnull=True).count()
+
+
 @register.inclusion_tag("panel/partials/sidebar.html", takes_context=True)
 def panel_sidebar(context):
     ahora = timezone.now()
@@ -57,6 +63,7 @@ def panel_sidebar(context):
             Q(status="sugerido") | Q(status="mas_tarde", next_action_at__lte=ahora)
         ).count(),
         "consultas": Consulta.objects.filter(recibida__gte=ahora - timedelta(days=7), estado="nueva").count(),
+        "avisos": _avisos_sin_leer(),
     }
     activa = context.get("seccion", "")
     grupos = []
