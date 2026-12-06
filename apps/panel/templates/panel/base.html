@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&family=Instrument+Serif:ital@0;1&display=swap">
 <link rel="icon" href="{% static 'panel/img/logo-baretta.png' %}">
-<link rel="stylesheet" href="{% static 'panel/panel.css' %}">
+<link rel="stylesheet" href="{% static_v 'panel/panel.css' %}">
 <script src="{% static 'panel/vendor/htmx.min.js' %}" defer></script>
 <script>/* htmx 2 no swappea 4xx: el 413 de archivos trae el mensaje de error en el parcial */document.addEventListener('htmx:beforeSwap',function(e){if(e.detail.xhr.status===413){e.detail.shouldSwap=true;e.detail.isError=false;}});</script>
 </head>

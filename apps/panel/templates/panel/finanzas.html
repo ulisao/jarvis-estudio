@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block title %}Finanzas{% endblock %}
 {% block content %}
-<div class="page-head"><div><span class="label">Mes</span><h1>{{ primero|date:"F Y" }}</h1></div>
+<div class="page-head"><div><span class="label">Plata · finanzas</span><h1>{{ primero|date:"F"|capfirst }} <em>{{ primero|date:"Y" }}</em></h1></div>
   <div class="inline-form">
     <div class="seg">
       <a class="seg__item" href="?mes={{ anterior }}">← Anterior</a>

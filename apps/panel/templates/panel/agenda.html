@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block title %}Agenda{% endblock %}
 {% block content %}
-<div class="page-head"><div><span class="label">Semana</span>
+<div class="page-head"><div><span class="label">Día a día · agenda</span>
   <h1>{{ lunes|date:"j \d\e F" }} <em>– {{ domingo|date:"j \d\e F" }}</em></h1></div>
   <div class="seg">
     <a class="seg__item" href="?semana={{ anterior|date:'Y-m-d' }}">← Anterior</a>

@@ -410,3 +410,33 @@ a.slot[href]:hover { text-decoration:none; border-color:var(--line-2); transform
 }
 @media (prefers-reduced-motion:reduce) { .slot, .tabs__item { transition:none; } }
 .btn { white-space:nowrap; }
+
+/* ==== Ajustes de estética (2026-12-06) ======================================================= */
+/* Las grillas no se estiran por contenido ancho (tablas, links largos): evita scroll lateral en el celu. */
+.grid > *, .grid--detail > *, .areas > *, .stack > * { min-width:0; }
+/* Encabezado de página: kicker, título y bajada con el mismo ritmo en todas las secciones. */
+.page-head { padding-bottom:4px; }
+.page-head h1 { margin:0; }
+/* Pestañas: borde inferior marcado, separación clara y fundido al final cuando hay más en el celu. */
+.tabs { gap:2px; margin-top:0; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent); padding-right:28px; }
+.tabs__item { padding:10px 16px 12px; border-radius:10px 10px 0 0; }
+.tabs__item:hover { background:var(--ink-2); }
+/* Encabezado de tarjeta con tabla debajo (card--flush). */
+.card--flush > .card__head { padding:18px 22px 0; margin-bottom:6px; }
+/* Filtros de leads: en una sola línea en escritorio, en grilla en el celu. */
+.filters .input { flex:1 1 140px; }
+.filters .input--num { flex:0 1 120px; }
+.filters .btn { flex:none; }
+/* Formularios en línea (crear proyecto, idea, contacto): ocupan el ancho, no una isla chica. */
+form.card .form-row { width:100%; }
+/* Tablero horizontal: se nota que sigue a la derecha. */
+.board { scroll-snap-type:x proximity; } .board__col { scroll-snap-align:start; }
+@media (max-width:900px) {
+  .page-head { flex-direction:column; align-items:stretch; }
+  .page-head .seg { align-self:flex-start; max-width:100%; overflow-x:auto; }
+  .table td, .table th { padding:12px 12px; }
+  .filters { display:grid; grid-template-columns:1fr 1fr; }
+  .filters .input[type=search] { grid-column:1 / -1; }
+  .board { grid-auto-columns:minmax(78%,1fr); }
+}
+@media (max-width:900px) { .filters .input, .filters .input--num, .filters .btn { width:100%; min-width:0; } }

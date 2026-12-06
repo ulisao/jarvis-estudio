@@ -2,6 +2,7 @@ from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 import pytest
+from freezegun import freeze_time
 from django.urls import reverse
 
 from apps.estudio.models import Compromiso, Tarea
@@ -22,6 +23,7 @@ def comp(titulo, y, m, d, h=10, **kw):
     return Compromiso.objects.create(titulo=titulo, inicio=datetime(y, m, d, h, 0, tzinfo=CBA), **kw)
 
 
+@freeze_time("2026-10-28 12:00:00")  # sin congelar, "Otra semana" aparece en Atrasadas cuando pasa la fecha
 def test_semana_muestra_tareas_y_compromisos_de_la_semana(staff_client):
     Tarea.objects.create(titulo="Entregar web", fecha=date(2026, 10, 27))
     Tarea.objects.create(titulo="Otra semana", fecha=date(2026, 11, 10))

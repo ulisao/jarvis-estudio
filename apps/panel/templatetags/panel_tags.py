@@ -75,3 +75,23 @@ def panel_sidebar(context):
 @register.inclusion_tag("panel/partials/spark.html")
 def spark(data: dict, uid: str, tone: str = "violet"):
     return {"s": data, "uid": uid, "tone": tone}
+
+
+@register.simple_tag
+def static_v(ruta: str) -> str:
+    """URL de un estático con `?v=<hash del contenido>`: cada cambio de CSS es una URL nueva, así
+    ni el navegador ni Cloudflare sirven la hoja vieja después de un `git pull`."""
+    import hashlib
+
+    from django.contrib.staticfiles import finders
+    from django.templatetags.static import static
+
+    url = static(ruta)
+    archivo = finders.find(ruta)
+    if not archivo:
+        return url
+    try:
+        with open(archivo, "rb") as f:
+            return f"{url}?v={hashlib.md5(f.read(), usedforsecurity=False).hexdigest()[:10]}"
+    except OSError:
+        return url

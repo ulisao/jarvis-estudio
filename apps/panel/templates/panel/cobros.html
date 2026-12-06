@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block title %}Cobros{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Cobros</h1>
+<div class="page-head"><div><span class="label">Plata</span><h1>Cobros</h1><p class="muted lede">Lo que te tienen que pagar, por proyecto.</p></div>
   <div class="chips">{% for v, l in filtros %}<a class="chip{% if v == filtro %} chip--on{% endif %}" href="?f={{ v }}">{{ l }}</a>{% endfor %}</div>
 </div>
 <section class="card card--flush"><div class="table-wrap"><table class="table">
