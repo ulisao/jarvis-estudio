@@ -440,3 +440,15 @@ form.card .form-row { width:100%; }
   .board { grid-auto-columns:minmax(78%,1fr); }
 }
 @media (max-width:900px) { .filters .input, .filters .input--num, .filters .btn { width:100%; min-width:0; } }
+
+/* Resultado de visitas y ruta (2026-12) */
+.resultado__form { display:flex; flex-direction:column; gap:10px; }
+.resultado__btns { display:flex; flex-wrap:wrap; gap:8px; }
+.chip--interesado, .chip--cerro { color:var(--mint, #8fe3b5); } .chip--no_interesa { color:var(--rose); }
+.ruta { list-style:none; margin:16px 0 0; padding:0; counter-reset:parada; }
+.ruta__item { counter-increment:parada; display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:6px 12px; padding:12px 0; border-bottom:1px solid var(--line); align-items:start; }
+.ruta__item::before { content:counter(parada); font:500 12px var(--mono); color:var(--smoke); padding-top:3px; }
+.ruta__item > div { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.ruta__form { grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:6px; margin:0; }
+.resultado__kpi { display:flex; flex-direction:column; gap:4px; }
+.ruta__motivo { height:30px; width:min(220px, 60vw); font-size:13px; }

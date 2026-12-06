@@ -17,6 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.leads import resultados
 from apps.leads.instagram_photos import DjangoInstagramPhotoStore
 from apps.leads.models import Interaction, Lead
 from core.contracts import types as ct
@@ -57,7 +58,7 @@ def _filtrar(request):
 @staff_member_required
 def leads(request):
     vista = request.GET.get("vista")
-    if vista not in ("tabla", "demos"):
+    if vista not in ("tabla", "demos", "ruta"):
         vista = "tablero"
     qs, filtros = _filtrar(request)
     ctx = {
@@ -70,6 +71,8 @@ def leads(request):
     ctx["demos_a_confirmar"] = Lead.objects.filter(demo__estado="a_confirmar").count()
     if vista == "demos":
         ctx.update(demos_ctx())
+    elif vista == "ruta":
+        ctx.update(ruta_ctx(request.GET.get("localidad", "")))
     elif vista == "tabla":
         ctx["leads"] = list(qs[:300])
     else:
@@ -149,6 +152,9 @@ def _ficha_ctx(lead: Lead) -> dict:
         "estado_label": STATUS_LABELS.get(lead.status, lead.status),
         "web_check": lead.web_check or {},
         "ig": _instagram_ctx(lead),
+        "resultados": [(k, v["label"]) for k, v in resultados.RESULTADOS.items()],
+        "motivos_no": resultados.MOTIVOS_NO,
+        "resultado_label": resultados.RESULTADOS.get(lead.resultado, {}).get("label", ""),
     }
 
 
@@ -220,6 +226,33 @@ def lead_descartar(request, pk: int):
     lead = get_object_or_404(Lead, pk=pk)
     _cambiar_estado(lead, ct.LeadStatus.DESCARTADO.value)
     return _responder_ficha(request, lead)
+
+
+@staff_member_required
+@require_POST
+def lead_resultado(request, pk: int):
+    """Botones "¿Cómo te fue?" de la ficha y de la ruta del día."""
+    lead = get_object_or_404(Lead, pk=pk)
+    try:
+        resultados.registrar(lead, request.POST.get("resultado", ""), request.POST.get("motivo", ""))
+    except ValueError:
+        return HttpResponseBadRequest("Resultado inválido")
+    volver = request.POST.get("volver", "")
+    if volver.startswith("/panel/"):
+        return redirect(volver)
+    return _responder_ficha(request, lead)
+
+
+def ruta_ctx(localidad: str) -> dict:
+    locs = resultados.localidades()
+    elegida = localidad if any(l == localidad for l, _ in locs) else (locs[0][0] if locs else "")
+    return {
+        "localidades": locs,
+        "ruta": resultados.ruta(elegida) if elegida else None,
+        "resultados": [(k, v["label"]) for k, v in resultados.RESULTADOS.items()],
+        "aprendizaje": resultados.aprendizaje(),
+        "motivos_no": resultados.MOTIVOS_NO,
+    }
 
 
 @staff_member_required

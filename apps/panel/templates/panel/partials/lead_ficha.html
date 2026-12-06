@@ -23,6 +23,18 @@
       </div>
     </section>
 
+    <section class="card resultado">
+      <div class="card__head"><h3 class="card__title">¿Cómo te fue?</h3>
+        {% if lead.resultado %}<span class="chip chip--{{ lead.resultado }}">{{ resultado_label }}{% if lead.resultado_en %} · {{ lead.resultado_en|date:"d/m" }}{% endif %}</span>{% endif %}</div>
+      {% if lead.resultado_motivo %}<p class="muted small">{{ lead.resultado_motivo }}</p>{% endif %}
+      <form hx-post="{% url 'panel:lead_resultado' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML" class="resultado__form">
+        <input class="input" name="motivo" list="motivos-no" placeholder="Motivo o nota (opcional)" aria-label="Motivo" maxlength="300">
+        <datalist id="motivos-no">{% for m in motivos_no %}<option value="{{ m }}">{% endfor %}</datalist>
+        <div class="resultado__btns">{% for v, l in resultados %}<button class="btn btn--sm{% if v == 'cerro' or v == 'interesado' %} btn--primary{% else %} btn--ghost{% endif %}" name="resultado" value="{{ v }}">{{ l }}</button>{% endfor %}</div>
+      </form>
+      <p class="muted small">Le interesó → pasa a reunión · Cerró → cliente · No le interesa → descartado · No estaba → queda para la próxima vuelta.</p>
+    </section>
+
     {% include "panel/partials/lead_instagram.html" %}
 
     {% if lead.dossier and not lead.dossier.error %}
