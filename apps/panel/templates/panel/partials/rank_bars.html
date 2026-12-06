@@ -1,0 +1,7 @@
+<ul class="rank">{% for f in filas %}
+  <li><span class="rank__label">{{ f.label }}</span>
+    <span class="rank__bar"><i style="width:{% widthratio f.alcance|default:0 max 100 %}%"></i></span>
+    <span class="rank__val mono">{{ f.alcance|default_if_none:"—" }}<small class="muted"> alc.</small></span>
+    <span class="rank__val mono">{{ f.tasa|default_if_none:"—" }}<small class="muted"> e+g</small></span>
+    <span class="mono muted small">{{ f.cantidad }}</span></li>
+{% empty %}<li class="muted">Sin datos.</li>{% endfor %}</ul>

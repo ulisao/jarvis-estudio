@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
@@ -56,7 +56,9 @@ def _filtrar(request):
 
 @staff_member_required
 def leads(request):
-    vista = "tabla" if request.GET.get("vista") == "tabla" else "tablero"
+    vista = request.GET.get("vista")
+    if vista not in ("tabla", "demos"):
+        vista = "tablero"
     qs, filtros = _filtrar(request)
     ctx = {
         "vista": vista,
@@ -65,7 +67,10 @@ def leads(request):
         "servicios": SERVICIOS,
         "estados": [(s, STATUS_LABELS[s]) for s in STATUS],
     }
-    if vista == "tabla":
+    ctx["demos_a_confirmar"] = Lead.objects.filter(demo__estado="a_confirmar").count()
+    if vista == "demos":
+        ctx.update(demos_ctx())
+    elif vista == "tabla":
         ctx["leads"] = list(qs[:300])
     else:
         columnas = []
@@ -243,3 +248,52 @@ def lead_demo(request, pk: int):
     response["Content-Security-Policy"] = "sandbox allow-scripts"
     response["X-Robots-Tag"] = "noindex"
     return response
+
+
+@staff_member_required
+@require_POST
+def lead_demo_construir(request, pk: int):
+    """Botón "Construir igual" desde el panel (mismo efecto que el de Telegram): encola la demo
+    de un lead que necesita tienda online. Solo si la demo está esperando confirmación."""
+    from apps.leads import tasks
+
+    lead = get_object_or_404(Lead, pk=pk)
+    demo = dict(lead.demo or {})
+    if demo.get("estado") == "a_confirmar":
+        demo["confirmada_panel"] = True
+        lead.demo = demo
+        lead.save(update_fields=["demo", "updated_at"])
+        Interaction.objects.create(lead=lead, kind=ct.InteractionKind.NOTA.value,
+                                   text="Demo de tienda online confirmada desde el panel.",
+                                   extra={"origen": "panel"})
+        try:
+            tasks.construir_demo.delay(lead.pk)
+        except Exception:  # Celery caído: queda la marca y se puede volver a apretar
+            import logging
+
+            logging.getLogger(__name__).exception("no se pudo encolar la demo del lead %s", lead.pk)
+    if request.POST.get("volver") == "demos":
+        return redirect(f"{reverse('panel:leads')}?vista=demos")
+    return _responder_ficha(request, lead)
+
+
+DEMO_ESTADOS = {
+    "a_confirmar": ("Esperan tu OK", "Necesitan tienda online: no se armó para no gastar."),
+    "lista": ("Demos listas", "Para mostrar en la visita."),
+    "error": ("Fallaron", "Se puede reintentar la semana que viene."),
+}
+
+
+def demos_ctx() -> dict:
+    con_dossier = Lead.objects.exclude(dossier={}).order_by("-updated_at")
+    grupos = {k: [] for k in DEMO_ESTADOS}
+    sin_demo = []
+    for lead in con_dossier[:120]:
+        estado = (lead.demo or {}).get("estado")
+        (grupos[estado] if estado in grupos else sin_demo).append(lead)
+    return {
+        "grupos_demo": [
+            {"estado": k, "titulo": t, "ayuda": a, "leads": grupos[k]} for k, (t, a) in DEMO_ESTADOS.items()
+        ],
+        "solo_dossier": sin_demo[:30],
+    }

@@ -1,7 +1,8 @@
 {% extends "panel/base.html" %}
 {% block title %}Costos{% endblock %}
 {% block content %}
-<div class="page-head"><div><span class="label">Este mes</span><h1>Costos de <em>API</em></h1></div></div>
+<div class="page-head"><div><span class="label">Plata · este mes</span><h1>Costos de <em>IA</em></h1>
+  <p class="muted lede">Todo lo que Jarvis gasta en APIs pasa por acá. Cada equipo tiene su tope y además hay un tope general.</p></div></div>
 
 <div class="grid grid--3">
   <section class="card card--glow kpi">
@@ -13,6 +14,13 @@
   <section class="card"><h3 class="card__title">Cómo se corta</h3>
     <p class="muted">Con {{ freno|floatformat:0 }} USD gastados se apagan Sonnet, Google Places y Apify. Haiku sigue hasta {{ tope|floatformat:0 }} USD.</p></section>
 </div>
+
+<section class="card"><h3 class="card__title">Por equipo</h3>
+  <ul class="rows">{% for a in areas %}
+    <li class="cat"><span><span class="area area--{{ a.area|slugify }}">{{ a.area }}</span> {{ a.nombre }}</span>
+      <span class="mono">{{ a.gasto|floatformat:2 }} / {{ a.limite|floatformat:0 }} USD · {{ a.pct }}%</span>
+      <div class="bar{% if a.pct >= 80 %} bar--warn{% endif %}"><i style="width:{{ a.pct }}%"></i></div></li>
+  {% endfor %}</ul></section>
 
 <section class="card"><h3 class="card__title">Por proveedor</h3>
   <ul class="rows">{% for f in filas %}

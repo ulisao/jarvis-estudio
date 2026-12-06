@@ -1,0 +1,3 @@
+<nav class="tabs" aria-label="Marketing">
+  {% for clave, label in tabs %}<a class="tabs__item{% if clave == tab_activa %} is-active{% endif %}" href="{% url 'panel:'|add:clave %}"{% if clave == tab_activa %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>

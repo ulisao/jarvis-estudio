@@ -1,0 +1,29 @@
+<div class="grid grid--3">
+  {% for g in grupos_demo %}
+  <section class="card{% if g.estado == 'a_confirmar' and g.leads %} card--glow{% endif %}">
+    <div class="card__head"><h3 class="card__title">{{ g.titulo }}</h3><span class="badge">{{ g.leads|length }}</span></div>
+    <p class="muted small">{{ g.ayuda }}</p>
+    <ul class="rows">
+      {% for l in g.leads %}
+      <li><span><a href="{% url 'panel:lead_detalle' l.pk %}">{{ l.nombre }}</a>
+        <small class="muted block">{{ l.rubro|default:"sin rubro" }} · {{ l.localidad|default:"—" }}{% if l.dossier.necesidad %} · necesita {{ l.dossier.necesidad }}{% endif %}</small></span>
+        <span class="acciones">
+        {% if g.estado == 'lista' %}<a class="btn btn--ghost btn--sm" href="{% url 'panel:lead_demo' l.pk %}" target="_blank" rel="noopener">Ver demo</a>
+        {% elif g.estado == 'a_confirmar' %}
+          {% if l.demo.confirmada_panel %}<span class="chip chip--violet">armándose</span>
+          {% else %}<form method="post" action="{% url 'panel:lead_demo_construir' l.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="demos">
+            <button class="btn btn--primary btn--sm" type="submit" onclick="return confirm('¿Armar la demo de tienda online? Usa presupuesto de demos del mes.')">Construir igual</button></form>{% endif %}
+        {% elif g.estado == 'error' %}<span class="chip chip--down" title="{{ l.demo.error }}">error</span>{% endif %}
+        </span></li>
+      {% empty %}<li class="muted">Nada por acá.</li>{% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% if solo_dossier %}
+<section class="card"><h3 class="card__title">Con dossier, sin demo</h3>
+  <ul class="rows">{% for l in solo_dossier %}
+    <li><span><a href="{% url 'panel:lead_detalle' l.pk %}">{{ l.nombre }}</a><small class="muted block">{{ l.dossier.resumen|default:""|truncatechars:140 }}</small></span>
+      {% if l.score is not None %}<span class="chip chip--score">{{ l.score }}</span>{% endif %}</li>
+  {% endfor %}</ul></section>
+{% endif %}

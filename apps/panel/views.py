@@ -79,14 +79,17 @@ def inicio(request):
         "gasto_pct": charts.percent(gasto, tope),
         "balance_ars": _balance_mes_ars(hoy),
     }
+    resumen = hoy_srv.resumen_hoy()
     ctx = {
+        "bandeja": _bandeja(hoy, resumen),
+        "marketing": _marketing_resumen(hoy),
         "kpis": kpis,
         "spark_consultas": charts.sparkline(por_dia),
         "spark_leads": charts.sparkline(por_semana),
         "consultas_total_14d": sum(por_dia),
         "leads_total_8s": sum(por_semana),
         "hoy": hoy,
-        "resumen": hoy_srv.resumen_hoy(),
+        "resumen": resumen,
         "tareas_hoy": Tarea.objects.filter(fecha=hoy).exclude(estado="hecha"),
         "compromisos_hoy": Compromiso.objects.filter(inicio__date=hoy),
         "tareas_por_vencer": Tarea.objects.filter(
@@ -96,6 +99,64 @@ def inicio(request):
         "ultimas_consultas": Consulta.objects.all()[:5],
     }
     return render_panel(request, "panel/inicio.html", "inicio", **ctx)
+
+
+def _bandeja(hoy, resumen: dict) -> list[dict]:
+    """Lo que necesita a Ulises ahora, de todas las áreas, en una sola lista (lo más urgente arriba)."""
+    from django.urls import reverse
+
+    from apps.marketing.models import GuionReel, RenderPieza
+
+    items: list[dict] = []
+
+    def agregar(area, texto, url, detalle="", urgente=False):
+        items.append({"area": area, "texto": texto, "url": url, "detalle": detalle, "urgente": urgente})
+
+    for r in resumen.get("responder", [])[:4]:
+        agregar("Ventas", f"Responder a {r['titulo']}", r["url"], f"{r['tipo']} · hace {r['edad_horas']} h",
+                urgente=r["edad_horas"] >= 24)
+    demos = sum(1 for d in Lead.objects.filter(demo__estado="a_confirmar").values_list("demo", flat=True)
+                if not (d or {}).get("confirmada_panel"))
+    if demos:
+        agregar("Ventas", f"{demos} demo{'s' if demos > 1 else ''} de tienda online esperan tu OK",
+                f"{reverse('panel:leads')}?vista=demos", "Construir igual o dejar pasar")
+    sugeridos = _leads_sugeridos()
+    if sugeridos:
+        agregar("Ventas", f"{sugeridos} lead{'s' if sugeridos > 1 else ''} para revisar", reverse("panel:leads"),
+                "sugeridos por Jarvis")
+    for p in resumen.get("publicar", []):
+        falta = [x for x, ok in (("archivos", p["tiene_archivos"]), ("caption", p["tiene_caption"])) if not ok]
+        agregar("Marketing", f"Publicar: {p['titulo']}", p["url"],
+                f"{p['hora']:%H:%M}" + (f" · falta {' y '.join(falta)}" if falta else " · listo"), urgente=bool(falta))
+    listos = RenderPieza.objects.filter(estado=RenderPieza.Estado.LISTO).count()
+    if listos:
+        agregar("Marketing", f"{listos} pieza{'s' if listos > 1 else ''} para aprobar",
+                f"{reverse('panel:contenido')}?vista=tablero", "carruseles e historias generados")
+    sin_grabar = GuionReel.objects.filter(semana=hoy - timedelta(days=hoy.weekday()), grabado=False).count()
+    if sin_grabar:
+        agregar("Marketing", f"{sin_grabar} guion{'es' if sin_grabar > 1 else ''} de reel para grabar",
+                reverse("panel:marketing_produccion"), "esta semana")
+    for t in resumen.get("tareas", []):
+        if t.get("vencida"):
+            agregar("Día a día", t["titulo"], t["url"], f"vencida el {t['fecha']:%d/%m}", urgente=True)
+    for c in resumen.get("cobrar", []):
+        if c.get("vencido"):
+            agregar("Plata", f"Cobrar: {c['titulo']}", c["url"], c.get("detalle", ""), urgente=True)
+    items.sort(key=lambda i: not i["urgente"])
+    return items
+
+
+def _marketing_resumen(hoy) -> dict:
+    from apps.marketing.models import PublicacionIG
+
+    lunes = hoy - timedelta(days=hoy.weekday())
+    semana = PiezaContenido.objects.filter(fecha__gte=lunes, fecha__lt=lunes + timedelta(days=7))
+    hace30 = timezone.now() - timedelta(days=30)
+    return {
+        "planeadas": semana.count(),
+        "publicadas": semana.filter(estado="publicado").count(),
+        "alcance_30d": PublicacionIG.objects.filter(fecha__gte=hace30).aggregate(t=Sum("alcance"))["t"],
+    }
 
 
 @staff_member_required
