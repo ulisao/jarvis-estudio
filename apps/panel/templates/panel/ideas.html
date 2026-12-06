@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block title %}Ideas{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Ideas</h1>
+<div class="page-head"><div><span class="label">Día a día</span><h1>Ideas</h1></div>
   <div class="chips">
     <a class="chip{% if not filtro %} chip--on{% endif %}" href="{% url 'panel:ideas' %}">Todas</a>
     {% for e in etiquetas %}<a class="chip{% if e == filtro %} chip--on{% endif %}" href="?etiqueta={{ e|urlencode }}">{{ e }}</a>{% endfor %}

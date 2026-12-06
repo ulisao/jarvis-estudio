@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block title %}Embudo{% endblock %}
 {% block content %}
-<div class="page-head"><div><span class="label">Dónde se caen los clientes</span><h1>Embudo</h1></div>
+<div class="page-head"><div><span class="label">Ventas · embudo</span><h1>Dónde se caen <em>los clientes</em></h1></div>
   <form method="get" class="inline-form"><select class="input" name="dias" aria-label="Período" onchange="this.form.submit()">
     {% for p in periodos %}<option value="{{ p }}"{% if p == embudo.dias %} selected{% endif %}>Últimos {{ p }} días</option>{% endfor %}
   </select></form>

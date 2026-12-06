@@ -1,7 +1,7 @@
 {% extends "panel/base.html" %}
 {% block title %}Presupuestos{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Presupuestos</h1>
+<div class="page-head"><div><span class="label">Ventas</span><h1>Presupuestos</h1></div>
   <div class="chips">
     <a class="chip{% if not estado %} chip--on{% endif %}" href="{% url 'panel:presupuestos' %}">Todos</a>
     {% for v, l in estados %}<a class="chip{% if v == estado %} chip--on{% endif %}" href="?estado={{ v }}">{{ l }}</a>{% endfor %}
