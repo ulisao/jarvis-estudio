@@ -96,10 +96,16 @@ completa el link). `consultas` sigue siendo a mano. Sin costo de API.
 Puesta en marcha (una vez):
 
 1. El Instagram del estudio tiene que ser **cuenta profesional** (empresa o creador).
-2. developers.facebook.com → Crear app → tipo **Business** → agregar el producto **Instagram** →
-   *API setup with Instagram business login* → **Generate token** junto a la cuenta → copiar el token.
-3. En `.env` del servidor: `INSTAGRAM_ACCESS_TOKEN=<token>`; reiniciar `worker` y `beat`. O directo:
+2. Hecho el 2026-12-05: app de Meta **Ulisao Estudio Baretta** (caso de uso "Administrar mensajes y
+   contenido en Instagram") en el portfolio comercial **Estudio Baretta**, con la configuración de
+   *login unificado* (más `instagram_manage_insights`) y @estudiobaretta como evaluador de Instagram.
+   Desde 2026 Meta ya no ofrece *API setup with Instagram business login* en apps nuevas.
+3. Token: Casos de uso → API de Instagram → *API setup with Unified login* → **Generar tokens de
+   acceso** → **Generate token** junto a la cuenta. Se muestra **una sola vez**: copiarlo directo.
+4. En `.env` del servidor: `INSTAGRAM_ACCESS_TOKEN=<token>` (y `INSTAGRAM_LOGIN=unificado`, el
+   default); reiniciar `worker` y `beat`. O directo:
    `docker compose run --rm web python manage.py metricas_ig --token <token>` (lo guarda cifrado y
    sincroniza en el momento).
-4. El token dura 60 días: Jarvis lo renueva solo una vez por semana y guarda el nuevo cifrado
-   (`CredencialInstagram`). Si pasan más de 60 días sin renovar, generar otro y repetir el paso 3.
+5. El token del login unificado (usuario del sistema) **no vence**. Deja de andar si se quita la app
+   de la cuenta o la cuenta cambia de portfolio: generar otro y repetir el paso 4. Con una app vieja
+   (`INSTAGRAM_LOGIN=instagram`) el token dura 60 días y Jarvis lo renueva solo cada semana.

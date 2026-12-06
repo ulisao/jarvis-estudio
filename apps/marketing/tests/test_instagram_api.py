@@ -25,6 +25,8 @@ REFRESH_URL = f"{ig.BASE_URL}/refresh_access_token"
 
 @pytest.fixture
 def token(settings):
+    # Login de Instagram (apps viejas): graph.instagram.com, cuenta `me`, token que se renueva.
+    settings.INSTAGRAM_LOGIN = "instagram"
     settings.INSTAGRAM_ACCESS_TOKEN = "IGTOKEN-env"
     settings.INSTAGRAM_API_VERSION = V
     settings.INSTAGRAM_METRICAS_DIAS = 90
@@ -158,8 +160,59 @@ def test_resumen_propio_ordena_por_envios_y_guardados(token, rx):
 
 
 def test_comando_guarda_token_y_sincroniza(settings, rx):
+    settings.INSTAGRAM_LOGIN = "instagram"
     settings.INSTAGRAM_ACCESS_TOKEN = ""
     settings.INSTAGRAM_API_VERSION = V
     mock_api(rx, [media("1", "Z1")])
     call_command("metricas_ig", "--token", "IGTOKEN-cmd")
     assert PublicacionIG.objects.count() == 1
+
+
+# --- login unificado (apps nuevas de Meta) ----------------------------------------------------------
+
+U = f"{ig.BASE_URL_UNIFICADO}/{V}"
+
+
+@pytest.fixture
+def unificado(settings):
+    settings.INSTAGRAM_LOGIN = "unificado"
+    settings.INSTAGRAM_USER_ID = ""
+    settings.INSTAGRAM_ACCESS_TOKEN = "SUAT-env"
+    settings.INSTAGRAM_API_VERSION = V
+    settings.INSTAGRAM_METRICAS_DIAS = 90
+    return settings
+
+
+def mock_unificado(rx, items, cuentas=({"id": "1784"},)):
+    asignadas = rx.get(url__startswith=f"{U}/me/assigned_instagram_accounts").mock(
+        return_value=httpx.Response(200, json={"data": list(cuentas)})
+    )
+    rx.get(url__startswith=f"{U}/1784/media").mock(return_value=httpx.Response(200, json={"data": items}))
+    rx.get(url__regex=re.escape(f"{U}/") + r"\d+/insights").mock(
+        return_value=httpx.Response(200, json=insights(reach=300, saved=5, shares=4, views=600, total_interactions=30))
+    )
+    return asignadas
+
+
+def test_unificado_usa_la_cuenta_asignada_y_no_renueva(unificado, rx):
+    crear_pieza(link="https://www.instagram.com/p/U1/")
+    mock_unificado(rx, [media("55", "U1")])
+    res = ig.sincronizar()
+    assert res.publicaciones == 1 and res.piezas_actualizadas == 1
+    assert PublicacionIG.objects.get().alcance == 300
+    urls = [str(c.request.url) for c in rx.calls]
+    assert not any("graph.instagram.com" in u or "refresh" in u for u in urls)
+    assert ig._token_guardado()[0] == "SUAT-env"
+
+
+def test_unificado_con_user_id_fijo_no_pregunta_la_cuenta(unificado, rx):
+    unificado.INSTAGRAM_USER_ID = "1784"
+    asignadas = mock_unificado(rx, [])
+    ig.sincronizar()
+    assert not asignadas.called
+
+
+def test_unificado_sin_cuentas_asignadas_da_error_claro(unificado, rx):
+    mock_unificado(rx, [], cuentas=())
+    with pytest.raises(ig.InstagramApiError, match="ninguna cuenta"):
+        ig.sincronizar()
