@@ -200,7 +200,7 @@ def render_aprobar(request, pk: int):
         pipeline.aprobar(render_)
     except ValueError as exc:
         return _bloque(request, render_.pieza, error=str(exc))
-    return _bloque(request, render_.pieza, mensaje="Render aprobado. Subilo a Instagram a mano.")
+    return _bloque(request, render_.pieza, mensaje="Aprobada: queda en la cola de Instagram (Marketing → Semana).")
 
 
 @staff_member_required

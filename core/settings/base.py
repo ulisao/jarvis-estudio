@@ -258,6 +258,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.recordatorio_publicar",
         "schedule": crontab(hour=9, minute=0),
     },
+    "marketing_publicar_ig": {
+        "task": "apps.marketing.tasks.publicar_programadas",
+        "schedule": crontab(minute="*/5"),
+    },
     "marketing_entrega_drive": {
         "task": "apps.marketing.tasks.entrega_semanal",
         "schedule": crontab(hour=10, minute=0, day_of_week="mon"),
@@ -330,6 +334,9 @@ INSTAGRAM_LOGIN = env_or("INSTAGRAM_LOGIN", "unificado")
 INSTAGRAM_USER_ID = env_or("INSTAGRAM_USER_ID", "")
 INSTAGRAM_API_VERSION = env_or("INSTAGRAM_API_VERSION", "v26.0")
 INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
+# Publicar en Instagram lo aprobado (apps/marketing/publicar.py). false: lo aprobado queda programado
+# pero no se sube (hasta tener el permiso instagram_content_publish y la ruta /ig/ en el túnel).
+IG_PUBLICAR_ACTIVO = env_bool("IG_PUBLICAR_ACTIVO", False)
 # Contenido completo (2026-12): guiones de reels hablados (Sonnet, lunes), piezas renderizadas
 # solas desde el banco de ideas, edición de videos crudos (FFmpeg + faster-whisper, local, sin
 # costo de API) y entrega semanal en una carpeta de Google Drive (usa el OAuth de Google Calendar

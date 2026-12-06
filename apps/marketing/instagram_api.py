@@ -183,8 +183,18 @@ class InstagramApi:
     # requests
 
     def _get(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self._pedir("GET", url, params)
+
+    def _post(self, url: str, data: dict[str, Any]) -> dict[str, Any]:
+        """POST con el formulario en el cuerpo (publicación de contenido, `publicar.py`)."""
+        return self._pedir("POST", url, data)
+
+    def _pedir(self, metodo: str, url: str, params: dict[str, Any] | None) -> dict[str, Any]:
         try:
-            resp = self.http.get(url, params=params, timeout=TIMEOUT_S)
+            if metodo == "POST":
+                resp = self.http.post(url, data=params, timeout=TIMEOUT_S)
+            else:
+                resp = self.http.get(url, params=params, timeout=TIMEOUT_S)
         except httpx.HTTPError as exc:
             raise InstagramApiError(f"error de red ({type(exc).__name__})") from None
         if resp.status_code >= 400:
