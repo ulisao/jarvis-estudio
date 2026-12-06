@@ -1,7 +1,7 @@
 # Pendientes para Ulises
 
 Todo lo que los agentes no pueden hacer solos: claves reales, OAuth, pruebas con el
-celular, revisiones y aprobaciones. Lo mantiene el Despachante. Última limpieza: 2026-10-21.
+celular, revisiones y aprobaciones. Lo mantiene el Despachante. Última limpieza: 2026-10-21 (sección nueva: 2026-12-06).
 
 > Para instalar desde cero seguí [`docs/guia/01-puesta-en-marcha.md`](docs/guia/01-puesta-en-marcha.md).
 > Si algo de acá difiere, vale la guía.
@@ -9,6 +9,24 @@ celular, revisiones y aprobaciones. Lo mantiene el Despachante. Última limpieza
 **Ya hecho en la PC de desarrollo** (no hay que repetirlo salvo al mudarse al VPS, ver [0.0]):
 clave de Anthropic, bot de Telegram con webhook, túnel `jarvis.friese.com.ar`, Notion (fuentes
 cargadas en el admin), token de Cloudflare Pages y Apify.
+
+## Auditoría 2026-12 (PRs 12 a 20)
+
+Mergeá en el orden que quieras. Después de cada merge: `git pull` y lo que diga la tabla.
+Si hay migraciones: `docker compose run --rm web python manage.py migrate`. Siempre al final:
+`docker compose up -d --force-recreate web worker beat` y Ctrl+Shift+R en el panel.
+
+| PR | Migración | Rebuild | Qué más hacer vos |
+| --- | --- | --- | --- |
+| 12 · Tests en GitHub | no | no | Nada (mirá la pestaña Actions) |
+| 13 · Pantalla Sistema | sí (`sistema/0001`) | no | Nada |
+| 14 · Avisos en el panel | sí (`bot/0001`) | no | Nada. `AVISOS_TELEGRAM=true` solo si querés copia por Telegram |
+| 15 · Bandeja con botones | sí (`estudio/0008`) | no | Nada |
+| 16 · Publicar en Instagram | sí (`marketing/0006`) | no | Meta: permiso `instagram_content_publish` + token nuevo en `INSTAGRAM_ACCESS_TOKEN`. Cloudflare: path `^/ig/.*` → `HTTP web:8000` en el host público. `.env`: `IG_PUBLICAR_ACTIVO=true` |
+| 17 · Resultado de visitas | sí (`leads/0008`) | no | Nada |
+| 18 · Presupuesto automático | no | no | `.env`: `PRESUPUESTO_PRECIO_HORA_ARS=<tu precio>` |
+| 19 · Backup a Drive | no | **sí** (`docker compose build`) | `.env`: `BACKUP_DRIVE_ACTIVO=true` |
+| 20 · Quitar lo que sobra | no | no | Si el `.env` dice `PERSONAL_BACKEND=notion`, avisar antes |
 
 ## Seguridad (blindaje 2026-10-28)
 

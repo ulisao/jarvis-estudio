@@ -16,7 +16,7 @@ anotalo ahí y en `docs/decisiones.md`.
 
 Django 5 (el Django Admin es el CRM; sin DRF) · Celery + Redis + beat · Postgres 16 ·
 Anthropic SDK (`claude-haiku-4-5` por defecto, `claude-sonnet-5` solo en los planes de trabajo de Consultas y los guiones de marketing) ·
-python-telegram-bot (webhook) · Notion API · pytest + pytest-django,
+python-telegram-bot (webhook, opcional desde 2026-12: los avisos van al panel, `/panel/avisos/`) · pytest + pytest-django,
 respx/responses para mockear HTTP, freezegun. Corre en un VPS con Docker Compose.
 
 ## Estructura
