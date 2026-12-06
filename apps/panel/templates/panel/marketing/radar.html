@@ -1,0 +1,64 @@
+{% extends "panel/base.html" %}
+{% block title %}Marketing · Radar{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Marketing · radar</span><h1>Qué está <em>funcionando</em> afuera</h1>
+  <p class="muted lede">Todos los lunes Jarvis mira a la competencia y a los referentes, detecta lo que explotó y lo resume en un brief.</p></div>
+  {% if briefs|length > 1 %}<form method="get" class="inline-form"><select class="input" name="semana" onchange="this.form.submit()" aria-label="Brief de otra semana">
+    {% for b in briefs %}<option value="{{ b.semana|date:'Y-m-d' }}"{% if b == brief %} selected{% endif %}>Brief del {{ b.semana|date:"j/n/Y" }}</option>{% endfor %}</select></form>{% endif %}
+</div>
+{% include "panel/partials/marketing_tabs.html" %}
+
+<div class="grid grid--detail">
+  <div class="stack">
+    <section class="card card--glow">
+      {% if brief %}<span class="label">Brief del {{ brief.semana|date:"j \d\e F" }}</span><div class="md brief">{{ brief_html }}</div>
+      {% else %}<p class="muted">Todavía no hay brief. Necesita <span class="mono">RADAR_ACTIVO=true</span> y corre los lunes.</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h3 class="card__title">Posts y reels virales</h3>{% if tendencias %}<span class="badge">{{ tendencias|length }}</span>{% endif %}</div>
+      {% if tendencias %}
+      <div class="trend-grid">{% for t in tendencias %}
+        <a class="trend" href="{{ t.url }}" target="_blank" rel="noopener noreferrer">
+          <span class="slot__top"><span class="slot__fmt">{{ t.tipo }}</span><span class="mono muted">{{ t.cuenta|default:t.fuente }}</span></span>
+          <span class="small">{{ t.caption|truncatechars:120 }}</span>
+          <span class="trend__nums mono">{% if t.vistas %}{{ t.vistas|floatformat:"0g" }} vistas · {% endif %}{% if t.likes %}{{ t.likes|floatformat:"0g" }} ♥{% endif %}</span>
+          {% if t.idea %}<span class="trend__idea">→ {{ t.idea }}</span>{% endif %}
+        </a>{% endfor %}</div>
+      {% else %}<p class="muted small">{% if tendencias_instaladas %}Esta semana todavía no se buscaron tendencias.{% else %}La búsqueda de posts y reels virales por hashtag llega con la próxima actualización del equipo de marketing.{% endif %}</p>{% endif %}
+    </section>
+
+    <section class="card card--flush">
+      <div class="card__head pad"><h3 class="card__title">Lo que explotó en la competencia (45 días)</h3></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Cuenta</th><th>Post</th><th class="right">× su promedio</th><th class="right">Likes</th><th class="right">Vistas</th></tr></thead><tbody>
+        {% for p in outliers %}<tr><td class="mono">@{{ p.cuenta.usuario }}</td>
+          <td>{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.caption|default:"(sin texto)"|truncatechars:90 }}</a>{% else %}{{ p.caption|truncatechars:90 }}{% endif %}
+            <small class="muted block">{% if p.es_reel %}Reel{% else %}{{ p.tipo|default:"Post" }}{% endif %} · {{ p.fecha|date:"d/m" }}</small></td>
+          <td class="right mono up">{{ p.factor|floatformat:1 }}×</td><td class="right mono">{{ p.likes|default_if_none:"—" }}</td><td class="right mono">{{ p.vistas|default_if_none:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="muted">Sin posts destacados todavía.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+  </div>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card__head"><h3 class="card__title">Sonidos en tendencia</h3></div>
+      {% if sonidos %}<ol class="sound-list">{% for s in sonidos %}
+        <li><span><strong>{{ s.cancion|default:"Audio original" }}</strong><small class="muted block">{{ s.artista|default:s.cuenta }}{% if s.usos %} · en {{ s.usos }} reel{{ s.usos|pluralize:"es" }} virales{% endif %}</small>
+          {% if s.idea %}<small class="block">→ {{ s.idea }}</small>{% endif %}</span>
+          {% if s.url %}<a class="btn btn--ghost btn--sm" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">Escuchar</a>{% endif %}</li>{% endfor %}</ol>
+      {% else %}<p class="muted small">Cuando el radar lea reels virales, acá aparecen los audios que más se repiten.</p>{% endif %}
+    </section>
+    <section class="card">
+      <h3 class="card__title">Cuentas que mira</h3>
+      <ul class="rows">{% for c in cuentas %}
+        <li><span><a href="https://instagram.com/{{ c.usuario }}" target="_blank" rel="noopener noreferrer">@{{ c.usuario }}</a>
+          <small class="muted block">{{ c.get_tipo_display }}{% if c.seguidores %} · {{ c.seguidores|floatformat:"0g" }} seguidores{% endif %}</small>
+          {% if c.error %}<small class="down block">{{ c.error }}</small>{% endif %}</span>
+          {% if not c.activa %}<span class="chip">pausada</span>{% endif %}</li>
+      {% empty %}<li class="muted">Sin cuentas cargadas.</li>{% endfor %}</ul>
+      <a class="small" href="/admin/marketing/cuentareferencia/">Editar en el backoffice →</a>
+    </section>
+  </aside>
+</div>
+{% endblock %}

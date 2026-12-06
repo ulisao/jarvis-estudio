@@ -1,4 +1,5 @@
-"""Navegación del sidebar. `clave` = nombre de URL en el namespace `panel` y valor de `seccion`."""
+"""Navegación del sidebar, ordenada por área. `clave` = nombre de URL en el namespace `panel` y
+valor de `seccion` (el ítem que se resalta)."""
 
 from __future__ import annotations
 
@@ -6,17 +7,41 @@ from __future__ import annotations
 NAV = [
     ("inicio", "Inicio", "home", "principal"),
     ("hoy", "Hoy", "bolt", "principal"),
-    ("leads", "Leads", "target", "principal"),
-    ("consultas", "Consultas", "inbox", "principal"),
+    # Ventas: de dónde sale la plata nueva
+    ("leads", "Leads", "target", "ventas"),
+    ("consultas", "Consultas", "inbox", "ventas"),
+    ("presupuestos", "Presupuestos", "file", "ventas"),
+    ("embudo", "Embudo", "funnel", "ventas"),
+    # Marketing: el equipo de Instagram
+    ("marketing", "Esta semana", "spark", "marketing"),
+    ("contenido", "Contenido", "film", "marketing"),
+    ("marketing_produccion", "Guiones y videos", "mic", "marketing"),
+    ("marketing_radar", "Radar y tendencias", "radar", "marketing"),
+    ("marketing_metricas", "Métricas", "chart", "marketing"),
+    # Día a día
     ("agenda", "Agenda", "calendar", "trabajo"),
     ("proyectos", "Proyectos", "layers", "trabajo"),
     ("ideas", "Ideas", "bulb", "trabajo"),
     ("contactos", "Contactos", "users", "trabajo"),
-    ("presupuestos", "Presupuestos", "inbox", "estudio"),
-    ("cobros", "Cobros", "coins", "estudio"),
-    ("finanzas", "Finanzas", "coins", "estudio"),
-    ("contenido", "Contenido", "film", "estudio"),
-    ("embudo", "Embudo", "target", "estudio"),
-    ("costos", "Costos", "gauge", "estudio"),
+    # Plata
+    ("cobros", "Cobros", "coins", "plata"),
+    ("finanzas", "Finanzas", "wallet", "plata"),
+    ("costos", "Costos de IA", "gauge", "plata"),
 ]
-GRUPOS = [("principal", None), ("trabajo", "Trabajo"), ("estudio", "Estudio")]
+GRUPOS = [
+    ("principal", None),
+    ("ventas", "Ventas"),
+    ("marketing", "Marketing"),
+    ("trabajo", "Día a día"),
+    ("plata", "Plata"),
+]
+
+# Pestañas del área de marketing (clave de URL, etiqueta). Todas comparten la barra de pestañas.
+MARKETING_TABS = [
+    ("marketing", "Semana"),
+    ("contenido", "Calendario"),
+    ("marketing_produccion", "Guiones y videos"),
+    ("marketing_radar", "Radar y tendencias"),
+    ("marketing_metricas", "Métricas"),
+    ("estrategia", "Estrategia"),
+]

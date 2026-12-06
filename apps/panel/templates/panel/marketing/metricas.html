@@ -1,0 +1,44 @@
+{% extends "panel/base.html" %}
+{% block title %}Marketing · Métricas{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Marketing · métricas de @estudiobaretta</span><h1>Qué te está <em>rindiendo</em></h1>
+  <p class="muted lede">Sale de la API de Instagram (se sincroniza sola). <span class="mono">e+g</span> = envíos×2 + guardados cada 100 personas alcanzadas: lo que más empuja el algoritmo.</p></div>
+  {% if ultima_sync %}<span class="chip mono">sync {{ ultima_sync|date:"d/m H:i" }}</span>{% endif %}
+</div>
+{% include "panel/partials/marketing_tabs.html" %}
+
+{% if not hay_datos %}
+<section class="card"><p>Todavía no hay publicaciones sincronizadas.</p>
+  <p class="muted small">Hace falta el token de Instagram cargado en el servidor (<span class="mono">manage.py metricas_ig --token ...</span>). Después se actualiza solo.</p></section>
+{% else %}
+<div class="grid grid--4">
+  {% for nombre, k in kpis.items %}
+  <section class="card kpi kpi--sm">
+    <span class="label">{{ nombre|capfirst }} · 30 días</span>
+    <div class="kpi__num">{{ k.valor|floatformat:"0g" }}</div>
+    {% if k.delta is not None %}<span class="chip {% if k.delta >= 0 %}chip--up{% else %}chip--down{% endif %}">{% if k.delta >= 0 %}▲{% else %}▼{% endif %} {{ k.delta }}% vs. 30 días antes</span>
+    {% else %}<span class="muted small">sin datos del mes anterior</span>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+{% if pocos_datos %}<p class="card card--sm small">Con menos de 12 publicaciones los promedios por día y franja son orientativos: tomalos como pista, no como regla.</p>{% endif %}
+
+<div class="grid grid--3">
+  <section class="card"><h3 class="card__title">Por formato</h3>{% include "panel/partials/rank_bars.html" with filas=por_formato max=max_alcance %}</section>
+  <section class="card"><h3 class="card__title">Por día</h3>{% include "panel/partials/rank_bars.html" with filas=por_dia max=max_alcance %}</section>
+  <section class="card"><h3 class="card__title">Por franja horaria</h3>{% include "panel/partials/rank_bars.html" with filas=por_franja max=max_alcance %}</section>
+</div>
+
+<section class="card card--flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Publicación</th><th>Formato</th><th class="right">Alcance</th><th class="right">Guardados</th><th class="right">Envíos</th><th class="right">e+g</th></tr></thead><tbody>
+    {% for f in filas %}<tr>
+      <td>{% if f.p.permalink %}<a href="{{ f.p.permalink }}" target="_blank" rel="noopener noreferrer">{{ f.p.caption|default:"(sin texto)"|truncatechars:80 }}</a>{% else %}{{ f.p.caption|truncatechars:80 }}{% endif %}
+        <small class="muted block mono">{{ f.p.fecha|date:"D d/m H:i" }}</small></td>
+      <td>{{ f.formato }}</td><td class="right mono">{{ f.p.alcance|default_if_none:"—" }}</td><td class="right mono">{{ f.p.guardados|default_if_none:"—" }}</td>
+      <td class="right mono">{{ f.p.compartidos|default_if_none:"—" }}</td><td class="right mono">{{ f.tasa|default_if_none:"—" }}</td></tr>
+    {% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+{% endblock %}

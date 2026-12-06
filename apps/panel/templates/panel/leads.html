@@ -1,12 +1,18 @@
 {% extends "panel/base.html" %}
 {% block title %}Leads{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Leads</h1>
+<div class="page-head"><div><span class="label">Ventas</span><h1>Leads</h1>
+  <p class="muted lede">Comercios de la zona que Jarvis encontró, puntuó e investigó. Los mejores traen dossier y demo.</p></div>
   <div class="seg" role="tablist">
     <a class="seg__item{% if vista == 'tablero' %} is-active{% endif %}" href="?vista=tablero">Tablero</a>
     <a class="seg__item{% if vista == 'tabla' %} is-active{% endif %}" href="?vista=tabla">Tabla</a>
+    <a class="seg__item{% if vista == 'demos' %} is-active{% endif %}" href="?vista=demos">Dossiers y demos{% if demos_a_confirmar %} <span class="badge">{{ demos_a_confirmar }}</span>{% endif %}</a>
   </div>
 </div>
+
+{% if vista == 'demos' %}
+{% include "panel/partials/leads_demos.html" %}
+{% else %}
 
 <form class="filters card" method="get">
   <input type="hidden" name="vista" value="{{ vista }}">
@@ -49,5 +55,6 @@
   </section>
   {% endfor %}
 </div>
+{% endif %}
 {% endif %}
 {% endblock %}

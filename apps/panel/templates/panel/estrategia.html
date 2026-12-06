@@ -1,10 +1,11 @@
 {% extends "panel/base.html" %}
 {% block title %}Estrategia de Instagram{% endblock %}
 {% block content %}
-<div class="page-head"><div><a class="muted small" href="{% url 'panel:contenido' %}">← Contenido</a>
+<div class="page-head"><div>
   <span class="label block">Estrategia de marca · Instagram · 2026</span>
   <h1>Estudio Baretta: <em>presencia seria, humana y de confianza</em></h1></div></div>
 
+{% include "panel/partials/marketing_tabs.html" %}
 <nav class="chips strat-nav" aria-label="Secciones de la estrategia">
   <a class="chip" href="#agente">Agente</a><a class="chip" href="#base">1 · La base</a><a class="chip" href="#sistema">2 · Sistema de contenido</a>
   <a class="chip" href="#calendario">3 · Calendario de arranque</a><a class="chip" href="#producir">4 · Cómo producir</a>

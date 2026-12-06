@@ -13,6 +13,7 @@ from . import (
     views_ideas,
     views_leads,
     views_marketing,
+    views_marketing_hub,
     views_negocio,
     views_proyectos,
 )
@@ -96,6 +97,12 @@ urlpatterns = [
     path("contenido/render/<int:pk>/aprobar/", views_marketing.render_aprobar, name="render_aprobar"),
     path("contenido/render/<int:pk>/rechazar/", views_marketing.render_rechazar, name="render_rechazar"),
     path("contenido/estrategia/ideas/", views_marketing.estrategia_ideas, name="estrategia_ideas"),
+    # Área de marketing (2026-12): semana, guiones y videos, radar y tendencias, métricas
+    path("marketing/", views_marketing_hub.semana, name="marketing"),
+    path("marketing/guiones-y-videos/", views_marketing_hub.produccion, name="marketing_produccion"),
+    path("marketing/guiones/<int:pk>/grabado/", views_marketing_hub.guion_grabado, name="guion_grabado"),
+    path("marketing/radar/", views_marketing_hub.radar, name="marketing_radar"),
+    path("marketing/metricas/", views_marketing_hub.metricas, name="marketing_metricas"),
     # Archivos adjuntos y caption (S2)
     path("archivos/<str:modelo>/<int:pk>/subir/", views_archivos.archivos_subir, name="archivos_subir"),
     path("archivos/<str:modelo>/<int:pk>/zip/", views_archivos.archivos_zip, name="archivos_zip"),
@@ -112,6 +119,7 @@ urlpatterns = [
     path("leads/<int:pk>/descartar/", views_leads.lead_descartar, name="lead_descartar"),
     path("leads/<int:pk>/nota/", views_leads.lead_nota, name="lead_nota"),
     path("leads/<int:pk>/demo/", views_leads.lead_demo, name="lead_demo"),
+    path("leads/<int:pk>/demo/construir/", views_leads.lead_demo_construir, name="lead_demo_construir"),
     path("leads/<int:pk>/instagram/<str:archivo>", views_leads.lead_instagram_foto, name="lead_instagram_foto"),
     # Consultas y planes (11.P2)
     path("consultas/", views_consultas.consultas, name="consultas"),

@@ -23,8 +23,8 @@
     </a>
     {% panel_sidebar %}
     <a class="promo" href="/admin/">
-      <span class="promo__ico">{% icon 'bolt' 16 %}</span>
-      <span><strong>Backoffice</strong><small>Admin de Django, datos crudos</small></span>
+      <span class="promo__ico">{% icon 'gear' 16 %}</span>
+      <span><strong>Backoffice</strong><small>Datos crudos y ajustes</small></span>
     </a>
   </aside>
   <label for="nav-toggle" class="scrim" aria-hidden="true"></label>
@@ -36,7 +36,7 @@
         <span class="avatar">U</span>
         <span class="user__txt"><small>@{{ request.user.username }}</small><strong>{{ request.user.get_full_name|default:request.user.username }}</strong></span>
       </div>
-      {% block topbar_cta %}<a class="btn btn--primary" href="{% url 'panel:leads' %}">Leads {% icon 'arrow' 14 %}</a>{% endblock %}
+      {% block topbar_cta %}{% endblock %}
       <div class="topbar__right">
         <a class="icon-btn" href="{% url 'panel:consultas' %}" title="Consultas">{% icon 'bell' %}</a>
         <form class="search" role="search" onsubmit="return false">
@@ -46,7 +46,6 @@
                  hx-target="#resultados-busqueda" aria-label="Búsqueda global">
           <div id="resultados-busqueda" class="search__results"></div>
         </form>
-        <a class="btn btn--ghost" href="/admin/">{% icon 'gear' 16 %}<span class="hide-sm">Backoffice</span></a>
       </div>
     </header>
 

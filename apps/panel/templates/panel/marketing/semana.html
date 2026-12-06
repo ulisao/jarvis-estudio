@@ -1,0 +1,79 @@
+{% extends "panel/base.html" %}
+{% load panel_tags %}
+{% block title %}Marketing · Semana{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">Marketing · semana del {{ semana|date:"j/n" }} al {{ fin|date:"j/n" }}</span>
+    <h1>Qué subir <em>esta semana</em></h1>
+    <p class="muted lede">{{ total_publicaciones }} publicación{{ total_publicaciones|pluralize:"es" }} planeada{{ total_publicaciones|pluralize }}{% for f, n in por_formato %} · {{ n }} {{ f|lower }}{% endfor %}.</p></div>
+  <div class="seg"><a class="seg__item" href="?semana={{ anterior|date:'Y-m-d' }}" aria-label="Semana anterior">←</a>
+    <a class="seg__item" href="{% url 'panel:marketing' %}">Hoy</a>
+    <a class="seg__item" href="?semana={{ siguiente|date:'Y-m-d' }}" aria-label="Semana siguiente">→</a></div>
+</div>
+{% include "panel/partials/marketing_tabs.html" %}
+
+<section class="week-plan" aria-label="Plan de la semana">
+  {% for d in dias %}
+  <article class="plan-day{% if d.es_hoy %} is-hoy{% endif %}{% if not d.items %} is-empty{% endif %}">
+    <header><span class="label">{{ d.corto }}</span><span class="plan-day__n">{{ d.fecha.day }}</span>{% if d.es_hoy %}<span class="chip chip--violet">hoy</span>{% endif %}</header>
+    {% for it in d.items %}
+    <a class="slot slot--{{ it.formato|default:'otro' }}"{% if it.url %} href="{{ it.url }}"{% endif %}>
+      <span class="slot__top"><span class="slot__fmt">{{ it.formato_label }}</span>{% if it.hora %}<span class="mono">{{ it.hora|time:"H:i" }}</span>{% endif %}</span>
+      {% if it.titulo %}<strong>{{ it.titulo|truncatechars:70 }}</strong>{% endif %}
+      {% if it.motivo %}<small class="muted">{{ it.motivo }}</small>{% endif %}
+      {% if it.estado %}<span class="chip chip--{{ it.estado }}">{{ it.estado }}</span>{% endif %}
+    </a>
+    {% empty %}
+    <p class="plan-day__rest">{{ d.descanso|default:"Sin publicación" }}</p>
+    {% endfor %}
+  </article>
+  {% endfor %}
+</section>
+{% if plan.cantidades %}<p class="muted small">Esta semana: {{ plan.cantidades.reels }} reel{{ plan.cantidades.reels|pluralize:"s" }} · {{ plan.cantidades.carruseles }} carrusel{{ plan.cantidades.carruseles|pluralize:"es" }} · {{ plan.cantidades.historias }} historia{{ plan.cantidades.historias|pluralize }}{% if plan.cantidades.motivo %}. {{ plan.cantidades.motivo }}{% endif %}</p>{% endif %}
+{% if not plan_instalado %}<p class="muted small">El calendario sale de las piezas con fecha. Cuando el equipo de marketing calcule el plan (días, horas y formato con motivo), aparece acá solo.</p>{% endif %}
+
+<div class="grid grid--3">
+  <section class="card">
+    <div class="card__head"><h3 class="card__title">Mejores horarios</h3></div>
+    {% if mejores_horarios %}
+    <ul class="rows">{% for h in mejores_horarios %}
+      <li><span>{{ h.dia }} <span class="mono">{{ h.hora }}</span></span><small class="chip">{{ h.fuente }}</small></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">Se calculan con tus métricas de Instagram. Mirá la pestaña <a href="{% url 'panel:marketing_metricas' %}">Métricas</a> para ver qué día y franja te rinden más.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card__head"><h3 class="card__title">Guiones para grabar</h3>{% if guiones %}<span class="badge">{{ guiones_pendientes }} de {{ guiones|length }}</span>{% endif %}</div>
+    <ul class="rows">{% for g in guiones %}
+      <li><span{% if g.grabado %} class="is-done"{% endif %}>{{ g.titulo }}<small class="muted block">{{ g.gancho|truncatechars:90 }}</small></span>
+        <form method="post" action="{% url 'panel:guion_grabado' g.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="semana">
+          <button class="btn btn--ghost btn--sm" type="submit">{% if g.grabado %}Grabado ✓{% else %}Marcar grabado{% endif %}</button></form></li>
+    {% empty %}<li class="muted">Los guiones de la semana llegan los lunes a las 08:20.</li>{% endfor %}</ul>
+    <a class="small" href="{% url 'panel:marketing_produccion' %}">Ver guiones completos →</a>
+  </section>
+
+  <section class="card">
+    <div class="card__head"><h3 class="card__title">Carpeta de Drive</h3></div>
+    {% if entrega and entrega.link %}
+      <p>Todo lo de la semana (brief, ideas, guiones, piezas y videos) está en una carpeta.</p>
+      <a class="btn btn--primary btn--sm" href="{{ entrega.link }}" target="_blank" rel="noopener">Abrir en Drive {% icon 'arrow' 14 %}</a>
+      {% if entrega.error %}<p class="small down">{{ entrega.error|truncatechars:160 }}</p>{% endif %}
+    {% else %}<p class="muted small">Se arma los lunes a las 10:00 (si Drive está conectado).</p>{% endif %}
+  </section>
+</div>
+
+<div class="grid grid--2">
+  <section class="card card--glow">
+    <div class="card__head"><h3 class="card__title">Qué dice el radar</h3><a class="btn btn--ghost btn--sm" href="{% url 'panel:marketing_radar' %}">Ver brief y tendencias</a></div>
+    {% if plan_html %}<div class="md">{{ plan_html }}</div>
+    {% elif brief %}<p class="label">Brief del {{ brief.semana|date:"j/n" }}</p><div class="md">{{ brief_html }}</div>
+    {% else %}<p class="muted">Todavía no hay brief. El radar corre los lunes y mira a la competencia.</p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card__head"><h3 class="card__title">Piezas para aprobar</h3><a class="btn btn--ghost btn--sm" href="{% url 'panel:contenido' %}?vista=tablero">Tablero</a></div>
+    <ul class="rows">{% for r in renders_para_aprobar %}
+      <li><a href="{% url 'panel:pieza_detalle' r.pieza_id %}">{{ r.pieza.idea|truncatechars:70 }}</a><span class="chip chip--programado">v{{ r.version }} lista</span></li>
+    {% empty %}<li class="muted">Nada esperando aprobación.</li>{% endfor %}</ul>
+    <p class="muted small">Presupuesto de marketing del mes: <span class="mono">US$ {{ gasto.guiones|floatformat:"2u" }}</span> de <span class="mono">US$ {{ gasto.tope|floatformat:"2u" }}</span></p>
+  </section>
+</div>
+{% endblock %}

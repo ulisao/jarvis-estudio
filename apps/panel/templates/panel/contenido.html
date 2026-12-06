@@ -1,22 +1,22 @@
 {% extends "panel/base.html" %}
 {% block title %}Contenido{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Contenido</h1>
-  <div class="inline-form">
-    <div class="seg">
-      {% for v, l in vistas %}<a class="seg__item{% if v == vista %} is-active{% endif %}" href="?vista={{ v }}">{{ l }}</a>{% endfor %}
-    </div>
-    <a class="btn btn--ghost" href="{% url 'panel:estrategia' %}">Estrategia</a>
+<div class="page-head"><div><span class="label">Marketing · contenido</span><h1>Piezas y <em>calendario</em></h1></div>
+  <div class="seg">
+    {% for v, l in vistas %}<a class="seg__item{% if v == vista %} is-active{% endif %}" href="?vista={{ v }}">{{ l }}</a>{% endfor %}
   </div>
 </div>
+{% include "panel/partials/marketing_tabs.html" %}
 
-<p class="card card--sm small" id="marketing-gasto">Marketing del mes: guiones <strong class="mono">US$ {{ marketing_gasto.guiones|floatformat:"2u" }}</strong>
-  de <span class="mono">US$ {{ marketing_gasto.tope|floatformat:"2u" }}</span> (tope mensual) · ideas <span class="mono">US$ {{ marketing_gasto.ideas|floatformat:"2u" }}</span></p>
-
-<form class="card card--sm" method="post" action="{% url 'panel:pieza_crear' %}">{% csrf_token %}
-  <div class="form-row">{% include "panel/partials/campos.html" %}
-    <div class="field field--btn"><button class="btn btn--primary" type="submit">Nueva pieza</button></div></div>
-</form>
+<details class="card card--sm nueva">
+  <summary class="nueva__sum"><span class="btn btn--primary btn--sm">+ Nueva pieza</span>
+    <span class="muted small" id="marketing-gasto">Marketing del mes: guiones <strong class="mono">US$ {{ marketing_gasto.guiones|floatformat:"2u" }}</strong>
+    de <span class="mono">US$ {{ marketing_gasto.tope|floatformat:"2u" }}</span> · ideas <span class="mono">US$ {{ marketing_gasto.ideas|floatformat:"2u" }}</span></span></summary>
+  <form method="post" action="{% url 'panel:pieza_crear' %}">{% csrf_token %}
+    <div class="form-row">{% include "panel/partials/campos.html" %}
+      <div class="field field--btn"><button class="btn btn--primary" type="submit">Crear</button></div></div>
+  </form>
+</details>
 
 {% if vista == 'calendario' %}
 <section class="card">

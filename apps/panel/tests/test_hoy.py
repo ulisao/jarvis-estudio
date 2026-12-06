@@ -33,6 +33,11 @@ def test_hoy_requiere_staff(client):
     assert client.get(reverse("panel:hoy")).status_code == 302
 
 
-def test_el_inicio_incluye_hoy_y_conserva_sus_widgets(staff_client):
+def test_el_inicio_tiene_bandeja_unica_y_las_cuatro_areas(staff_client):
+    """Desde la reorganización (2026-12) el inicio muestra una sola bandeja y un resumen por área;
+    el detalle del día completo vive en /panel/hoy/."""
     html = staff_client.get(reverse("panel:inicio")).content.decode()
-    assert "Qué publicar" in html and "Últimas consultas" in html and "Agenda de hoy" in html
+    assert "Para vos, ahora" in html
+    for area in ("Ventas", "Marketing", "Día a día", "Plata"):
+        assert area in html
+    assert reverse("panel:hoy") in html
