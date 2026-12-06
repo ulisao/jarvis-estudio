@@ -250,6 +250,14 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.generar_piezas_semana",
         "schedule": crontab(hour=8, minute=40, day_of_week="mon"),
     },
+    "marketing_plan_semanal": {
+        "task": "apps.marketing.tasks.plan_semanal",
+        "schedule": crontab(hour=8, minute=50, day_of_week="mon"),
+    },
+    "marketing_recordatorio_publicar": {
+        "task": "apps.marketing.tasks.recordatorio_publicar",
+        "schedule": crontab(hour=9, minute=0),
+    },
     "marketing_entrega_drive": {
         "task": "apps.marketing.tasks.entrega_semanal",
         "schedule": crontab(hour=10, minute=0, day_of_week="mon"),
@@ -337,6 +345,22 @@ VIDEO_MAX_S = int(env_or("VIDEO_MAX_S", "600"))
 VIDEO_SILENCIO_DB = int(env_or("VIDEO_SILENCIO_DB", "-35"))
 VIDEO_SILENCIO_MIN_S = float(env_or("VIDEO_SILENCIO_MIN_S", "0.6"))
 VIDEO_CAPTION_ACTIVO = env_bool("VIDEO_CAPTION_ACTIVO", True)
+# Equipo de marketing (2026-12): plan semanal (lunes 08:50) con días, horas y formato por lugar
+# (apps/marketing/plan.py + calendario.py) y radar de virales por hashtag dentro del radar del
+# domingo (apps/marketing/tendencias.py, Apify ~USD 0,16 por semana con los defaults).
+PLAN_FEED_POR_SEMANA = int(env_or("PLAN_FEED_POR_SEMANA", "4"))
+PLAN_REELS_POR_SEMANA = int(env_or("PLAN_REELS_POR_SEMANA", "2"))
+PLAN_HISTORIAS_POR_SEMANA = int(env_or("PLAN_HISTORIAS_POR_SEMANA", "3"))
+CALENDARIO_DIAS = int(env_or("CALENDARIO_DIAS", "120"))
+TENDENCIAS_ACTIVO = env_bool("TENDENCIAS_ACTIVO", True)
+TENDENCIAS_HASHTAGS = env_or(
+    "TENDENCIAS_HASHTAGS",
+    "emprendedoresargentinos,pymesargentinas,marketingdigital,emprendimiento,inteligenciaartificial,diseñoweb",
+)
+TENDENCIAS_REELS_POR_HASHTAG = int(env_or("TENDENCIAS_REELS_POR_HASHTAG", "6"))
+TENDENCIAS_POSTS_POR_HASHTAG = int(env_or("TENDENCIAS_POSTS_POR_HASHTAG", "4"))
+TENDENCIAS_DIAS = int(env_or("TENDENCIAS_DIAS", "30"))
+TENDENCIAS_GUARDAR = int(env_or("TENDENCIAS_GUARDAR", "10"))
 # Publicación del día: Ulisao manda a Telegram las placas y el caption de las piezas programadas
 # para hoy (hora de Córdoba) a la hora de la pieza, o a esta si no tiene. Independiente de MARKETING_ACTIVO.
 PUBLICACION_AVISOS_ACTIVO = env_bool("PUBLICACION_AVISOS_ACTIVO", True)

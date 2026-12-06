@@ -241,3 +241,84 @@ class EntregaSemanal(models.Model):
 
     def __str__(self) -> str:
         return f"Entrega {self.semana:%Y-%m-%d}"
+
+
+class SlotPublicacion(models.Model):
+    """Un lugar del plan semanal: qué formato sale qué día y a qué hora, y por qué."""
+
+    class Formato(models.TextChoices):
+        REEL = "reel", "Reel"
+        CARRUSEL = "carrusel", "Carrusel"
+        HISTORIA = "historia", "Historia"
+        POST = "post", "Post"
+
+    class Estado(models.TextChoices):
+        SUGERIDO = "sugerido", "Sugerido"
+        LISTO = "listo", "Listo"
+        PUBLICADO = "publicado", "Publicado"
+        SALTEADO = "salteado", "Salteado"
+
+    semana = models.DateField(db_index=True)  # lunes
+    fecha = models.DateField()
+    hora = models.TimeField()
+    formato = models.CharField(max_length=10, choices=Formato.choices)
+    pilar = models.CharField(max_length=20, blank=True)
+    motivo = models.CharField(max_length=300, blank=True)
+    pieza = models.ForeignKey(
+        "estudio.PiezaContenido", null=True, blank=True, on_delete=models.SET_NULL, related_name="slots"
+    )
+    guion = models.ForeignKey(GuionReel, null=True, blank=True, on_delete=models.SET_NULL, related_name="slots")
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.SUGERIDO)
+    avisado = models.DateTimeField(null=True, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["fecha", "hora"]
+        verbose_name = "lugar del plan"
+        verbose_name_plural = "plan de publicación"
+
+    def __str__(self) -> str:
+        return f"{self.fecha:%a %d/%m} {self.hora:%H:%M} {self.formato}"
+
+
+class Tendencia(models.Model):
+    """Lo que está explotando en el nicho (por hashtag) y los sonidos que se repiten en esos reels."""
+
+    class Tipo(models.TextChoices):
+        POST = "post", "Post"
+        REEL = "reel", "Reel"
+        SONIDO = "sonido", "Sonido"
+
+    semana = models.DateField(db_index=True)
+    tipo = models.CharField(max_length=8, choices=Tipo.choices)
+    fuente = models.CharField(max_length=120, blank=True)  # #hashtag
+    shortcode = models.CharField(max_length=40, blank=True)
+    url = models.URLField(max_length=300, blank=True)
+    cuenta = models.CharField(max_length=60, blank=True)
+    caption = models.TextField(blank=True)
+    fecha = models.DateTimeField(null=True, blank=True)
+    likes = models.IntegerField(null=True, blank=True)
+    comentarios = models.IntegerField(null=True, blank=True)
+    vistas = models.IntegerField(null=True, blank=True)
+    puntaje = models.FloatField(default=0)  # interacción por día desde que salió
+    audio_id = models.CharField(max_length=60, blank=True)
+    cancion = models.CharField(max_length=200, blank=True)
+    artista = models.CharField(max_length=200, blank=True)
+    usos = models.PositiveIntegerField(default=0)  # sonidos: en cuántos reels virales aparece
+    idea = models.TextField(blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-semana", "tipo", "-puntaje"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["semana", "tipo", "shortcode", "audio_id"], name="tendencia_semana_tipo_unica"
+            )
+        ]
+        verbose_name = "tendencia"
+        verbose_name_plural = "tendencias"
+
+    def __str__(self) -> str:
+        if self.tipo == self.Tipo.SONIDO:
+            return f"♪ {self.cancion} — {self.artista} ({self.usos})"
+        return f"{self.tipo} @{self.cuenta} {self.puntaje:.0f}"

@@ -97,6 +97,12 @@ def entregar_semana(semana: date | None = None, d: gdrive.Drive | None = None) -
 
         # El radar corre el domingo y guarda el brief con el lunes de la semana que termina.
         brief = BriefSemanal.objects.filter(semana__gte=semana - timedelta(days=7), semana__lte=semana).order_by("-semana").first()
+        from . import plan as plan_mod
+
+        plan_txt = plan_mod.texto_telegram(plan_mod.semana_a_planificar()) if plan_mod.SlotPublicacion.objects.filter(
+            semana=plan_mod.semana_a_planificar()
+        ).exists() else ""
+        doc("plan", "0 · Plan de la semana", plan_txt)
         doc("brief", "1 · Brief del radar", brief.markdown if brief else "")
         doc("ideas", "2 · Ideas de la semana", _texto_ideas())
         doc("guiones", "3 · Guiones de reels", guiones.texto_semana(semana))

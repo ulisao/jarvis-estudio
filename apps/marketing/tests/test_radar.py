@@ -25,6 +25,7 @@ def radar_on(settings):
     settings.APIFY_TOKEN = "apify-test-token"
     settings.RADAR_CUENTAS_MAX = 12
     settings.RADAR_TOPE_MENSUAL_USD = 1
+    settings.TENDENCIAS_ACTIVO = False  # los virales tienen sus tests (test_equipo.py)
     settings.APIFY_TOPE_MENSUAL_USD = 5
     CuentaReferencia.objects.all().delete()  # sin la semilla de la migración
     return settings

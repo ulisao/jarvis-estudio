@@ -30,7 +30,7 @@ def proponer_ideas_semanales() -> list[int] | None:
     return pipeline.proponer_ideas_semana()
 
 
-@shared_task(name="apps.marketing.tasks.radar_semanal", soft_time_limit=600, time_limit=660)
+@shared_task(name="apps.marketing.tasks.radar_semanal", soft_time_limit=1500, time_limit=1560)
 def radar_semanal() -> int | None:
     """Beat semanal (domingo 21:10): radar de competencia + brief. Devuelve el id del brief."""
     from . import radar
@@ -49,7 +49,11 @@ def sincronizar_metricas_ig() -> int | None:
     if not instagram_api.configurado():
         return None
     try:
-        return instagram_api.sincronizar().publicaciones
+        leidas = instagram_api.sincronizar().publicaciones
+        from . import plan
+
+        plan.marcar_publicados()
+        return leidas
     except instagram_api.InstagramApiError as exc:
         logging.getLogger(__name__).warning("métricas de Instagram: %s", exc)
         from . import radar
@@ -95,3 +99,19 @@ def limpiar_videos() -> int:
     from . import entrega
 
     return entrega.limpiar_videos()
+
+
+@shared_task(name="apps.marketing.tasks.plan_semanal")
+def plan_semanal() -> list[int] | None:
+    """Beat semanal (lunes 08:50): plan de publicación (días, horas y formato) + aviso por Telegram."""
+    from . import plan
+
+    return [s.pk for s in plan.generar_plan()] or None
+
+
+@shared_task(name="apps.marketing.tasks.recordatorio_publicar")
+def recordatorio_publicar() -> int:
+    """Beat diario (09:00): qué toca publicar hoy según el plan."""
+    from . import plan
+
+    return plan.recordatorio_del_dia()

@@ -53,7 +53,7 @@ CONCEPTO_BRIEF = "marketing_radar"
 FACTOR_OUTLIER = 2.0
 POSTS_MIN_PARA_MEDIANA = 4
 OUTLIERS_AL_BRIEF = 12
-BRIEF_MAX_TOKENS = 1800
+BRIEF_MAX_TOKENS = 2200
 TELEGRAM_MAX = 3800
 PROMPT = Path(__file__).resolve().parent / "prompts" / "brief_radar.md"
 
@@ -240,7 +240,14 @@ def datos_brief() -> dict[str, Any]:
         ],
         "propio": instagram_api.resumen_propio(),
         "ranking": estrategia.ranking(),
+        "virales_del_nicho": _virales(),
     }
+
+
+def _virales() -> dict[str, Any]:
+    from . import tendencias
+
+    return tendencias.vigentes()
 
 
 def lunes(d: date | None = None) -> date:
@@ -302,6 +309,19 @@ def radar_semanal() -> BriefSemanal | None:
     except RadarError as exc:
         _avisar(f"⚠️ Radar: no pude leer las cuentas ({exc}); uso los posts que ya tenía.")
         leido = None
+    virales = None
+    if getattr(settings, "TENDENCIAS_ACTIVO", True):
+        from . import tendencias
+
+        try:
+            virales = tendencias.leer()
+        except BudgetExceeded:
+            _avisar("⚠️ Radar: no alcanzó el tope de Apify para buscar virales esta semana.")
+        except tendencias.TendenciasError as exc:
+            _avisar(f"⚠️ Radar: no pude buscar virales ({exc}).")
+        except Exception:
+            log.exception("radar: falló la búsqueda de virales")
+            _avisar("⚠️ Radar: falló la búsqueda de virales; sigo con el brief.")
     marcar_outliers()
     try:
         brief = escribir_brief(datos_brief())
@@ -318,6 +338,8 @@ def radar_semanal() -> BriefSemanal | None:
     cabecera = f"📡 Brief de mercado, semana del {brief.semana:%d/%m}"
     if leido:
         cabecera += f" ({leido['cuentas']} cuentas, {leido['posts']} posts, US$ {brief.usd:.2f})"
+    if virales:
+        cabecera += f"\n🔥 Virales: {virales['reels']} reels, {virales['posts']} posts y {virales['sonidos']} sonidos en tendencia"
     _avisar(f"{cabecera}\n\n{brief.markdown}"[:TELEGRAM_MAX])
     return brief
 
