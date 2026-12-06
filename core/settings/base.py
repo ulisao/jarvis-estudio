@@ -301,6 +301,9 @@ CONSULTAS_RETENCION_DIAS = int(env_or("CONSULTAS_RETENCION_DIAS", "365"))
 PLANES_MAX_POR_DIA = int(env_or("PLANES_MAX_POR_DIA", "10"))
 # Techo mensual (USD) de lo que gastan los planes en Sonnet, dentro del presupuesto general.
 PLANES_TOPE_MENSUAL_USD = float(env_or("PLANES_TOPE_MENSUAL_USD", "3"))
+# Presupuesto automático (apps/estudio/negocio.py): cuando el plan de una consulta queda listo se arma
+# un borrador con horas del plan × este precio (ARS por hora). 0 = ítems en 0 para completar a mano.
+PRESUPUESTO_PRECIO_HORA_ARS = env_or("PRESUPUESTO_PRECIO_HORA_ARS", "0")
 
 # --- Presupuesto --------------------------------------------------------------
 # 2026-12-05: sube de 10/9 a 15/14 para el dossier y la demo automática de los mejores leads.

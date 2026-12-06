@@ -444,3 +444,33 @@ def test_sin_instagram_no_hay_linea_ni_propiedad_con_valor(notifier, llm, writer
     assert "Instagram" not in notifier.sent[0].text
     assert writer.published[0]["propiedades"]["Instagram"] == ""
     assert llm.calls[0][1]["consulta"]["instagram"] == ""
+
+
+PLAN_CON_ETAPAS = """# Plan
+## Etapas
+
+### Etapa 1 — Landing
+
+- **Estimación:** 6–10 h
+
+### Etapa 2 — Bot de WhatsApp
+
+- **Estimación:** 12 h
+
+## Riesgos
+nada
+"""
+
+
+def test_plan_listo_arma_presupuesto_borrador_con_precios(notifier, llm, writer, settings):
+    settings.PRESUPUESTO_PRECIO_HORA_ARS = "25000"
+    llm.work_plans = [WorkPlan(markdown=PLAN_CON_ETAPAS, titulo="Plan — Sol — web", usd=0.04)]
+    c = crear()
+    procesar_consulta(c.id)
+    p = c.presupuestos.get()
+    precios = [i.precio_unitario for i in p.items.order_by("id")]
+    assert precios == [Decimal("200000"), Decimal("300000")]  # 8 h y 12 h × 25.000
+    assert p.estado == "borrador" and "25.000" in p.notas
+    assert "Presupuesto borrador" in notifier.sent[-1].text and "500.000" in notifier.sent[-1].text
+    procesar_consulta(c.id, regenerar=True)  # regenerar no duplica
+    assert c.presupuestos.count() == 1

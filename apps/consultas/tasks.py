@@ -287,6 +287,17 @@ def procesar_consulta(self, consulta_id: int, regenerar: bool = False, publicar_
     c.save(update_fields=["plan_url", "plan_usd", "plan_generado", "plan_error", "estado", "procesando_desde"])
     cabecera = "⚠️ plan incompleto (se cortó por largo; regeneralo desde el admin)" if plan.truncado else "✅ Plan listo"
     lineas = [f"{cabecera}: {esc(plan.titulo)}", url, f"💵 US$ {c.plan_usd}"]
+    try:
+        from apps.estudio import negocio
+
+        presupuesto = negocio.presupuesto_auto(c)
+    except Exception:  # el plan ya está: un presupuesto fallido no lo tumba
+        log.exception("procesar_consulta: no se pudo armar el presupuesto de la consulta %s", c.pk)
+        presupuesto = None
+    if presupuesto is not None:
+        total = f"{presupuesto.total:,.0f}".replace(",", ".")
+        detalle = f"{total} {presupuesto.moneda}" if presupuesto.total else "precios en 0 para completar"
+        lineas.append(f"🧾 Presupuesto borrador armado: {detalle} (está en Presupuestos del panel)")
     if plan.revisar:
         lineas.append("⚠️ Revisá los prompts antes de copiarlos: traen comandos, instalaciones o links.")
     _enviar("\n".join(lineas))

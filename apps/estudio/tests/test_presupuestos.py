@@ -170,3 +170,47 @@ def test_guardar_pdf_en_consulta_y_proyecto(settings, tmp_path):
     assert a.nombre == "presupuesto-2026-001.pdf" and a.tipo == "documento" and a.tamano > 0
     assert servicios.adjuntos_de(c).count() == 1 and servicios.adjuntos_de(pr).count() == 1
     assert b.archivo.read(4) == b"%PDF"
+
+
+# --- Precios automáticos por horas (2026-12) ---------------------------------------------------
+
+
+@pytest.mark.parametrize("texto,horas", [("6–10 h", "8"), ("6-10 hs", "8"), ("4 a 6 horas", "5"), ("12 h", "12"),
+                                         ("Etapa 1 — Landing (2,5–3,5 h)", "3"), ("sin estimación", None)])
+def test_horas_de(texto, horas):
+    from apps.estudio.negocio import horas_de
+
+    assert horas_de(texto) == (Decimal(horas) if horas else None)
+
+
+def test_precio_por_horas_redondea_a_mil():
+    from apps.estudio.negocio import precio_por_horas
+
+    assert precio_por_horas(Decimal("3"), Decimal("23333")) == Decimal("70000")
+    assert precio_por_horas(None, Decimal("1000")) == 0 and precio_por_horas(Decimal(5), Decimal(0)) == 0
+
+
+def test_recalcular_reprecia_solo_items_con_horas():
+    from apps.estudio import negocio
+    from apps.estudio.models import Presupuesto, PresupuestoItem
+
+    p = Presupuesto.objects.create()
+    a = PresupuestoItem.objects.create(presupuesto=p, descripcion="Etapa 1 — Web (6–10 h)", cantidad=1, precio_unitario=0)
+    b = PresupuestoItem.objects.create(presupuesto=p, descripcion="Dominio", cantidad=1, precio_unitario=Decimal("15000"))
+    assert negocio.recalcular(p, Decimal("20000")) == 1
+    a.refresh_from_db(); b.refresh_from_db()
+    assert a.precio_unitario == Decimal("160000") and b.precio_unitario == Decimal("15000")
+
+
+def test_panel_recalcular(admin_client):
+    from django.urls import reverse
+
+    from apps.estudio.models import Presupuesto, PresupuestoItem
+
+    p = Presupuesto.objects.create()
+    PresupuestoItem.objects.create(presupuesto=p, descripcion="Etapa 1 — Web (6–10 h)", cantidad=1, precio_unitario=0)
+    html = admin_client.get(reverse("panel:presupuesto_detalle", args=[p.pk])).content.decode()
+    assert "Recalcular" in html
+    r = admin_client.post(reverse("panel:presupuesto_recalcular", args=[p.pk]), {"precio_hora": "30.000"})
+    assert r.status_code == 302 and p.total == Decimal("240000")
+    assert admin_client.post(reverse("panel:presupuesto_recalcular", args=[p.pk]), {"precio_hora": "abc"}).status_code == 400
