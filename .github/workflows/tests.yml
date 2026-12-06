@@ -1,0 +1,31 @@
+# Corre toda la suite en cada PR y en cada push a `integracion` (2026-12, auditoría).
+# Igual que en el servidor pero sin Docker: los tests usan core.settings.test (SQLite en
+# memoria, Celery eager, HTTP mockeado), así que no hacen falta Postgres, Redis ni claves.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [integracion]
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: ffmpeg (edición de videos de marketing)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Tests
+        run: pytest -p no:cacheprovider
