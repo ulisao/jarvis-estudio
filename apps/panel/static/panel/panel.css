@@ -440,3 +440,16 @@ form.card .form-row { width:100%; }
   .board { grid-auto-columns:minmax(78%,1fr); }
 }
 @media (max-width:900px) { .filters .input, .filters .input--num, .filters .btn { width:100%; min-width:0; } }
+
+/* Bandeja de aprobación: acciones en el mismo renglón (2026-12) */
+.inbox__item.has-actions { align-items:start; }
+.inbox__body { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.inbox__actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.inbox__form { display:flex; gap:6px; align-items:center; margin:0; }
+.inbox__motivo { height:30px; padding:0 10px; border-radius:var(--r-sm); border:1px solid var(--line-2); background:transparent; color:var(--bone); font:13px var(--sans); width:min(240px, 50vw); }
+.inbox__thumbs { display:flex; gap:8px; overflow-x:auto; }
+.inbox__thumbs img { height:120px; width:auto; border-radius:var(--r-sm); border:1px solid var(--line); display:block; }
+.inbox__draft { margin:0; padding:10px 12px; border-left:2px solid var(--violet); background:rgba(255,255,255,.03); font-size:13.5px; color:var(--bone); white-space:normal; }
+.flash { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+.flash__msg { margin:0; padding:10px 14px; border-radius:var(--r-sm); border:1px solid var(--line-2); background:rgba(255,255,255,.04); font-size:14px; }
+.flash__msg--error { border-color:rgba(255,140,198,.4); color:var(--rose); }

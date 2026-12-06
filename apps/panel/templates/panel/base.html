@@ -50,6 +50,7 @@
     </header>
 
     <main class="content">
+      {% if messages %}<div class="flash" role="status">{% for m in messages %}<p class="flash__msg flash__msg--{{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>
