@@ -294,9 +294,12 @@ MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "600"))
 RADAR_ACTIVO = env_bool("RADAR_ACTIVO", False)
 RADAR_CUENTAS_MAX = int(env_or("RADAR_CUENTAS_MAX", "12"))
 RADAR_TOPE_MENSUAL_USD = float(env_or("RADAR_TOPE_MENSUAL_USD", "1"))
-# Métricas automáticas del Instagram del estudio (API de Instagram con login de Instagram). El token
-# largo (60 días) se genera en el panel de Meta; Jarvis lo guarda cifrado y lo renueva solo.
+# Métricas automáticas del Instagram del estudio (API de Instagram). INSTAGRAM_LOGIN: "unificado"
+# (apps nuevas de Meta, graph.facebook.com, token que no vence) o "instagram" (apps viejas,
+# graph.instagram.com, token de 60 días que Jarvis renueva solo). Jarvis guarda el token cifrado.
 INSTAGRAM_ACCESS_TOKEN = env("INSTAGRAM_ACCESS_TOKEN", default="")
+INSTAGRAM_LOGIN = env_or("INSTAGRAM_LOGIN", "unificado")
+INSTAGRAM_USER_ID = env_or("INSTAGRAM_USER_ID", "")
 INSTAGRAM_API_VERSION = env_or("INSTAGRAM_API_VERSION", "v26.0")
 INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
 # Publicación del día: Ulisao manda a Telegram las placas y el caption de las piezas programadas

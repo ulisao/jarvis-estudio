@@ -1,4 +1,4 @@
-"""Métricas del Instagram del estudio con la API de Instagram (login de Instagram, 2026-12).
+"""Métricas del Instagram del estudio con la API de Instagram (2026-12).
 
 Reemplaza la carga a mano: cada noche `sincronizar()` lista las publicaciones de los últimos
 `INSTAGRAM_METRICAS_DIAS` días, pide sus insights y los guarda en `PublicacionIG`. Si una publicación
@@ -6,12 +6,19 @@ corresponde a una `PiezaContenido` (por el shortcode de `pieza.link`, o por la f
 sola pieza publicada sin link), copia las métricas a la pieza: así `estrategia.ranking()` aprende solo.
 `consultas` sigue siendo manual (Instagram no sabe quién escribió por WhatsApp).
 
-API (verificado el 2026-12-05 en developers.facebook.com):
-- `GET https://graph.instagram.com/<ver>/me/media?fields=...` (paginado con `paging.next`).
-- `GET https://graph.instagram.com/<ver>/<media-id>/insights?metric=...`. FEED: reach, saved, shares,
+Dos variantes de login (`INSTAGRAM_LOGIN`, verificado el 2026-12-05 en developers.facebook.com):
+- `unificado` (default; las apps nuevas de Meta solo ofrecen esta): host `graph.facebook.com`, token de
+  usuario del sistema que no vence (no se renueva). La cuenta sale de `INSTAGRAM_USER_ID` o de
+  `GET /<ver>/me/assigned_instagram_accounts` (`/me` no devuelve la cuenta de Instagram).
+- `instagram` (apps viejas con "API setup with Instagram business login"): host `graph.instagram.com`,
+  cuenta `me`, token de 60 días que se renueva solo (ver abajo).
+
+API:
+- `GET https://<host>/<ver>/<cuenta>/media?fields=...` (paginado con `paging.next`).
+- `GET https://<host>/<ver>/<media-id>/insights?metric=...`. FEED: reach, saved, shares,
   views, total_interactions; REELS: lo mismo + ig_reels_avg_watch_time. Las historias se saltean (sus
   métricas duran 24 h). Si una métrica falla para una publicación, se reintenta con las básicas.
-- Token: Instagram User token largo (60 días). `GET https://graph.instagram.com/refresh_access_token
+- Token (solo login `instagram`): Instagram User token largo (60 días). `GET https://graph.instagram.com/refresh_access_token
   ?grant_type=ig_refresh_token&access_token=...` lo renueva si tiene más de 24 h. Se renueva cada
   `RENOVAR_CADA` y se guarda cifrado en `CredencialInstagram`.
 
@@ -40,7 +47,8 @@ from .models import CredencialInstagram, PublicacionIG
 
 log = logging.getLogger(__name__)
 
-BASE_URL = "https://graph.instagram.com"
+BASE_URL = "https://graph.instagram.com"  # login de Instagram (apps viejas)
+BASE_URL_UNIFICADO = "https://graph.facebook.com"  # login unificado (apps nuevas)
 TIMEOUT_S = 30.0
 RENOVAR_CADA = timedelta(days=7)
 PAGINAS_MAX = 10
@@ -104,7 +112,10 @@ class InstagramApi:
     def __init__(self, *, http: httpx.Client | None = None) -> None:
         self.http = http or httpx.Client(timeout=TIMEOUT_S)
         self.version = getattr(settings, "INSTAGRAM_API_VERSION", "v26.0")
+        self.unificado = str(getattr(settings, "INSTAGRAM_LOGIN", "unificado")).strip().lower() != "instagram"
+        self.base = BASE_URL_UNIFICADO if self.unificado else BASE_URL
         self._token: str | None = None
+        self._cuenta: str | None = None
 
     # token
 
@@ -117,7 +128,11 @@ class InstagramApi:
         token = guardado or getattr(settings, "INSTAGRAM_ACCESS_TOKEN", "")
         if not token:
             raise InstagramApiError("falta INSTAGRAM_ACCESS_TOKEN en .env")
-        if cred is None or timezone.now() - cred.renovado >= RENOVAR_CADA:
+        if self.unificado:
+            # El token de usuario del sistema no vence: se guarda cifrado la primera vez y listo.
+            if cred is None:
+                guardar_token(token)
+        elif cred is None or timezone.now() - cred.renovado >= RENOVAR_CADA:
             token = self._renovar(token, primera=cred is None)
         self._token = token
         return token
@@ -140,6 +155,30 @@ class InstagramApi:
             return token
         guardar_token(nuevo, data.get("expires_in"))
         return nuevo
+
+    def cuenta(self) -> str:
+        """Id de la cuenta de Instagram: `me` con login de Instagram; con login unificado,
+        `INSTAGRAM_USER_ID` o la primera de `/me/assigned_instagram_accounts`."""
+        if self._cuenta:
+            return self._cuenta
+        if not self.unificado:
+            self._cuenta = "me"
+            return self._cuenta
+        fija = str(getattr(settings, "INSTAGRAM_USER_ID", "") or "").strip()
+        if fija:
+            self._cuenta = fija
+            return fija
+        data = self._get(
+            f"{self.base}/{self.version}/me/assigned_instagram_accounts",
+            {"fields": "id,username", "access_token": self.token()},
+        )
+        cuentas = [c for c in data.get("data") or [] if isinstance(c, dict) and c.get("id")]
+        if not cuentas:
+            raise InstagramApiError("el token no tiene ninguna cuenta de Instagram asignada")
+        if len(cuentas) > 1:
+            log.warning("instagram: el token tiene %d cuentas; se usa la primera (fijá INSTAGRAM_USER_ID)", len(cuentas))
+        self._cuenta = str(cuentas[0]["id"])
+        return self._cuenta
 
     # requests
 
@@ -167,7 +206,7 @@ class InstagramApi:
     def publicaciones(self, desde: datetime) -> list[dict[str, Any]]:
         """Publicaciones desde `desde` (las más nuevas primero)."""
         token = self.token()
-        url: str | None = f"{BASE_URL}/{self.version}/me/media"
+        url: str | None = f"{self.base}/{self.version}/{self.cuenta()}/media"
         params: dict[str, Any] | None = {"fields": CAMPOS_MEDIA, "limit": 50, "access_token": token}
         out: list[dict[str, Any]] = []
         for _ in range(PAGINAS_MAX):
@@ -193,7 +232,7 @@ class InstagramApi:
         producto = str(media.get("media_product_type") or "FEED").upper()
         metricas = METRICAS_REELS if producto == "REELS" else METRICAS_FEED
         token = self.token()
-        url = f"{BASE_URL}/{self.version}/{media['id']}/insights"
+        url = f"{self.base}/{self.version}/{media['id']}/insights"
         for pedido in (metricas, METRICAS_BASICAS):
             try:
                 data = self._get(url, {"metric": ",".join(pedido), "access_token": token})
