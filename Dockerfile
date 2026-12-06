@@ -10,8 +10,9 @@ WORKDIR /app
 # Las dependencias de tests van por defecto (`docker compose run web pytest`); con
 # INSTALL_DEV=false (build arg, desde el .env) la imagen queda solo con lo de runtime.
 # ffmpeg: edición de videos del agente de marketing (cortes, 9:16, subtítulos quemados).
+# postgresql-client: pg_dump del backup diario a Drive (core/backup.py); tiene que ser >= a la versión de Postgres.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg \
+ && apt-get install -y --no-install-recommends ffmpeg postgresql-client \
  && rm -rf /var/lib/apt/lists/*
 
 ARG INSTALL_DEV=true

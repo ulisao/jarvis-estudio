@@ -258,6 +258,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.recordatorio_publicar",
         "schedule": crontab(hour=9, minute=0),
     },
+    "backup_drive": {
+        "task": "core.tasks.backup_drive",
+        "schedule": crontab(hour=4, minute=20),
+    },
     "marketing_entrega_drive": {
         "task": "apps.marketing.tasks.entrega_semanal",
         "schedule": crontab(hour=10, minute=0, day_of_week="mon"),
@@ -339,6 +343,10 @@ GUIONES_TOPE_MENSUAL_USD = float(env_or("GUIONES_TOPE_MENSUAL_USD", "1"))
 MARKETING_AUTOGENERAR = int(env_or("MARKETING_AUTOGENERAR", "2"))
 DRIVE_ACTIVO = env_bool("DRIVE_ACTIVO", False)
 DRIVE_CARPETA_RAIZ = env_or("DRIVE_CARPETA_RAIZ", "Jarvis · Estudio Baretta")
+# Backup diario de la base a <DRIVE_CARPETA_RAIZ>/Backups (core/backup.py). Necesita Google autorizado con Drive.
+BACKUP_DRIVE_ACTIVO = env_bool("BACKUP_DRIVE_ACTIVO", False)
+BACKUP_DRIVE_GUARDAR = int(env_or("BACKUP_DRIVE_GUARDAR", "14"))
+BACKUP_MIN_BYTES = int(env_or("BACKUP_MIN_BYTES", "5000"))
 VIDEO_WHISPER_MODELO = env_or("VIDEO_WHISPER_MODELO", "small")
 VIDEO_MODELOS_DIR = env_or("VIDEO_MODELOS_DIR", str(BASE_DIR / ".cache" / "whisper"))
 VIDEO_MAX_S = int(env_or("VIDEO_MAX_S", "600"))
