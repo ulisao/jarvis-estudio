@@ -39,6 +39,7 @@ ICONS = {
     "mic": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     "radar": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/>',
     "chart": '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    "pulse": '<path d="M3 12h4l2-6 4 12 2-6h6"/>',
     "wallet": '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/>',
 }
 
@@ -49,6 +50,15 @@ def icon(name: str, size: int = 18):
     return mark_safe(f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" {_P} aria-hidden="true">{body}</svg>')
 
 
+def _tareas_con_problemas() -> int:
+    try:
+        from ..views_sistema import filas_tareas
+
+        return sum(1 for f in filas_tareas() if f["estado"] in ("error", "atrasada"))
+    except Exception:  # el sidebar nunca se cae por esto
+        return 0
+
+
 @register.inclusion_tag("panel/partials/sidebar.html", takes_context=True)
 def panel_sidebar(context):
     ahora = timezone.now()
@@ -57,6 +67,7 @@ def panel_sidebar(context):
             Q(status="sugerido") | Q(status="mas_tarde", next_action_at__lte=ahora)
         ).count(),
         "consultas": Consulta.objects.filter(recibida__gte=ahora - timedelta(days=7), estado="nueva").count(),
+        "sistema": _tareas_con_problemas(),
     }
     activa = context.get("seccion", "")
     grupos = []
