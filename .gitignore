@@ -48,4 +48,5 @@ piper_voices/
 *.sql.gz
 *.dump
 .wrangler/
+.cache/
 .atl-backup/

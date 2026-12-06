@@ -5,6 +5,7 @@ import { Contenido, FilaEtiquetas, Firma, contadorAuto } from "./Marco";
 import { OrbePunto } from "./Orbe";
 import { ajustarTituloEnCaja, puntoOrbe } from "./texto";
 import { COLOR, FUENTE } from "./tokens";
+import { LineaConEnfasis, segmentarEnfasis } from "./enfasis";
 import type { Portada as PortadaT } from "../guion/tipos";
 
 export const Portada: React.FC<{ e: PortadaT }> = ({ e }) => {
@@ -32,16 +33,16 @@ export const Portada: React.FC<{ e: PortadaT }> = ({ e }) => {
         <div
           style={{
             fontFamily: FUENTE.sans,
-            fontWeight: 600,
+            fontWeight: 500,
             fontSize: t.size,
             lineHeight: esReel ? (t.lineas.length === 1 ? 0.82 : 0.86) : 0.98,
             letterSpacing: "-0.05em",
             color: COLOR.enfasis,
           }}
         >
-          {t.lineas.map((linea, i) => (
+          {segmentarEnfasis(t.lineas).map((segs, i) => (
             <Entra key={i} retraso={3 + i * 4} distancia={30}>
-              {linea}
+              <LineaConEnfasis segmentos={segs} />
               {i === ultima && orbe ? <OrbePunto /> : null}
             </Entra>
           ))}
@@ -52,8 +53,8 @@ export const Portada: React.FC<{ e: PortadaT }> = ({ e }) => {
             style={{
               marginTop: 56,
               maxWidth: 820,
-              fontFamily: FUENTE.mono,
-              fontSize: esReel ? 31 : 27,
+              fontFamily: FUENTE.sans,
+              fontSize: esReel ? 34 : 30,
               lineHeight: esReel ? 1.55 : 1.5,
               color: COLOR.cuerpo,
             }}
@@ -72,8 +73,8 @@ export const Portada: React.FC<{ e: PortadaT }> = ({ e }) => {
             top: 1050,
             paddingTop: 28,
             borderTop: `2px solid ${COLOR.linea}`,
-            fontFamily: FUENTE.mono,
-            fontSize: 27,
+            fontFamily: FUENTE.sans,
+            fontSize: 30,
             lineHeight: 1.5,
             color: COLOR.cuerpo,
           }}

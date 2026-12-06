@@ -1,10 +1,11 @@
-// Approximate Geist 600 metrics (em) so big titles can be broken into lines
+// Approximate sans metrics (calibrated for Geist 600; Instrument Sans 500 is narrower, so it stays safe) (em) so big titles can be broken into lines
 // and sized before rendering. Deliberately a little conservative.
 const ESTRECHOS = new Set("ilj.,;:!'|".split(""));
 const SEMI = new Set("tfrI¿?-()".split(""));
 const ANCHOS = new Set("mwMW".split(""));
 
 function anchoCaracter(c: string): number {
+  if (c === "*") return 0; // marca de énfasis (serif), no se dibuja
   if (c === " ") return 0.27;
   if (ESTRECHOS.has(c)) return 0.28;
   if (SEMI.has(c)) return 0.4;

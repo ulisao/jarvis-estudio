@@ -109,3 +109,33 @@ Puesta en marcha (una vez):
 5. El token del login unificado (usuario del sistema) **no vence**. Deja de andar si se quita la app
    de la cuenta o la cuenta cambia de portfolio: generar otro y repetir el paso 4. Con una app vieja
    (`INSTAGRAM_LOGIN=instagram`) el token dura 60 días y Jarvis lo renueva solo cada semana.
+
+## Contenido completo (2026-12): guiones, piezas, videos y Drive
+
+El lunes, después de las ideas (08:00), Jarvis sigue solo:
+
+| Hora | Qué hace | Costo |
+| --- | --- | --- |
+| 08:20 | **Guiones de reels hablados** (`GUIONES_POR_SEMANA`, 2): gancho, tomas, cierre, texto en pantalla, plano y caption. Sonnet, con el brief del radar, tus métricas y las ideas de la semana. Llegan por Telegram y quedan en *Guiones de reels* del admin (marcá *grabado*). | ~USD 0,05 por semana; tope propio `GUIONES_TOPE_MENSUAL_USD` |
+| 08:40 | **Piezas**: renderiza las `MARKETING_AUTOGENERAR` (2) ideas más nuevas del banco (carrusel/historia) que no tienen render. Quedan *listo* para que las apruebes en el panel. | Lo de siempre por pieza (Sonnet) |
+| 10:00 | **Carpeta de Drive de la semana**: `Jarvis · Estudio Baretta/Semana AAAA-MM-DD/` con *1 · Brief del radar*, *2 · Ideas*, *3 · Guiones* (Google Docs), `Piezas/<id idea>/` (PNG + caption) y `Videos/`. Link por Telegram. Idempotente: se puede correr otra vez. | Gratis |
+| cada 30 min | **Videos**: lo que subas (desde el celular) a `Jarvis · Estudio Baretta/Entrada` se baja, se le cortan los silencios, se pasa a 9:16 (1080×1920, con fondo de la marca si era horizontal), se normaliza el audio (−14 LUFS) y se le queman subtítulos con Instrument Sans. Vuelve a `Semana…/Videos/` como `<nombre>-editado.mp4` + `.srt` + caption sugerido (Haiku); el crudo pasa a `Entrada/procesados`. | Gratis (FFmpeg + faster-whisper en el servidor); caption ~USD 0,001 |
+
+Las piezas usan el estilo de `DESIGN.md` (copia de `DESIGN.estudiobaretta.md`): fondo ink `#09090c`,
+texto bone, espectro solo en el logo y las auroras, Instrument Sans + **Instrument Serif itálica** para
+una palabra de énfasis (`*palabra*` en el guion) + IBM Plex Mono en los rótulos.
+
+A mano (sin esperar al lunes):
+
+```bash
+docker compose run --rm web python manage.py guiones_reels [--cantidad 3]
+docker compose run --rm web python manage.py editar_video media/crudo.mp4 [--sin-subtitulos]
+docker compose run --rm web python manage.py entrega_drive [--videos]
+docker compose run --rm web python manage.py simular_semana   # todo el domingo + lunes, en orden
+```
+
+Puesta en marcha de Drive (una vez): habilitar **Google Drive API** en el mismo proyecto de Google Cloud
+del calendario, dejar la pantalla de consentimiento en *In production* (en *Testing* el permiso vence a
+los 7 días), volver a correr `manage.py google_calendar_auth` (ahora pide también Drive) y poner
+`DRIVE_ACTIVO=true` en `.env`. Whisper baja su modelo (`VIDEO_WHISPER_MODELO`, *small*, ~460 MB) la
+primera vez a `.cache/whisper`.

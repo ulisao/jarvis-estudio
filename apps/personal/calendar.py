@@ -58,6 +58,9 @@ API = "https://www.googleapis.com/calendar/v3"
 SCOPES = (
     "https://www.googleapis.com/auth/calendar.events",
     "https://www.googleapis.com/auth/calendar.freebusy",
+    # Drive (2026-12): entrega semanal de marketing y carpeta de videos crudos (apps.marketing.drive).
+    # `drive` entero porque los videos los sube Ulises desde el celular (drive.file no los vería).
+    "https://www.googleapis.com/auth/drive",
 )
 DEFAULT_REDIRECT_URI = "http://127.0.0.1:8765"
 DEFAULT_SLOTS = "1-5 18:00-21:00"

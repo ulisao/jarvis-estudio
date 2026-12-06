@@ -6,7 +6,7 @@
     {
       "componente": "portada",
       "etiqueta": "Para tu negocio",
-      "titulo": "¿Necesitás una web? 5 señales",
+      "titulo": "¿Necesitás una *web*? 5 señales",
       "contador": "01 / 06",
       "texto": "Cinco señales de que tu negocio podría necesitar una web propia."
     },
@@ -39,7 +39,7 @@
     },
     {
       "componente": "cierre",
-      "cta": "Guardalo para revisarlo después."
+      "cta": "Guardalo para *revisarlo* después."
     }
   ]
 }

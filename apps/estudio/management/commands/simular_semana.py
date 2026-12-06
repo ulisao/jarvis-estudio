@@ -3,7 +3,8 @@
 Orden (el mismo que el beat, ver `CELERY_BEAT_SCHEDULE`):
   domingo: prospección → puntaje (batch + espera hasta cobrarlo) → métricas de Instagram →
            revisión semanal → radar de competencia
-  lunes:   dossiers y demos → ideas de la semana → seguimiento de leads → brief del día
+  lunes:   dossiers y demos → ideas de la semana → guiones de reels → piezas → videos de Drive →
+           carpeta de Drive de la semana → seguimiento de leads → brief del día
 
 Cada tarea corre acá mismo (no en la cola), así el paso siguiente arranca cuando termina el anterior.
 Todo lo que cada tarea manda a Telegram o guarda en el panel sale igual que en una semana normal, y
@@ -37,6 +38,10 @@ PASOS = [
     Paso("radar", "apps.marketing.tasks.radar_semanal", "Radar de competencia + brief"),
     Paso("dossiers", "apps.leads.tasks.dossiers_semanales", "Dossiers y demos"),
     Paso("ideas", "apps.marketing.tasks.proponer_ideas_semanales", "Ideas de la semana"),
+    Paso("guiones", "apps.marketing.tasks.guiones_reels_semana", "Guiones de reels hablados (Sonnet)"),
+    Paso("piezas", "apps.marketing.tasks.generar_piezas_semana", "Piezas renderizadas desde el banco de ideas"),
+    Paso("videos", "apps.marketing.tasks.procesar_videos_entrada", "Videos crudos de Drive → Entrada"),
+    Paso("entrega", "apps.marketing.tasks.entrega_semanal", "Carpeta de Drive de la semana"),
     Paso("seguimiento", "apps.estudio.tasks.seguimiento_leads", "Seguimiento de leads"),
     Paso("brief", "apps.bot.tasks.daily_brief", "Brief del día"),
 ]

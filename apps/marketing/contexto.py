@@ -124,8 +124,28 @@ def guardar_grabacion(pieza: PiezaContenido, archivo) -> Path:
         temporal.unlink(missing_ok=True)
 
 
+DESIGN_MD = Path(__file__).resolve().parent / "DESIGN.md"
+# Secciones del DESIGN.md (sistema visual de estudiobaretta) que le sirven al guionista: la voz y las
+# reglas de contenido de los posts. Los colores y tipografías los pone el render (Remotion).
+SECCIONES_ESTILO = ("Overview", "Layout", "Voice & Content Strategy", "Do's and Don'ts")
+
+
+@lru_cache(maxsize=1)
+def estilo_marca() -> str:
+    """Extracto del DESIGN.md (voz, grilla de los posts, qué sí y qué no) para el guion de cada pieza."""
+    if not DESIGN_MD.is_file():
+        return ""
+    texto = DESIGN_MD.read_text(encoding="utf-8")
+    partes = re.split(r"^## ", texto, flags=re.M)
+    elegidas = [p for p in partes[1:] if p.split("\n", 1)[0].strip() in SECCIONES_ESTILO]
+    return "\n\n".join("## " + p.strip() for p in elegidas)[:6000]
+
+
 def contexto_guion(pieza: PiezaContenido) -> dict[str, Any]:
     ctx = contexto_estudio()
+    estilo = estilo_marca()
+    if estilo:
+        ctx["estilo_marca"] = estilo
     subida = grabacion(pieza)
     if subida is not None:
         ctx["assets"] = [*ctx["assets"], subida.name]

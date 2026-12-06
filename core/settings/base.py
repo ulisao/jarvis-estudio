@@ -242,6 +242,26 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.radar_semanal",
         "schedule": crontab(hour=21, minute=10, day_of_week="sun"),
     },
+    "marketing_guiones_reels": {
+        "task": "apps.marketing.tasks.guiones_reels_semana",
+        "schedule": crontab(hour=8, minute=20, day_of_week="mon"),
+    },
+    "marketing_piezas_semana": {
+        "task": "apps.marketing.tasks.generar_piezas_semana",
+        "schedule": crontab(hour=8, minute=40, day_of_week="mon"),
+    },
+    "marketing_entrega_drive": {
+        "task": "apps.marketing.tasks.entrega_semanal",
+        "schedule": crontab(hour=10, minute=0, day_of_week="mon"),
+    },
+    "marketing_videos_entrada": {
+        "task": "apps.marketing.tasks.procesar_videos_entrada",
+        "schedule": crontab(minute="5,35"),
+    },
+    "marketing_limpiar_videos": {
+        "task": "apps.marketing.tasks.limpiar_videos",
+        "schedule": crontab(hour=4, minute=5),
+    },
     "ping_healthcheck": {
         "task": "core.tasks.ping_healthcheck",
         "schedule": crontab(minute="*/10"),
@@ -302,6 +322,21 @@ INSTAGRAM_LOGIN = env_or("INSTAGRAM_LOGIN", "unificado")
 INSTAGRAM_USER_ID = env_or("INSTAGRAM_USER_ID", "")
 INSTAGRAM_API_VERSION = env_or("INSTAGRAM_API_VERSION", "v26.0")
 INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
+# Contenido completo (2026-12): guiones de reels hablados (Sonnet, lunes), piezas renderizadas
+# solas desde el banco de ideas, edición de videos crudos (FFmpeg + faster-whisper, local, sin
+# costo de API) y entrega semanal en una carpeta de Google Drive (usa el OAuth de Google Calendar
+# con el permiso de Drive: volver a correr `manage.py google_calendar_auth`).
+GUIONES_POR_SEMANA = int(env_or("GUIONES_POR_SEMANA", "2"))
+GUIONES_TOPE_MENSUAL_USD = float(env_or("GUIONES_TOPE_MENSUAL_USD", "1"))
+MARKETING_AUTOGENERAR = int(env_or("MARKETING_AUTOGENERAR", "2"))
+DRIVE_ACTIVO = env_bool("DRIVE_ACTIVO", False)
+DRIVE_CARPETA_RAIZ = env_or("DRIVE_CARPETA_RAIZ", "Jarvis · Estudio Baretta")
+VIDEO_WHISPER_MODELO = env_or("VIDEO_WHISPER_MODELO", "small")
+VIDEO_MODELOS_DIR = env_or("VIDEO_MODELOS_DIR", str(BASE_DIR / ".cache" / "whisper"))
+VIDEO_MAX_S = int(env_or("VIDEO_MAX_S", "600"))
+VIDEO_SILENCIO_DB = int(env_or("VIDEO_SILENCIO_DB", "-35"))
+VIDEO_SILENCIO_MIN_S = float(env_or("VIDEO_SILENCIO_MIN_S", "0.6"))
+VIDEO_CAPTION_ACTIVO = env_bool("VIDEO_CAPTION_ACTIVO", True)
 # Publicación del día: Ulisao manda a Telegram las placas y el caption de las piezas programadas
 # para hoy (hora de Córdoba) a la hora de la pieza, o a esta si no tiene. Independiente de MARKETING_ACTIVO.
 PUBLICACION_AVISOS_ACTIVO = env_bool("PUBLICACION_AVISOS_ACTIVO", True)

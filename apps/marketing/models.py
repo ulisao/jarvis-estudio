@@ -159,3 +159,85 @@ class CredencialInstagram(models.Model):
 
     def __str__(self) -> str:
         return "Instagram (API)"
+
+
+# --- Contenido completo (2026-12): guiones de reels, videos editados y entrega en Drive ------------
+
+
+class GuionReel(models.Model):
+    """Guion de un reel donde Ulises sale hablando (los graba él; el agente solo escribe el guion)."""
+
+    semana = models.DateField(db_index=True)  # lunes de la semana
+    numero = models.PositiveSmallIntegerField(default=1)
+    titulo = models.CharField(max_length=200)
+    gancho = models.CharField(max_length=300, blank=True)
+    guion = models.TextField()  # Markdown: gancho, desarrollo por tomas, cierre, texto en pantalla
+    caption = models.TextField(blank=True)
+    duracion_s = models.PositiveSmallIntegerField(null=True, blank=True)
+    usd = models.DecimalField(max_digits=8, decimal_places=4, default=0)
+    grabado = models.BooleanField(default=False)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-semana", "numero"]
+        constraints = [models.UniqueConstraint(fields=["semana", "numero"], name="guion_reel_semana_numero")]
+        verbose_name = "guion de reel"
+        verbose_name_plural = "guiones de reels"
+
+    def __str__(self) -> str:
+        return f"{self.semana:%Y-%m-%d} #{self.numero} {self.titulo}"
+
+
+class VideoEditado(models.Model):
+    """Un video crudo (de la carpeta Entrada de Drive o subido a mano) y su versión editada:
+    vertical 1080x1920, sin silencios, audio normalizado y subtítulos quemados."""
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        PROCESANDO = "procesando", "Procesando"
+        LISTO = "listo", "Listo"
+        FALLIDO = "fallido", "Fallido"
+
+    origen_drive_id = models.CharField(max_length=200, blank=True, db_index=True)
+    nombre = models.CharField(max_length=255)
+    estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.PENDIENTE)
+    semana = models.DateField(null=True, blank=True)
+    duracion_original_s = models.FloatField(null=True, blank=True)
+    duracion_final_s = models.FloatField(null=True, blank=True)
+    # Rutas relativas a MEDIA_ROOT (video/<id>/...): editado.mp4, subtitulos.srt, transcripcion.txt
+    archivos = models.JSONField(default=list, blank=True)
+    transcripcion = models.TextField(blank=True)
+    caption = models.TextField(blank=True)
+    drive_link = models.URLField(max_length=500, blank=True)
+    error = models.TextField(blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-creado"]
+        verbose_name = "video editado"
+        verbose_name_plural = "videos editados"
+
+    def __str__(self) -> str:
+        return f"{self.nombre} ({self.estado})"
+
+
+class EntregaSemanal(models.Model):
+    """La carpeta de Drive de una semana (brief, ideas, guiones, piezas y videos)."""
+
+    semana = models.DateField(unique=True)  # lunes
+    carpeta_id = models.CharField(max_length=200, blank=True)
+    link = models.URLField(max_length=500, blank=True)
+    # {clave: drive_file_id} de lo ya subido, para no duplicar si se corre dos veces
+    subidos = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-semana"]
+        verbose_name = "entrega semanal"
+        verbose_name_plural = "entregas semanales"
+
+    def __str__(self) -> str:
+        return f"Entrega {self.semana:%Y-%m-%d}"

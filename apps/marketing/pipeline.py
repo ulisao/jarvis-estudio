@@ -303,3 +303,29 @@ def proponer_ideas_semana() -> list[int] | None:
         lineas.append(f"{total - len(creadas)} de {total} se descartaron (repetidas, inválidas o saturadas).")
     _avisar("\n".join(lineas))
     return [p.pk for p in creadas]
+
+
+# --- piezas automáticas de la semana (2026-12) ----------------------------------------------------
+
+
+def generar_piezas_semana(cantidad: int | None = None) -> list[int]:
+    """Genera (guion + render) las `MARKETING_AUTOGENERAR` ideas más nuevas del banco que todavía no
+    tienen render, una tras otra. Quedan `borrador` para que las apruebes; van a la carpeta de Drive.
+    Devuelve los ids de los renders listos."""
+    if not settings.MARKETING_ACTIVO:
+        return []
+    cantidad = int(settings.MARKETING_AUTOGENERAR if cantidad is None else cantidad)
+    if cantidad <= 0:
+        return []
+    candidatas = (
+        PiezaContenido.objects.filter(
+            estado=PiezaContenido.Estado.IDEA, semana=PiezaContenido.Semana.BANCO, formato__in=FORMATOS_SOPORTADOS,
+            renders__isnull=True,
+        ).order_by("-id")[:cantidad]
+    )
+    listos = []
+    for pieza in list(candidatas):
+        render = generar(pieza.pk)
+        if render is not None and render.estado == R.LISTO:
+            listos.append(render.pk)
+    return listos

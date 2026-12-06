@@ -1,29 +1,31 @@
 import type React from "react";
 
+// Paleta de DESIGN.md (2026-12): ink casi negro, texto hueso, el espectro solo en logo y auroras.
 export const COLOR = {
-  fondo: "#24213A",
-  fondoAlt1: "#1B1A26",
-  fondoAlt2: "#2B2440",
-  titulo: "#DDD8D0",
-  enfasis: "#F1EEE8",
-  etiqueta: "rgba(221,216,208,0.75)",
-  numero: "rgba(221,216,208,0.6)",
-  linea: "rgba(221,216,208,0.16)",
-  oscuro: "#221F33",
-  cuerpo: "rgba(221,216,208,0.85)",
-  tenue: "rgba(221,216,208,0.62)",
-  marca: "rgba(221,216,208,0.35)",
+  fondo: "#09090c", // ink
+  fondoAlt1: "#0e0e13", // ink-2
+  fondoAlt2: "#16161d", // ink-3
+  titulo: "#eeebe5", // bone
+  enfasis: "#eeebe5",
+  etiqueta: "#696772", // smoke (kickers mono)
+  numero: "#696772",
+  linea: "#23232b", // line
+  oscuro: "#09090c",
+  cuerpo: "#a4a1ab", // ash
+  tenue: "#696772",
+  marca: "rgba(238,235,229,0.35)",
 } as const;
 
 export const FUENTE = {
-  sans: "Geist, system-ui, sans-serif",
-  mono: '"Geist Mono", ui-monospace, monospace',
+  sans: '"Instrument Sans", system-ui, sans-serif',
+  serif: '"Instrument Serif", Georgia, serif',
+  mono: '"IBM Plex Mono", ui-monospace, monospace',
 } as const;
 
 export const MARGEN = 70;
 
 /** Gradient used for accent text (list numbers, call to action). */
-export const ACENTO = "linear-gradient(90deg, #A88CFF, #E59AD9 40%, #FF94C0 70%, #FFB47E)";
+export const ACENTO = "linear-gradient(90deg, #9d82ff, #ff8cc6 55%, #ffbd7f)";
 
 /** Gradient text: the clip makes the fill transparent. */
 export const textoAcento: React.CSSProperties = {
@@ -34,16 +36,17 @@ export const textoAcento: React.CSSProperties = {
   WebkitTextFillColor: "transparent",
 };
 
+// Aurora de fondo (DESIGN.md): violeta dominante, rosa/ámbar en una esquina, a baja opacidad.
 export const GLOW = {
-  violeta: "radial-gradient(circle, rgba(118,94,196,0.38) 0%, rgba(118,94,196,0) 65%)",
-  ambar: "radial-gradient(circle, rgba(150,100,50,0.3) 0%, rgba(150,100,50,0) 65%)",
-  teal: "radial-gradient(circle, rgba(60,120,120,0.4) 0%, rgba(60,120,120,0) 65%)",
-  vino: "radial-gradient(circle, rgba(140,52,80,0.42) 0%, rgba(140,52,80,0) 65%)",
+  violeta: "radial-gradient(circle, rgba(157,130,255,0.30) 0%, rgba(157,130,255,0) 65%)",
+  ambar: "radial-gradient(circle, rgba(255,189,127,0.16) 0%, rgba(255,189,127,0) 65%)",
+  teal: "radial-gradient(circle, rgba(127,230,255,0.10) 0%, rgba(127,230,255,0) 65%)",
+  vino: "radial-gradient(circle, rgba(255,140,198,0.16) 0%, rgba(255,140,198,0) 65%)",
 } as const;
 
 export const ORBE = {
   conico:
-    "conic-gradient(from 0deg, #E59AD9, #FF94C0 16%, #FFB47E 32%, #CFDDA2 42%, #8FE6F2 54%, #9CB8FF 68%, #A88CFF 82%, #E59AD9)",
+    "conic-gradient(from 210deg, #7fe6ff, #9d82ff, #ff8cc6, #ffbd7f, #7fe6ff)",
   sombra: "drop-shadow(0 0 22px rgba(170,140,255,0.75))",
   mascaraAnillo: "radial-gradient(farthest-side, transparent 58%, #000 60%)",
 } as const;

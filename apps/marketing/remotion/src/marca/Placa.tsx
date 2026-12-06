@@ -1,3 +1,4 @@
+import { LineaConEnfasis, segmentarEnfasis } from "./enfasis";
 import React from "react";
 import { Entra } from "./animacion";
 import { EtiquetaIlustrativa } from "./ChipDemo";
@@ -38,7 +39,7 @@ export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
               right: 40,
               top: 150,
               fontFamily: FUENTE.sans,
-              fontWeight: 600,
+              fontWeight: 500,
               fontSize: 520,
               letterSpacing: "-0.06em",
               lineHeight: 0.8,
@@ -63,16 +64,16 @@ export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
         <div
           style={{
             fontFamily: FUENTE.sans,
-            fontWeight: 600,
+            fontWeight: 500,
             fontSize: t.size,
             lineHeight: esReel ? 0.95 : 1.02,
             letterSpacing: "-0.045em",
             color: COLOR.enfasis,
           }}
         >
-          {t.lineas.map((linea, i) => (
+          {segmentarEnfasis(t.lineas).map((segs, i) => (
             <Entra key={i} retraso={2 + i * 4} distancia={26}>
-              {linea}
+              <LineaConEnfasis segmentos={segs} />
             </Entra>
           ))}
         </div>
@@ -84,8 +85,8 @@ export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
               marginTop: 48,
               paddingTop: 44,
               borderTop: `2px solid ${COLOR.linea}`,
-              fontFamily: FUENTE.mono,
-              fontSize: esReel ? 34 : 30,
+              fontFamily: FUENTE.sans,
+              fontSize: esReel ? 37 : 33,
               lineHeight: 1.55,
               color: COLOR.cuerpo,
             }}
@@ -113,7 +114,7 @@ export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
                 <span
                   style={{
                     fontFamily: FUENTE.sans,
-                    fontWeight: 600,
+                    fontWeight: 500,
                     fontSize: tamItem,
                     letterSpacing: "-0.04em",
                     lineHeight: 1.1,
@@ -126,7 +127,7 @@ export const Placa: React.FC<{ e: PlacaT }> = ({ e }) => {
                 <span
                   style={{
                     fontFamily: FUENTE.sans,
-                    fontWeight: 600,
+                    fontWeight: 500,
                     fontSize: tamItem,
                     letterSpacing: "-0.03em",
                     lineHeight: 1.1,

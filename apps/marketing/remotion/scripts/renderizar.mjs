@@ -4,6 +4,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+
+// Chrome ya instalado (opcional): sin esto Remotion usa el chrome-headless-shell que baja `browser ensure`.
+const NAVEGADOR = process.env.REMOTION_BROWSER_EXECUTABLE || null;
 import { grabacionesReferidas } from "../src/guion/validar.mjs";
 
 export const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -89,7 +92,7 @@ async function renderizarGuionPreparado({ guion, serveUrl, carpeta, onProgreso, 
     return ["reel.mp4"];
   }
   const id = guion.formato === "historia" ? "Historia" : "Carrusel";
-  const comp = await selectComposition({ serveUrl, id, inputProps: guion });
+  const comp = await selectComposition({ serveUrl, id, inputProps: guion, browserExecutable: NAVEGADOR });
   const archivos = [];
   for (let i = 0; i < guion.escenas.length; i++) {
     await renderStill({
@@ -99,6 +102,7 @@ async function renderizarGuionPreparado({ guion, serveUrl, carpeta, onProgreso, 
       frame: i,
       inputProps: guion,
       imageFormat: "png",
+      browserExecutable: NAVEGADOR,
     });
     archivos.push(nombrePlaca(i));
     onProgreso?.((i + 1) / guion.escenas.length);
