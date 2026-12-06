@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from typing import Any
 
 from django.apps import apps as django_apps
@@ -88,6 +88,16 @@ def tabs_ctx(activa: str) -> dict:
 # --- Semana ------------------------------------------------------------------------
 
 
+def _hora(valor):
+    """El plan manda la hora como "HH:MM"; el template la quiere como `time`."""
+    if isinstance(valor, str):
+        try:
+            return time.fromisoformat(valor)
+        except ValueError:
+            return None
+    return valor
+
+
 def _url_pieza(pk) -> str:
     return reverse("panel:pieza_detalle", args=[pk]) if isinstance(pk, int) else ""
 
@@ -105,9 +115,9 @@ def _dias_de_la_semana(semana: date, plan: dict | None) -> list[dict]:
                 f = date.fromisoformat(f)
             if f in por_fecha:
                 por_fecha[f]["items"].append({
-                    "hora": s.get("hora"), "formato": s.get("formato", ""),
+                    "hora": _hora(s.get("hora")), "formato": s.get("formato", ""),
                     "formato_label": FORMATOS.get(s.get("formato", ""), (s.get("formato") or "").capitalize()),
-                    "titulo": s.get("pieza_titulo") or s.get("guion_titulo") or s.get("pilar") or "",
+                    "titulo": s.get("titulo") or s.get("pieza_titulo") or s.get("guion_titulo") or s.get("pilar") or "",
                     "motivo": s.get("motivo", ""), "estado": s.get("estado", ""),
                     "url": s.get("url") or _url_pieza(s.get("pieza_id") or s.get("pieza")),
                 })

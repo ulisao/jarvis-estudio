@@ -66,8 +66,9 @@ def test_semana_usa_el_plan_del_equipo_de_marketing_si_existe(staff_client):
     lunes = _lunes()
     plan = {
         "semana": lunes,
-        "slots": [{"fecha": lunes + timedelta(days=1), "hora": None, "formato": "reel", "pilar": "educacion",
-                   "motivo": "Martes a la noche rinde más", "estado": "sugerido", "pieza_titulo": "Reel del bot"}],
+        "slots": [{"fecha": (lunes + timedelta(days=1)).isoformat(), "hora": "20:30", "formato": "reel", "pilar": "educacion",
+                   "motivo": "Martes a la noche rinde más", "estado": "sugerido", "titulo": "Reel del bot"}],
+        "cantidades": {"feed": 2, "reels": 1, "carruseles": 1, "historias": 4, "motivo": "Cuenta chica: constancia"},
         "dias_sin_publicar": [{"fecha": (lunes + timedelta(days=6)).isoformat(), "motivo": "Domingo flojo"}],
         "mejores_horarios": [{"dia": "Martes", "hora": "20:00", "puntaje": 1.2, "fuente": "propio"}],
         "resumen": "**Esta semana** va un reel.",
@@ -75,7 +76,8 @@ def test_semana_usa_el_plan_del_equipo_de_marketing_si_existe(staff_client):
     with mock.patch("apps.panel.views_marketing_hub._plan_semana", return_value=plan):
         html = staff_client.get(reverse("panel:marketing")).content.decode()
     assert "Reel del bot" in html and "Martes a la noche rinde más" in html
-    assert "Domingo flojo" in html and "20:00" in html
+    assert "Domingo flojo" in html and "20:00" in html and "20:30" in html
+    assert "Cuenta chica: constancia" in html
     assert "<strong>Esta semana</strong>" in html
 
 

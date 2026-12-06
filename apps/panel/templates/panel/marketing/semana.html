@@ -29,6 +29,7 @@
   </article>
   {% endfor %}
 </section>
+{% if plan.cantidades %}<p class="muted small">Esta semana: {{ plan.cantidades.reels }} reel{{ plan.cantidades.reels|pluralize:"s" }} · {{ plan.cantidades.carruseles }} carrusel{{ plan.cantidades.carruseles|pluralize:"es" }} · {{ plan.cantidades.historias }} historia{{ plan.cantidades.historias|pluralize }}{% if plan.cantidades.motivo %}. {{ plan.cantidades.motivo }}{% endif %}</p>{% endif %}
 {% if not plan_instalado %}<p class="muted small">El calendario sale de las piezas con fecha. Cuando el equipo de marketing calcule el plan (días, horas y formato con motivo), aparece acá solo.</p>{% endif %}
 
 <div class="grid grid--3">
