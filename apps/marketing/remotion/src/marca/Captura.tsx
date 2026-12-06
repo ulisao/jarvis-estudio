@@ -90,7 +90,7 @@ export const Captura: React.FC<{ e: CapturaT }> = ({ e }) => {
           style={{
             marginTop: 64,
             fontFamily: FUENTE.sans,
-            fontWeight: 600,
+            fontWeight: 500,
             fontSize: 58,
             lineHeight: 1.06,
             textWrap: "balance",

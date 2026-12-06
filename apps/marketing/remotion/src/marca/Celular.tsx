@@ -110,7 +110,7 @@ export const Celular: React.FC<{ e: CelularT }> = ({ e }) => {
           style={{
             marginTop: horizontal ? 84 : 64,
             fontFamily: FUENTE.sans,
-            fontWeight: 600,
+            fontWeight: 500,
             fontSize: 58,
             lineHeight: 1.06,
             textWrap: "balance",

@@ -57,7 +57,8 @@ def test_corre_todo_en_orden_y_avisa(tareas, notifier):
     call_command("simular_semana", stdout=StringIO())
     assert orden == [
         "prospect_weekly", "score_pending", "collect_scores", "sincronizar_metricas_ig", "revision_semanal",
-        "radar_semanal", "dossiers_semanales", "proponer_ideas_semanales", "seguimiento_leads", "daily_brief",
+        "radar_semanal", "dossiers_semanales", "proponer_ideas_semanales", "guiones_reels_semana",
+        "generar_piezas_semana", "procesar_videos_entrada", "entrega_semanal", "seguimiento_leads", "daily_brief",
     ]
     assert "Simulación de semana terminada" in notifier.last.text
 

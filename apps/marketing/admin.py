@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from .models import BriefSemanal, CuentaReferencia, PostReferencia, PublicacionIG, RenderPieza
+from .models import (
+    BriefSemanal,
+    CuentaReferencia,
+    EntregaSemanal,
+    GuionReel,
+    PostReferencia,
+    PublicacionIG,
+    RenderPieza,
+    VideoEditado,
+)
 
 
 @admin.register(RenderPieza)
@@ -42,3 +51,26 @@ class PublicacionIGAdmin(admin.ModelAdmin):
     search_fields = ("caption", "permalink")
     raw_id_fields = ("pieza",)
     readonly_fields = [f.name for f in PublicacionIG._meta.fields if f.name != "pieza"]
+
+
+@admin.register(GuionReel)
+class GuionReelAdmin(admin.ModelAdmin):
+    list_display = ("semana", "numero", "titulo", "duracion_s", "grabado", "usd")
+    list_editable = ("grabado",)
+    list_filter = ("grabado", "semana")
+    search_fields = ("titulo", "gancho", "guion", "caption")
+    readonly_fields = ("usd", "creado")
+
+
+@admin.register(VideoEditado)
+class VideoEditadoAdmin(admin.ModelAdmin):
+    list_display = ("nombre", "estado", "semana", "duracion_original_s", "duracion_final_s", "actualizado")
+    list_filter = ("estado",)
+    search_fields = ("nombre", "transcripcion", "caption", "error")
+    readonly_fields = ("origen_drive_id", "archivos", "drive_link", "error", "creado", "actualizado")
+
+
+@admin.register(EntregaSemanal)
+class EntregaSemanalAdmin(admin.ModelAdmin):
+    list_display = ("semana", "link", "error", "actualizado")
+    readonly_fields = ("carpeta_id", "link", "subidos", "error", "creado", "actualizado")

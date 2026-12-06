@@ -48,6 +48,7 @@ Clara, humana, segura y concreta. **Voseo rioplatense** ("tenés", "mirá", "gua
 - La `etiqueta` de la portada es un rótulo en estilo mono entre corchetes con espacios, en mayúscula inicial: `[ Proyectos ]`, `[ Automatización ]`, `[ WhatsApp ]`.
 - El cuerpo es breve (la pantalla se lee desde el celular): `texto` de placa ≤ 160 caracteres, o `items` (2–5, ≤ 60 cada uno), uno de los dos, nunca ambos.
 - `contador` de la portada del carrusel, si lo usás, con el formato `01 / 06`.
+- Podés marcar **una sola palabra** por título entre asteriscos (`¿Necesitás una *web*?`) para que salga en serif itálica, como en la web del estudio. Solo en títulos y CTA, nunca en el cuerpo, y no en todas las piezas.
 
 ## Estructura según el formato
 

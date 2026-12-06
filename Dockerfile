@@ -9,6 +9,11 @@ WORKDIR /app
 
 # Las dependencias de tests van por defecto (`docker compose run web pytest`); con
 # INSTALL_DEV=false (build arg, desde el .env) la imagen queda solo con lo de runtime.
+# ffmpeg: edición de videos del agente de marketing (cortes, 9:16, subtítulos quemados).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
 ARG INSTALL_DEV=true
 COPY requirements.txt requirements-dev.txt ./
 RUN if [ "$INSTALL_DEV" = "true" ]; then pip install -r requirements-dev.txt; else pip install -r requirements.txt; fi

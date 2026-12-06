@@ -56,7 +56,7 @@ export const Firma: React.FC<{ izquierda?: string; flecha?: boolean; enReel?: bo
         <span
           style={{
             fontFamily: FUENTE.sans,
-            fontWeight: 600,
+            fontWeight: 500,
             fontSize: 44,
             letterSpacing: "-0.02em",
             color: COLOR.enfasis,

@@ -1,26 +1,23 @@
 import { loadFont } from "@remotion/fonts";
 import { cancelRender, continueRender, delayRender, staticFile } from "remotion";
 
-// Vendored Geist / Geist Mono (public/fonts): nothing is requested from the network.
-const handle = delayRender("Cargando Geist y Geist Mono");
-
-const sans = [400, 500, 600] as const;
-const mono = [400, 500] as const;
+// Tipografías de la marca (DESIGN.md, 2026-12), vendorizadas en public/fonts (OFL): Instrument Sans
+// (variable, 400–600), Instrument Serif itálica (palabra de énfasis) e IBM Plex Mono (kickers).
+// Nada se pide a la red.
+const handle = delayRender("Cargando Instrument Sans, Instrument Serif e IBM Plex Mono");
 
 Promise.all([
-  ...sans.map((w) =>
-    loadFont({
-      family: "Geist",
-      url: staticFile(`fonts/geist-sans-latin-${w}-normal.woff2`),
-      weight: String(w),
-    }),
+  ...[400, 500, 600].map((w) =>
+    loadFont({ family: "Instrument Sans", url: staticFile("fonts/instrument-sans.ttf"), weight: String(w) }),
   ),
-  ...mono.map((w) =>
-    loadFont({
-      family: "Geist Mono",
-      url: staticFile(`fonts/geist-mono-latin-${w}-normal.woff2`),
-      weight: String(w),
-    }),
+  loadFont({
+    family: "Instrument Serif",
+    url: staticFile("fonts/instrument-serif-italic.ttf"),
+    weight: "400",
+    style: "italic",
+  }),
+  ...[400, 500].map((w) =>
+    loadFont({ family: "IBM Plex Mono", url: staticFile(`fonts/ibm-plex-mono-${w}.ttf`), weight: String(w) }),
   ),
 ])
   .then(() => continueRender(handle))

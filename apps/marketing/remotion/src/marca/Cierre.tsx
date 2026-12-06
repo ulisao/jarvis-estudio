@@ -1,3 +1,4 @@
+import { LineaConEnfasis, segmentarEnfasis } from "./enfasis";
 import React from "react";
 import { Entra } from "./animacion";
 import { useEscena } from "./contexto";
@@ -36,7 +37,7 @@ export const Cierre: React.FC<{ e: CierreT }> = ({ e }) => {
           <span
             style={{
               fontFamily: FUENTE.sans,
-              fontWeight: 600,
+              fontWeight: 500,
               fontSize: marca,
               letterSpacing: "-0.03em",
               lineHeight: 1,
@@ -51,16 +52,16 @@ export const Cierre: React.FC<{ e: CierreT }> = ({ e }) => {
           style={{
             marginTop: layout.esHistoria ? 110 : 80,
             fontFamily: FUENTE.sans,
-            fontWeight: 600,
+            fontWeight: 500,
             fontSize: t.size,
             lineHeight: 0.95,
             letterSpacing: "-0.045em",
             color: COLOR.enfasis,
           }}
         >
-          {t.lineas.map((linea, i) => (
+          {segmentarEnfasis(t.lineas).map((segs, i) => (
             <Entra key={i} retraso={9 + i * 4} distancia={24}>
-              {linea}
+              <LineaConEnfasis segmentos={segs} />
               {i === t.lineas.length - 1 && orbe ? <OrbePunto /> : null}
             </Entra>
           ))}

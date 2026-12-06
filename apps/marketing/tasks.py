@@ -56,3 +56,42 @@ def sincronizar_metricas_ig() -> int | None:
 
         radar._avisar(f"⚠️ No pude traer las métricas de Instagram: {exc}")
         return None
+
+
+@shared_task(name="apps.marketing.tasks.guiones_reels_semana")
+def guiones_reels_semana() -> list[int] | None:
+    """Beat semanal (lunes 08:20): guiones para los reels hablados de Ulises. Devuelve los ids."""
+    from . import guiones
+
+    return [g.pk for g in guiones.escribir_semana()] or None
+
+
+@shared_task(name="apps.marketing.tasks.generar_piezas_semana", soft_time_limit=1800, time_limit=1900)
+def generar_piezas_semana() -> list[int] | None:
+    """Beat semanal (lunes 08:40): renderiza las ideas nuevas (carrusel/historia) del banco."""
+    return pipeline.generar_piezas_semana() or None
+
+
+@shared_task(name="apps.marketing.tasks.entrega_semanal", soft_time_limit=1800, time_limit=1900)
+def entrega_semanal() -> str | None:
+    """Beat semanal (lunes 10:00): arma la carpeta de Drive de la semana. Devuelve el link."""
+    from . import entrega
+
+    e = entrega.entregar_semana()
+    return e.link if e else None
+
+
+@shared_task(name="apps.marketing.tasks.procesar_videos_entrada", soft_time_limit=3300, time_limit=3500)
+def procesar_videos_entrada() -> list[int] | None:
+    """Beat cada 30 min: edita los videos crudos que Ulises dejó en Drive/Entrada."""
+    from . import entrega
+
+    return [v.pk for v in entrega.procesar_entrada()] or None
+
+
+@shared_task(name="apps.marketing.tasks.limpiar_videos")
+def limpiar_videos() -> int:
+    """Beat diario: borra los archivos locales de videos editados de más de 30 días."""
+    from . import entrega
+
+    return entrega.limpiar_videos()
