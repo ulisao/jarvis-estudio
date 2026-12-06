@@ -35,6 +35,8 @@ def costos(request):
     filas = []
     for proveedor in costs.BASE_PROVIDERS:
         gasto = por_proveedor[proveedor]
+        if proveedor == "vapi" and not gasto:  # la voz se eliminó el 2026-11-08: solo si quedó gasto
+            continue
         limite = costs.provider_cap(proveedor) or costs.limit_for(proveedor)
         filas.append({"proveedor": proveedor, "nombre": NOMBRES[proveedor], "gasto": gasto, "limite": limite,
                       "pct": charts.percent(gasto, limite)})

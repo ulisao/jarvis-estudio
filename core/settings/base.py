@@ -441,11 +441,11 @@ JARVIS_PORTS: dict[str, str] = {
 }
 
 # --- Panel Ulisao (Fase 11) -----------------------------------------------------
-# "notion": el contexto personal y los planes viven en Notion (como hasta ahora);
-# "db": viven en la base (`apps.estudio`) y se ven en el panel. Valor inválido -> "notion".
-PERSONAL_BACKEND = env_or("PERSONAL_BACKEND", "notion").strip().lower()
+# "db" (default desde 2026-12): el contexto personal y los planes viven en la base (`apps.estudio`) y
+# se ven en el panel. "notion": como antes (solo si alguien lo pide explícito). Valor inválido -> "db".
+PERSONAL_BACKEND = env_or("PERSONAL_BACKEND", "db").strip().lower()
 if PERSONAL_BACKEND not in ("notion", "db"):
-    PERSONAL_BACKEND = "notion"
+    PERSONAL_BACKEND = "db"
 if PERSONAL_BACKEND == "db":
     JARVIS_PORTS.update(
         {

@@ -211,7 +211,7 @@ class PiezaContenido(models.Model):
     # Texto final para pegar en Instagram (se edita en la ficha, con botón Copiar).
     caption = models.TextField(blank=True)
     notion_page_id = models.CharField(max_length=32, unique=True, null=True, blank=True)
-    # Tema corto (antisaturación) y clave estable del catálogo (cargar_catalogo).
+    # Tema corto (antisaturación) y clave estable de importación (importar_adjuntos; el catálogo viejo se borró en 2026-12).
     tema = models.CharField(max_length=40, blank=True)
     clave_catalogo = models.CharField(max_length=80, unique=True, null=True, blank=True)
     # Métricas cargadas a mano en el panel.

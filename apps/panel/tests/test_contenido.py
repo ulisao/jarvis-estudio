@@ -82,8 +82,5 @@ def test_cambiar_estado_y_borrar(staff_client):
     assert not PiezaContenido.objects.exists() and "contenido" in r["HX-Redirect"]
 
 
-def test_estrategia_tiene_las_secciones(staff_client):
-    html = staff_client.get(reverse("panel:estrategia")).content.decode()
-    for titulo in ["La base", "Sistema de contenido", "Calendario de arranque", "Cómo producir", "Voz y perfil",
-                   "Medición", "Organización", "Para empezar"]:
-        assert titulo in html
+def test_estrategia_redirige(staff_client):
+    assert staff_client.get(reverse("panel:estrategia"))["Location"] == reverse("panel:marketing")

@@ -1,6 +1,6 @@
 """Integración de Fase 12 (12.Q): el agente de marketing, de la idea a la pieza aprobada.
 
-Piezas reales: vistas del panel, tareas Celery (eager), `pipeline`, `estrategia`, `cargar_catalogo`,
+Piezas reales: vistas del panel, tareas Celery (eager), `pipeline`, `estrategia`,
 `core.costs` y `validar_guion`. Fakes (registry): LLM, renderer y notifier. Cero red, cero APIs pagas.
 """
 
@@ -19,6 +19,7 @@ from django.test import Client
 from django.urls import reverse
 
 from apps.estudio.models import PiezaContenido
+from apps.marketing.tests.semillas import sembrar_piezas
 from apps.marketing import estrategia
 from apps.marketing.models import RenderPieza
 from apps.marketing.tasks import proponer_ideas_semanales
@@ -219,11 +220,7 @@ def mk(texto, tema, **kw):
 
 
 def test_catalogo_metricas_e_ideas_semanales_sin_repetir(mkt, panel):
-    call_command("cargar_catalogo")
-    assert PiezaContenido.objects.count() == 36
-    assert set(PiezaContenido.objects.values_list("estado", flat=True)) == {"programado"}
-    call_command("cargar_catalogo")  # idempotente
-    assert PiezaContenido.objects.count() == 36
+    sembrar_piezas()
 
     # Métricas a mano por el formulario del panel.
     primera = PiezaContenido.objects.exclude(fecha=None).order_by("fecha", "id").first()
@@ -262,5 +259,5 @@ def test_catalogo_metricas_e_ideas_semanales_sin_repetir(mkt, panel):
     assert ctx["mix"] == {"explotar": 3, "explorar": 2}
     assert len(ctx["piezas_existentes"]) == antes and ctx["temas_recientes"][:2] == ["automatizacion"] * 2
     assert mkt.llm.calls[0][1]["cantidad"] == 5
-    assert any("idea(s) nueva(s)" in m.text for m in mkt.notifier.sent)
+    assert not any("idea(s) nueva(s)" in m.text for m in mkt.notifier.sent)  # sin aviso desde 2026-12
     assert "Por qué: " in ficha(panel, nuevas.first())

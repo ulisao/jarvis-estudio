@@ -32,7 +32,7 @@ def _lunes():
 def test_pestanas_responden_vacias_y_tienen_la_barra(staff_client, name):
     html = staff_client.get(reverse(f"panel:{name}")).content.decode()
     assert 'class="tabs"' in html
-    for label in ("Semana", "Calendario", "Guiones y videos", "Radar y tendencias", "Métricas", "Estrategia"):
+    for label in ("Semana", "Calendario", "Guiones y videos", "Radar y tendencias", "Métricas"):
         assert label in html
 
 
@@ -40,9 +40,8 @@ def test_pestanas_requieren_staff(client):
     assert client.get(reverse("panel:marketing")).status_code == 302
 
 
-def test_contenido_y_estrategia_comparten_la_barra(staff_client):
+def test_contenido_comparte_la_barra(staff_client):
     assert 'class="tabs"' in staff_client.get(reverse("panel:contenido")).content.decode()
-    assert 'class="tabs"' in staff_client.get(reverse("panel:estrategia")).content.decode()
 
 
 def test_sidebar_agrupa_por_area(staff_client):

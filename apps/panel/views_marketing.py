@@ -279,4 +279,4 @@ def estrategia_ideas(request):
     if not settings.MARKETING_ACTIVO:
         return HttpResponseForbidden("El agente de marketing está apagado (MARKETING_ACTIVO).")
     tasks.proponer_ideas_semanales.delay()
-    return redirect(f"{reverse('panel:estrategia')}?ideas=encolado#agente")
+    return redirect(reverse("panel:marketing"))

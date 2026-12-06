@@ -19,7 +19,6 @@ from core.contracts.fakes import minimal_ideas
 from .conftest import crear_pieza
 
 pytestmark = pytest.mark.django_db
-DIR = Path(__file__).resolve().parents[1] / "catalogo"
 
 
 def idea(texto, tema="tema", **kw):
@@ -121,22 +120,3 @@ def test_temas_recientes_y_regla_consecutiva_ignoran_reels():
     assert len(aceptadas) == 1 and not descartadas
 
 
-# --- catálogo -------------------------------------------------------------------------
-
-
-def test_catalogo_sin_reels_carga_36():
-    for n in ("plan_nov_dic_2026.json", "redes_30_dias.json"):
-        assert all(e["formato"] != "reel" for e in json.loads((DIR / n).read_text(encoding="utf-8")))
-    out = io.StringIO()
-    call_command("cargar_catalogo", stdout=out)
-    assert P.objects.count() == 36 and "36 creadas" in out.getvalue()
-
-
-def test_cargar_catalogo_omite_entradas_reel(tmp_path):
-    base = json.loads((DIR / "redes_30_dias.json").read_text(encoding="utf-8"))[0]
-    archivo = tmp_path / "c.json"
-    archivo.write_text(json.dumps([base, {**base, "clave": "x-reel", "formato": "reel"}]), encoding="utf-8")
-    out = io.StringIO()
-    call_command("cargar_catalogo", archivo=[str(archivo)], stdout=out)
-    assert list(P.objects.values_list("clave_catalogo", flat=True)) == [base["clave"]]
-    assert "1 omitidas" in out.getvalue()

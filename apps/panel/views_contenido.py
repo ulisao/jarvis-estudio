@@ -148,5 +148,6 @@ def pieza_borrar(request, pk: int):
 
 @staff_member_required
 def estrategia(request):
-    return render_panel(request, "panel/estrategia.html", "marketing", tabs=MARKETING_TABS, tab_activa="estrategia",
-                        **views_marketing.estrategia_ctx(encolado=request.GET.get("ideas") == "encolado"))
+    """La pestaña Estrategia se sacó (2026-12): el plan semanal ya decide formatos y horarios.
+    Links viejos van a la semana de marketing."""
+    return redirect("panel:marketing")
