@@ -38,7 +38,7 @@
       </div>
       {% block topbar_cta %}{% endblock %}
       <div class="topbar__right">
-        <a class="icon-btn" href="{% url 'panel:consultas' %}" title="Consultas">{% icon 'bell' %}</a>
+        <a class="icon-btn" href="{% url 'panel:avisos' %}" title="Avisos">{% icon 'bell' %}</a>
         <form class="search" role="search" onsubmit="return false">
           {% icon 'search' 16 %}
           <input type="search" name="q" placeholder="Buscar…" autocomplete="off"
