@@ -6,6 +6,8 @@ from __future__ import annotations
 # (clave, etiqueta, icono SVG de `templatetags/panel_tags.ICONS`, grupo)
 NAV = [
     ("inicio", "Inicio", "home", "principal"),
+    ("hoy", "Hoy", "bolt", "principal"),
+    ("avisos", "Avisos", "bell", "principal"),
     # Ventas: de dónde sale la plata nueva
     ("leads", "Leads", "target", "ventas"),
     ("consultas", "Consultas", "inbox", "ventas"),
@@ -24,6 +26,8 @@ NAV = [
     ("cobros", "Cobros", "coins", "plata"),
     ("finanzas", "Finanzas", "wallet", "plata"),
     ("costos", "Costos de IA", "gauge", "plata"),
+    # Sistema
+    ("sistema", "Sistema", "pulse", "sistema"),
 ]
 GRUPOS = [
     ("principal", None),
@@ -31,6 +35,7 @@ GRUPOS = [
     ("marketing", "Marketing"),
     ("trabajo", "Día a día"),
     ("plata", "Plata"),
+    ("sistema", None),
 ]
 
 # Pestañas del área de marketing (clave de URL, etiqueta). Todas comparten la barra de pestañas.
