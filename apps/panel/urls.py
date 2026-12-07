@@ -61,6 +61,7 @@ urlpatterns = [
     path("presupuestos/", views_negocio.presupuestos, name="presupuestos"),
     path("presupuestos/nuevo/", views_negocio.presupuesto_crear, name="presupuesto_crear"),
     path("presupuestos/<int:pk>/", views_negocio.presupuesto_detalle, name="presupuesto_detalle"),
+    path("presupuestos/<int:pk>/recalcular/", views_negocio.presupuesto_recalcular, name="presupuesto_recalcular"),
     path("presupuestos/<int:pk>/estado/", views_negocio.presupuesto_estado, name="presupuesto_estado"),
     path("presupuestos/<int:pk>/pdf/", views_negocio.presupuesto_pdf, name="presupuesto_pdf"),
     path("presupuestos/<int:pk>/guardar-pdf/", views_negocio.presupuesto_guardar_pdf, name="presupuesto_guardar_pdf"),
