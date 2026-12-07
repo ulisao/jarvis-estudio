@@ -45,6 +45,8 @@ def _ficha(request, p: Presupuesto, *, form=None, item_form=None, error: str = "
         form=form or PresupuestoForm(instance=p), item_form=item_form or PresupuestoItemForm(),
         estados=Presupuesto.Estado.choices, error=error, puede_consulta=consulta_ok, puede_proyecto=proyecto_ok,
         cobros=list(p.cobros.all()),
+        precio_hora=negocio.precio_hora_default(),
+        con_horas=any(negocio.horas_de(i.descripcion) for i in p.items.all()),
     )
 
 
@@ -61,6 +63,23 @@ def presupuesto_desde_consulta(request, pk: int):
     consulta = get_object_or_404(Consulta, pk=pk)
     p = negocio.crear_presupuesto_desde_consulta(consulta)
     return redirect("panel:presupuesto_detalle", pk=p.pk)
+
+
+@staff_member_required
+@require_POST
+def presupuesto_recalcular(request, pk: int):
+    """Reprecia los ítems con horas ("(6–10 h)") a un precio por hora."""
+    from decimal import Decimal, InvalidOperation
+
+    p = get_object_or_404(Presupuesto, pk=pk)
+    try:
+        precio = Decimal(request.POST.get("precio_hora", "").replace(".", "").replace(",", ".").strip())
+    except InvalidOperation:
+        return _ficha(request, p, error="Precio por hora inválido.", status=400)
+    if precio < 0:
+        return _ficha(request, p, error="Precio por hora inválido.", status=400)
+    negocio.recalcular(p, precio)
+    return redirect("panel:presupuesto_detalle", pk=pk)
 
 
 @staff_member_required

@@ -115,3 +115,21 @@ def recordatorio_publicar() -> int:
     from . import plan
 
     return plan.recordatorio_del_dia()
+
+
+@shared_task(name="apps.marketing.tasks.publicar_programadas")
+def publicar_programadas() -> int:
+    """Beat cada 5 min: sube a Instagram lo aprobado cuya hora llegó (solo con IG_PUBLICAR_ACTIVO)."""
+    from . import publicar
+
+    return publicar.publicar_pendientes()
+
+
+@shared_task(name="apps.marketing.tasks.publicar_una")
+def publicar_una(prog_id: int) -> str:
+    """Botón "Publicar ahora" del panel."""
+    from . import publicar
+
+    if not publicar.activo():
+        return "inactivo"
+    return publicar.publicar(prog_id).estado

@@ -196,7 +196,8 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
 
 
 def aprobar(render: RenderPieza) -> RenderPieza:
-    """`listo` → `aprobado`. Ulises la sube a mano; nada se publica solo."""
+    """`listo` → `aprobado`. Es la aprobación de Ulises: queda programada para subir a Instagram
+    (`publicar.py`, solo con `IG_PUBLICAR_ACTIVO=true`). Sin este paso nada se publica."""
     with transaction.atomic():
         actual = RenderPieza.objects.select_for_update().get(pk=render.pk)
         if actual.estado != R.LISTO:
@@ -214,6 +215,10 @@ def aprobar(render: RenderPieza) -> RenderPieza:
         SlotPublicacion.objects.filter(pieza_id=actual.pieza_id, estado=SlotPublicacion.Estado.SUGERIDO).update(
             estado=SlotPublicacion.Estado.LISTO
         )
+        # Aprobar = autorizar la subida a Instagram (a la hora del plan o con "Publicar ahora").
+        from . import publicar
+
+        publicar.programar(actual)
     render.estado = R.APROBADO
     return render
 
@@ -231,6 +236,11 @@ def rechazar(render: RenderPieza, motivo: str) -> RenderPieza:
         actual.estado = R.RECHAZADO
         actual.motivo_rechazo = motivo
         actual.save()
+        from .models import PublicacionProgramada as Prog
+
+        Prog.objects.filter(render=actual, estado__in=(Prog.Estado.PROGRAMADA, Prog.Estado.ERROR)).update(
+            estado=Prog.Estado.CANCELADA
+        )
         PiezaContenido.objects.filter(pk=actual.pieza_id, estado=PiezaContenido.Estado.BORRADOR).update(
             estado=PiezaContenido.Estado.IDEA
         )

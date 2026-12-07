@@ -259,9 +259,9 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.recordatorio_publicar",
         "schedule": crontab(hour=9, minute=0),
     },
-    "backup_drive": {
-        "task": "core.tasks.backup_drive",
-        "schedule": crontab(hour=4, minute=20),
+    "marketing_publicar_ig": {
+        "task": "apps.marketing.tasks.publicar_programadas",
+        "schedule": crontab(minute="*/5"),
     },
     "marketing_entrega_drive": {
         "task": "apps.marketing.tasks.entrega_semanal",
@@ -306,6 +306,9 @@ CONSULTAS_RETENCION_DIAS = int(env_or("CONSULTAS_RETENCION_DIAS", "365"))
 PLANES_MAX_POR_DIA = int(env_or("PLANES_MAX_POR_DIA", "10"))
 # Techo mensual (USD) de lo que gastan los planes en Sonnet, dentro del presupuesto general.
 PLANES_TOPE_MENSUAL_USD = float(env_or("PLANES_TOPE_MENSUAL_USD", "3"))
+# Presupuesto automático (apps/estudio/negocio.py): cuando el plan de una consulta queda listo se arma
+# un borrador con horas del plan × este precio (ARS por hora). 0 = ítems en 0 para completar a mano.
+PRESUPUESTO_PRECIO_HORA_ARS = env_or("PRESUPUESTO_PRECIO_HORA_ARS", "0")
 
 # --- Presupuesto --------------------------------------------------------------
 # 2026-12-05: sube de 10/9 a 15/14 para el dossier y la demo automática de los mejores leads.
@@ -335,6 +338,9 @@ INSTAGRAM_LOGIN = env_or("INSTAGRAM_LOGIN", "unificado")
 INSTAGRAM_USER_ID = env_or("INSTAGRAM_USER_ID", "")
 INSTAGRAM_API_VERSION = env_or("INSTAGRAM_API_VERSION", "v26.0")
 INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
+# Publicar en Instagram lo aprobado (apps/marketing/publicar.py). false: lo aprobado queda programado
+# pero no se sube (hasta tener el permiso instagram_content_publish y la ruta /ig/ en el túnel).
+IG_PUBLICAR_ACTIVO = env_bool("IG_PUBLICAR_ACTIVO", False)
 # Contenido completo (2026-12): guiones de reels hablados (Sonnet, lunes), piezas renderizadas
 # solas desde el banco de ideas, edición de videos crudos (FFmpeg + faster-whisper, local, sin
 # costo de API) y entrega semanal en una carpeta de Google Drive (usa el OAuth de Google Calendar

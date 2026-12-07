@@ -61,6 +61,10 @@ class Lead(models.Model):
         max_length=20, choices=_choices(ct.ServiceKind), null=True, blank=True
     )
     next_action_at = models.DateTimeField("próxima acción", null=True, blank=True)
+    # Cómo terminó la visita/contacto (apps/leads/resultados.py): lo carga Ulises con un botón.
+    resultado = models.CharField(max_length=12, blank=True, default="")
+    resultado_motivo = models.CharField("motivo del resultado", max_length=300, blank=True, default="")
+    resultado_en = models.DateTimeField(null=True, blank=True)
     source = models.CharField(
         "origen", max_length=10, choices=_choices(ct.LeadSource), default=ct.LeadSource.PLACES.value
     )
