@@ -50,6 +50,12 @@ def icon(name: str, size: int = 18):
     return mark_safe(f'<svg class="ico" width="{size}" height="{size}" viewBox="0 0 24 24" {_P} aria-hidden="true">{body}</svg>')
 
 
+def _avisos_sin_leer() -> int:
+    from apps.bot.models import Aviso
+
+    return Aviso.objects.filter(leido__isnull=True).count()
+
+
 def _tareas_con_problemas() -> int:
     try:
         from ..views_sistema import filas_tareas
@@ -67,6 +73,7 @@ def panel_sidebar(context):
             Q(status="sugerido") | Q(status="mas_tarde", next_action_at__lte=ahora)
         ).count(),
         "consultas": Consulta.objects.filter(recibida__gte=ahora - timedelta(days=7), estado="nueva").count(),
+        "avisos": _avisos_sin_leer(),
         "sistema": _tareas_con_problemas(),
     }
     activa = context.get("seccion", "")

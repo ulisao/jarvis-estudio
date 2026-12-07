@@ -13,9 +13,25 @@
   {% if bandeja %}
   <ul class="inbox__list">
     {% for i in bandeja %}
-    <li class="inbox__item{% if i.urgente %} is-urgent{% endif %}">
+    <li class="inbox__item{% if i.urgente %} is-urgent{% endif %}{% if i.acciones or i.miniaturas %} has-actions{% endif %}">
       <span class="area area--{{ i.area|slugify }}">{{ i.area }}</span>
-      <a href="{{ i.url }}" class="inbox__txt"><strong>{{ i.texto }}</strong>{% if i.detalle %}<small class="muted">{{ i.detalle }}</small>{% endif %}</a>
+      <div class="inbox__body">
+        <a href="{{ i.url }}" class="inbox__txt"><strong>{{ i.texto }}</strong>{% if i.detalle and not i.borrador %}<small class="muted">{{ i.detalle }}</small>{% endif %}</a>
+        {% if i.borrador %}<blockquote class="inbox__draft">{{ i.detalle|linebreaksbr }}</blockquote>{% endif %}
+        {% if i.miniaturas %}<div class="inbox__thumbs">{% for m in i.miniaturas %}<a href="{{ m }}" target="_blank" rel="noopener"><img src="{{ m }}" alt="" loading="lazy"></a>{% endfor %}</div>{% endif %}
+        {% if i.acciones or i.links %}
+        <div class="inbox__actions">
+          {% for a in i.acciones %}
+          <form method="post" action="{% url 'panel:bandeja_accion' %}" class="inbox__form">{% csrf_token %}
+            <input type="hidden" name="accion" value="{{ a.accion }}"><input type="hidden" name="pk" value="{{ a.pk }}">
+            {% if a.motivo %}<input name="motivo" required placeholder="¿Qué cambiarías?" aria-label="Motivo" class="inbox__motivo">{% endif %}
+            <button class="btn btn--sm{% if a.estilo == 'primary' %} btn--primary{% else %} btn--ghost{% endif %}">{{ a.label }}</button>
+          </form>
+          {% endfor %}
+          {% for l in i.links %}<a class="btn btn--sm btn--ghost" href="{{ l.href }}" target="_blank" rel="noopener">{{ l.label }}</a>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
       <a href="{{ i.url }}" class="inbox__go" aria-hidden="true" tabindex="-1">{% icon 'arrow' 14 %}</a>
     </li>
     {% endfor %}

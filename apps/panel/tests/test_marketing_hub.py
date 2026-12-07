@@ -148,9 +148,9 @@ def test_bandeja_del_inicio_junta_pendientes_de_las_areas(staff_client):
     Lead.objects.create(nombre="T", demo={"estado": "a_confirmar"})
     GuionReel.objects.create(semana=_lunes(), numero=1, titulo="G", guion="g")
     r = staff_client.get(reverse("panel:inicio"))
-    textos = [i["texto"] for i in r.context["bandeja"]]
+    textos = [i["texto"].lower() for i in r.context["bandeja"]]
     assert any("demo" in t for t in textos)
-    assert any("guion" in t for t in textos)
+    assert any("grabar reel" in t for t in textos)
 
 
 def test_costos_muestra_topes_por_equipo(staff_client):
