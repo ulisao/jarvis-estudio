@@ -14,7 +14,7 @@ Estructura en el Drive de Ulises (se crea sola):
             Piezas/<idea>/01.png …
             Videos/<nombre>-editado.mp4 + .srt
 
-Nunca borra nada en Drive. Los errores no incluyen tokens.
+Nunca borra nada en Drive (el backup manda a la papelera solo sus copias viejas). Los errores no incluyen tokens.
 """
 
 from __future__ import annotations
@@ -195,6 +195,10 @@ class Drive:
         except httpx.HTTPError as exc:
             raise DriveError(f"Drive: se cortó la descarga ({type(exc).__name__})") from None
         return destino
+
+    def papelera(self, archivo_id: str) -> None:
+        """Manda a la papelera de Drive (se recupera 30 días). Solo lo usa el backup con sus propios archivos."""
+        self._req("PATCH", f"{API}/files/{archivo_id}", params={"fields": "id"}, json={"trashed": True})
 
     def mover(self, archivo_id: str, de: str, a: str) -> None:
         self._req("PATCH", f"{API}/files/{archivo_id}", params={"addParents": a, "removeParents": de, "fields": "id"}, json={})

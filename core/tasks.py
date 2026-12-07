@@ -37,3 +37,23 @@ def ping_healthcheck() -> bool:
         log.warning("ping_healthcheck: no se pudo avisar al monitor (%s)", type(exc).__name__)
         return False
     return ok
+
+
+@shared_task(name="core.tasks.backup_drive", soft_time_limit=1500, time_limit=1560)
+def backup_drive() -> dict | None:
+    """Beat diario 04:20: backup de la base a Google Drive (solo con BACKUP_DRIVE_ACTIVO). Si falla,
+    la tarea falla (queda en rojo en Sistema) y avisa al panel."""
+    if not getattr(settings, "BACKUP_DRIVE_ACTIVO", False):
+        return None
+    from core import backup
+
+    try:
+        return backup.backup_a_drive()
+    except Exception as exc:
+        try:
+            from core.contracts import registry
+
+            registry.get_notifier().send(f"⚠️ Falló el backup diario a Drive: {str(exc)[:300]}")
+        except Exception:
+            log.exception("backup_drive: no se pudo avisar")
+        raise
