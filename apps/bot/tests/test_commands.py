@@ -443,22 +443,3 @@ def test_web_check_summary_muestra_los_anuncios_pagos():
     assert commands_leads.web_check_summary(lead).endswith("paga anuncios: Meta, Google Ads")
     lead.web_check = {**lead.web_check, "anuncios": []}
     assert "anuncios" not in commands_leads.web_check_summary(lead)
-
-
-def test_boton_construir_demo_encola_la_tarea_y_saca_el_boton():
-    from apps.bot.handlers import demos as demos_handler
-
-    bot = FakeOwnerBot()
-    with mock.patch.object(demos_handler.current_app, "send_task") as send_task:
-        press("demo:12:construir", bot)
-    send_task.assert_called_once_with("apps.leads.tasks.construir_demo", args=[12])
-    assert "Armando" in bot.answered[-1]["text"] and bot.edited[-1]["buttons"] is None
-
-
-def test_boton_construir_demo_invalido():
-    from apps.bot.handlers import demos as demos_handler
-
-    bot = FakeOwnerBot()
-    with mock.patch.object(demos_handler.current_app, "send_task") as send_task:
-        press("demo:x:construir", bot)
-    send_task.assert_not_called()

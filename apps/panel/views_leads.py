@@ -68,7 +68,6 @@ def leads(request):
         "servicios": SERVICIOS,
         "estados": [(s, STATUS_LABELS[s]) for s in STATUS],
     }
-    ctx["demos_a_confirmar"] = Lead.objects.filter(demo__estado="a_confirmar").count()
     if vista == "demos":
         ctx.update(demos_ctx())
     elif vista == "ruta":
@@ -293,66 +292,23 @@ def lead_nota(request, pk: int):
     return _responder_ficha(request, lead)
 
 
-@staff_member_required
-@require_GET
-def lead_demo(request, pk: int):
-    """La demo armada para el lead (13.D2), servida aislada: sandbox sin mismo origen."""
-    from apps.leads import demos
-
-    lead = get_object_or_404(Lead, pk=pk)
-    path = demos.ruta_demo(lead)
-    if path is None:
-        raise Http404("sin demo")
-    response = HttpResponse(path.read_text(encoding="utf-8"), content_type="text/html; charset=utf-8")
-    response["Content-Security-Policy"] = "sandbox allow-scripts"
-    response["X-Robots-Tag"] = "noindex"
-    return response
-
-
-@staff_member_required
-@require_POST
-def lead_demo_construir(request, pk: int):
-    """Botón "Construir igual" desde el panel (mismo efecto que el de Telegram): encola la demo
-    de un lead que necesita tienda online. Solo si la demo está esperando confirmación."""
-    from apps.leads import tasks
-
-    lead = get_object_or_404(Lead, pk=pk)
-    demo = dict(lead.demo or {})
-    if demo.get("estado") == "a_confirmar":
-        demo["confirmada_panel"] = True
-        lead.demo = demo
-        lead.save(update_fields=["demo", "updated_at"])
-        Interaction.objects.create(lead=lead, kind=ct.InteractionKind.NOTA.value,
-                                   text="Demo de tienda online confirmada desde el panel.",
-                                   extra={"origen": "panel"})
-        try:
-            tasks.construir_demo.delay(lead.pk)
-        except Exception:  # Celery caído: queda la marca y se puede volver a apretar
-            import logging
-
-            logging.getLogger(__name__).exception("no se pudo encolar la demo del lead %s", lead.pk)
-    if request.POST.get("volver") == "demos":
-        return redirect(f"{reverse('panel:leads')}?vista=demos")
-    return _responder_ficha(request, lead)
-
-
-DEMO_ESTADOS = {
-    "a_confirmar": ("Esperan tu OK", "Necesitan tienda online: no se armó para no gastar."),
-    "lista": ("Demos listas", "Para mostrar en la visita."),
-    "error": ("Fallaron", "Se puede reintentar la semana que viene."),
-}
+DEMO_GRUPOS = (
+    ("por_armar", "Por armar", "Copiá el brief de la ficha y diseñala con Claude."),
+    ("hecha", "Armadas", "Las marcaste como hechas."),
+    ("no_va", "No van", "Sin demo: no necesitan nada o lo descartaste."),
+)
 
 
 def demos_ctx() -> dict:
-    con_dossier = Lead.objects.exclude(dossier={}).order_by("-updated_at")
-    grupos = {k: [] for k in DEMO_ESTADOS}
-    sin_demo = []
-    for lead in con_dossier[:120]:
+    con_dossier = Lead.objects.exclude(dossier={}).order_by("-score", "-updated_at")
+    grupos = {k: [] for k, _, _ in DEMO_GRUPOS}
+    for lead in con_dossier[:150]:
+        d = lead.dossier or {}
         estado = (lead.demo or {}).get("estado")
-        (grupos[estado] if estado in grupos else sin_demo).append(lead)
-    return {
-        "grupos_demo": [
-            {"estado": k, "titulo": t, "ayuda": a, "leads": grupos[k]} for k, (t, a) in DEMO_ESTADOS.items()
-        ],
-        "solo_dossier": sin_demo[:30],
-    }
+        if estado in ("hecha", "no_va"):
+            grupos[estado].append(lead)
+        elif d.get("error") or d.get("necesidad") in (None, "ninguno"):
+            grupos["no_va"].append(lead)
+        else:
+            grupos["por_armar"].append(lead)
+    return {"grupos_demo": [{"estado": k, "titulo": t, "ayuda": a, "leads": grupos[k][:40]} for k, t, a in DEMO_GRUPOS]}

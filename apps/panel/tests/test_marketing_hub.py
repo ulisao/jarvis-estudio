@@ -119,32 +119,8 @@ def test_metricas_agrupa_por_formato_dia_y_franja(staff_client):
     assert reel["tasa"] == 2.0  # (5*2 + 10) * 100 / 1000
 
 
-def test_demo_construir_igual_desde_el_panel(staff_client):
-    lead = Lead.objects.create(nombre="Tienda", dossier={"resumen": "x"}, demo={"estado": "a_confirmar"})
-    with mock.patch("apps.leads.tasks.construir_demo.delay") as delay:
-        r = staff_client.post(reverse("panel:lead_demo_construir", args=[lead.pk]), {"volver": "demos"})
-    assert r.status_code == 302
-    delay.assert_called_once_with(lead.pk)
-    lead.refresh_from_db()
-    assert lead.demo["confirmada_panel"] is True
-
-
-def test_demo_construir_no_hace_nada_si_no_espera_confirmacion(staff_client):
-    lead = Lead.objects.create(nombre="Tienda", demo={"estado": "lista"})
-    with mock.patch("apps.leads.tasks.construir_demo.delay") as delay:
-        staff_client.post(reverse("panel:lead_demo_construir", args=[lead.pk]))
-    delay.assert_not_called()
-
-
-def test_vista_demos_agrupa_por_estado(staff_client):
-    Lead.objects.create(nombre="Espera OK", dossier={"resumen": "a"}, demo={"estado": "a_confirmar"})
-    Lead.objects.create(nombre="Con demo", dossier={"resumen": "b"}, demo={"estado": "lista"})
-    html = staff_client.get(reverse("panel:leads"), {"vista": "demos"}).content.decode()
-    assert "Espera OK" in html and "Con demo" in html and "Construir igual" in html
-
-
 def test_bandeja_del_inicio_junta_pendientes_de_las_areas(staff_client):
-    Lead.objects.create(nombre="T", demo={"estado": "a_confirmar"})
+    Lead.objects.create(nombre="T", status="sugerido", dossier={"resumen": "x", "necesidad": "landing"})
     GuionReel.objects.create(semana=_lunes(), numero=1, titulo="G", guion="g")
     r = staff_client.get(reverse("panel:inicio"))
     textos = [i["texto"].lower() for i in r.context["bandeja"]]
@@ -154,7 +130,7 @@ def test_bandeja_del_inicio_junta_pendientes_de_las_areas(staff_client):
 
 def test_costos_muestra_topes_por_equipo(staff_client):
     html = staff_client.get(reverse("panel:costos")).content.decode()
-    assert "Dossiers y demos de leads" in html and "Guiones, piezas y brief" in html
+    assert "Dossiers de leads" in html and "Guiones, piezas y brief" in html
 
 
 def test_cola_de_instagram_en_semana_y_botones(staff_client, settings):
@@ -175,3 +151,13 @@ def test_cola_de_instagram_en_semana_y_botones(staff_client, settings):
     prog.refresh_from_db()
     assert prog.estado == "cancelada"
     assert staff_client.post(reverse("panel:ig_publicacion", args=[prog.pk]), {"accion": "x"}).status_code == 400
+
+
+def test_vista_demos_agrupa_por_armar_hechas_y_no_van(staff_client):
+    Lead.objects.create(nombre="Por armar", dossier={"resumen": "a", "necesidad": "landing"})
+    Lead.objects.create(nombre="Ya hecha", dossier={"resumen": "b", "necesidad": "landing"}, demo={"estado": "hecha"})
+    Lead.objects.create(nombre="Sin necesidad", dossier={"resumen": "c", "necesidad": "ninguno"})
+    r = staff_client.get(reverse("panel:leads"), {"vista": "demos"})
+    grupos = {g["estado"]: [l.nombre for l in g["leads"]] for g in r.context["grupos_demo"]}
+    assert grupos == {"por_armar": ["Por armar"], "hecha": ["Ya hecha"], "no_va": ["Sin necesidad"]}
+    assert "Brief .md" in r.content.decode() and "Construir igual" not in r.content.decode()

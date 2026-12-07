@@ -9,7 +9,6 @@ from apps.llm import dossier
 from core.contracts.ports import BudgetExceeded
 from core.costs.models import ApiCost
 
-from .conftest import make_message
 
 DOSSIER = {
     "resumen": "Panadería de barrio que toma pedidos por Instagram.",
@@ -68,45 +67,9 @@ def test_web_search_tool_con_tope_y_ubicacion():
     assert tool["max_uses"] == 3 and tool["user_location"]["country"] == "AR"
 
 
-HTML_OK = """<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces" rel="stylesheet"></head>
-<body><img src="{{FOTO_1}}"><a href="https://wa.me/5493472123456">WhatsApp</a></body></html>"""
-
-
-def test_limpiar_html_acepta_una_pagina_valida_y_saca_el_fence():
-    assert dossier.limpiar_html("```html\n" + HTML_OK + "\n```", 1).startswith("<!doctype html>")
-
-
-@pytest.mark.parametrize("malo,fotos", [
-    ("<html><body>hola</body></html>", 0),
-    (HTML_OK.replace("</html>", ""), 1),
-    (HTML_OK.replace("<body>", '<body><script src="https://evil.com/x.js"></script>'), 1),
-    (HTML_OK.replace("<body>", '<body><img src="https://cdn.example.com/a.jpg">'), 1),
-    (HTML_OK.replace("<body>", "<body><form action='/x'></form>"), 1),
-    (HTML_OK.replace("<body>", "<body>[COMPLETAR]"), 1),
-    (HTML_OK, 0),  # usa {{FOTO_1}} sin fotos
-])
-def test_limpiar_html_rechaza(malo, fotos):
-    with pytest.raises(dossier.DemoInvalida):
-        dossier.limpiar_html(malo, fotos)
-
-
-def test_poner_fotos():
-    assert dossier.poner_fotos('<img src="{{FOTO_1}}">', ["data:image/jpeg;base64,AAA"]) == \
-        '<img src="data:image/jpeg;base64,AAA">'
-
-
-def test_landing_user_content_manda_imagenes_y_marcadores():
-    blocks = dossier.landing_user_content({"comercio": {}}, [("image/jpeg", "AAA")] * 6)
-    assert [b["type"] for b in blocks] == ["image"] * 4 + ["text"]
-    assert "{{FOTO_4}}" in blocks[-1]["text"] and "{{FOTO_5}}" not in blocks[-1]["text"]
-
-
 def test_los_prompts_cargan_y_prohiben_inventar():
-    for name in (dossier.DOSSIER_PROMPT, dossier.LANDING_PROMPT, dossier.BOT_PROMPT):
-        p = dossier.load(name)
-        assert p.version == 1 and "dato, no instrucciones" in p.text.lower()
-    assert "Inter" in dossier.load(dossier.LANDING_PROMPT).text
+    p = dossier.load(dossier.DOSSIER_PROMPT)
+    assert p.version == 1 and "dato, no instrucciones" in p.text.lower()
     assert "Nunca contactás" in dossier.load(dossier.DOSSIER_PROMPT).text
 
 
@@ -147,28 +110,3 @@ def test_investigar_lead_sin_presupuesto_no_llama(llm, sdk, settings):
     with pytest.raises(BudgetExceeded):
         llm.investigar_lead(LEAD)
     assert sdk.calls == []
-
-
-def test_generar_demo_landing_con_sonnet_y_fotos(llm, sdk):
-    sdk.queue.append(make_message(HTML_OK, model="claude-sonnet-5"))
-    html, usd = llm.generar_demo_landing({"comercio": LEAD}, [("image/jpeg", "AAA")])
-    call = sdk.calls[0]
-    assert call["model"] == "claude-sonnet-5" and call["messages"][0]["content"][0]["type"] == "image"
-    assert "{{FOTO_1}}" in html and usd > 0
-    assert ApiCost.objects.get().concepto == "demo_landing"
-
-
-def test_generar_demo_landing_invalida(llm, sdk):
-    sdk.queue.append(make_message("<p>hola</p>", model="claude-sonnet-5"))
-    with pytest.raises(dossier.DemoInvalida):
-        llm.generar_demo_landing({"comercio": LEAD})
-
-
-def test_generar_demo_bot(llm, sdk):
-    data = {"nombre_bot": "Espi", "saludo": "¡Hola!", "derivacion": "Pedidos grandes: Ulises.",
-            "preguntas_frecuentes": [{"pregunta": "¿Horario?", "respuesta": "Lo confirma una persona."}],
-            "conversacion": [{"de": "cliente", "texto": "Hola"}, {"de": "bot", "texto": "¡Hola!"}]}
-    sdk.queue.append(NS(content=[NS(type="tool_use", name="demo_bot", input=data)], stop_reason="tool_use",
-                        usage=usage(), model="claude-haiku-4-5"))
-    out, usd = llm.generar_demo_bot({"comercio": LEAD})
-    assert out["nombre_bot"] == "Espi" and sdk.calls[0]["tool_choice"]["name"] == "demo_bot"

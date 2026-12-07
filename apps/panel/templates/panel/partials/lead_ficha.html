@@ -60,13 +60,8 @@
       {% if lead.dossier.objeciones %}<p class="label">Objeciones</p>
       <ul>{% for o in lead.dossier.objeciones %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
       {% if lead.dossier.apertura %}<p><span class="label">Para arrancar</span><br>{{ lead.dossier.apertura }}</p>{% endif %}
-      {% if lead.demo.estado == "lista" %}<a class="btn btn--primary btn--sm" href="{% url 'panel:lead_demo' lead.pk %}" target="_blank" rel="noopener">Ver demo</a>
-      {% elif lead.demo.estado == "a_confirmar" %}
-        {% if lead.demo.confirmada_panel %}<p class="muted" role="status">Confirmada: la demo se está armando (te llega por Telegram cuando esté).</p>
-        {% else %}<p class="muted">Necesita tienda online: no la armé para no gastar presupuesto. ¿La construyo igual?</p>
-        <button class="btn btn--primary btn--sm" hx-post="{% url 'panel:lead_demo_construir' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML"
-                hx-confirm="¿Armar la demo de tienda online? Usa presupuesto de demos del mes.">Construir igual</button>{% endif %}
-      {% elif lead.demo.estado == "error" %}<p class="muted">La demo falló: {{ lead.demo.error }}</p>{% endif %}
+      {% if lead.demo.estado == "hecha" %}<p class="muted small">Demo armada{% if lead.demo.marcada %} el {{ lead.demo.marcada|slice:":10" }}{% endif %}.</p>
+      {% elif lead.demo.estado == "no_va" %}<p class="muted small">Marcaste que no va demo.</p>{% endif %}
     </section>
     {% endif %}
 

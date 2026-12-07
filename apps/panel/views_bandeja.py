@@ -27,6 +27,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.leads import demos
 from core.contracts import types as ct
 
 log = logging.getLogger(__name__)
@@ -89,7 +90,6 @@ def _seguimientos() -> list[dict]:
 
 def items(hoy, resumen: dict) -> list[dict]:
     """Lo que necesita a Ulises ahora, de todas las áreas, lo urgente arriba."""
-    from apps.leads.models import Lead
     from apps.marketing.models import GuionReel, RenderPieza
 
     from .views import _leads_sugeridos
@@ -104,13 +104,12 @@ def items(hoy, resumen: dict) -> list[dict]:
     for r in resumen.get("responder", [])[:4]:
         agregar("Ventas", f"Responder a {r['titulo']}", r["url"], f"{r['tipo']} · hace {r['edad_horas']} h",
                 urgente=r["edad_horas"] >= 24)
-    for lead in Lead.objects.filter(demo__estado="a_confirmar").order_by("-updated_at")[:20]:
-        if (lead.demo or {}).get("confirmada_panel"):
-            continue
-        agregar("Ventas", f"Demo para {lead.nombre}", reverse("panel:lead_detalle", args=[lead.pk]),
-                "Necesita tienda online: no se armó sola. ¿La construyo igual?",
-                acciones=[_accion("demo_construir", lead.pk, "Construir igual", "primary"),
-                          _accion("demo_descartar", lead.pk, "No, dejar pasar")])
+    for lead in _demos_por_armar()[:5]:
+        agregar("Ventas", f"Diseñar la demo de {lead.nombre}", reverse("panel:lead_detalle", args=[lead.pk]) + "#brief",
+                f"Necesita {demos.NECESIDAD_LABELS.get(lead.dossier.get('necesidad'), 'una demo').lower()}: "
+                "copiá el brief de su ficha y armala con Claude.",
+                acciones=[_accion("demo_hecha", lead.pk, "Ya la armé", "primary"),
+                          _accion("demo_no_va", lead.pk, "No va")])
     lista.extend(_seguimientos())
     sugeridos = _leads_sugeridos()
     if sugeridos:
@@ -178,30 +177,28 @@ def _render_rechazar(pk, request):
     return "Pieza rechazada: la próxima versión tiene en cuenta el motivo."
 
 
-def _demo(pk, construir: bool) -> str:
-    from apps.leads import tasks
+def _demos_por_armar() -> list:
+    """Leads investigados que necesitan algo y cuya demo Ulises todavía no marcó."""
+    from apps.leads.models import Lead
+
+    # El filtro por `demo` va en Python: excluir por una clave de JSON que falta descarta la fila en SQL.
+    qs = Lead.objects.filter(status__in=demos.ESTADOS_CANDIDATOS).exclude(dossier={}).order_by("-score", "id")
+    return [l for l in qs[:60] if (l.demo or {}).get("estado") not in DEMO_CERRADA
+            and not l.dossier.get("error") and l.dossier.get("necesidad") not in (None, "ninguno")]
+
+
+DEMO_CERRADA = ("hecha", "no_va")
+
+
+def _demo(pk, estado: str) -> str:
     from apps.leads.models import Interaction, Lead
 
     lead = get_object_or_404(Lead, pk=pk)
-    demo = dict(lead.demo or {})
-    if demo.get("estado") != "a_confirmar" or demo.get("confirmada_panel"):
-        return "Esa demo ya no estaba esperando."
-    if construir:
-        demo["confirmada_panel"] = True
-        texto = "Demo de tienda online confirmada desde la bandeja."
-    else:
-        demo["estado"] = "descartada"
-        texto = "Demo de tienda online descartada desde la bandeja."
-    lead.demo = demo
+    lead.demo = {"estado": estado, "marcada": timezone.now().isoformat()}
     lead.save(update_fields=["demo", "updated_at"])
+    texto = "Demo armada a mano." if estado == "hecha" else "La demo no va."
     Interaction.objects.create(lead=lead, kind=ct.InteractionKind.NOTA.value, text=texto, extra={"origen": "panel"})
-    if construir:
-        try:
-            tasks.construir_demo.delay(lead.pk)
-        except Exception:  # Celery caído: queda la marca
-            log.exception("no se pudo encolar la demo del lead %s", lead.pk)
-        return f"Armando la demo de {lead.nombre}. Te aviso cuando esté."
-    return f"Listo, la demo de {lead.nombre} queda descartada."
+    return f"Listo, {lead.nombre} sale de la bandeja."
 
 
 def _guion_grabado(pk, request):
@@ -239,8 +236,8 @@ def _seguimiento_listo(pk, request):
 ACCIONES = {
     "render_aprobar": _render_aprobar,
     "render_rechazar": _render_rechazar,
-    "demo_construir": lambda pk, request: _demo(pk, True),
-    "demo_descartar": lambda pk, request: _demo(pk, False),
+    "demo_hecha": lambda pk, request: _demo(pk, "hecha"),
+    "demo_no_va": lambda pk, request: _demo(pk, "no_va"),
     "guion_grabado": _guion_grabado,
     "tarea_hecha": _tarea_hecha,
     "cobro_cobrado": _cobro_cobrado,

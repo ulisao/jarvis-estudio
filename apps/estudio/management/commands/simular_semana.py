@@ -3,7 +3,7 @@
 Orden (el mismo que el beat, ver `CELERY_BEAT_SCHEDULE`):
   domingo: prospección → puntaje (batch + espera hasta cobrarlo) → métricas de Instagram →
            revisión semanal → radar de competencia
-  lunes:   dossiers y demos → ideas de la semana → guiones de reels → piezas → plan de publicación → videos de Drive →
+  lunes:   dossiers → ideas de la semana → guiones de reels → piezas → plan de publicación → videos de Drive →
            carpeta de Drive de la semana → seguimiento de leads → brief del día
 
 Cada tarea corre acá mismo (no en la cola), así el paso siguiente arranca cuando termina el anterior.
@@ -36,7 +36,7 @@ PASOS = [
     Paso("metricas", "apps.marketing.tasks.sincronizar_metricas_ig", "Métricas de Instagram"),
     Paso("revision", "apps.estudio.tasks.revision_semanal", "Revisión semanal"),
     Paso("radar", "apps.marketing.tasks.radar_semanal", "Radar de competencia + brief"),
-    Paso("dossiers", "apps.leads.tasks.dossiers_semanales", "Dossiers y demos"),
+    Paso("dossiers", "apps.leads.tasks.dossiers_semanales", "Dossiers de leads"),
     Paso("ideas", "apps.marketing.tasks.proponer_ideas_semanales", "Ideas de la semana"),
     Paso("guiones", "apps.marketing.tasks.guiones_reels_semana", "Guiones de reels hablados (Sonnet)"),
     Paso("piezas", "apps.marketing.tasks.generar_piezas_semana", "Piezas renderizadas desde el banco de ideas"),

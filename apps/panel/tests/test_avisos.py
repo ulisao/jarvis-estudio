@@ -51,19 +51,17 @@ def test_el_panel_lista_avisos_y_marca_leidos(staff_client):
 
 
 def test_el_boton_del_panel_corre_el_handler_de_telegram(staff_client):
-    a = Aviso.objects.create(texto="Necesita tienda", botones=[[{"text": "Construir igual",
-                                                                  "callback_data": "demo:7:construir"}]])
-    with mock.patch("apps.bot.handlers.demos.current_app.send_task") as send_task:
-        r = staff_client.post(reverse("panel:aviso_boton", args=[a.pk]), {"data": "demo:7:construir"})
+    a = Aviso.objects.create(texto="Publicá la pieza", botones=[[{"text": "✅ Publicada",
+                                                                   "callback_data": "pub:ok:999"}]])
+    r = staff_client.post(reverse("panel:aviso_boton", args=[a.pk]), {"data": "pub:ok:999"})
     assert r.status_code == 302
-    send_task.assert_called_once_with("apps.leads.tasks.construir_demo", args=[7])
     a.refresh_from_db()
-    assert "Armando la demo" in a.respuesta and a.leido
+    assert "No encontré esa pieza" in a.respuesta and a.leido
 
 
 def test_un_boton_que_no_es_del_aviso_se_rechaza(staff_client):
     a = Aviso.objects.create(texto="x", botones=[])
-    assert staff_client.post(reverse("panel:aviso_boton", args=[a.pk]), {"data": "demo:1:construir"}).status_code == 400
+    assert staff_client.post(reverse("panel:aviso_boton", args=[a.pk]), {"data": "pub:ok:1"}).status_code == 400
 
 
 def test_archivo_fuera_de_media_no_se_sirve(staff_client, settings, tmp_path):

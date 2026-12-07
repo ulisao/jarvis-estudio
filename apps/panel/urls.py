@@ -134,8 +134,6 @@ urlpatterns = [
     path("leads/<int:pk>/resultado/", views_leads.lead_resultado, name="lead_resultado"),
     path("leads/<int:pk>/brief.md", views_leads.lead_brief, name="lead_brief"),
     path("leads/<int:pk>/brief-fotos.zip", views_leads.lead_brief_fotos, name="lead_brief_fotos"),
-    path("leads/<int:pk>/demo/", views_leads.lead_demo, name="lead_demo"),
-    path("leads/<int:pk>/demo/construir/", views_leads.lead_demo_construir, name="lead_demo_construir"),
     path("leads/<int:pk>/instagram/<str:archivo>", views_leads.lead_instagram_foto, name="lead_instagram_foto"),
     # Consultas y planes (11.P2)
     path("consultas/", views_consultas.consultas, name="consultas"),
