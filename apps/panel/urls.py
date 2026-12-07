@@ -16,6 +16,7 @@ from . import (
     views_marketing_hub,
     views_negocio,
     views_proyectos,
+    views_sistema,
 )
 
 app_name = "panel"
@@ -110,6 +111,8 @@ urlpatterns = [
     path("archivos/<int:pk>/descargar/", views_archivos.archivo_descargar, name="archivo_descargar"),
     path("archivos/<int:pk>/borrar/", views_archivos.archivo_borrar, name="archivo_borrar"),
     path("contenido/<int:pk>/caption/", views_archivos.pieza_caption, name="pieza_caption"),
+    # Sistema: estado de las tareas programadas (2026-12)
+    path("sistema/", views_sistema.sistema, name="sistema"),
     # Costos (11.P4)
     path("costos/", views_costos.costos, name="costos"),
     # Leads (11.P2)

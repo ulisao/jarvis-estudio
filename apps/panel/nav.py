@@ -27,6 +27,8 @@ NAV = [
     ("cobros", "Cobros", "coins", "plata"),
     ("finanzas", "Finanzas", "wallet", "plata"),
     ("costos", "Costos de IA", "gauge", "plata"),
+    # Sistema
+    ("sistema", "Sistema", "pulse", "sistema"),
 ]
 GRUPOS = [
     ("principal", None),
@@ -34,6 +36,7 @@ GRUPOS = [
     ("marketing", "Marketing"),
     ("trabajo", "Día a día"),
     ("plata", "Plata"),
+    ("sistema", None),
 ]
 
 # Pestañas del área de marketing (clave de URL, etiqueta). Todas comparten la barra de pestañas.
