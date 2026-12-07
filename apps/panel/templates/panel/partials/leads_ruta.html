@@ -1,0 +1,44 @@
+<div class="grid grid--detail">
+<section class="card">
+  <div class="card__head"><h3 class="card__title">Ruta de visitas</h3>
+    {% if localidades %}<form method="get" class="inline-form"><input type="hidden" name="vista" value="ruta">
+      <select class="input" name="localidad" onchange="this.form.submit()" aria-label="Localidad">
+        {% for l, n in localidades %}<option value="{{ l }}"{% if ruta and l == ruta.localidad %} selected{% endif %}>{{ l }} ({{ n }})</option>{% endfor %}
+      </select></form>{% endif %}</div>
+  {% if ruta and ruta.paradas %}
+  <p class="muted small">Primero los que marcaste "a contactar", después los mejores sugeridos. El link abre Google Maps con todas las paradas saliendo de donde estés (en la app de Maps; desde el navegador del celu solo toma 3 paradas).</p>
+  <a class="btn btn--primary" href="{{ ruta.link }}" target="_blank" rel="noopener">Abrir ruta en Google Maps ({{ ruta.paradas|length }} parada{{ ruta.paradas|length|pluralize }})</a>
+  <datalist id="motivos-no-ruta">{% for m in motivos_no %}<option value="{{ m }}">{% endfor %}</datalist>
+  <ol class="ruta">
+    {% for l in ruta.paradas %}
+    <li class="ruta__item">
+      <div><a href="{% url 'panel:lead_detalle' l.pk %}"><strong>{{ l.nombre }}</strong></a>
+        <small class="muted">{{ l.rubro|default:"" }}{% if l.direccion %} · {{ l.direccion }}{% endif %}</small>
+        {% if l.dossier.apertura %}<small>Para arrancar: {{ l.dossier.apertura|truncatechars:140 }}</small>{% endif %}</div>
+      <span class="chip chip--{{ l.status }}">{{ l.score|default_if_none:"—" }}</span>
+      <form method="post" action="{% url 'panel:lead_resultado' l.pk %}" class="ruta__form">{% csrf_token %}
+        <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+        <input class="input ruta__motivo" name="motivo" list="motivos-no-ruta" placeholder="Motivo (opcional)" aria-label="Motivo" maxlength="300">
+        {% for v, lab in resultados %}<button class="btn btn--sm btn--ghost" name="resultado" value="{{ v }}">{{ lab }}</button>{% endfor %}
+      </form>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}<p class="muted">No hay leads para visitar. Cuando Jarvis sugiera o marques alguno "a contactar", aparecen acá agrupados por localidad.</p>{% endif %}
+</section>
+
+<aside class="card">
+  <h3 class="card__title">Qué funciona</h3>
+  {% if aprendizaje.visitas %}
+  <p class="resultado__kpi"><span class="kpi__num">{{ aprendizaje.tasa }}%</span><span class="label">les interesó · {{ aprendizaje.interes }} de {{ aprendizaje.visitas }} visitas · {{ aprendizaje.cerrados }} cerrado{{ aprendizaje.cerrados|pluralize }}</span></p>
+  <span class="label">Por puntaje de Jarvis</span>
+  <ul class="rows rows--compact">{% for f in aprendizaje.por_puntaje %}<li><span>{{ f.nombre }}</span><small class="mono">{{ f.interes }}/{{ f.visitas }} · {{ f.tasa }}%</small></li>{% endfor %}</ul>
+  <span class="label">Por rubro</span>
+  <ul class="rows rows--compact">{% for f in aprendizaje.por_rubro %}<li><span>{{ f.nombre }}</span><small class="mono">{{ f.interes }}/{{ f.visitas }} · {{ f.tasa }}%</small></li>{% endfor %}</ul>
+  <span class="label">Por servicio sugerido</span>
+  <ul class="rows rows--compact">{% for f in aprendizaje.por_servicio %}<li><span>{{ f.nombre }}</span><small class="mono">{{ f.interes }}/{{ f.visitas }} · {{ f.tasa }}%</small></li>{% endfor %}</ul>
+  {% if aprendizaje.motivos_no %}<span class="label">Por qué dicen que no</span>
+  <ul class="rows rows--compact">{% for m, n in aprendizaje.motivos_no %}<li><span>{{ m }}</span><small class="mono">{{ n }}</small></li>{% endfor %}</ul>{% endif %}
+  {% else %}<p class="muted">Todavía no cargaste resultados. Después de cada visita tocá cómo te fue (acá en la ruta o en la ficha del lead) y en unas semanas vas a ver qué rubros y qué puntajes terminan en algo.</p>{% endif %}
+</aside>
+</div>
