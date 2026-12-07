@@ -11,10 +11,7 @@ están en [`remotion/README.md`](remotion/README.md).
 
 1. Levantar el servicio de render: `docker compose up -d render` (red interna, sin puertos).
    Probar un render real en Oracle arm64 antes de confiar en él.
-2. Cargar las 36 piezas ya producidas (los dos zips, sin los reels) como `programado`:
-   `docker compose run --rm web python manage.py cargar_catalogo`. Es idempotente: se puede
-   repetir y no pisa métricas ni estados.
-3. En `.env`: `MARKETING_ACTIVO=true` (y, si hace falta, `MARKETING_TOPE_MENSUAL_USD`,
+2. En `.env`: `MARKETING_ACTIVO=true` (y, si hace falta, `MARKETING_TOPE_MENSUAL_USD`,
    `MARKETING_IDEAS_POR_SEMANA`, `MARKETING_RENDER_URL`). Reiniciar `web`, `worker` y `beat`.
 
 ## Generar y aprobar una pieza

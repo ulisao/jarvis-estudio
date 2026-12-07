@@ -43,9 +43,7 @@ def test_crea_ideas_en_el_banco_y_avisa(activo, llm, notifier):
         "Cómo medir cuánto tardás en responder consultas", "educacion", "carrusel", "utilidad", "tiempos")
     assert "explorar: tema nuevo" in a.texto  # el por_que va en `texto`
     assert (b.formato, b.pilar) == ("carrusel", "confianza")
-    assert len(notifier.sent) == 1
-    txt = notifier.sent[0].text
-    assert "Cómo medir" in txt and "Qué datos pedir" in txt and "0.01" in txt
+    assert notifier.sent == []  # sin aviso desde 2026-12: las ideas son insumo del plan, no algo para leer
 
 
 def test_pide_la_cantidad_configurada_con_el_contexto_de_estrategia(activo, llm, notifier):
@@ -75,7 +73,7 @@ def test_solo_crea_las_ideas_que_pasan_el_filtro(activo, llm, notifier):
     ids = correr()
     assert len(ids) == 1
     assert P.objects.filter(semana="banco").get().idea == "Qué automatizar primero en un local gastronómico"
-    assert "descart" in notifier.sent[0].text
+    assert notifier.sent == []
 
 
 def test_sin_presupuesto_avisa_y_no_crea(activo, llm, notifier):
@@ -85,11 +83,11 @@ def test_sin_presupuesto_avisa_y_no_crea(activo, llm, notifier):
     assert len(notifier.sent) == 1 and "presupuesto" in notifier.sent[0].text.lower()
 
 
-def test_todas_descartadas_avisa(activo, llm, notifier):
+def test_todas_descartadas_no_avisa(activo, llm, notifier):
     crear_pieza("Cómo medir cuánto tardás en responder consultas", tema="tiempos")
     llm.ideas = [mk("Cómo medir cuánto tardás en responder consultas", "tiempos")]
     assert correr() == []
-    assert len(notifier.sent) == 1 and "ninguna" in notifier.sent[0].text.lower()
+    assert notifier.sent == []
 
 
 def test_comando_proponer_ideas(activo, llm, notifier, capsys):
@@ -106,9 +104,3 @@ def test_comando_inactivo(settings, llm, notifier):
     settings.MARKETING_ACTIVO = False
     with pytest.raises(CommandError):
         call_command("proponer_ideas")
-
-
-def test_texto_del_aviso_escapa_markdown(activo, llm, notifier):
-    llm.ideas = [mk("Idea con _guiones_ y *estrellas* para probar", "esc")]
-    correr()
-    assert "\\_guiones\\_" in notifier.sent[0].text

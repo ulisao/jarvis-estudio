@@ -38,9 +38,10 @@ def test_todas_las_secciones_estan_construidas(staff_client, name):
 
 def test_sidebar_tiene_navegacion_y_backoffice(staff_client):
     html = staff_client.get(reverse("panel:inicio")).content.decode()
-    for label in ["Inicio", "Leads", "Consultas", "Agenda", "Proyectos", "Ideas",
-                  "Contactos", "Finanzas", "Contenido", "Costos"]:
+    for label in ["Inicio", "Leads", "Consultas", "Agenda", "Proyectos", "Finanzas", "Contenido", "Costos"]:
         assert label in html
+    for sacado in ('href="/panel/hoy/"', 'href="/panel/ideas/"', 'href="/panel/contactos/"'):  # 2026-12
+        assert sacado not in html
     assert 'href="/admin/"' in html and "Backoffice" in html
     assert "htmx.min.js" in html
 

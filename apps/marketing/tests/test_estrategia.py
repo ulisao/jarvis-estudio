@@ -34,7 +34,9 @@ def test_similitud_ignora_acentos_mayusculas_y_signos():
 
 
 def test_casi_duplicado_de_titulo_del_catalogo_se_rechaza_y_distinto_se_acepta():
-    call_command("cargar_catalogo")
+    from .semillas import sembrar_piezas
+
+    sembrar_piezas()
     base = P.objects.exclude(clave_catalogo=None).order_by("-id").first()
     clon = idea(base.idea.upper() + " hoy", tema=base.tema)
     distinta = idea("Cómo preparar fotos de productos para una tienda online", tema="fotos de productos")

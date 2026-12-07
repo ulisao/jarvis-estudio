@@ -318,16 +318,9 @@ def proponer_ideas_semana() -> list[int] | None:
         )
         for i in aceptadas
     ]
-    usd = Decimal(str(propuestas.usd or 0))
     if not creadas:
-        _avisar(f"💡 Tanda semanal de ideas: ninguna idea nueva pasó el filtro (US$ {usd:.2f}).")
         return []
-    lineas = [f"💡 {len(creadas)} idea(s) nueva(s) en el banco (US$ {usd:.2f}):"]
-    lineas += [f"• {esc(p.idea)} ({esc(p.formato)}, {esc(p.pilar)})" for p in creadas]
-    total = len(propuestas.ideas)
-    if len(creadas) < total:
-        lineas.append(f"{total - len(creadas)} de {total} se descartaron (repetidas, inválidas o saturadas).")
-    _avisar("\n".join(lineas))
+    # Sin aviso (2026-12): las ideas son insumo del plan semanal, no algo que Ulises tenga que leer.
     return [p.pk for p in creadas]
 
 

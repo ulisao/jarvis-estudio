@@ -511,54 +511,16 @@ def _medida(idea, pilar, formato, objetivo, fecha, **metricas):
         metricas_actualizadas=timezone.now(), **metricas)
 
 
-def test_estrategia_sin_datos_suficientes(staff_client, media):
-    _medida("Reel unico", "demostracion", "historia", "utilidad", date(2026, 11, 2), likes=10)
+def test_estrategia_redirige_a_la_semana(staff_client, media):
+    """La pestaña Estrategia se sacó en 2026-12 (el plan semanal decide formatos y horarios)."""
     r = staff_client.get(reverse("panel:estrategia"))
-    html = r.content.decode()
-    assert r.context["datos_suficientes"] is False
-    assert "Todavía mezcla balanceada: faltan datos de ~8 semanas" in html
-    assert r.context["mix"] == {"explotar": 0, "explorar": 5}
-
-
-def test_estrategia_con_datos_suficientes_muestra_ranking_y_mix(staff_client, media):
-    _medida("Reel uno", "demostracion", "historia", "utilidad", date(2026, 9, 1), likes=100)
-    _medida("Reel dos", "demostracion", "historia", "utilidad", date(2026, 9, 8), likes=50)
-    _medida("Carrusel tres", "educacion", "carrusel", "confianza", date(2026, 11, 10), likes=10)
-    r = staff_client.get(reverse("panel:estrategia"))
-    html = r.content.decode()
-    assert r.context["datos_suficientes"] is True
-    assert "Todavía mezcla balanceada" not in html
-    rk = {d["clave"]: d["filas"] for d in r.context["ranking"]}
-    assert rk["pilar"][0]["valor"] == "demostracion"
-    assert rk["pilar"][0]["promedio"] == 75.0 and rk["pilar"][0]["cantidad"] == 2
-    assert r.context["mix"] == {"explotar": 3, "explorar": 2}
-    assert "75.0" in html and "Explotar" in html and "Explorar" in html
-
-
-def test_estrategia_muestra_temas_recientes(staff_client, media):
-    PiezaContenido.objects.create(idea="a", fecha=date(2026, 11, 2), tema="turnos")
-    PiezaContenido.objects.create(idea="b", fecha=date(2026, 11, 9), tema="pagos")
-    r = staff_client.get(reverse("panel:estrategia"))
-    assert r.context["temas_recientes"] == ["pagos", "turnos"]
-    assert "pagos" in r.content.decode()
-
-
-def test_estrategia_conserva_las_secciones_de_siempre(staff_client, media):
-    html = staff_client.get(reverse("panel:estrategia")).content.decode()
-    assert "La base" in html and "Para empezar" in html
-
-
-def test_boton_proponer_ideas_solo_si_esta_activo(staff_client, media, settings):
-    assert 'data-accion="proponer-ideas"' in staff_client.get(reverse("panel:estrategia")).content.decode()
-    settings.MARKETING_ACTIVO = False
-    assert 'data-accion="proponer-ideas"' not in staff_client.get(reverse("panel:estrategia")).content.decode()
-    assert staff_client.post(reverse("panel:estrategia_ideas")).status_code == 403
+    assert r.status_code == 302 and r["Location"] == reverse("panel:marketing")
 
 
 def test_proponer_ideas_encola_la_tarea(staff_client, media, encolado):
     r = staff_client.post(reverse("panel:estrategia_ideas"))
     assert encolado == [("ideas", ())]
-    assert r.status_code == 302 and r["Location"].startswith(reverse("panel:estrategia"))
+    assert r.status_code == 302 and r["Location"] == reverse("panel:marketing")
 
 
 def test_proponer_ideas_solo_staff_y_post(staff_client, nostaff_client, media, encolado):

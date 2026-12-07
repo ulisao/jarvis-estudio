@@ -207,12 +207,13 @@ def _settings_json(module: str, **extra_env: str) -> dict:
     return json.loads(out.stdout.strip().splitlines()[-1])
 
 
-def test_settings_backend_notion_por_defecto():
+def test_settings_backend_db_por_defecto():
+    """Desde 2026-12 el default es la base (panel); Notion solo si se pide explícito."""
     s = _settings_json("core.settings.dev", PUBLIC_BASE_URL="https://jarvis.ejemplo.com/")
-    assert s["backend"] == "notion"
+    assert s["backend"] == "db"
     assert s["panel"] == "https://jarvis.ejemplo.com"  # default = PUBLIC_BASE_URL
-    assert s["ports"]["personal_context"] == "apps.personal.context.NotionPersonalContext"
-    assert s["ports"]["work_plan_writer"] == "apps.personal.notion_plan.NotionWorkPlanWriter"
+    assert s["ports"]["personal_context"] == "apps.estudio.adapters.DbPersonalContext"
+    assert s["ports"]["work_plan_writer"] == "apps.estudio.adapters.DbWorkPlanWriter"
     assert s["dbs"]["Trabajo"] == "2172354e48f349e58f710652106318cb"
     assert set(s["dbs"]) == {
         "Trabajo", "Compromisos y agenda", "Ideas", "Proyectos personales",
@@ -232,8 +233,13 @@ def test_settings_backend_db_apunta_los_puertos_a_estudio():
     assert s["ports"]["notifier"] == "apps.bot.notifier.PanelNotifier"  # avisos al panel (Telegram opcional)
 
 
-def test_settings_backend_invalido_cae_a_notion():
-    assert _settings_json("core.settings.dev", PERSONAL_BACKEND="otra")["backend"] == "notion"
+def test_settings_backend_invalido_cae_a_db():
+    assert _settings_json("core.settings.dev", PERSONAL_BACKEND="otra")["backend"] == "db"
+
+
+def test_settings_backend_notion_explicito():
+    s = _settings_json("core.settings.dev", PERSONAL_BACKEND="notion")
+    assert s["ports"]["work_plan_writer"] == "apps.personal.notion_plan.NotionWorkPlanWriter"
 
 
 def test_settings_notion_import_dbs_desde_json():

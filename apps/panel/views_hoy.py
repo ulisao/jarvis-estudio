@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from django.contrib.admin.views.decorators import staff_member_required
+from django.shortcuts import redirect
 
 from apps.estudio import embudo as embudo_srv
-from apps.estudio import hoy as hoy_srv
 from apps.estudio import negocio
 
 from .views import render_panel
@@ -13,7 +13,8 @@ from .views import render_panel
 
 @staff_member_required
 def hoy(request):
-    return render_panel(request, "panel/hoy.html", "hoy", resumen=hoy_srv.resumen_hoy())
+    """"Hoy" se fusionó con el inicio (2026-12): la bandeja ya trae lo del día. Links viejos van al inicio."""
+    return redirect("panel:inicio")
 
 
 @staff_member_required

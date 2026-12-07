@@ -5,7 +5,6 @@
 <div class="page-head">
   <div><span class="label">{{ hoy|date:"l j \d\e F" }}</span><h1>Buen día, <em>Ulises</em></h1>
     <p class="muted lede">{% if bandeja %}Hay {{ bandeja|length }} cosa{{ bandeja|length|pluralize }} que te espera{{ bandeja|length|pluralize:"n" }}. El resto lo maneja Jarvis.{% else %}No hay nada esperándote. Jarvis sigue trabajando.{% endif %}</p></div>
-  <a class="btn btn--ghost" href="{% url 'panel:hoy' %}">Ver el día completo {% icon 'arrow' 14 %}</a>
 </div>
 
 <section class="card inbox" aria-label="Para vos ahora">
