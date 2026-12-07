@@ -156,3 +156,23 @@ def test_bandeja_del_inicio_junta_pendientes_de_las_areas(staff_client):
 def test_costos_muestra_topes_por_equipo(staff_client):
     html = staff_client.get(reverse("panel:costos")).content.decode()
     assert "Dossiers y demos de leads" in html and "Guiones, piezas y brief" in html
+
+
+def test_cola_de_instagram_en_semana_y_botones(staff_client, settings):
+    from apps.marketing.models import PublicacionProgramada as Prog
+    from apps.marketing.models import RenderPieza
+
+    settings.IG_PUBLICAR_ACTIVO = False
+    pieza = PiezaContenido.objects.create(idea="Carrusel aprobado", formato="carrusel")
+    r = RenderPieza.objects.create(pieza=pieza, version=1, estado="aprobado", archivos=["marketing/1/1/a.png"])
+    prog = Prog.objects.create(render=r, pieza=pieza)
+    html = staff_client.get(reverse("panel:marketing")).content.decode()
+    assert "Para subir a Instagram" in html and "Carrusel aprobado" in html and "Publicar ahora" in html
+    resp = staff_client.post(reverse("panel:ig_publicacion", args=[prog.pk]), {"accion": "ahora"}, follow=True)
+    assert "subida automática está apagada" in resp.content.decode()
+    prog.refresh_from_db()
+    assert prog.cuando is not None and prog.estado == "programada"
+    staff_client.post(reverse("panel:ig_publicacion", args=[prog.pk]), {"accion": "cancelar"})
+    prog.refresh_from_db()
+    assert prog.estado == "cancelada"
+    assert staff_client.post(reverse("panel:ig_publicacion", args=[prog.pk]), {"accion": "x"}).status_code == 400
