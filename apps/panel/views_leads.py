@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.leads import resultados
+from apps.leads import brief, resultados
 from apps.leads.instagram_photos import DjangoInstagramPhotoStore
 from apps.leads.models import Interaction, Lead
 from core.contracts import types as ct
@@ -155,6 +155,9 @@ def _ficha_ctx(lead: Lead) -> dict:
         "resultados": [(k, v["label"]) for k, v in resultados.RESULTADOS.items()],
         "motivos_no": resultados.MOTIVOS_NO,
         "resultado_label": resultados.RESULTADOS.get(lead.resultado, {}).get("label", ""),
+        "brief": brief.brief(lead),
+        "brief_pedido": brief.PEDIDOS[brief.necesidad(lead)][0],
+        "brief_fotos": len(brief.fotos(lead)),
     }
 
 
@@ -186,6 +189,29 @@ def lead_instagram_foto(request, pk: int, archivo: str):
 def lead_detalle(request, pk: int):
     lead = get_object_or_404(Lead, pk=pk)
     return render_panel(request, "panel/lead_detalle.html", "leads", **_ficha_ctx(lead))
+
+
+@staff_member_required
+@require_GET
+def lead_brief(request, pk: int):
+    """El brief del lead como .md, para guardarlo o arrastrarlo a Claude."""
+    lead = get_object_or_404(Lead, pk=pk)
+    response = HttpResponse(brief.brief(lead), content_type="text/markdown; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{brief.nombre_archivo(lead, "md")}"'
+    return response
+
+
+@staff_member_required
+@require_GET
+def lead_brief_fotos(request, pk: int):
+    """Las fotos de su Instagram en un zip, para pasárselas a Claude junto con el brief."""
+    lead = get_object_or_404(Lead, pk=pk)
+    data = brief.fotos_zip(lead)
+    if data is None:
+        raise Http404("sin fotos")
+    response = HttpResponse(data, content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="{brief.nombre_archivo(lead, "zip")}"'
+    return response
 
 
 def _responder_ficha(request, lead: Lead):

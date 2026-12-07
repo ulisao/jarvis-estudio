@@ -35,6 +35,19 @@
       <p class="muted small">Le interesó → pasa a reunión · Cerró → cliente · No le interesa → descartado · No estaba → queda para la próxima vuelta.</p>
     </section>
 
+
+    <section class="card brief" id="brief">
+      <div class="card__head"><h3 class="card__title">Brief para Claude</h3><span class="chip chip--violet">{{ brief_pedido }}</span></div>
+      <p class="muted small">Todo lo que sabemos de este comercio, listo para pegar en Claude y diseñar la demo de a poco.{% if brief_fotos %} Bajá también las fotos de su Instagram y pasáselas junto con el brief.{% endif %}</p>
+      <textarea class="input mono small" id="brief-texto-{{ lead.pk }}" rows="10" readonly aria-label="Brief para Claude">{{ brief }}</textarea>
+      <div class="actions">
+        <button type="button" class="btn btn--primary btn--sm" onclick="var t=document.getElementById('brief-texto-{{ lead.pk }}'),ok=document.getElementById('brief-ok-{{ lead.pk }}');(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(function(){t.select();document.execCommand('copy');});ok.hidden=false;">Copiar brief</button>
+        <a class="btn btn--ghost btn--sm" href="{% url 'panel:lead_brief' lead.pk %}">Bajar .md</a>
+        {% if brief_fotos %}<a class="btn btn--ghost btn--sm" href="{% url 'panel:lead_brief_fotos' lead.pk %}">Bajar fotos ({{ brief_fotos }})</a>{% endif %}
+        <small class="muted" id="brief-ok-{{ lead.pk }}" role="status" hidden>Copiado</small>
+      </div>
+    </section>
+
     {% include "panel/partials/lead_instagram.html" %}
 
     {% if lead.dossier and not lead.dossier.error %}
