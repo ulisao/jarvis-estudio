@@ -452,3 +452,10 @@ form.card .form-row { width:100%; }
 .flash { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
 .flash__msg { margin:0; padding:10px 14px; border-radius:var(--r-sm); border:1px solid var(--line-2); background:rgba(255,255,255,.04); font-size:14px; }
 .flash__msg--error { border-color:rgba(255,140,198,.4); color:var(--rose); }
+/* Avisos (2026-12): lo que antes llegaba por Telegram */
+.avisos { display:flex; flex-direction:column; gap:10px; max-width:860px; }
+.aviso { padding:16px 20px; display:flex; flex-direction:column; gap:10px; }
+.aviso.is-nuevo { border-color:rgba(157,130,255,.4); }
+.aviso__head { display:flex; justify-content:space-between; align-items:center; }
+.aviso__txt { font-size:14.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; }
+.aviso__btns { display:flex; flex-wrap:wrap; gap:8px; }

@@ -229,7 +229,7 @@ def test_settings_backend_db_apunta_los_puertos_a_estudio():
     assert s["ports"]["personal_context"] == "apps.estudio.adapters.DbPersonalContext"
     assert s["ports"]["personal_writer"] == "apps.estudio.adapters.DbPersonalContext"
     assert s["ports"]["work_plan_writer"] == "apps.estudio.adapters.DbWorkPlanWriter"
-    assert s["ports"]["notifier"] == "apps.bot.notifier.TelegramNotifier"  # el resto no cambia
+    assert s["ports"]["notifier"] == "apps.bot.notifier.PanelNotifier"  # avisos al panel (Telegram opcional)
 
 
 def test_settings_backend_invalido_cae_a_notion():
