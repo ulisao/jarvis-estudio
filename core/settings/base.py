@@ -259,6 +259,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.recordatorio_publicar",
         "schedule": crontab(hour=9, minute=0),
     },
+    "backup_drive": {
+        "task": "core.tasks.backup_drive",
+        "schedule": crontab(hour=4, minute=20),
+    },
     "marketing_publicar_ig": {
         "task": "apps.marketing.tasks.publicar_programadas",
         "schedule": crontab(minute="*/5"),

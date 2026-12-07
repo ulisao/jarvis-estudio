@@ -120,3 +120,10 @@ def test_tarea_que_falla_avisa_y_falla(settings, monkeypatch):
     with registry.override("notifier", fake), pytest.raises(backup.BackupError):
         tasks.backup_drive()
     assert "Falló el backup" in fake.sent[0].text
+
+
+def test_backup_en_el_beat():
+    from core.settings import base
+
+    entrada = base.CELERY_BEAT_SCHEDULE["backup_drive"]
+    assert entrada["task"] == "core.tasks.backup_drive"
