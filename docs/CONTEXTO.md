@@ -2,7 +2,7 @@
 
 Resumen para retomar Jarvis en una máquina nueva o en una sesión de Claude sin
 historial. Las conversaciones anteriores **no** se conservan: todo lo que importa
-está acá o en los archivos que se enlazan. Última actualización: 2026-11-08.
+está acá o en los archivos que se enlazan. Última actualización: 2026-12-06.
 
 ## Qué es y en qué estado está
 
@@ -84,7 +84,31 @@ texto).
 - **2026-11-06: agente de marketing completo en la rama `fase12/marketing/completar`** (sin mergear a `integracion`). Hecho: render Remotion (reel, carrusel e historia con `stickers.txt`), guion con Sonnet, pipeline Generar/Rehacer/Aprobar/Rechazar en el panel, subida de grabación, métricas cargadas a mano, catálogo de las 48 piezas de los dos zips (`cargar_catalogo`), estrategia 70/30 sin repetir y tanda semanal de ideas (lunes 08:00, Haiku). Suite completa en verde, e2e en `tests/e2e/test_flujo_fase12.py`. Sigue (parte humana): probar el render en Oracle arm64 real, correr `python manage.py cargar_catalogo` en el VPS, levantar el servicio `render`, prender `MARKETING_ACTIVO` y cargar métricas a mano. Guía: `apps/marketing/README.md`.
 - **2026-11-07: el agente de marketing ya no hace reels** (pedido de Ulises: los que tenía generados no le gustan, los hace a mano y no se toman en cuenta). Solo carrusel e historia: no se generan ni se proponen (contrato `validar_idea`, prompts, panel sin Generar), los reels existentes quedan fuera del contexto de no repetir, similitud, ranking, mix y temas, y el catálogo pasó de 48 a 36 piezas. La composición Remotion de reel se conserva.
 - **2026-11-08: se eliminan la voz y la Fábrica** (rama `mejoras/panel-bot`, pedido de Ulises: "los pdfs dejalos, el resto borra todo"). Fuera: Vapi (`apps/voice`, `web_widget/`, `/voice/`, `/llamadas`, "Lo llamo después", avisos de voz, `CallLog`), voz local Whisper/Piper (`compose.voice.yml`, `voice_selftest`) y la Fábrica (`apps/factory`, `templates_repo/`, `inspo/`, `/armar`, `compose.builder.yml`, prompts y métodos de landing/contenido/marca del LLM, `ServiceBuilder`, settings `FABRICA_ACTIVA`/`LANDING_*`/`BUILDS_DIR`/`FACTORY_*`/`BUILDER_TOKEN`/`CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`). Quedan: `/ig` de leads, el túnel (`CLOUDFLARE_TUNNEL_TOKEN`), el audio del bot que responde "la voz está desactivada", `Lead.brand_profile` con datos viejos y las filas históricas `vapi` de `ApiCost` (etiqueta "Vapi (histórico)"). **Base de datos:** la migración `core/costs/0003_baja_voz_y_fabrica` borra con `DROP TABLE IF EXISTS` las tablas `voice_call`, `voice_vapiassistant` y `factory_deliverable` (más filas huérfanas de content types, permisos, log del admin y `django_migrations` de `voice`/`factory`); corre sola con el `migrate` del arranque de `web`, sirve en Postgres y SQLite, es idempotente y **no se puede revertir** (se pierden las llamadas y borradores viejos: hacer backup antes del deploy). Un solo deploy, no hace falta pasar por una migración intermedia de las apps. En el servidor, sacar del `.env` las variables `VAPI_*`, `VOICE_*`, `STT_URL`, `TTS_URL`, `WHISPER_*`, `PIPER_*`, `FACTORY_*`, `BUILDER_TOKEN`, `FABRICA_ACTIVA`, `LANDING_*`, `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, y borrar la carpeta `builds/` y los volúmenes `voice_models` y `factory_npm_cache` (`docker volume rm`). La guía `docs/guia/` marca como *(eliminado)* las secciones de esas piezas; `docs/fases/` y `docs/COLA.md` siguen como historia.
-- **Próxima sesión:** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
+- **2026-12-05/06: todo en producción en Oracle** (leads con dossier y 3 demos por semana, radar de
+  competencia, métricas de Instagram por API, guiones de reels, piezas automáticas, carpeta de Drive
+  por semana, edición de videos, plan semanal con días/horas/formato y tendencias). Panel reorganizado
+  por áreas (Ventas, Marketing, Día a día, Plata) con bandeja única en el inicio (PRs 9 y 11).
+- **2026-12-06: auditoría del sistema y su implementación en 9 PRs chicos (12 a 20)**, que Ulises mergea
+  a medida que los lee. Meta de Ulises: *"una agencia totalmente automatizada: yo solo hablo con
+  clientes, apruebo demos y apruebo y subo los posts, NADA MAS"*. Ulises **no usa Telegram**: todo se
+  centra en el panel, que mira una vez por día. Nada se publica en Instagram sin su aprobación.
+  - PR 12: tests en GitHub Actions en cada push y PR.
+  - PR 13: pantalla **Sistema** (app `apps/sistema`): última corrida, duración y error de cada tarea Celery.
+  - PR 14: **avisos en el panel** (`bot.Aviso` + `PanelNotifier` como notifier por defecto); Telegram
+    queda opcional con `AVISOS_TELEGRAM=true`. Los botones de los avisos corren el mismo handler del bot.
+  - PR 15: **bandeja de aprobación** en el inicio con botones (aprobar/rechazar piezas, demos,
+    seguimientos con link de WhatsApp, guion grabado, tarea hecha, cobro cobrado).
+  - PR 16: **publicar en Instagram lo aprobado** (`apps/marketing/publicar.py`): aprobar un render =
+    programarlo a la hora del plan; beat cada 5 min; URLs públicas firmadas en `/ig/m/`;
+    `IG_PUBLICAR_ACTIVO`. Falta permiso `instagram_content_publish` y la ruta `^/ig/.*` en el túnel.
+  - PR 17: **resultado de visitas** (`apps/leads/resultados.py`) y ruta en Google Maps por localidad.
+  - PR 18: **presupuesto borrador automático** cuando el plan de una consulta queda listo
+    (`PRESUPUESTO_PRECIO_HORA_ARS`).
+  - PR 19: **backup diario de la base a Drive** (`core/backup.py`, `BACKUP_DRIVE_ACTIVO`).
+  - PR 20: limpieza (Hoy → inicio, sin pestaña Estrategia, sin catálogo viejo, sin aviso de ideas,
+    `PERSONAL_BACKEND=db` por defecto).
+  Pasos de servidor de cada uno: `PENDIENTES_ULISES.md` → "Auditoría 2026-12".
+- **Próxima sesión (histórico, 2026-10):** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
   ruta del túnel, Pages con dominio propio, `CONSULTAS_ORIGINS`), primer plan real y ajuste del
   prompt `apps/llm/prompts/work_plan.md`. Cuando Ulises compre el dominio: cambiar el endpoint en
   `sitio/js/config.js` y `sitio/_headers`. Pendiente aparte: destrabar Google o contratar el VPS.
@@ -125,6 +149,9 @@ texto).
 | 2026-12-06 | **Contenido completo del agente de marketing**: guiones de reels hablados (lunes), piezas renderizadas solas, edición de videos subidos a Drive (cortes, 9:16, subtítulos) y carpeta de Drive por semana | Ver `apps/marketing/README.md` §Contenido completo. Apagado hasta `DRIVE_ACTIVO=true` y `google_calendar_auth` con Drive |
 | 2026-12-06 | **Equipo de marketing**: plan semanal con días, horas y formato por lugar; radar de virales y sonidos por hashtag | `apps/marketing/plan.py`, `calendario.py`, `tendencias.py`; README §Equipo de marketing |
 | — | Ulises habla con los clientes en persona; Jarvis **nunca** contacta terceros | Restricción dura del prompt maestro |
+| 2026-12-06 | **Todo centrado en el panel, Telegram opcional.** Ulises no mira Telegram: los avisos quedan en `/panel/avisos/` y los pendientes con botón en el inicio | `JARVIS_PORTS["notifier"] = PanelNotifier`; `AVISOS_TELEGRAM=true` vuelve a mandar copia por Telegram |
+| 2026-12-06 | **Instagram se publica solo, pero solo lo aprobado** por Ulises en el panel, a la hora del plan o con "Publicar ahora". Si falla no reintenta solo | `apps/marketing/publicar.py`, `IG_PUBLICAR_ACTIVO` (false hasta tener el permiso de Meta) |
+| 2026-12-06 | PRs chicos, uno por tema, que Ulises mergea a medida que los lee | Cada PR trae sus pasos de servidor en la descripción |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
 (append-only, una línea por decisión con su id de tarea).
