@@ -2,7 +2,6 @@
 
 from datetime import timedelta
 from decimal import Decimal
-from unittest import mock
 
 import pytest
 from django.urls import reverse
@@ -64,18 +63,6 @@ def test_rechazar_con_motivo(staff_client):
     assert r.estado == RenderPieza.Estado.RECHAZADO and r.motivo_rechazo == "más contraste"
 
 
-def test_demo_construir_encola_y_descartar_la_saca(staff_client):
-    a = Lead.objects.create(nombre="Tienda A", demo={"estado": "a_confirmar"})
-    b = Lead.objects.create(nombre="Tienda B", demo={"estado": "a_confirmar"})
-    with mock.patch("apps.leads.tasks.construir_demo.delay") as delay:
-        _post(staff_client, "demo_construir", a.pk)
-    delay.assert_called_once_with(a.pk)
-    _post(staff_client, "demo_descartar", b.pk)
-    a.refresh_from_db(); b.refresh_from_db()
-    assert a.demo["confirmada_panel"] is True and b.demo["estado"] == "descartada"
-    assert not [i for i in _items(staff_client) if i["texto"].startswith("Demo para")]
-
-
 def test_guion_tarea_y_cobro(staff_client):
     hoy = timezone.localdate()
     g = GuionReel.objects.create(semana=hoy - timedelta(days=hoy.weekday()), numero=1, titulo="G", guion="g")
@@ -109,3 +96,18 @@ def test_accion_invalida_y_requiere_staff(staff_client, client):
     assert staff_client.get(reverse(URL)).status_code == 405
     client.logout()
     assert _post(client, "tarea_hecha", 1).status_code == 302
+
+
+def test_demo_por_armar_lleva_al_brief_y_se_marca(staff_client):
+    a = Lead.objects.create(nombre="Tienda A", status="sugerido", score=90, dossier={"resumen": "x", "necesidad": "ecommerce"})
+    b = Lead.objects.create(nombre="Gym B", status="contactar", score=80, dossier={"resumen": "y", "necesidad": "bot_whatsapp"})
+    Lead.objects.create(nombre="Nada C", status="sugerido", score=85, dossier={"resumen": "z", "necesidad": "ninguno"})
+    Lead.objects.create(nombre="Error D", status="sugerido", score=85, dossier={"error": "falló"})
+    items = [i for i in _items(staff_client) if i["texto"].startswith("Diseñar la demo")]
+    assert [i["texto"] for i in items] == ["Diseñar la demo de Tienda A", "Diseñar la demo de Gym B"]
+    assert items[0]["url"].endswith("#brief") and "tienda online" in items[0]["detalle"]
+    _post(staff_client, "demo_hecha", a.pk)
+    _post(staff_client, "demo_no_va", b.pk)
+    a.refresh_from_db(); b.refresh_from_db()
+    assert a.demo["estado"] == "hecha" and b.demo["estado"] == "no_va"
+    assert not [i for i in _items(staff_client) if i["texto"].startswith("Diseñar la demo")]

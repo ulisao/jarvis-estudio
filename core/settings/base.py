@@ -421,12 +421,13 @@ IG_AUTO_ACTIVO = env_bool("IG_AUTO_ACTIVO", True)
 IG_CANDIDATOS_MAX = int(env_or("IG_CANDIDATOS_MAX", "1"))
 APIFY_MAPS_POLL_INTERVAL = int(env_or("APIFY_MAPS_POLL_INTERVAL", "10"))
 APIFY_MAPS_TIMEOUT_S = int(env_or("APIFY_MAPS_TIMEOUT_S", "1200"))
-# Dossier + demo de los mejores leads (13.D2): lunes 06:00, los DEMOS_POR_SEMANA de mejor puntaje
+# Dossier de los mejores leads (13.D2): lunes 06:00, los DEMOS_POR_SEMANA de mejor puntaje
 # (>= DEMOS_SCORE_MIN) sin dossier. Tope propio de lo que gastan en Claude (dentro del general).
+# Desde 2026-12-07 no se arman demos: el panel da un brief para diseñarlas con Claude a mano.
 DEMOS_ACTIVO = env_bool("DEMOS_ACTIVO", True)
 DEMOS_POR_SEMANA = int(env_or("DEMOS_POR_SEMANA", "3"))
 DEMOS_SCORE_MIN = int(env_or("DEMOS_SCORE_MIN", "70"))
-DEMOS_TOPE_MENSUAL_USD = float(env_or("DEMOS_TOPE_MENSUAL_USD", "6"))
+DEMOS_TOPE_MENSUAL_USD = float(env_or("DEMOS_TOPE_MENSUAL_USD", "2"))
 DOSSIER_BUSQUEDAS_MAX = int(env_or("DOSSIER_BUSQUEDAS_MAX", "4"))
 
 # Google Calendar (4.P2): OAuth de una cuenta; el token se guarda cifrado con GOOGLE_TOKEN_KEY

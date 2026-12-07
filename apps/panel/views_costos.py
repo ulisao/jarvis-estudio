@@ -21,7 +21,7 @@ def _por_area() -> list[dict]:
 
     mk = gasto_del_mes()
     filas = [
-        {"area": "Ventas", "nombre": "Dossiers y demos de leads", "gasto": demos.gastado_mes(), "limite": demos.tope_mes()},
+        {"area": "Ventas", "nombre": "Dossiers de leads", "gasto": demos.gastado_mes(), "limite": demos.tope_mes()},
         {"area": "Marketing", "nombre": "Guiones, piezas y brief", "gasto": mk["guiones"], "limite": mk["tope"]},
     ]
     for f in filas:

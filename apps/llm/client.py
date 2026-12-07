@@ -461,7 +461,7 @@ class AnthropicLLMClient:
             logger.warning("proponer_ideas: sin ideas válidas (intento %d): %s", attempt, error)
         raise marketing.InvalidIdeas(f"ninguna idea válida dos veces:\n{error}")
 
-    # --- Dossier y demo de los mejores leads (13.I1) ----------------------------
+    # --- Dossier de los mejores leads (13.I1) ----------------------------
 
     def _create(self, **params: Any) -> Any:
         try:
@@ -505,35 +505,3 @@ class AnthropicLLMClient:
         texto = "".join(getattr(b, "text", "") for b in content if getattr(b, "type", None) == "text")
         data = dossier.parse_dossier(texto)
         return {**data, "fuentes": dossier.fuentes_de(content), "busquedas": busquedas, "usd": float(usd)}
-
-    def generar_demo_landing(
-        self, contexto: dict[str, Any], fotos: list[tuple[str, str]] | None = None
-    ) -> tuple[str, float]:
-        """HTML de la demo de landing con Sonnet (solo Sonnet: sin presupuesto `BudgetExceeded`).
-        `fotos`: `(media_type, base64)`; el HTML vuelve con marcadores `{{FOTO_N}}`. HTML que no
-        valida: `dossier.DemoInvalida` (el costo ya quedó registrado)."""
-        self.sdk
-        fotos = list(fotos or [])[: dossier.MAX_FOTOS]
-        prompt = dossier.load(dossier.LANDING_PROMPT)
-        estimate = dossier.landing_estimate(contexto, prompt.text, len(fotos))
-        if not costs.allow(budget_key("sonnet"), estimate):
-            raise BudgetExceeded(f"sin presupuesto para la demo (estimado USD {estimate})")
-        params = self.message_params("sonnet", "", max_tokens=dossier.LANDING_MAX_TOKENS, system=prompt.text)
-        params["messages"] = [{"role": "user", "content": dossier.landing_user_content(contexto, fotos)}]
-        message = self._create(**params)
-        usd = self.track_usage("sonnet", dossier.LANDING_CONCEPTO, message.usage, prompt_version=prompt.version)
-        return dossier.limpiar_html(self.text_of(message), len(fotos)), float(usd)
-
-    def generar_demo_bot(self, contexto: dict[str, Any]) -> tuple[dict[str, Any], float]:
-        """Demo de bot de WhatsApp con Haiku (tool use `demo_bot`), validada."""
-        self.sdk
-        prompt = dossier.load(dossier.BOT_PROMPT)
-        user = dossier.bot_user_message(contexto)
-        data, usd = self._tool_call(
-            "haiku", prompt.text, user, dossier.BOT_TOOL,
-            max_tokens=dossier.BOT_MAX_TOKENS,
-            estimate=dossier.bot_estimate(user, prompt.text),
-            concepto=dossier.BOT_CONCEPTO,
-            prompt_version=prompt.version,
-        )
-        return dossier.validar_bot(data), float(usd)

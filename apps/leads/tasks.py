@@ -654,16 +654,15 @@ def resumen_instagram(lead_ids: list[int], corrida: str, inicio: str) -> dict[st
     return resumen
 
 
-# --- Dossier y demo de los mejores leads (13.D2) ----------------------------------
+# --- Dossier de los mejores leads (13.D2) ----------------------------------
 
 DEMOS_TASK = "apps.leads.tasks.dossiers_semanales"
-CONSTRUIR_DEMO_TASK = "apps.leads.tasks.construir_demo"
 DEMOS_LOCK_KEY = "dossiers_semanales_lock"
 
 
 @shared_task(name=DEMOS_TASK)
 def dossiers_semanales() -> dict[str, Any]:
-    """Lunes 06:00: dossier y demo de los `DEMOS_POR_SEMANA` mejores leads (ver `apps.leads.demos`)."""
+    """Lunes 06:00: dossier de los `DEMOS_POR_SEMANA` mejores leads (ver `apps.leads.demos`)."""
     from . import demos
 
     if not cache.add(DEMOS_LOCK_KEY, 1, timeout=LOCK_TIMEOUT_S):
@@ -673,17 +672,3 @@ def dossiers_semanales() -> dict[str, Any]:
         return demos.correr_semana()
     finally:
         cache.delete(DEMOS_LOCK_KEY)
-
-
-@shared_task(name=CONSTRUIR_DEMO_TASK)
-def construir_demo(lead_id: int) -> dict[str, Any]:
-    """Botón "Construir igual" de un e-commerce: arma su demo y avisa."""
-    from . import demos
-
-    if not demos.hay_presupuesto():
-        from core.contracts.registry import get_notifier
-
-        get_notifier().send("No queda presupuesto de demos este mes: no la armé.")
-        return {"skipped": "tope_demos"}
-    lead = demos.construir_confirmado(int(lead_id))
-    return {"lead": lead_id, "demo": (lead.demo if lead else None)}
