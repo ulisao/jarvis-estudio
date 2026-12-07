@@ -112,6 +112,11 @@ urlpatterns = [
     path("archivos/<int:pk>/descargar/", views_archivos.archivo_descargar, name="archivo_descargar"),
     path("archivos/<int:pk>/borrar/", views_archivos.archivo_borrar, name="archivo_borrar"),
     path("contenido/<int:pk>/caption/", views_archivos.pieza_caption, name="pieza_caption"),
+    # Avisos: lo que antes llegaba por Telegram (2026-12)
+    path("avisos/", views_avisos.avisos, name="avisos"),
+    path("avisos/leidos/", views_avisos.avisos_leidos, name="avisos_leidos"),
+    path("avisos/<int:pk>/boton/", views_avisos.aviso_boton, name="aviso_boton"),
+    path("avisos/<int:pk>/archivo/<int:n>/", views_avisos.aviso_archivo, name="aviso_archivo"),
     # Sistema: estado de las tareas programadas (2026-12)
     path("sistema/", views_sistema.sistema, name="sistema"),
     # Costos (11.P4)
