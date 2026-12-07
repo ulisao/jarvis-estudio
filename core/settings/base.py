@@ -94,6 +94,7 @@ INSTALLED_APPS = [
     "apps.panel",
     "apps.marketing",
     "apps.archivos",
+    "apps.sistema",
 ]
 
 MIDDLEWARE = [
