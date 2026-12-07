@@ -4,6 +4,7 @@ from . import (
     views,
     views_agenda,
     views_archivos,
+    views_avisos,
     views_contactos,
     views_consultas,
     views_contenido,

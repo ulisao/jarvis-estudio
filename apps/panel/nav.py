@@ -7,6 +7,7 @@ from __future__ import annotations
 NAV = [
     ("inicio", "Inicio", "home", "principal"),
     ("hoy", "Hoy", "bolt", "principal"),
+    ("avisos", "Avisos", "bell", "principal"),
     # Ventas: de dónde sale la plata nueva
     ("leads", "Leads", "target", "ventas"),
     ("consultas", "Consultas", "inbox", "ventas"),

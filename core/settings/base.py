@@ -426,10 +426,13 @@ CALENDAR_SLOTS = env_or("CALENDAR_SLOTS", "1-5 18:00-21:00")
 
 # --- Implementaciones activas de cada puerto (core.contracts.registry) ----------
 # {puerto: "ruta.dotted.a.ClaseOFactory"}. Lo que falta o está vacío usa el fake.
+# Avisos (2026-12): todo queda en el panel (/panel/avisos/). true = también se mandan por Telegram.
+AVISOS_TELEGRAM = env_bool("AVISOS_TELEGRAM", False)
+
 # Puertos: lead_repository, llm_client, notifier, calendar, personal_context,
 # personal_writer, instagram_source, instagram_photo_store, work_plan_writer, pieza_renderer. Lo edita solo el Despachante.
 JARVIS_PORTS: dict[str, str] = {
-    "notifier": "apps.bot.notifier.TelegramNotifier",
+    "notifier": "apps.bot.notifier.PanelNotifier",
     "lead_repository": "apps.leads.repository.DjangoLeadRepository",
     "llm_client": "apps.llm.client.AnthropicLLMClient",
     "personal_context": "apps.personal.context.NotionPersonalContext",
