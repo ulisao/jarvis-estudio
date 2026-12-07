@@ -1,0 +1,44 @@
+{% extends "panel/base.html" %}
+{% block title %}Sistema{% endblock %}
+{% block content %}
+<div class="page-head"><div><span class="label">Sistema</span>
+  <h1>{% if todo_bien %}Todo <em>andando</em>{% else %}Hay cosas <em>para mirar</em>{% endif %}</h1>
+  <p class="muted lede">Cada tarea que Jarvis hace solo: cuándo corrió por última vez, si anduvo y qué error dio.</p></div>
+  <div class="chips">
+    <span class="chip chip--up">{{ resumen.ok }} al día</span>
+    {% if resumen.error %}<span class="chip chip--down">{{ resumen.error }} con error</span>{% endif %}
+    {% if resumen.atrasada %}<span class="chip chip--mas_tarde">{{ resumen.atrasada }} atrasada{{ resumen.atrasada|pluralize }}</span>{% endif %}
+    {% if resumen.nunca %}<span class="chip">{{ resumen.nunca }} sin correr todavía</span>{% endif %}
+  </div>
+</div>
+
+<section class="card card--flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Tarea</th><th>Cada</th><th>Estado</th><th>Último OK</th><th class="right">Corridas</th></tr></thead><tbody>
+    {% for f in filas %}<tr>
+      <td><span class="area area--{{ f.area|slugify }}">{{ f.area }}</span> <strong class="block">{{ f.etiqueta }}</strong>
+        {% if f.estado == 'error' %}<small class="down block">{{ f.e.ultimo_error|truncatechars:220 }}</small>
+        {% elif f.e.ultimo_resultado %}<small class="muted block mono">{{ f.e.ultimo_resultado|truncatechars:120 }}</small>{% endif %}</td>
+      <td class="mono muted">{{ f.cada }}</td>
+      <td>{% if f.estado == 'ok' %}<span class="chip chip--up">ok</span>{% elif f.estado == 'error' %}<span class="chip chip--down">error</span>
+        {% elif f.estado == 'atrasada' %}<span class="chip chip--mas_tarde">atrasada</span>{% else %}<span class="chip">nunca corrió</span>{% endif %}
+        {% if f.e.en_curso %}<span class="chip chip--violet">corriendo</span>{% endif %}</td>
+      <td class="mono">{% if f.e.ultimo_ok %}{{ f.e.ultimo_ok|date:"D d/m H:i" }}{% else %}—{% endif %}
+        {% if f.e.duracion_ms %}<small class="muted block">{{ f.e.duracion_ms|floatformat:0 }} ms</small>{% endif %}</td>
+      <td class="right mono">{{ f.e.corridas|default:0 }}{% if f.e.fallas %} <small class="down">· {{ f.e.fallas }} fallas</small>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+
+<div class="grid grid--2">
+  <section class="card"><h3 class="card__title">Interruptores del servidor</h3>
+    <p class="muted small">Se cambian en el <span class="mono">.env</span> del servidor y se aplican al reiniciar.</p>
+    <ul class="rows">{% for n, l, on in interruptores %}
+      <li><span>{{ l }}<small class="muted block mono">{{ n }}</small></span>{% if on %}<span class="chip chip--up">prendido</span>{% else %}<span class="chip">apagado</span>{% endif %}</li>
+    {% endfor %}</ul></section>
+  <section class="card"><h3 class="card__title">Gasto del mes por concepto</h3>
+    <ul class="rows">{% for g in gasto %}
+      <li><span>{{ g.concepto|default:"—" }}<small class="muted block mono">{{ g.proveedor }}</small></span><span class="mono">US$ {{ g.t|floatformat:2 }}</span></li>
+    {% empty %}<li class="muted">Sin gastos este mes.</li>{% endfor %}</ul>
+    <a class="small" href="{% url 'panel:costos' %}">Ver costos por equipo →</a></section>
+</div>
+{% endblock %}
