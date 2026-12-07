@@ -3,6 +3,7 @@ from django.urls import path
 from . import (
     views,
     views_agenda,
+    views_bandeja,
     views_archivos,
     views_avisos,
     views_contactos,
@@ -29,6 +30,7 @@ PROXIMAMENTE: dict[str, str] = {}
 urlpatterns = [
     path("", views.inicio, name="inicio"),
     path("buscar/", views.buscar, name="buscar"),
+    path("bandeja/accion/", views_bandeja.accion, name="bandeja_accion"),
     # Hoy y embudo (S4)
     path("hoy/", views_hoy.hoy, name="hoy"),
     path("embudo/", views_hoy.embudo, name="embudo"),
@@ -103,6 +105,7 @@ urlpatterns = [
     path("marketing/", views_marketing_hub.semana, name="marketing"),
     path("marketing/guiones-y-videos/", views_marketing_hub.produccion, name="marketing_produccion"),
     path("marketing/guiones/<int:pk>/grabado/", views_marketing_hub.guion_grabado, name="guion_grabado"),
+    path("marketing/instagram/<int:pk>/", views_marketing_hub.ig_publicacion, name="ig_publicacion"),
     path("marketing/radar/", views_marketing_hub.radar, name="marketing_radar"),
     path("marketing/metricas/", views_marketing_hub.metricas, name="marketing_metricas"),
     # Archivos adjuntos y caption (S2)

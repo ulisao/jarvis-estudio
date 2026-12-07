@@ -322,3 +322,39 @@ class Tendencia(models.Model):
         if self.tipo == self.Tipo.SONIDO:
             return f"♪ {self.cancion} — {self.artista} ({self.usos})"
         return f"{self.tipo} @{self.cuenta} {self.puntaje:.0f}"
+
+
+class PublicacionProgramada(models.Model):
+    """Una pieza aprobada por Ulises que Jarvis sube a Instagram (2026-12).
+
+    Se crea solo al aprobar un render (`pipeline.aprobar`): sin aprobación no hay publicación.
+    `cuando` = día y hora del plan (null: espera el botón "Publicar ahora"). La sube
+    `publicar.publicar_pendientes()` cada 5 minutos si `IG_PUBLICAR_ACTIVO=true`.
+    """
+
+    class Estado(models.TextChoices):
+        PROGRAMADA = "programada", "Programada"
+        PUBLICANDO = "publicando", "Publicando"
+        PUBLICADA = "publicada", "Publicada"
+        ERROR = "error", "Error"
+        CANCELADA = "cancelada", "Cancelada"
+
+    render = models.OneToOneField(RenderPieza, on_delete=models.CASCADE, related_name="publicacion")
+    pieza = models.ForeignKey("estudio.PiezaContenido", on_delete=models.CASCADE, related_name="programadas_ig")
+    cuando = models.DateTimeField(null=True, blank=True, db_index=True)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PROGRAMADA)
+    media_id = models.CharField(max_length=40, blank=True)
+    permalink = models.URLField(max_length=300, blank=True)
+    error = models.TextField(blank=True)
+    intentos = models.PositiveSmallIntegerField(default=0)
+    publicada_en = models.DateTimeField(null=True, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = [models.F("cuando").asc(nulls_last=True), "id"]
+        verbose_name = "publicación programada"
+        verbose_name_plural = "publicaciones programadas"
+
+    def __str__(self) -> str:
+        return f"{self.pieza} ({self.estado})"

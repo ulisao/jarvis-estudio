@@ -434,6 +434,8 @@ class Seguimiento(models.Model):
     objeto_id = models.PositiveIntegerField()
     texto = models.TextField()
     creado = models.DateTimeField(default=timezone.now)
+    # Ulises lo marcó como hecho (lo mandó o decidió no mandarlo) desde la bandeja del panel.
+    resuelto = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-creado", "-id"]

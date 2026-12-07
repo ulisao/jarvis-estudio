@@ -20,6 +20,7 @@ from typing import Any
 
 from django.apps import apps as django_apps
 from django.contrib.admin.views.decorators import staff_member_required
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -162,8 +163,52 @@ def semana(request):
         "brief": brief,
         "brief_html": render_markdown(_recorte(brief.markdown)) if brief else "",
         "gasto": views_marketing.gasto_del_mes(),
+        **cola_ig_ctx(),
     }
     return render_panel(request, "panel/marketing/semana.html", "marketing", **ctx)
+
+
+# --- Cola de Instagram (publicar lo aprobado) ------------------------------------------
+
+
+def cola_ig_ctx() -> dict:
+    from apps.marketing import publicar
+    from apps.marketing.models import PublicacionProgramada as Prog
+
+    pendientes = Prog.objects.filter(estado__in=(Prog.Estado.PROGRAMADA, Prog.Estado.PUBLICANDO, Prog.Estado.ERROR))
+    return {
+        "ig_cola": list(pendientes.select_related("pieza")[:12]),
+        "ig_subidas": list(Prog.objects.filter(estado=Prog.Estado.PUBLICADA).select_related("pieza")
+                           .order_by("-publicada_en")[:5]),
+        "ig_activo": publicar.activo(),
+    }
+
+
+@staff_member_required
+@require_POST
+def ig_publicacion(request, pk: int):
+    """Botones de la cola: publicar ahora, reintentar (mismo efecto) o cancelar."""
+    from django.contrib import messages
+
+    from apps.marketing import publicar
+    from apps.marketing.models import PublicacionProgramada as Prog
+
+    prog = get_object_or_404(Prog, pk=pk)
+    accion = request.POST.get("accion", "")
+    try:
+        if accion in ("ahora", "reintentar"):
+            publicar.publicar_ahora(prog)
+            messages.success(request, "Subiendo a Instagram…" if publicar.activo() else
+                             "Quedó para ya, pero la subida automática está apagada (IG_PUBLICAR_ACTIVO).")
+        elif accion == "cancelar":
+            publicar.cancelar(prog)
+            messages.success(request, "Cancelada: no se sube.")
+        else:
+            return HttpResponseBadRequest("Acción inválida")
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    destino = request.POST.get("next", "")
+    return redirect(destino if destino.startswith("/panel/") else reverse("panel:marketing"))
 
 
 def _contar_formatos(dias: list[dict]) -> list[tuple[str, int]]:
