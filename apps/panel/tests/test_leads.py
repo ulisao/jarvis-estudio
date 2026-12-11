@@ -215,3 +215,12 @@ def test_una_ruta_trucada_en_el_perfil_no_sale_de_media(staff_client, con_instag
     perfil = {**con_instagram.instagram_perfil, "foto_perfil": "instagram/../secreto.png"}
     Lead.objects.filter(pk=con_instagram.pk).update(instagram_perfil=perfil)
     assert staff_client.get(foto_url(con_instagram, "perfil")).status_code == 404
+
+
+def test_pestana_como_vender(admin_client):
+    from django.urls import reverse
+
+    html = admin_client.get(reverse("panel:leads") + "?vista=vender").content.decode()
+    for esperado in ["Cómo vender", "La idea de fondo", "Los primeros 30 segundos", "Si te dice", "paso siguiente",
+                     "errores más comunes"]:
+        assert esperado in html, esperado

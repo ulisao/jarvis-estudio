@@ -58,7 +58,7 @@ def _filtrar(request):
 @staff_member_required
 def leads(request):
     vista = request.GET.get("vista")
-    if vista not in ("tabla", "demos", "ruta"):
+    if vista not in ("tabla", "demos", "ruta", "vender"):
         vista = "tablero"
     qs, filtros = _filtrar(request)
     ctx = {
@@ -72,6 +72,8 @@ def leads(request):
         ctx.update(demos_ctx())
     elif vista == "ruta":
         ctx.update(ruta_ctx(request.GET.get("localidad", "")))
+    elif vista == "vender":
+        pass  # manual de bolsillo: texto fijo (partials/leads_manual.html)
     elif vista == "tabla":
         ctx["leads"] = list(qs[:300])
     else:
