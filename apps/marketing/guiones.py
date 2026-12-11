@@ -27,7 +27,9 @@ from .models import GuionReel
 log = logging.getLogger(__name__)
 
 CONCEPTO = "marketing_guiones_reel"
-MAX_TOKENS = 2500
+# 2 guiones con tomas, caption y "por qué" en castellano pasan los 2500 tokens: la respuesta llegaba
+# cortada y el JSON no se podía leer. 6000 tokens de Sonnet son como mucho ~USD 0,06 por corrida.
+MAX_TOKENS = 6000
 PROMPT = Path(__file__).resolve().parent / "prompts" / "guiones_reel.md"
 _JSON = re.compile(r"\{.*\}", re.S)
 
@@ -71,9 +73,13 @@ def parsear(texto: str) -> list[dict[str, Any]]:
     if not m:
         return []
     try:
-        data = json.loads(m.group(0))
+        # strict=False: el caption suele traer saltos de línea literales dentro del string.
+        data = json.loads(m.group(0), strict=False)
     except ValueError:
-        return []
+        try:  # texto con llaves después del JSON: leer solo el primer objeto
+            data, _ = json.JSONDecoder(strict=False).raw_decode(m.group(0))
+        except ValueError:
+            return []
     guiones = data.get("guiones") if isinstance(data, dict) else None
     return [g for g in guiones or [] if isinstance(g, dict) and str(g.get("titulo") or "").strip()]
 
@@ -126,7 +132,10 @@ def escribir_semana(cantidad: int | None = None, *, forzar: bool = False) -> lis
     usd = costs.month_total_for(CONCEPTO) - antes
     guiones = parsear(texto)[:cantidad]
     if not guiones:
-        radar._avisar("⚠️ Los guiones de reels de esta semana vinieron mal formados; probá de nuevo con manage.py guiones_reels.")
+        cortada = not texto.rstrip().rstrip("`").rstrip().endswith("}")
+        log.warning("guiones: respuesta ilegible (%s caracteres, cortada=%s): …%s", len(texto), cortada, texto[-300:])
+        motivo = " (la respuesta llegó cortada)" if cortada else ""
+        radar._avisar(f"⚠️ Los guiones de reels de esta semana vinieron mal formados{motivo}; probá de nuevo con manage.py guiones_reels.")
         return []
     semana = radar.lunes()
     creados = []

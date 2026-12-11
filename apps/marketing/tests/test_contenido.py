@@ -46,6 +46,25 @@ def test_parsear_tolera_texto_alrededor_y_descarta_sin_titulo():
     assert guiones.parsear("nada") == []
 
 
+def test_parsear_acepta_saltos_de_linea_en_el_caption_y_llaves_despues():
+    crudo = json.dumps(GUIONES).replace('"Caption 1"', '"Línea 1\nLínea 2"')
+    texto = "```json\n" + crudo + "\n```\nOtra cosa {sin json}"
+    assert [g["caption"] for g in guiones.parsear(texto)][0] == "Línea 1\nLínea 2"
+
+
+def test_respuesta_cortada_avisa_el_motivo(activo, notifier):
+    activo.GUIONES_POR_SEMANA = 2
+    activo.GUIONES_TOPE_MENSUAL_USD = 1
+    fake = FakeLLMClient(responses=[json.dumps(GUIONES)[:120]])
+    with registry.override("llm_client", fake):
+        assert guiones.escribir_semana() == []
+    assert "mal formados (la respuesta llegó cortada)" in notifier.last.text
+
+
+def test_pide_lugar_para_dos_guiones_completos():
+    assert guiones.MAX_TOKENS >= 6000
+
+
 def test_escribe_los_guiones_de_la_semana_y_avisa(activo, notifier):
     settings = activo
     settings.GUIONES_POR_SEMANA = 2
