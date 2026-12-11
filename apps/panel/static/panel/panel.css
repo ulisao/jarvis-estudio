@@ -95,6 +95,13 @@ a.card:hover { border-color:var(--line-2); text-decoration:none; }
 .card__head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .card__title { font:500 13px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ash); margin-bottom:14px; }
 .card__head .card__title { margin:0; }
+/* Cómo vender (manual de bolsillo) */
+.manual { display:flex; flex-direction:column; gap:20px; max-width:980px; }
+.manual ul, .manual ol { padding-left:18px; display:flex; flex-direction:column; gap:6px; line-height:1.5; }
+.manual .abordaje__objeciones dt { font-weight:500; margin-top:10px; }
+.manual .abordaje__objeciones dd { margin:2px 0 0 0; color:var(--ash); line-height:1.5; }
+.manual__errores { columns:2; display:block !important; }
+@media (max-width:720px) { .manual .grid--2 { grid-template-columns:1fr; } .manual__errores { columns:1; } }
 .kpi { display:flex; flex-direction:column; gap:6px; min-height:190px; }
 .kpi__num { font-size:46px; font-weight:300; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; }
 .kpi__num .unit { font-size:15px; color:var(--ash); margin-left:6px; letter-spacing:0; }
@@ -461,3 +468,4 @@ form.card .form-row { width:100%; }
 .aviso__head { display:flex; justify-content:space-between; align-items:center; }
 .aviso__txt { font-size:14.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; }
 .aviso__btns { display:flex; flex-wrap:wrap; gap:8px; }
+
