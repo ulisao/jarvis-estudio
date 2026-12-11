@@ -28,7 +28,7 @@ DOSSIER_PROMPT = "dossier_lead"
 DOSSIER_CONCEPTO = "dossier_lead"
 CONCEPTOS = (DOSSIER_CONCEPTO, "dossier_busquedas")
 
-DOSSIER_MAX_TOKENS = 3000
+DOSSIER_MAX_TOKENS = 4500  # con el plan de abordaje (2026-12-11) la salida es más larga
 # Contexto que suman las búsquedas (resultados que entran como input), peor caso por búsqueda.
 TOKENS_POR_BUSQUEDA = 6000
 USD_POR_BUSQUEDA = Decimal("0.01")  # USD 10 cada 1.000 búsquedas (precio de la API)
@@ -88,6 +88,64 @@ class Dolor(BaseModel):
     fuente: str = Field(default="", max_length=500)
 
 
+def _corto(value: Any, n: int) -> str:
+    return str(value or "").strip()[:n]
+
+
+class Senal(BaseModel):
+    """Algo concreto que se vio del comercio y sirve para la charla (con de dónde salió)."""
+
+    model_config = ConfigDict(extra="ignore")
+    texto: str = Field(min_length=1, max_length=400)
+    fuente: str = Field(default="", max_length=500)
+
+
+class Objecion(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    objecion: str = Field(min_length=1, max_length=300)
+    respuesta: str = Field(default="", max_length=500)
+
+
+class Abordaje(BaseModel):
+    """Plan para la primera visita (2026-12-11): lo difícil es captar la atención, no la demo."""
+
+    model_config = ConfigDict(extra="ignore")
+    decisor: str = Field(default="", max_length=400)
+    senales: list[Senal] = Field(default_factory=list, max_length=5)
+    gancho: str = Field(default="", max_length=600)
+    guion: str = Field(default="", max_length=1200)
+    preguntas: list[str] = Field(default_factory=list, max_length=4)
+    no_decir: list[str] = Field(default_factory=list, max_length=4)
+    cuando_ir: str = Field(default="", max_length=400)
+    objeciones: list[Objecion] = Field(default_factory=list, max_length=4)
+    paso_siguiente: str = Field(default="", max_length=400)
+
+    @field_validator("decisor", "cuando_ir", "paso_siguiente", mode="before")
+    @classmethod
+    def _textos(cls, value: Any) -> Any:
+        return _corto(value, 400)
+
+    @field_validator("gancho", mode="before")
+    @classmethod
+    def _gancho(cls, value: Any) -> Any:
+        return _corto(value, 600)
+
+    @field_validator("guion", mode="before")
+    @classmethod
+    def _guion(cls, value: Any) -> Any:
+        return _corto(value, 1200)
+
+    @field_validator("preguntas", "no_decir", mode="before")
+    @classmethod
+    def _listas(cls, value: Any) -> Any:
+        return [_corto(v, 300) for v in value or [] if str(v or "").strip()][:4]
+
+    @field_validator("senales", "objeciones", mode="before")
+    @classmethod
+    def _recortar(cls, value: Any) -> Any:
+        return list(value or [])[:5]
+
+
 class Dossier(BaseModel):
     model_config = ConfigDict(extra="ignore")
     resumen: str = Field(min_length=1, max_length=1200)
@@ -97,6 +155,7 @@ class Dossier(BaseModel):
     objeciones: list[str] = Field(default_factory=list, max_length=5)
     apertura: str = Field(default="", max_length=400)
     datos_para_demo: dict[str, Any] = Field(default_factory=dict)
+    abordaje: Abordaje | None = None
 
     @field_validator("necesidad", mode="before")
     @classmethod
@@ -120,9 +179,21 @@ def parse_dossier(text: str) -> dict[str, Any]:
         raise DossierInvalido("la respuesta no trae <dossier>")
     try:
         data = json.loads(matches[-1])
-        return Dossier.model_validate(data).model_dump()
+        dossier = Dossier.model_validate(data)
     except (ValueError, ValidationError) as exc:
         raise DossierInvalido(f"dossier inválido: {exc}"[:300]) from None
+    out = dossier.model_dump()
+    plan = out.get("abordaje") or {}
+    out["abordaje"] = plan
+    # Compatibilidad: el brief y avisos viejos leen `objeciones` (texto) y `apertura`.
+    if plan and not out["objeciones"]:
+        out["objeciones"] = [
+            (o["objecion"] + (f" → {o['respuesta']}" if o.get("respuesta") else ""))[:400]
+            for o in plan.get("objeciones") or []
+        ][:5]
+    if plan and not out["apertura"]:
+        out["apertura"] = (plan.get("gancho") or "")[:400]
+    return out
 
 
 def fuentes_de(content: list[Any]) -> list[str]:

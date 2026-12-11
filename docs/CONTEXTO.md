@@ -115,6 +115,12 @@ texto).
   "Ya la armé" / "No va" (`Lead.demo = {"estado": "hecha"|"no_va"}`). Fuera: landing con Sonnet,
   demo de bot, "Construir igual", prompts `demo_landing`/`demo_bot` y el handler `demo:` del bot.
   Las piezas de Instagram (Remotion) siguen; si no le convencen, pasan también a brief.
+- **2026-12-11: el foco pasa de la demo a la primera charla.** Ulises: lo que más cuesta es captar la
+  atención del dueño, no armar la demo, y no viene de ventas. El dossier (prompt `dossier_lead` v2) suma
+  `abordaje`: quién decide, señales concretas con fuente, gancho, guion de 30 segundos, preguntas, qué
+  no decir, cuándo ir, objeciones con respuesta y el paso chico a pedir al final. En la ficha es la
+  tarjeta **"Cómo entrarle"**, con el botón "Preparar la visita" para cualquier lead (tarea
+  `preparar_visita`, mismo tope `DEMOS_TOPE_MENSUAL_USD`). El brief para la demo queda para después.
 - **Próxima sesión (histórico, 2026-10):** puesta en marcha de la Fase 9 (`PENDIENTES_ULISES.md` [9]: base "Planes",
   ruta del túnel, Pages con dominio propio, `CONSULTAS_ORIGINS`), primer plan real y ajuste del
   prompt `apps/llm/prompts/work_plan.md`. Cuando Ulises compre el dominio: cambiar el endpoint en
