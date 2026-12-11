@@ -95,6 +95,14 @@ a.card:hover { border-color:var(--line-2); text-decoration:none; }
 .card__head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .card__title { font:500 13px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ash); margin-bottom:14px; }
 .card__head .card__title { margin:0; }
+/* Consejo después de la visita y gancho en la ruta */
+.consejo { margin:12px 0; padding:10px 14px; border-left:2px solid rgba(134,227,169,.5); background:rgba(134,227,169,.06); border-radius:0 8px 8px 0; }
+.consejo p { margin:4px 0 0; line-height:1.5; }
+.consejos { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:12px; }
+.consejos p { margin:2px 0 0; line-height:1.45; font-size:14px; }
+.ruta__gancho { color:var(--lavender); }
+.ruta__guion summary { cursor:pointer; color:var(--ash); }
+.ruta__guion p, .ruta__guion ul { margin:6px 0; line-height:1.45; }
 .kpi { display:flex; flex-direction:column; gap:6px; min-height:190px; }
 .kpi__num { font-size:46px; font-weight:300; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; }
 .kpi__num .unit { font-size:15px; color:var(--ash); margin-left:6px; letter-spacing:0; }

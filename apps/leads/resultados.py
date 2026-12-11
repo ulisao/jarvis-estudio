@@ -37,21 +37,28 @@ RESULTADOS: dict[str, dict[str, Any]] = {
 MOTIVOS_NO = ("Ya tiene quien le haga", "Muy caro", "No lo necesita", "No es el momento", "No decide él/ella")
 
 
-def registrar(lead: Lead, resultado: str, motivo: str = "") -> Lead:
+def registrar(lead: Lead, resultado: str, motivo: str = "", que_paso: str = "") -> Lead:
+    """`que_paso`: lo que Ulises escribe de la visita (opcional); con eso Jarvis le arma un
+    consejo para la próxima (`apps.leads.consejo`)."""
     if resultado not in RESULTADOS:
         raise ValueError("resultado inválido")
     info = RESULTADOS[resultado]
     motivo = (motivo or "").strip()[:300]
+    que_paso = (que_paso or "").strip()[:1500]
     with transaction.atomic():
         anterior = lead.status
         lead.resultado, lead.resultado_motivo, lead.resultado_en = resultado, motivo, timezone.now()
         lead.status = info["estado"]
         lead.save(update_fields=["resultado", "resultado_motivo", "resultado_en", "status", "updated_at"])
-        texto = f"Visita: {info['label']}" + (f" ({motivo})" if motivo else "")
-        Interaction.objects.create(
-            lead=lead, kind=ct.InteractionKind.CONTACTO.value, text=texto,
-            extra={"origen": "panel", "resultado": resultado, "de": anterior, "a": lead.status},
-        )
+        texto = f"Visita: {info['label']}" + (f" ({motivo})" if motivo else "") + (f"\n{que_paso}" if que_paso else "")
+        extra = {"origen": "panel", "resultado": resultado, "de": anterior, "a": lead.status}
+        if que_paso:
+            extra["que_paso"] = que_paso
+        Interaction.objects.create(lead=lead, kind=ct.InteractionKind.CONTACTO.value, text=texto, extra=extra)
+        from . import consejo
+
+        if consejo.corresponde(resultado, que_paso):
+            consejo.pedir(lead)
     return lead
 
 

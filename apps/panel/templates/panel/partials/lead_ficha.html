@@ -56,9 +56,12 @@
       {% if lead.resultado_motivo %}<p class="muted small">{{ lead.resultado_motivo }}</p>{% endif %}
       <form hx-post="{% url 'panel:lead_resultado' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML" class="resultado__form">
         <input class="input" name="motivo" list="motivos-no" placeholder="Motivo o nota (opcional)" aria-label="Motivo" maxlength="300">
+        <textarea class="input" name="que_paso" rows="2" maxlength="1500" placeholder="¿Qué pasó? Dos líneas: qué le dijiste, qué te contestó (opcional, así Jarvis te da un consejo)" aria-label="Qué pasó"></textarea>
         <datalist id="motivos-no">{% for m in motivos_no %}<option value="{{ m }}">{% endfor %}</datalist>
         <div class="resultado__btns">{% for v, l in resultados %}<button class="btn btn--sm{% if v == 'cerro' or v == 'interesado' %} btn--primary{% else %} btn--ghost{% endif %}" name="resultado" value="{{ v }}">{{ l }}</button>{% endfor %}</div>
       </form>
+      {% if consejo %}<div class="consejo"><span class="label">Consejo para la próxima</span><p>{{ consejo|linebreaksbr }}</p></div>
+      {% elif lead.resultado %}<p class="muted small">Jarvis está pensando un consejo sobre esta visita; aparece acá en un minuto (recargá la ficha).</p>{% endif %}
       <p class="muted small">Le interesó → pasa a reunión · Cerró → cliente · No le interesa → descartado · No estaba → queda para la próxima vuelta.</p>
     </section>
 
