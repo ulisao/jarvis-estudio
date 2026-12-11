@@ -468,4 +468,3 @@ form.card .form-row { width:100%; }
 .aviso__head { display:flex; justify-content:space-between; align-items:center; }
 .aviso__txt { font-size:14.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; }
 .aviso__btns { display:flex; flex-wrap:wrap; gap:8px; }
-
