@@ -18,7 +18,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.leads import brief, consejo, demos, resultados
+from apps.leads import aprender, brief, consejo, demos, resultados
 from apps.leads.instagram_photos import DjangoInstagramPhotoStore
 from apps.leads.models import Interaction, Lead, ReglaLead
 from core.contracts import types as ct
@@ -59,7 +59,7 @@ def _filtrar(request):
 @staff_member_required
 def leads(request):
     vista = request.GET.get("vista")
-    if vista not in ("tabla", "demos", "ruta", "vender"):
+    if vista not in ("tabla", "demos", "ruta", "vender", "aprendizaje"):
         vista = "tablero"
     qs, filtros = _filtrar(request)
     ctx = {
@@ -75,6 +75,8 @@ def leads(request):
         ctx.update(ruta_ctx(request.GET.get("localidad", "")))
     elif vista == "vender":
         pass  # manual de bolsillo: texto fijo (partials/leads_manual.html)
+    elif vista == "aprendizaje":
+        ctx["aprendido"] = aprendizaje_ctx()
     elif vista == "tabla":
         ctx["leads"] = list(qs[:300])
     else:

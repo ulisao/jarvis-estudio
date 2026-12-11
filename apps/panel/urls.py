@@ -134,6 +134,7 @@ urlpatterns = [
     path("leads/<int:pk>/nota/", views_leads.lead_nota, name="lead_nota"),
     path("leads/<int:pk>/resultado/", views_leads.lead_resultado, name="lead_resultado"),
     path("leads/<int:pk>/preparar/", views_leads.lead_preparar, name="lead_preparar"),
+    path("leads/reglas/<int:pk>/", views_leads.regla_decidir, name="regla_decidir"),
     path("leads/<int:pk>/brief.md", views_leads.lead_brief, name="lead_brief"),
     path("leads/<int:pk>/brief-fotos.zip", views_leads.lead_brief_fotos, name="lead_brief_fotos"),
     path("leads/<int:pk>/instagram/<str:archivo>", views_leads.lead_instagram_foto, name="lead_instagram_foto"),
