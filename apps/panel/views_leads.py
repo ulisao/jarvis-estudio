@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.leads import brief, resultados
+from apps.leads import brief, demos, resultados
 from apps.leads.instagram_photos import DjangoInstagramPhotoStore
 from apps.leads.models import Interaction, Lead
 from core.contracts import types as ct
@@ -143,9 +143,16 @@ def _instagram_ctx(lead: Lead) -> dict:
     return ctx
 
 
+def _plan(lead: Lead) -> dict:
+    d = lead.dossier or {}
+    return {} if d.get("error") else (d.get("abordaje") or {})
+
+
 def _ficha_ctx(lead: Lead) -> dict:
     return {
         "lead": lead,
+        "plan": _plan(lead),
+        "plan_preparando": demos.preparando(lead),
         "interacciones": list(lead.interactions.order_by("-created_at", "-id")),
         "estados": [(s, STATUS_LABELS[s]) for s in STATUS],
         "estado_label": STATUS_LABELS.get(lead.status, lead.status),
@@ -213,9 +220,9 @@ def lead_brief_fotos(request, pk: int):
     return response
 
 
-def _responder_ficha(request, lead: Lead):
+def _responder_ficha(request, lead: Lead, **extra):
     """HTMX: devuelve solo el bloque de la ficha; sin HTMX, el detalle completo."""
-    ctx = _ficha_ctx(lead)
+    ctx = {**_ficha_ctx(lead), **extra}
     if request.headers.get("HX-Request"):
         return render(request, "panel/partials/lead_ficha.html", ctx)
     return render_panel(request, "panel/lead_detalle.html", "leads", **ctx)
@@ -266,6 +273,23 @@ def lead_resultado(request, pk: int):
     if volver.startswith("/panel/"):
         return redirect(volver)
     return _responder_ficha(request, lead)
+
+
+PLAN_MSGS = {
+    "sin_presupuesto": "No queda presupuesto de investigación este mes (tope de dossiers).",
+    "apagado": "La investigación de leads está apagada (DEMOS_ACTIVO).",
+    "en_curso": "Ya se está preparando.",
+}
+
+
+@staff_member_required
+@require_POST
+def lead_preparar(request, pk: int):
+    """Botón "Preparar la visita": Jarvis investiga el lead y arma el plan de abordaje (en el worker)."""
+    lead = get_object_or_404(Lead, pk=pk)
+    estado = demos.pedir_plan(lead)
+    lead.refresh_from_db()
+    return _responder_ficha(request, lead, plan_msg=PLAN_MSGS.get(estado, ""))
 
 
 def ruta_ctx(localidad: str) -> dict:

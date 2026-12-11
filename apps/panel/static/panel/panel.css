@@ -461,3 +461,10 @@ form.card .form-row { width:100%; }
 .aviso__head { display:flex; justify-content:space-between; align-items:center; }
 .aviso__txt { font-size:14.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; }
 .aviso__btns { display:flex; flex-wrap:wrap; gap:8px; }
+
+/* Cómo entrarle (plan de la primera visita) */
+.abordaje__gancho { font-size:16px; line-height:1.45; color:var(--lavender); margin-bottom:14px; }
+.abordaje__guion { margin:0 0 14px; padding:10px 14px; border-left:2px solid rgba(157,130,255,.5); background:rgba(157,130,255,.06); border-radius:0 8px 8px 0; line-height:1.5; }
+.abordaje__objeciones { margin:0 0 14px; }
+.abordaje__objeciones dt { font-weight:500; margin-top:8px; }
+.abordaje__objeciones dd { margin:2px 0 0 0; color:var(--ash); }

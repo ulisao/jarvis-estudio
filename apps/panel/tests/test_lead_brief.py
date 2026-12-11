@@ -22,6 +22,15 @@ DOSSIER = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _cache_limpio():
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
 @pytest.fixture
 def lead(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
@@ -99,3 +108,54 @@ def test_fotos_sin_instagram_404(staff_client):
 def test_brief_solo_staff(client, lead):
     r = client.get(reverse("panel:lead_brief", args=[lead.pk]))
     assert r.status_code == 302
+
+
+PLAN = {
+    "gancho": "Vi que en Maps te piden el horario de los domingos.",
+    "guion": "Hola, soy Ulises, de acá de Marcos Juárez.",
+    "preguntas": ["¿Cómo te llegan los encargos?"],
+    "decisor": "La dueña atiende ella misma.",
+    "cuando_ir": "Martes a las 16.",
+    "senales": [{"texto": "No publica desde agosto", "fuente": "https://instagram.com/laespiga.mj"},
+                {"texto": "Reseña sin responder", "fuente": "javascript:alert(1)"}],
+    "no_decir": ["No hablar de precios de entrada."],
+    "objeciones": [{"objecion": "Ya tengo Instagram", "respuesta": "Bárbaro, esto lo complementa."}],
+    "paso_siguiente": "Mandarle una idea por WhatsApp.",
+}
+
+
+def test_ficha_muestra_como_entrarle(admin_client, lead):
+    lead.dossier = {**DOSSIER, "abordaje": PLAN}
+    lead.save()
+    html = admin_client.get(reverse("panel:lead_detalle", args=[lead.pk])).content.decode()
+    for esperado in ["Cómo entrarle", "Rehacer", "Para abrir la charla", PLAN["gancho"], "Los primeros 30 segundos",
+                     "¿Cómo te llegan los encargos?", "La dueña atiende", "Martes a las 16.", "No publica desde agosto",
+                     'href="https://instagram.com/laespiga.mj"', "No hablar de precios", "Bárbaro, esto lo complementa.",
+                     "Mandarle una idea por WhatsApp.", "Brief para la demo"]:
+        assert esperado in html, esperado
+    assert 'href="javascript:' not in html
+    # con plan, la tarjeta del dossier no repite objeciones ni apertura viejas
+    assert "Vi que vendés mucho por Instagram" not in html
+
+
+def test_ficha_sin_plan_ofrece_prepararlo(admin_client, lead):
+    html = admin_client.get(reverse("panel:lead_detalle", args=[lead.pk])).content.decode()
+    assert "Preparar la visita" in html and "investigación vieja" in html
+
+
+def test_preparar_la_visita_encola(admin_client, lead, monkeypatch):
+    from apps.leads import tasks
+
+    llamadas = []
+    monkeypatch.setattr(tasks.preparar_visita, "delay", lambda pk: llamadas.append(pk))
+    url = reverse("panel:lead_preparar", args=[lead.pk])
+    html = admin_client.post(url, HTTP_HX_REQUEST="true").content.decode()
+    assert llamadas == [lead.pk] and "está investigando" in html
+    html = admin_client.post(url, HTTP_HX_REQUEST="true").content.decode()
+    assert llamadas == [lead.pk]
+
+
+def test_preparar_la_visita_sin_presupuesto(admin_client, lead, settings):
+    settings.DEMOS_TOPE_MENSUAL_USD = 0
+    html = admin_client.post(reverse("panel:lead_preparar", args=[lead.pk]), HTTP_HX_REQUEST="true").content.decode()
+    assert "No queda presupuesto" in html
