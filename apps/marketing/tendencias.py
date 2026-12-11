@@ -59,7 +59,10 @@ def hashtags() -> list[str]:
         h = h.strip().lstrip("#").lower()
         if h and re.fullmatch(r"[\wáéíóúñ]{2,60}", h) and h not in vistos:
             vistos.append(h)
-    return vistos[:12]
+    from .aprender import hashtags_ignorados
+
+    ignorados = hashtags_ignorados()  # los que Ulises dijo que traen ruido
+    return [h for h in vistos if h not in ignorados][:12]
 
 
 def _entero(v: Any) -> int | None:
@@ -185,7 +188,10 @@ def leer(*, http: httpx.Client | None = None, semana: date | None = None) -> dic
 def guardar(filas: list[dict[str, Any]], semana: date) -> dict[str, int]:
     guardar_n = int(_cfg("TENDENCIAS_GUARDAR", 10))
     Tendencia.objects.filter(semana=semana).delete()  # la lectura de la semana reemplaza a la anterior
-    unicas = {f["shortcode"]: f for f in filas}.values()
+    from .aprender import cuentas_ignoradas
+
+    fuera = cuentas_ignoradas()  # "no es de mi rubro": ni se guardan ni cuentan para los sonidos
+    unicas = {f["shortcode"]: f for f in filas if (f.get("cuenta") or "").lower() not in fuera}.values()
     out = {"reels": 0, "posts": 0, "sonidos": 0}
     for tipo, clave in ((Tendencia.Tipo.REEL, "reels"), (Tendencia.Tipo.POST, "posts")):
         mejores = sorted((f for f in unicas if f["tipo"] == tipo), key=lambda f: -f["puntaje"])[:guardar_n]
@@ -223,7 +229,11 @@ def vigentes(dias: int = 10) -> dict[str, list[dict[str, Any]]]:
     ultima = Tendencia.objects.filter(semana__gte=timezone.localdate() - timedelta(days=dias)).order_by("-semana").first()
     if not ultima:
         return {}
+    from .aprender import cuentas_ignoradas
+
     qs = Tendencia.objects.filter(semana=ultima.semana)
+    if fuera := cuentas_ignoradas():
+        qs = qs.exclude(cuenta__in=fuera)
 
     def post(t: Tendencia) -> dict[str, Any]:
         return {

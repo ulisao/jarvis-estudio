@@ -27,7 +27,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.leads import demos
+from apps.leads import aprender, demos
 from core.contracts import types as ct
 
 log = logging.getLogger(__name__)
@@ -111,6 +111,14 @@ def items(hoy, resumen: dict) -> list[dict]:
                 acciones=[_accion("demo_hecha", lead.pk, "Ya la armé", "primary"),
                           _accion("demo_no_va", lead.pk, "No va")])
     lista.extend(_seguimientos())
+    for r in _reglas_propuestas():
+        agregar("Ventas", f"Jarvis aprendió algo: ¿dejo de buscar {aprender.describir(r)}?",
+                reverse("panel:leads") + "?vista=aprendizaje",
+                f"Descartaste {r.negativos}" + (f" ({', '.join(r.motivos[:2])})" if r.motivos else "")
+                + (f" y solo {r.positivos} funcionó." if r.positivos else " y ninguno funcionó."),
+                acciones=[_accion("regla_bloquear", r.pk, "No buscar más", "primary"),
+                          _accion("regla_bajar", r.pk, "Bajarles el puntaje"),
+                          _accion("regla_seguir", r.pk, "Seguir igual")])
     sugeridos = _leads_sugeridos()
     if sugeridos:
         agregar("Ventas", f"{sugeridos} lead{'s' if sugeridos > 1 else ''} para revisar", reverse("panel:leads"),
@@ -138,6 +146,13 @@ def items(hoy, resumen: dict) -> list[dict]:
     for g in GuionReel.objects.filter(semana=lunes, grabado=False)[:4]:
         agregar("Marketing", f"Grabar reel: {g.titulo}", reverse("panel:marketing_produccion"), "guion de esta semana",
                 acciones=[_accion("guion_grabado", g.pk, "Ya lo grabé")])
+
+    from apps.marketing import aprender as aprender_radar
+
+    for h in aprender_radar.hashtags_con_ruido()[:2]:
+        agregar("Marketing", f"Jarvis aprendió algo: ¿dejo de buscar #{h['hashtag']}?",
+                reverse("panel:marketing_radar"),
+                f"Ya te trajo {h['cuentas']} cuentas que marcaste como fuera de tu rubro.")
 
     # Día a día
     for t in resumen.get("tareas", []):
@@ -201,6 +216,19 @@ def _demo(pk, estado: str) -> str:
     return f"Listo, {lead.nombre} sale de la bandeja."
 
 
+def _reglas_propuestas() -> list:
+    from apps.leads.models import ReglaLead
+
+    return list(ReglaLead.objects.filter(estado=ReglaLead.Estado.PROPUESTA)[:4])
+
+
+def _regla(pk, estado: str) -> str:
+    from apps.leads.models import ReglaLead
+
+    regla = get_object_or_404(ReglaLead, pk=pk)
+    return aprender.mensaje_decision(regla, aprender.decidir(regla, estado))
+
+
 def _guion_grabado(pk, request):
     from apps.marketing.models import GuionReel
 
@@ -239,6 +267,9 @@ ACCIONES = {
     "demo_hecha": lambda pk, request: _demo(pk, "hecha"),
     "demo_no_va": lambda pk, request: _demo(pk, "no_va"),
     "guion_grabado": _guion_grabado,
+    "regla_bloquear": lambda pk, request: _regla(pk, "bloquear"),
+    "regla_bajar": lambda pk, request: _regla(pk, "bajar"),
+    "regla_seguir": lambda pk, request: _regla(pk, "rechazada"),
     "tarea_hecha": _tarea_hecha,
     "cobro_cobrado": _cobro_cobrado,
     "seguimiento_listo": _seguimiento_listo,

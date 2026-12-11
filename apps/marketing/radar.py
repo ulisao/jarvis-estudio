@@ -225,7 +225,8 @@ def datos_brief() -> dict[str, Any]:
             "formatos": dict(Counter(_formato(p) for p in posts)),
             "mediana_interaccion": statistics.median(valores) if valores else None,
         })
-    outliers = PostReferencia.objects.filter(es_outlier=True, fecha__gte=timezone.now() - timedelta(days=45))
+    outliers = PostReferencia.objects.filter(es_outlier=True, cuenta__activa=True,
+                                             fecha__gte=timezone.now() - timedelta(days=45))
     outliers = sorted(outliers.select_related("cuenta"), key=lambda p: -(p.factor or 0))[:OUTLIERS_AL_BRIEF]
     return {
         "cuentas": cuentas,

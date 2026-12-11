@@ -108,6 +108,7 @@ urlpatterns = [
     path("marketing/guiones/<int:pk>/grabado/", views_marketing_hub.guion_grabado, name="guion_grabado"),
     path("marketing/instagram/<int:pk>/", views_marketing_hub.ig_publicacion, name="ig_publicacion"),
     path("marketing/radar/", views_marketing_hub.radar, name="marketing_radar"),
+    path("marketing/radar/aprender/", views_marketing_hub.radar_aprender, name="radar_aprender"),
     path("marketing/metricas/", views_marketing_hub.metricas, name="marketing_metricas"),
     # Archivos adjuntos y caption (S2)
     path("archivos/<str:modelo>/<int:pk>/subir/", views_archivos.archivos_subir, name="archivos_subir"),
@@ -132,6 +133,7 @@ urlpatterns = [
     path("leads/<int:pk>/descartar/", views_leads.lead_descartar, name="lead_descartar"),
     path("leads/<int:pk>/nota/", views_leads.lead_nota, name="lead_nota"),
     path("leads/<int:pk>/resultado/", views_leads.lead_resultado, name="lead_resultado"),
+    path("leads/reglas/<int:pk>/", views_leads.regla_decidir, name="regla_decidir"),
     path("leads/<int:pk>/brief.md", views_leads.lead_brief, name="lead_brief"),
     path("leads/<int:pk>/brief-fotos.zip", views_leads.lead_brief_fotos, name="lead_brief_fotos"),
     path("leads/<int:pk>/instagram/<str:archivo>", views_leads.lead_instagram_foto, name="lead_instagram_foto"),

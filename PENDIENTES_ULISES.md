@@ -27,6 +27,7 @@ Si hay migraciones: `docker compose run --rm web python manage.py migrate`. Siem
 | 18 · Presupuesto automático | no | no | `.env`: `PRESUPUESTO_PRECIO_HORA_ARS=<tu precio>` |
 | 19 · Backup a Drive | no | **sí** (`docker compose build`) | `.env`: `BACKUP_DRIVE_ACTIVO=true` |
 | 20 · Quitar lo que sobra | no | no | Si el `.env` dice `PERSONAL_BACKEND=notion`, avisar antes |
+| Jarvis aprende de tus correcciones (2026-12-11) | sí (`leads/0009`, `marketing/0007`) | no | Nada. Descartá con motivo y mirá Leads → "Lo que aprendió" |
 
 ## Seguridad (blindaje 2026-10-28)
 
