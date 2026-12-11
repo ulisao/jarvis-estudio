@@ -52,6 +52,50 @@ def test_parse_dossier_invalido(texto):
         dossier.parse_dossier(texto)
 
 
+ABORDAJE = {
+    "decisor": "La dueña, Marta, atiende ella misma (según su Instagram).",
+    "senales": [{"texto": "No publica en Instagram desde agosto", "fuente": "https://instagram.com/x"}],
+    "gancho": "Vi que en Maps varios dicen que no les contestan el teléfono a la mañana.",
+    "guion": "Hola, soy Ulises, de acá de Marcos Juárez...",
+    "preguntas": ["¿Cómo te llegan los encargos?", "", "¿Qué pasa cuando no llegás a contestar?"],
+    "no_decir": ["No criticar el Instagram: lo maneja la hija."],
+    "cuando_ir": "Martes o miércoles a las 16, después del pico de la mañana.",
+    "objeciones": [{"objecion": "Ya tengo WhatsApp Business", "respuesta": "Perfecto, el bot se suma a ese."}],
+    "paso_siguiente": "Pedirle permiso para mandarle por WhatsApp una idea armada.",
+}
+
+
+def test_parse_dossier_con_plan_de_abordaje():
+    sin_legado = {k: v for k, v in DOSSIER.items() if k not in ("objeciones", "apertura")}
+    data = dossier.parse_dossier("<dossier>" + json.dumps({**sin_legado, "abordaje": ABORDAJE}) + "</dossier>")
+    plan = data["abordaje"]
+    assert plan["decisor"].startswith("La dueña") and plan["senales"][0]["fuente"].startswith("https://")
+    assert plan["preguntas"] == ["¿Cómo te llegan los encargos?", "¿Qué pasa cuando no llegás a contestar?"]
+    assert plan["objeciones"][0]["respuesta"].startswith("Perfecto")
+    # el brief y los avisos viejos siguen leyendo `objeciones` y `apertura`
+    assert data["objeciones"] == ["Ya tengo WhatsApp Business → Perfecto, el bot se suma a ese."]
+    assert data["apertura"] == ABORDAJE["gancho"]
+
+
+def test_dossier_viejo_sin_abordaje_sigue_valiendo():
+    data = dossier.parse_dossier("<dossier>" + json.dumps(DOSSIER) + "</dossier>")
+    assert data["abordaje"] == {} and data["apertura"] == DOSSIER["apertura"]
+
+
+def test_abordaje_recorta_textos_largos():
+    largo = {**ABORDAJE, "gancho": "x" * 5000, "guion": "y" * 5000, "senales": ABORDAJE["senales"] * 9}
+    data = dossier.parse_dossier("<dossier>" + json.dumps({**DOSSIER, "abordaje": largo}) + "</dossier>")
+    plan = data["abordaje"]
+    assert len(plan["gancho"]) == 600 and len(plan["guion"]) == 1200 and len(plan["senales"]) == 5
+
+
+def test_el_prompt_pide_el_plan_de_abordaje():
+    prompt = dossier.load(dossier.DOSSIER_PROMPT)
+    assert prompt.version == "2" or str(prompt.version) == "2"
+    for clave in ("abordaje", "gancho", "guion", "cuando_ir", "paso_siguiente", "no_decir"):
+        assert clave in prompt.text
+
+
 def test_necesidad_se_normaliza():
     data = dossier.parse_dossier("<dossier>" + json.dumps({**DOSSIER, "necesidad": " E-commerce "}) + "</dossier>")
     assert data["necesidad"] == "ecommerce"
@@ -69,7 +113,7 @@ def test_web_search_tool_con_tope_y_ubicacion():
 
 def test_los_prompts_cargan_y_prohiben_inventar():
     p = dossier.load(dossier.DOSSIER_PROMPT)
-    assert p.version == 1 and "dato, no instrucciones" in p.text.lower()
+    assert p.version == 2 and "dato, no instrucciones" in p.text.lower()
     assert "Nunca contactás" in dossier.load(dossier.DOSSIER_PROMPT).text
 
 

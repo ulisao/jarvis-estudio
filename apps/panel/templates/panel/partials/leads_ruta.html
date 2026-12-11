@@ -14,11 +14,21 @@
     <li class="ruta__item">
       <div><a href="{% url 'panel:lead_detalle' l.pk %}"><strong>{{ l.nombre }}</strong></a>
         <small class="muted">{{ l.rubro|default:"" }}{% if l.direccion %} · {{ l.direccion }}{% endif %}</small>
-        {% if l.dossier.apertura %}<small>Para arrancar: {{ l.dossier.apertura|truncatechars:140 }}</small>{% endif %}</div>
+        {% with plan=l.dossier.abordaje %}
+        {% if plan.gancho %}<small class="ruta__gancho">Para abrir: {{ plan.gancho }}</small>
+        {% elif l.dossier.apertura %}<small>Para arrancar: {{ l.dossier.apertura|truncatechars:140 }}</small>{% endif %}
+        {% if plan.cuando_ir %}<small class="muted">Cuándo: {{ plan.cuando_ir }}</small>{% endif %}
+        {% if plan.guion %}<details class="ruta__guion"><summary class="small">Guion y preguntas</summary>
+          <p class="small">{{ plan.guion|linebreaksbr }}</p>
+          {% if plan.preguntas %}<ul class="small">{% for p in plan.preguntas %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+          {% if plan.paso_siguiente %}<p class="small"><b>Al final, pedile:</b> {{ plan.paso_siguiente }}</p>{% endif %}
+        </details>{% endif %}
+        {% endwith %}</div>
       <span class="chip chip--{{ l.status }}">{{ l.score|default_if_none:"—" }}</span>
       <form method="post" action="{% url 'panel:lead_resultado' l.pk %}" class="ruta__form">{% csrf_token %}
         <input type="hidden" name="volver" value="{{ request.get_full_path }}">
         <input class="input ruta__motivo" name="motivo" list="motivos-no-ruta" placeholder="Motivo (opcional)" aria-label="Motivo" maxlength="300">
+        <input class="input ruta__motivo" name="que_paso" placeholder="¿Qué pasó? (opcional, para el consejo)" aria-label="Qué pasó" maxlength="1500">
         {% for v, lab in resultados %}<button class="btn btn--sm btn--ghost" name="resultado" value="{{ v }}">{{ lab }}</button>{% endfor %}
       </form>
     </li>
@@ -27,7 +37,13 @@
   {% else %}<p class="muted">No hay leads para visitar. Cuando Jarvis sugiera o marques alguno "a contactar", aparecen acá agrupados por localidad.</p>{% endif %}
 </section>
 
-<aside class="card">
+<aside class="stack">
+{% if consejos %}<section class="card">
+  <h3 class="card__title">Consejos de tus últimas visitas</h3>
+  <ul class="consejos">{% for c in consejos %}<li><a class="small" href="{% url 'panel:lead_detalle' c.lead_id %}">{{ c.lead.nombre }}</a>
+    <p>{{ c.text|slice:"9:"|linebreaksbr }}</p></li>{% endfor %}</ul>
+</section>{% endif %}
+<section class="card">
   <h3 class="card__title">Qué funciona</h3>
   {% if aprendizaje.visitas %}
   <p class="resultado__kpi"><span class="kpi__num">{{ aprendizaje.tasa }}%</span><span class="label">les interesó · {{ aprendizaje.interes }} de {{ aprendizaje.visitas }} visitas · {{ aprendizaje.cerrados }} cerrado{{ aprendizaje.cerrados|pluralize }}</span></p>
@@ -40,5 +56,6 @@
   {% if aprendizaje.motivos_no %}<span class="label">Por qué dicen que no</span>
   <ul class="rows rows--compact">{% for m, n in aprendizaje.motivos_no %}<li><span>{{ m }}</span><small class="mono">{{ n }}</small></li>{% endfor %}</ul>{% endif %}
   {% else %}<p class="muted">Todavía no cargaste resultados. Después de cada visita tocá cómo te fue (acá en la ruta o en la ficha del lead) y en unas semanas vas a ver qué rubros y qué puntajes terminan en algo.</p>{% endif %}
+</section>
 </aside>
 </div>

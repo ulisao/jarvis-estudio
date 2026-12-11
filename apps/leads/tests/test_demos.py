@@ -18,18 +18,31 @@ def dossier(necesidad="landing", **extra):
             "datos_para_demo": {}, "fuentes": ["https://a.com"], "busquedas": 2, "usd": 0.05, **extra}
 
 
+PLAN = {"gancho": "Vi que en Maps te piden el catálogo con precios.", "guion": "Hola, soy Ulises, de acá.",
+        "cuando_ir": "martes a media tarde", "preguntas": ["¿Cómo te llegan las consultas?"]}
+
+
 class FakeLLM:
     """Solo `investigar_lead`: si el código intentara armar una demo, fallaría con AttributeError."""
 
-    def __init__(self, necesidad="landing", *, dossier_error=None):
-        self.necesidad, self.dossier_error = necesidad, dossier_error
+    def __init__(self, necesidad="landing", *, dossier_error=None, plan=None):
+        self.necesidad, self.dossier_error, self.plan = necesidad, dossier_error, plan
         self.calls: list[tuple] = []
 
     def investigar_lead(self, lead, *, max_busquedas):
         self.calls.append(("dossier", lead["nombre"], max_busquedas))
         if self.dossier_error:
             raise self.dossier_error
-        return dossier(self.necesidad)
+        return dossier(self.necesidad, **({"abordaje": self.plan} if self.plan else {}))
+
+
+@pytest.fixture(autouse=True)
+def _cache_limpio():
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -74,12 +87,14 @@ def test_procesar_no_repite_si_ya_tiene_dossier(db):
     assert llm.calls == []
 
 
-def test_aviso_lleva_al_brief_y_no_trae_botones_ni_archivos(db):
+def test_aviso_lleva_al_plan_de_la_visita(db):
     l = lead(db, dossier=dossier("ecommerce"))
     texto = demos.aviso(l)
-    assert "Tienda online" in texto and "brief" in texto and "Vi tus muebles." in texto
-    l.dossier = dossier("ninguno")
-    assert "brief" not in demos.aviso(l)
+    assert "Tienda online" in texto and "plan para la visita" in texto and "Vi tus muebles." in texto
+    l.dossier = dossier("ninguno", abordaje=PLAN)
+    texto = demos.aviso(l)
+    assert "plan para la visita" in texto and PLAN["gancho"] in texto and "Cuándo ir: martes" in texto
+    assert "Vi tus muebles." not in texto
 
 
 def test_dossier_invalido_queda_marcado(db):
@@ -119,3 +134,49 @@ def test_correr_semana_apagado(db, settings):
     settings.DEMOS_ACTIVO = False
     lead(db)
     assert demos.correr_semana(llm=FakeLLM())["cortado"] == "apagado"
+
+
+# --- Plan de visita a pedido ---------------------------------------------------------
+
+
+def test_procesar_forzado_rehace_y_anota_el_gancho(db):
+    l = lead(db, dossier=dossier())
+    demos.procesar(l, FakeLLM(plan=PLAN), forzar=True)
+    l.refresh_from_db()
+    assert demos.tiene_abordaje(l) and l.dossier["abordaje"]["gancho"] == PLAN["gancho"]
+    assert Interaction.objects.filter(lead=l, text__contains="Gancho: Vi que en Maps").exists()
+
+
+def test_rehacer_que_falla_conserva_el_dossier_anterior(db):
+    l = lead(db, dossier=dossier(abordaje=PLAN))
+    demos.procesar(l, FakeLLM(dossier_error=dz.DossierInvalido("roto")), forzar=True)
+    l.refresh_from_db()
+    assert "error" not in l.dossier and l.dossier["abordaje_error"] == "roto" and demos.tiene_abordaje(l)
+
+
+def test_preparar_corre_y_libera_el_candado(db):
+    from django.core.cache import cache
+
+    l = lead(db, score=20)  # sirve para cualquier lead, no solo los mejores
+    cache.set(f"preparar_visita:{l.pk}", 1)
+    assert demos.preparando(l)
+    assert demos.preparar(l.pk, llm=FakeLLM(plan=PLAN)) == {"estado": "ok"}
+    assert not demos.preparando(l)
+
+
+def test_preparar_sin_presupuesto(db, settings):
+    settings.DEMOS_TOPE_MENSUAL_USD = 0
+    l = lead(db)
+    assert demos.preparar(l.pk, llm=FakeLLM(plan=PLAN)) == {"estado": "sin_presupuesto"}
+    assert demos.pedir_plan(l) == "sin_presupuesto"
+
+
+def test_pedir_plan_no_encola_dos_veces(db, monkeypatch):
+    from apps.leads import tasks
+
+    llamadas = []
+    monkeypatch.setattr(tasks.preparar_visita, "delay", lambda pk: llamadas.append(pk))
+    l = lead(db)
+    assert demos.pedir_plan(l) == "encolado"
+    assert demos.pedir_plan(l) == "en_curso"
+    assert llamadas == [l.pk] and demos.preparando(l)

@@ -121,33 +121,101 @@ def lead_payload(lead: Lead) -> dict[str, Any]:
 # --- Dossier ----------------------------------------------------------------------
 
 
-def procesar(lead: Lead, llm=None) -> Lead:
-    """Arma el dossier (si no tiene). Un dossier inválido queda como `{"error": ...}`;
+def procesar(lead: Lead, llm=None, *, forzar: bool = False) -> Lead:
+    """Arma el dossier (si no tiene, o siempre con `forzar`). Un dossier inválido queda como
+    `{"error": ...}`; si se estaba rehaciendo uno bueno, ese se conserva con `abordaje_error`.
     `BudgetExceeded` sube."""
     from apps.llm import dossier as dz
 
-    if lead.dossier:
+    if lead.dossier and not forzar:
         return lead
     if llm is None:
         from core.contracts.registry import get_llm_client
 
         llm = get_llm_client()
+    previo = lead.dossier if (lead.dossier and not lead.dossier.get("error")) else {}
     busquedas = int(getattr(settings, "DOSSIER_BUSQUEDAS_MAX", 4))
     try:
         lead.dossier = {**llm.investigar_lead(lead_payload(lead), max_busquedas=busquedas),
                         "creado": timezone.now().isoformat()}
     except dz.DossierInvalido as exc:
         logger.warning("dossier: inválido para el lead %s: %s", lead.pk, exc)
-        lead.dossier = {"error": str(exc)[:300], "creado": timezone.now().isoformat()}
+        if previo:
+            lead.dossier = {**previo, "abordaje_error": str(exc)[:300]}
+        else:
+            lead.dossier = {"error": str(exc)[:300], "creado": timezone.now().isoformat()}
         lead.save(update_fields=["dossier", "updated_at"])
         return lead
     lead.save(update_fields=["dossier", "updated_at"])
+    gancho = (lead.dossier.get("abordaje") or {}).get("gancho")
+    texto = f"Dossier: {lead.dossier.get('resumen', '')}" + (f"\nGancho: {gancho}" if gancho else "")
     Interaction.objects.create(
-        lead=lead, kind=ct.InteractionKind.NOTA.value,
-        text=f"Dossier: {lead.dossier.get('resumen', '')}"[:2000],
+        lead=lead, kind=ct.InteractionKind.NOTA.value, text=texto[:2000],
         extra={"origen": "dossier"},
     )
     return lead
+
+
+# --- Plan de visita a pedido (2026-12-11) -------------------------------------------
+
+
+def tiene_abordaje(lead: Lead) -> bool:
+    d = lead.dossier or {}
+    return bool(not d.get("error") and (d.get("abordaje") or {}).get("guion"))
+
+
+def _clave_en_curso(pk: int) -> str:
+    return f"preparar_visita:{pk}"
+
+
+def preparando(lead: Lead) -> bool:
+    from django.core.cache import cache
+
+    return bool(cache.get(_clave_en_curso(lead.pk)))
+
+
+def pedir_plan(lead: Lead) -> str:
+    """Botón "Preparar la visita" de la ficha: encola la investigación de ese lead (sirve para
+    cualquier lead, no solo los de la corrida semanal). Devuelve `encolado`, `en_curso`,
+    `sin_presupuesto` o `apagado`."""
+    from django.core.cache import cache
+
+    if not activo():
+        return "apagado"
+    if not hay_presupuesto():
+        return "sin_presupuesto"
+    if not cache.add(_clave_en_curso(lead.pk), 1, timeout=15 * 60):
+        return "en_curso"
+    from .tasks import preparar_visita
+
+    try:
+        preparar_visita.delay(lead.pk)
+    except Exception:
+        cache.delete(_clave_en_curso(lead.pk))
+        raise
+    return "encolado"
+
+
+def preparar(lead_id: int, *, llm=None) -> dict[str, Any]:
+    """Lo que corre el worker: rehace el dossier con el plan de abordaje."""
+    from django.core.cache import cache
+
+    from core.contracts.ports import BudgetExceeded
+
+    try:
+        lead = Lead.objects.filter(pk=lead_id).first()
+        if lead is None:
+            return {"estado": "no_existe"}
+        if not hay_presupuesto():
+            return {"estado": "sin_presupuesto"}
+        try:
+            procesar(lead, llm, forzar=True)
+        except BudgetExceeded as exc:
+            logger.warning("preparar_visita: sin presupuesto: %s", exc)
+            return {"estado": "sin_presupuesto"}
+        return {"estado": "ok" if tiene_abordaje(lead) else "sin_plan"}
+    finally:
+        cache.delete(_clave_en_curso(lead_id))
 
 
 # --- Aviso por Telegram ------------------------------------------------------------
@@ -166,10 +234,14 @@ def aviso(lead: Lead) -> str:
     for dolor in (d.get("dolores") or [])[:3]:
         fuente = f" ({dolor['fuente']})" if dolor.get("fuente") else ""
         lineas.append(f"• {dolor['texto']}{fuente}")
-    if d.get("apertura"):
+    plan = d.get("abordaje") or {}
+    if plan.get("gancho"):
+        lineas += ["", f"Para arrancar: {plan['gancho']}"]
+    elif d.get("apertura"):
         lineas += ["", f"Para arrancar: {d['apertura']}"]
-    if d.get("necesidad") != "ninguno":
-        lineas += ["", "El brief para diseñar la demo con Claude está en su ficha (Ventas → Leads)."]
+    if plan.get("cuando_ir"):
+        lineas.append(f"Cuándo ir: {plan['cuando_ir']}")
+    lineas += ["", "El plan para la visita (guion, preguntas y objeciones) está en su ficha (Ventas → Leads)."]
     return "\n".join(lineas)
 
 

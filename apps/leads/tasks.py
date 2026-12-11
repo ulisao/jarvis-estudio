@@ -672,3 +672,29 @@ def dossiers_semanales() -> dict[str, Any]:
         return demos.correr_semana()
     finally:
         cache.delete(DEMOS_LOCK_KEY)
+
+
+PREPARAR_VISITA_TASK = "apps.leads.tasks.preparar_visita"
+
+
+@shared_task(name=PREPARAR_VISITA_TASK)
+def preparar_visita(lead_id: int) -> dict[str, Any]:
+    """Botón "Preparar la visita" de la ficha: dossier + plan de abordaje de un lead."""
+    from . import demos
+
+    return demos.preparar(lead_id)
+
+
+CONSEJO_VISITA_TASK = "apps.leads.tasks.consejo_visita"
+
+
+@shared_task(name=CONSEJO_VISITA_TASK)
+def consejo_visita(lead_id: int) -> str:
+    """Después de marcar cómo fue una visita: consejo de ventas para la próxima (Haiku)."""
+    from . import consejo
+
+    try:
+        return consejo.generar(lead_id)
+    except Exception:
+        logger.exception("consejo_visita: falló el lead %s", lead_id)
+        return ""

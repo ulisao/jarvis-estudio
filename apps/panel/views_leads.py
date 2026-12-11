@@ -18,7 +18,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.leads import aprender, brief, resultados
+from apps.leads import brief, consejo, demos, resultados
 from apps.leads.instagram_photos import DjangoInstagramPhotoStore
 from apps.leads.models import Interaction, Lead, ReglaLead
 from core.contracts import types as ct
@@ -59,7 +59,7 @@ def _filtrar(request):
 @staff_member_required
 def leads(request):
     vista = request.GET.get("vista")
-    if vista not in ("tabla", "demos", "ruta", "aprendizaje"):
+    if vista not in ("tabla", "demos", "ruta", "vender"):
         vista = "tablero"
     qs, filtros = _filtrar(request)
     ctx = {
@@ -73,8 +73,8 @@ def leads(request):
         ctx.update(demos_ctx())
     elif vista == "ruta":
         ctx.update(ruta_ctx(request.GET.get("localidad", "")))
-    elif vista == "aprendizaje":
-        ctx["aprendido"] = aprendizaje_ctx()
+    elif vista == "vender":
+        pass  # manual de bolsillo: texto fijo (partials/leads_manual.html)
     elif vista == "tabla":
         ctx["leads"] = list(qs[:300])
     else:
@@ -146,9 +146,16 @@ def _instagram_ctx(lead: Lead) -> dict:
     return ctx
 
 
+def _plan(lead: Lead) -> dict:
+    d = lead.dossier or {}
+    return {} if d.get("error") else (d.get("abordaje") or {})
+
+
 def _ficha_ctx(lead: Lead) -> dict:
     return {
         "lead": lead,
+        "plan": _plan(lead),
+        "plan_preparando": demos.preparando(lead),
         "interacciones": list(lead.interactions.order_by("-created_at", "-id")),
         "estados": [(s, STATUS_LABELS[s]) for s in STATUS],
         "estado_label": STATUS_LABELS.get(lead.status, lead.status),
@@ -158,6 +165,7 @@ def _ficha_ctx(lead: Lead) -> dict:
         "motivos_no": resultados.MOTIVOS_NO,
         "motivos_descarte": aprender.MOTIVOS_DESCARTE,
         "resultado_label": resultados.RESULTADOS.get(lead.resultado, {}).get("label", ""),
+        "consejo": consejo.ultimo(lead),
         "brief": brief.brief(lead),
         "brief_pedido": brief.PEDIDOS[brief.necesidad(lead)][0],
         "brief_fotos": len(brief.fotos(lead)),
@@ -270,7 +278,8 @@ def lead_resultado(request, pk: int):
     """Botones "¿Cómo te fue?" de la ficha y de la ruta del día."""
     lead = get_object_or_404(Lead, pk=pk)
     try:
-        resultados.registrar(lead, request.POST.get("resultado", ""), request.POST.get("motivo", ""))
+        resultados.registrar(lead, request.POST.get("resultado", ""), request.POST.get("motivo", ""),
+                             request.POST.get("que_paso", ""))
     except ValueError:
         return HttpResponseBadRequest("Resultado inválido")
     nuevas = _detectar() if lead.resultado == "no_interesa" else []
@@ -278,6 +287,23 @@ def lead_resultado(request, pk: int):
     if volver.startswith("/panel/"):
         return redirect(volver)
     return _responder_ficha(request, lead, nuevas_reglas=nuevas)
+
+
+PLAN_MSGS = {
+    "sin_presupuesto": "No queda presupuesto de investigación este mes (tope de dossiers).",
+    "apagado": "La investigación de leads está apagada (DEMOS_ACTIVO).",
+    "en_curso": "Ya se está preparando.",
+}
+
+
+@staff_member_required
+@require_POST
+def lead_preparar(request, pk: int):
+    """Botón "Preparar la visita": Jarvis investiga el lead y arma el plan de abordaje (en el worker)."""
+    lead = get_object_or_404(Lead, pk=pk)
+    estado = demos.pedir_plan(lead)
+    lead.refresh_from_db()
+    return _responder_ficha(request, lead, plan_msg=PLAN_MSGS.get(estado, ""))
 
 
 def ruta_ctx(localidad: str) -> dict:
@@ -289,6 +315,7 @@ def ruta_ctx(localidad: str) -> dict:
         "resultados": [(k, v["label"]) for k, v in resultados.RESULTADOS.items()],
         "aprendizaje": resultados.aprendizaje(),
         "motivos_no": resultados.MOTIVOS_NO,
+        "consejos": consejo.recientes(3),
     }
 
 

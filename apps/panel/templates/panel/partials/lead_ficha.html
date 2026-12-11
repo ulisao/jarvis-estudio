@@ -28,30 +28,49 @@
         {% for t in nuevas_reglas %}{{ t }} {% endfor %}Te dejó una propuesta en el inicio para que decidas si deja de buscarlos. <a href="{% url 'panel:leads' %}?vista=aprendizaje">Ver</a></div>{% endif %}
     </section>
 
+    <section class="card abordaje" id="abordaje">
+      <div class="card__head"><h3 class="card__title">Cómo entrarle</h3>
+        {% if not plan_preparando %}<button class="btn btn--ghost btn--sm" hx-post="{% url 'panel:lead_preparar' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML">{% if plan %}Rehacer{% else %}Preparar la visita{% endif %}</button>{% endif %}</div>
+      {% if plan_msg %}<p class="small" role="status">{{ plan_msg }}</p>{% endif %}
+      {% if plan_preparando %}
+      <p class="muted small">Jarvis está investigando este comercio para la visita. Tarda uno o dos minutos: <a href="{% url 'panel:lead_detalle' lead.pk %}#abordaje">recargá la ficha</a>.</p>
+      {% endif %}
+      {% if plan %}
+      {% if plan.gancho %}<p class="label">Para abrir la charla</p><p class="abordaje__gancho">{{ plan.gancho }}</p>{% endif %}
+      {% if plan.guion %}<p class="label">Los primeros 30 segundos</p><blockquote class="abordaje__guion">{{ plan.guion|linebreaksbr }}</blockquote>{% endif %}
+      {% if plan.preguntas %}<p class="label">Preguntale (y escuchá)</p>
+      <ul>{% for p in plan.preguntas %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+      {% if plan.decisor %}<p><span class="label">Quién decide</span><br>{{ plan.decisor }}</p>{% endif %}
+      {% if plan.cuando_ir %}<p><span class="label">Cuándo ir</span><br>{{ plan.cuando_ir }}</p>{% endif %}
+      {% if plan.senales %}<p class="label">Lo que vio Jarvis</p>
+      <ul>{% for x in plan.senales %}<li>{{ x.texto }}{% if x.fuente %} <small class="muted">({% if x.fuente|slice:":4" == "http" %}<a href="{{ x.fuente }}" target="_blank" rel="noopener noreferrer">{{ x.fuente|truncatechars:50 }}</a>{% else %}{{ x.fuente|truncatechars:60 }}{% endif %})</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      {% if plan.no_decir %}<p class="label">Mejor no</p>
+      <ul>{% for x in plan.no_decir %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      {% if plan.objeciones %}<p class="label">Si te dice…</p>
+      <dl class="abordaje__objeciones">{% for o in plan.objeciones %}<dt>“{{ o.objecion }}”</dt><dd>{{ o.respuesta }}</dd>{% endfor %}</dl>{% endif %}
+      {% if plan.paso_siguiente %}<p><span class="label">Al final, pedile</span><br>{{ plan.paso_siguiente }}</p>{% endif %}
+      {% if lead.dossier.abordaje_error %}<p class="muted small">El último intento de rehacerlo falló; quedó el plan anterior.</p>{% endif %}
+      {% elif not plan_preparando %}
+      <p class="muted small">{% if lead.dossier and not lead.dossier.error %}Este lead tiene una investigación vieja, sin plan para la visita.{% else %}Todavía no se investigó.{% endif %} Tocá <b>Preparar la visita</b> y Jarvis busca quién decide, qué le duele, con qué abrir la charla y qué responder si pone peros (unos USD 0,10).</p>
+      {% endif %}
+    </section>
+
     <section class="card resultado">
       <div class="card__head"><h3 class="card__title">¿Cómo te fue?</h3>
         {% if lead.resultado %}<span class="chip chip--{{ lead.resultado }}">{{ resultado_label }}{% if lead.resultado_en %} · {{ lead.resultado_en|date:"d/m" }}{% endif %}</span>{% endif %}</div>
       {% if lead.resultado_motivo %}<p class="muted small">{{ lead.resultado_motivo }}</p>{% endif %}
       <form hx-post="{% url 'panel:lead_resultado' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML" class="resultado__form">
         <input class="input" name="motivo" list="motivos-no" placeholder="Motivo o nota (opcional)" aria-label="Motivo" maxlength="300">
+        <textarea class="input" name="que_paso" rows="2" maxlength="1500" placeholder="¿Qué pasó? Dos líneas: qué le dijiste, qué te contestó (opcional, así Jarvis te da un consejo)" aria-label="Qué pasó"></textarea>
         <datalist id="motivos-no">{% for m in motivos_no %}<option value="{{ m }}">{% endfor %}</datalist>
         <div class="resultado__btns">{% for v, l in resultados %}<button class="btn btn--sm{% if v == 'cerro' or v == 'interesado' %} btn--primary{% else %} btn--ghost{% endif %}" name="resultado" value="{{ v }}">{{ l }}</button>{% endfor %}</div>
       </form>
+      {% if consejo %}<div class="consejo"><span class="label">Consejo para la próxima</span><p>{{ consejo|linebreaksbr }}</p></div>
+      {% elif lead.resultado %}<p class="muted small">Jarvis está pensando un consejo sobre esta visita; aparece acá en un minuto (recargá la ficha).</p>{% endif %}
       <p class="muted small">Le interesó → pasa a reunión · Cerró → cliente · No le interesa → descartado · No estaba → queda para la próxima vuelta.</p>
     </section>
 
 
-    <section class="card brief" id="brief">
-      <div class="card__head"><h3 class="card__title">Brief para Claude</h3><span class="chip chip--violet">{{ brief_pedido }}</span></div>
-      <p class="muted small">Todo lo que sabemos de este comercio, listo para pegar en Claude y diseñar la demo de a poco.{% if brief_fotos %} Bajá también las fotos de su Instagram y pasáselas junto con el brief.{% endif %}</p>
-      <textarea class="input mono small" id="brief-texto-{{ lead.pk }}" rows="10" readonly aria-label="Brief para Claude">{{ brief }}</textarea>
-      <div class="actions">
-        <button type="button" class="btn btn--primary btn--sm" onclick="var t=document.getElementById('brief-texto-{{ lead.pk }}'),ok=document.getElementById('brief-ok-{{ lead.pk }}');(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(function(){t.select();document.execCommand('copy');});ok.hidden=false;">Copiar brief</button>
-        <a class="btn btn--ghost btn--sm" href="{% url 'panel:lead_brief' lead.pk %}">Bajar .md</a>
-        {% if brief_fotos %}<a class="btn btn--ghost btn--sm" href="{% url 'panel:lead_brief_fotos' lead.pk %}">Bajar fotos ({{ brief_fotos }})</a>{% endif %}
-        <small class="muted" id="brief-ok-{{ lead.pk }}" role="status" hidden>Copiado</small>
-      </div>
-    </section>
 
     {% include "panel/partials/lead_instagram.html" %}
 
@@ -62,13 +81,25 @@
       <p><span class="label">Necesita</span><br>{{ lead.dossier.necesidad }}{% if lead.dossier.por_que %}: {{ lead.dossier.por_que }}{% endif %}</p>
       {% if lead.dossier.dolores %}<p class="label">Dolores</p>
       <ul>{% for d in lead.dossier.dolores %}<li>{{ d.texto }}{% if d.fuente %} <small class="muted">({{ d.fuente|truncatechars:60 }})</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
-      {% if lead.dossier.objeciones %}<p class="label">Objeciones</p>
+      {% if lead.dossier.objeciones and not plan %}<p class="label">Objeciones</p>
       <ul>{% for o in lead.dossier.objeciones %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
-      {% if lead.dossier.apertura %}<p><span class="label">Para arrancar</span><br>{{ lead.dossier.apertura }}</p>{% endif %}
+      {% if lead.dossier.apertura and not plan %}<p><span class="label">Para arrancar</span><br>{{ lead.dossier.apertura }}</p>{% endif %}
       {% if lead.demo.estado == "hecha" %}<p class="muted small">Demo armada{% if lead.demo.marcada %} el {{ lead.demo.marcada|slice:":10" }}{% endif %}.</p>
       {% elif lead.demo.estado == "no_va" %}<p class="muted small">Marcaste que no va demo.</p>{% endif %}
     </section>
     {% endif %}
+
+    <section class="card brief" id="brief">
+      <div class="card__head"><h3 class="card__title">Brief para la demo</h3><span class="chip chip--violet">{{ brief_pedido }}</span></div>
+      <p class="muted small">Para después de la primera charla, si le interesa: todo lo que sabemos de este comercio, listo para pegar en Claude y diseñar la demo de a poco.{% if brief_fotos %} Bajá también las fotos de su Instagram y pasáselas junto con el brief.{% endif %}</p>
+      <textarea class="input mono small" id="brief-texto-{{ lead.pk }}" rows="10" readonly aria-label="Brief para Claude">{{ brief }}</textarea>
+      <div class="actions">
+        <button type="button" class="btn btn--primary btn--sm" onclick="var t=document.getElementById('brief-texto-{{ lead.pk }}'),ok=document.getElementById('brief-ok-{{ lead.pk }}');(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(function(){t.select();document.execCommand('copy');});ok.hidden=false;">Copiar brief</button>
+        <a class="btn btn--ghost btn--sm" href="{% url 'panel:lead_brief' lead.pk %}">Bajar .md</a>
+        {% if brief_fotos %}<a class="btn btn--ghost btn--sm" href="{% url 'panel:lead_brief_fotos' lead.pk %}">Bajar fotos ({{ brief_fotos }})</a>{% endif %}
+        <small class="muted" id="brief-ok-{{ lead.pk }}" role="status" hidden>Copiado</small>
+      </div>
+    </section>
 
     <section class="card">
       <h3 class="card__title">Historial</h3>

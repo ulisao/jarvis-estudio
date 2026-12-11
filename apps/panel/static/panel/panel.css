@@ -95,6 +95,13 @@ a.card:hover { border-color:var(--line-2); text-decoration:none; }
 .card__head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .card__title { font:500 13px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ash); margin-bottom:14px; }
 .card__head .card__title { margin:0; }
+/* Cómo vender (manual de bolsillo) */
+.manual { display:flex; flex-direction:column; gap:20px; max-width:980px; }
+.manual ul, .manual ol { padding-left:18px; display:flex; flex-direction:column; gap:6px; line-height:1.5; }
+.manual .abordaje__objeciones dt { font-weight:500; margin-top:10px; }
+.manual .abordaje__objeciones dd { margin:2px 0 0 0; color:var(--ash); line-height:1.5; }
+.manual__errores { columns:2; display:block !important; }
+@media (max-width:720px) { .manual .grid--2 { grid-template-columns:1fr; } .manual__errores { columns:1; } }
 .kpi { display:flex; flex-direction:column; gap:6px; min-height:190px; }
 .kpi__num { font-size:46px; font-weight:300; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; }
 .kpi__num .unit { font-size:15px; color:var(--ash); margin-left:6px; letter-spacing:0; }
@@ -462,17 +469,18 @@ form.card .form-row { width:100%; }
 .aviso__txt { font-size:14.5px; line-height:1.55; white-space:normal; overflow-wrap:anywhere; }
 .aviso__btns { display:flex; flex-wrap:wrap; gap:8px; }
 
-/* Lo que aprendió Jarvis (leads y radar) */
-.descarte { margin-top:12px; }
-.descarte .input { flex:1 1 220px; }
-.aprendio { margin-top:12px; padding:12px 14px; border-radius:12px; border:1px solid rgba(157,130,255,.4); background:rgba(157,130,255,.08); font-size:14px; line-height:1.5; }
-.aprendio__kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px; margin:8px 0 12px; }
-.aprendio__kpis p { display:flex; flex-direction:column; gap:4px; margin:0; }
-.aprendio__kpis .kpi__num { font-size:34px; }
-.regla { padding:12px 0; border-top:1px solid rgba(255,255,255,.06); }
-.regla:first-of-type { border-top:0; }
-.regla p { margin:0 0 8px; }
-.ignorar { display:flex; gap:6px; flex-wrap:wrap; }
-.ignorar .input { flex:1 1 140px; padding:4px 8px; font-size:13px; }
-.trend-item { display:flex; flex-direction:column; gap:6px; }
-.trend-item .trend { flex:1; }
+/* Cómo entrarle (plan de la primera visita) */
+.abordaje__gancho { font-size:16px; line-height:1.45; color:var(--lavender); margin-bottom:14px; }
+.abordaje__guion { margin:0 0 14px; padding:10px 14px; border-left:2px solid rgba(157,130,255,.5); background:rgba(157,130,255,.06); border-radius:0 8px 8px 0; line-height:1.5; }
+.abordaje__objeciones { margin:0 0 14px; }
+.abordaje__objeciones dt { font-weight:500; margin-top:8px; }
+.abordaje__objeciones dd { margin:2px 0 0 0; color:var(--ash); }
+
+/* Consejo después de la visita y gancho en la ruta */
+.consejo { margin:12px 0; padding:10px 14px; border-left:2px solid rgba(134,227,169,.5); background:rgba(134,227,169,.06); border-radius:0 8px 8px 0; }
+.consejo p { margin:4px 0 0; line-height:1.5; }
+.consejos { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:12px; }
+.consejos p { margin:2px 0 0; line-height:1.45; font-size:14px; }
+.ruta__gancho { color:var(--lavender); }
+.ruta__guion summary { cursor:pointer; color:var(--ash); }
+.ruta__guion p, .ruta__guion ul { margin:6px 0; line-height:1.45; }
