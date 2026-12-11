@@ -429,6 +429,7 @@ APIFY_MAPS_TIMEOUT_S = int(env_or("APIFY_MAPS_TIMEOUT_S", "1200"))
 # (>= DEMOS_SCORE_MIN) sin dossier. Tope propio de lo que gastan en Claude (dentro del general).
 # Desde 2026-12-07 no se arman demos: el panel da un brief para diseñarlas con Claude a mano.
 DEMOS_ACTIVO = env_bool("DEMOS_ACTIVO", True)
+CONSEJOS_ACTIVO = env_bool("CONSEJOS_ACTIVO", True)
 DEMOS_POR_SEMANA = int(env_or("DEMOS_POR_SEMANA", "3"))
 DEMOS_SCORE_MIN = int(env_or("DEMOS_SCORE_MIN", "70"))
 DEMOS_TOPE_MENSUAL_USD = float(env_or("DEMOS_TOPE_MENSUAL_USD", "2"))

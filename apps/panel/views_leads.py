@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.leads import brief, demos, resultados
+from apps.leads import brief, consejo, demos, resultados
 from apps.leads.instagram_photos import DjangoInstagramPhotoStore
 from apps.leads.models import Interaction, Lead
 from core.contracts import types as ct
@@ -163,6 +163,7 @@ def _ficha_ctx(lead: Lead) -> dict:
         "resultados": [(k, v["label"]) for k, v in resultados.RESULTADOS.items()],
         "motivos_no": resultados.MOTIVOS_NO,
         "resultado_label": resultados.RESULTADOS.get(lead.resultado, {}).get("label", ""),
+        "consejo": consejo.ultimo(lead),
         "brief": brief.brief(lead),
         "brief_pedido": brief.PEDIDOS[brief.necesidad(lead)][0],
         "brief_fotos": len(brief.fotos(lead)),
@@ -268,7 +269,8 @@ def lead_resultado(request, pk: int):
     """Botones "¿Cómo te fue?" de la ficha y de la ruta del día."""
     lead = get_object_or_404(Lead, pk=pk)
     try:
-        resultados.registrar(lead, request.POST.get("resultado", ""), request.POST.get("motivo", ""))
+        resultados.registrar(lead, request.POST.get("resultado", ""), request.POST.get("motivo", ""),
+                             request.POST.get("que_paso", ""))
     except ValueError:
         return HttpResponseBadRequest("Resultado inválido")
     volver = request.POST.get("volver", "")
@@ -303,6 +305,7 @@ def ruta_ctx(localidad: str) -> dict:
         "resultados": [(k, v["label"]) for k, v in resultados.RESULTADOS.items()],
         "aprendizaje": resultados.aprendizaje(),
         "motivos_no": resultados.MOTIVOS_NO,
+        "consejos": consejo.recientes(3),
     }
 
 
