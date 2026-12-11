@@ -683,6 +683,8 @@ def preparar_visita(lead_id: int) -> dict[str, Any]:
     from . import demos
 
     return demos.preparar(lead_id)
+
+
 CONSEJO_VISITA_TASK = "apps.leads.tasks.consejo_visita"
 
 
