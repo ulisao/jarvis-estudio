@@ -165,6 +165,7 @@ texto).
 | 2026-12-06 | **Todo centrado en el panel, Telegram opcional.** Ulises no mira Telegram: los avisos quedan en `/panel/avisos/` y los pendientes con botón en el inicio | `JARVIS_PORTS["notifier"] = PanelNotifier`; `AVISOS_TELEGRAM=true` vuelve a mandar copia por Telegram |
 | 2026-12-06 | **Instagram se publica solo, pero solo lo aprobado** por Ulises en el panel, a la hora del plan o con "Publicar ahora". Si falla no reintenta solo | `apps/marketing/publicar.py`, `IG_PUBLICAR_ACTIVO` (false hasta tener el permiso de Meta) |
 | 2026-12-06 | PRs chicos, uno por tema, que Ulises mergea a medida que los lee | Cada PR trae sus pasos de servidor en la descripción |
+| 2026-12-11 | **Jarvis aprende de las correcciones de Ulises, pero no cambia nada sin que él confirme.** Descartar un lead pide motivo; si un rubro (o una localidad por "Muy lejos", o comercios chicos por "Muy chico") se descarta 3 veces y nunca funcionó, propone una regla en la bandeja: "No buscar más" (pausa búsquedas y descarta solos los nuevos), "Bajarles el puntaje" (−25 sobre el de la IA) o "Seguir igual". En el radar: "Dejar de mirar" una cuenta, "No es de mi rubro" en los virales, y si 3 cuentas ignoradas vienen del mismo hashtag propone dejar de buscarlo | `apps/leads/aprender.py`, `apps/marketing/aprender.py`; panel: Leads → "Lo que aprendió". Sin IA ni gasto extra (ahorra Apify y Haiku) |
 
 El detalle técnico de cada decisión está en [`docs/decisiones.md`](decisiones.md)
 (append-only, una línea por decisión con su id de tarea).

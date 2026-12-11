@@ -19,6 +19,7 @@ from datetime import date, time, timedelta
 from typing import Any
 
 from django.apps import apps as django_apps
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect
@@ -27,6 +28,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.estudio.models import PiezaContenido
+from apps.marketing import aprender as aprender_radar
 from apps.marketing.models import (
     BriefSemanal,
     CuentaReferencia,
@@ -271,14 +273,18 @@ def radar(request):
     elegido = elegido or (briefs[0] if briefs else None)
     hace = timezone.now() - timedelta(days=45)
     outliers = list(
-        PostReferencia.objects.filter(es_outlier=True, fecha__gte=hace).select_related("cuenta").order_by("-factor")[:18]
+        PostReferencia.objects.filter(es_outlier=True, cuenta__activa=True, fecha__gte=hace)
+        .select_related("cuenta").order_by("-factor")[:18]
     )
+    ignoradas = aprender_radar.cuentas_ignoradas()
     Tendencia = _modelo("Tendencia")
     tendencias, sonidos = [], []
     if Tendencia is not None:
         ult = Tendencia.objects.order_by("-semana").values_list("semana", flat=True).first()
         if ult:
             qs = Tendencia.objects.filter(semana=ult)
+            if ignoradas:
+                qs = qs.exclude(cuenta__in=ignoradas)
             tendencias = list(qs.exclude(tipo="sonido").order_by("-puntaje")[:12])
             sonidos = list(qs.filter(tipo="sonido").order_by("-usos", "-puntaje")[:10])
     ctx = {
@@ -288,8 +294,39 @@ def radar(request):
         "outliers": outliers,
         "tendencias": tendencias, "sonidos": sonidos, "tendencias_instaladas": Tendencia is not None,
         "cuentas": list(CuentaReferencia.objects.all()),
+        "ignorados": list(aprender_radar.Ignorado.objects.all()[:30]),
+        "hashtags_ruido": aprender_radar.hashtags_con_ruido(),
     }
     return render_panel(request, "panel/marketing/radar.html", "marketing_radar", **ctx)
+
+
+@staff_member_required
+@require_POST
+def radar_aprender(request):
+    """Lo que Ulises le enseña al radar: no mirar una cuenta (competencia o viral) o un hashtag."""
+    que = request.POST.get("que", "")
+    motivo = request.POST.get("motivo", "")
+    try:
+        if que in ("pausar", "reactivar"):
+            cuenta = get_object_or_404(CuentaReferencia, pk=int(request.POST.get("pk", "")))
+            if que == "pausar":
+                aprender_radar.pausar_cuenta(cuenta, motivo)
+                messages.success(request, f"Listo, el radar deja de mirar a @{cuenta.usuario}.")
+            else:
+                aprender_radar.reactivar_cuenta(cuenta)
+                messages.success(request, f"El radar vuelve a mirar a @{cuenta.usuario}.")
+        elif que in ("cuenta", "hashtag"):
+            obj = aprender_radar.ignorar(que, request.POST.get("valor", ""), motivo, request.POST.get("fuente", ""))
+            messages.success(request, f"Listo, no vuelvo a traer nada de {obj}." if que == "cuenta"
+                             else f"Listo, dejo de buscar {obj}.")
+        elif que == "deshacer":
+            aprender_radar.dejar_de_ignorar(int(request.POST.get("pk", "")))
+            messages.success(request, "Deshecho: lo vuelve a tener en cuenta desde la próxima lectura.")
+        else:
+            return HttpResponseBadRequest("Acción desconocida")
+    except ValueError:
+        return HttpResponseBadRequest("Datos inválidos")
+    return redirect("panel:marketing_radar")
 
 
 # --- Métricas -----------------------------------------------------------------------

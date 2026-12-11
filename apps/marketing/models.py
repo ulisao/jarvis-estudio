@@ -358,3 +358,26 @@ class PublicacionProgramada(models.Model):
 
     def __str__(self) -> str:
         return f"{self.pieza} ({self.estado})"
+
+
+class Ignorado(models.Model):
+    """Lo que Ulises le dijo al radar que no mire más: una cuenta (de los virales) o un hashtag."""
+
+    class Tipo(models.TextChoices):
+        CUENTA = "cuenta", "Cuenta"
+        HASHTAG = "hashtag", "Hashtag"
+
+    tipo = models.CharField(max_length=8, choices=Tipo.choices)
+    valor = models.CharField(max_length=100)  # usuario sin @ o hashtag sin #, en minúsculas
+    motivo = models.CharField(max_length=300, blank=True)
+    fuente = models.CharField(max_length=120, blank=True)  # cuentas: el hashtag que la trajo
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado"]
+        verbose_name = "ignorado del radar"
+        verbose_name_plural = "ignorados del radar"
+        constraints = [models.UniqueConstraint(fields=["tipo", "valor"], name="marketing_ignorado_tipo_valor_uniq")]
+
+    def __str__(self) -> str:
+        return ("@" if self.tipo == self.Tipo.CUENTA else "#") + self.valor

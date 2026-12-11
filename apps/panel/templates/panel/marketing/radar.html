@@ -19,12 +19,17 @@
       <div class="card__head"><h3 class="card__title">Posts y reels virales</h3>{% if tendencias %}<span class="badge">{{ tendencias|length }}</span>{% endif %}</div>
       {% if tendencias %}
       <div class="trend-grid">{% for t in tendencias %}
-        <a class="trend" href="{{ t.url }}" target="_blank" rel="noopener noreferrer">
+        <div class="trend-item"><a class="trend" href="{{ t.url }}" target="_blank" rel="noopener noreferrer">
           <span class="slot__top"><span class="slot__fmt">{{ t.tipo }}</span><span class="mono muted">{{ t.cuenta|default:t.fuente }}</span></span>
           <span class="small">{{ t.caption|truncatechars:120 }}</span>
           <span class="trend__nums mono">{% if t.vistas %}{{ t.vistas|floatformat:"0g" }} vistas · {% endif %}{% if t.likes %}{{ t.likes|floatformat:"0g" }} ♥{% endif %}</span>
           {% if t.idea %}<span class="trend__idea">→ {{ t.idea }}</span>{% endif %}
-        </a>{% endfor %}</div>
+        </a>{% if t.cuenta %}
+        <form method="post" action="{% url 'panel:radar_aprender' %}" class="ignorar">{% csrf_token %}
+          <input type="hidden" name="que" value="cuenta"><input type="hidden" name="valor" value="{{ t.cuenta }}"><input type="hidden" name="fuente" value="{{ t.fuente }}">
+          <input class="input" name="motivo" placeholder="Motivo (opcional)" aria-label="Motivo" maxlength="300">
+          <button class="btn btn--sm btn--ghost" title="No volver a traer posts de @{{ t.cuenta }}">No es de mi rubro</button>
+        </form>{% endif %}</div>{% endfor %}</div>
       {% else %}<p class="muted small">{% if tendencias_instaladas %}Esta semana todavía no se buscaron tendencias.{% else %}La búsqueda de posts y reels virales por hashtag llega con la próxima actualización del equipo de marketing.{% endif %}</p>{% endif %}
     </section>
 
@@ -49,16 +54,41 @@
           {% if s.url %}<a class="btn btn--ghost btn--sm" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">Escuchar</a>{% endif %}</li>{% endfor %}</ol>
       {% else %}<p class="muted small">Cuando el radar lea reels virales, acá aparecen los audios que más se repiten.</p>{% endif %}
     </section>
+    {% if hashtags_ruido %}
+    <section class="card card--glow">
+      <h3 class="card__title">Jarvis aprendió algo</h3>
+      {% for h in hashtags_ruido %}
+      <p>El <strong>#{{ h.hashtag }}</strong> ya te trajo {{ h.cuentas }} cuentas que no son de tu rubro.</p>
+      <form method="post" action="{% url 'panel:radar_aprender' %}" class="actions">{% csrf_token %}
+        <input type="hidden" name="que" value="hashtag"><input type="hidden" name="valor" value="{{ h.hashtag }}"><input type="hidden" name="motivo" value="Trae cuentas que no son del rubro">
+        <button class="btn btn--sm btn--primary">Dejar de buscar #{{ h.hashtag }}</button></form>
+      {% endfor %}
+    </section>
+    {% endif %}
     <section class="card">
       <h3 class="card__title">Cuentas que mira</h3>
       <ul class="rows">{% for c in cuentas %}
         <li><span><a href="https://instagram.com/{{ c.usuario }}" target="_blank" rel="noopener noreferrer">@{{ c.usuario }}</a>
           <small class="muted block">{{ c.get_tipo_display }}{% if c.seguidores %} · {{ c.seguidores|floatformat:"0g" }} seguidores{% endif %}</small>
           {% if c.error %}<small class="down block">{{ c.error }}</small>{% endif %}</span>
-          {% if not c.activa %}<span class="chip">pausada</span>{% endif %}</li>
+          <form method="post" action="{% url 'panel:radar_aprender' %}">{% csrf_token %}<input type="hidden" name="pk" value="{{ c.pk }}">
+          {% if c.activa %}<input type="hidden" name="que" value="pausar"><input type="hidden" name="motivo" value="No tiene que ver con mi rubro">
+            <button class="btn btn--sm btn--ghost" title="El radar deja de leerla y sus posts salen del brief">Dejar de mirar</button>
+          {% else %}<input type="hidden" name="que" value="reactivar"><span class="chip">pausada</span> <button class="btn btn--sm btn--ghost">Volver a mirar</button>{% endif %}
+          </form></li>
       {% empty %}<li class="muted">Sin cuentas cargadas.</li>{% endfor %}</ul>
       <a class="small" href="/admin/marketing/cuentareferencia/">Editar en el backoffice →</a>
     </section>
+    {% if ignorados %}
+    <section class="card">
+      <h3 class="card__title">Le dijiste que no mire</h3>
+      <ul class="rows rows--compact">{% for i in ignorados %}
+        <li><span class="mono">{{ i }}{% if i.motivo %}<small class="muted block">{{ i.motivo }}</small>{% endif %}</span>
+          <form method="post" action="{% url 'panel:radar_aprender' %}">{% csrf_token %}<input type="hidden" name="que" value="deshacer"><input type="hidden" name="pk" value="{{ i.pk }}">
+            <button class="btn btn--sm btn--ghost">Deshacer</button></form></li>
+      {% endfor %}</ul>
+    </section>
+    {% endif %}
   </aside>
 </div>
 {% endblock %}

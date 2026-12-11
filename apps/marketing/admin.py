@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import (
+    Ignorado,
     BriefSemanal,
     CuentaReferencia,
     EntregaSemanal,
@@ -93,3 +94,9 @@ class TendenciaAdmin(admin.ModelAdmin):
     list_filter = ("semana", "tipo")
     search_fields = ("cuenta", "caption", "cancion", "artista")
     readonly_fields = [f.name for f in Tendencia._meta.fields if f.name != "idea"]
+
+
+@admin.register(Ignorado)
+class IgnoradoAdmin(admin.ModelAdmin):
+    list_display = ("tipo", "valor", "motivo", "fuente", "creado")
+    list_filter = ("tipo",)

@@ -9,7 +9,7 @@ from django.utils.html import format_html
 
 from core.contracts import types as ct
 
-from .models import Interaction, Lead, SearchTarget
+from .models import Interaction, Lead, ReglaLead, SearchTarget
 
 
 class ScoreRangeFilter(admin.SimpleListFilter):
@@ -101,7 +101,8 @@ class LeadAdmin(admin.ModelAdmin):
         leads = list(queryset.exclude(status=ct.LeadStatus.DESCARTADO.value))
         ids = [lead.pk for lead in leads]
         Lead.objects.filter(pk__in=ids).update(
-            status=ct.LeadStatus.DESCARTADO.value, next_action_at=None, updated_at=timezone.now()
+            status=ct.LeadStatus.DESCARTADO.value, next_action_at=None, updated_at=timezone.now(),
+            descartado_en=timezone.now(),  # cuenta para lo que aprende Jarvis (apps/leads/aprender.py)
         )
         Interaction.objects.bulk_create(
             Interaction(
@@ -143,3 +144,11 @@ class InteractionAdmin(admin.ModelAdmin):
     list_select_related = ("lead",)
     raw_id_fields = ("lead",)
     ordering = ("-created_at", "-id")
+
+
+@admin.register(ReglaLead)
+class ReglaLeadAdmin(admin.ModelAdmin):
+    """Lo que Jarvis aprendió de los descartes (apps/leads/aprender.py). Se decide desde el panel."""
+
+    list_display = ("campo", "valor", "estado", "ajuste", "negativos", "positivos", "creada", "decidida_en")
+    list_filter = ("estado", "campo")

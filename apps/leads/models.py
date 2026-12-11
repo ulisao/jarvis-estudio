@@ -65,6 +65,11 @@ class Lead(models.Model):
     resultado = models.CharField(max_length=12, blank=True, default="")
     resultado_motivo = models.CharField("motivo del resultado", max_length=300, blank=True, default="")
     resultado_en = models.DateTimeField(null=True, blank=True)
+    # Aprendizaje (apps/leads/aprender.py): por qué lo descartó Ulises y el puntaje crudo de la IA
+    # (`score` = `score_ia` + los ajustes de las reglas que él confirmó).
+    descarte_motivo = models.CharField("motivo del descarte", max_length=300, blank=True, default="")
+    descartado_en = models.DateTimeField("descartado por Ulises", null=True, blank=True)
+    score_ia = models.PositiveSmallIntegerField("puntaje de la IA", null=True, blank=True)
     source = models.CharField(
         "origen", max_length=10, choices=_choices(ct.LeadSource), default=ct.LeadSource.PLACES.value
     )
@@ -213,3 +218,51 @@ class Interaction(models.Model):
             created_at=self.created_at,
             extra=dict(self.extra or {}),
         )
+
+
+class ReglaLead(models.Model):
+    """Algo que Jarvis aprendió de los descartes de Ulises (apps/leads/aprender.py).
+
+    Nace `propuesta` cuando un tipo de lead (rubro, localidad o tamaño) se descarta seguido y nunca
+    funcionó. No cambia nada hasta que Ulises la confirma: `bajar` resta `ajuste` al puntaje,
+    `bloquear` además deja de buscarlo y descarta solos los nuevos que aparezcan.
+    """
+
+    class Campo(models.TextChoices):
+        RUBRO = "rubro", "Rubro"
+        LOCALIDAD = "localidad", "Localidad"
+        TAMANO = "tamano", "Tamaño"
+
+    class Estado(models.TextChoices):
+        PROPUESTA = "propuesta", "Para confirmar"
+        BAJAR = "bajar", "Baja el puntaje"
+        BLOQUEAR = "bloquear", "No buscar más"
+        RECHAZADA = "rechazada", "Seguir igual"
+
+    campo = models.CharField(max_length=10, choices=Campo.choices)
+    valor = models.CharField(max_length=120)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.PROPUESTA)
+    ajuste = models.SmallIntegerField(default=-25)
+    negativos = models.PositiveIntegerField(default=0)
+    positivos = models.PositiveIntegerField(default=0)
+    motivos = models.JSONField(default=list, blank=True)  # los motivos que más se repitieron
+    extra = models.JSONField(default=dict, blank=True)  # búsquedas que se pausaron, para deshacer
+    creada = models.DateTimeField(auto_now_add=True)
+    decidida_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-creada"]
+        verbose_name = "regla aprendida"
+        verbose_name_plural = "reglas aprendidas"
+        constraints = [models.UniqueConstraint(fields=["campo", "valor"], name="leads_regla_campo_valor_uniq")]
+
+    def __str__(self) -> str:
+        return f"{self.get_campo_display()} {self.valor}: {self.get_estado_display()}"
+
+    @property
+    def puntos(self) -> int:
+        return abs(self.ajuste)
+
+    @property
+    def activa(self) -> bool:
+        return self.estado in (self.Estado.BAJAR, self.Estado.BLOQUEAR)

@@ -1,0 +1,68 @@
+<div class="grid grid--detail">
+<div class="stack">
+  <section class="card card--glow">
+    <div class="card__head"><h3 class="card__title">Esta semana</h3><span class="label">últimos {{ aprendido.dias }} días</span></div>
+    <div class="aprendio__kpis">
+      <p><span class="kpi__num">{{ aprendido.descartes_tuyos }}</span><span class="label">leads que descartaste</span></p>
+      <p><span class="kpi__num">{{ aprendido.descartados_solos }}</span><span class="label">descartó Jarvis solo</span></p>
+      <p><span class="kpi__num">{{ aprendido.ajustados }}</span><span class="label">con puntaje ajustado</span></p>
+      <p><span class="kpi__num">{{ aprendido.busquedas_pausadas }}</span><span class="label">búsquedas pausadas</span></p>
+    </div>
+    <p class="muted small">Cada vez que descartás un lead con un motivo, o marcás que una visita no le interesó, Jarvis lo anota. Si un mismo rubro se repite y nunca funcionó (o una misma localidad por "Muy lejos", o comercios chicos por "Muy chico"), te propone una regla. Nada cambia hasta que vos la confirmás.</p>
+  </section>
+
+  <section class="card">
+    <div class="card__head"><h3 class="card__title">Para confirmar</h3>{% if aprendido.propuestas %}<span class="badge">{{ aprendido.propuestas|length }}</span>{% endif %}</div>
+    {% for p in aprendido.propuestas %}
+    <div class="regla">
+      <p><strong>Descartaste {{ p.regla.negativos }} de {{ p.texto }}</strong>{% if p.regla.positivos %} y solo {{ p.regla.positivos }} funcionó{% else %} y ninguno funcionó{% endif %}.
+        {% if p.regla.motivos %}<small class="muted block">Motivos: {{ p.regla.motivos|join:", " }}</small>{% endif %}</p>
+      <form method="post" action="{% url 'panel:regla_decidir' p.regla.pk %}" class="actions">{% csrf_token %}
+        <button class="btn btn--sm btn--primary" name="estado" value="bloquear">No buscar más</button>
+        <button class="btn btn--sm" name="estado" value="bajar">Bajarles el puntaje</button>
+        <button class="btn btn--sm btn--ghost" name="estado" value="rechazada">Seguir igual</button>
+      </form>
+    </div>
+    {% empty %}<p class="muted">Nada para confirmar. Cuando Jarvis note un patrón en tus descartes, aparece acá y en la bandeja del inicio.</p>{% endfor %}
+  </section>
+
+  <section class="card">
+    <h3 class="card__title">Reglas que ya usa</h3>
+    {% for a in aprendido.activas %}
+    <div class="regla">
+      <p><strong>{% if a.regla.estado == 'bloquear' %}No busca más{% else %}Baja {{ a.regla.puntos }} puntos a{% endif %} {{ a.texto }}</strong>
+        <small class="muted block">Desde el {{ a.regla.decidida_en|date:"d/m/Y" }} · {{ a.regla.negativos }} descartes{% if a.regla.extra.busquedas_pausadas %} · {{ a.regla.extra.busquedas_pausadas|length }} búsqueda{{ a.regla.extra.busquedas_pausadas|length|pluralize }} pausada{{ a.regla.extra.busquedas_pausadas|length|pluralize }}{% endif %}</small></p>
+      <form method="post" action="{% url 'panel:regla_decidir' a.regla.pk %}" class="actions">{% csrf_token %}
+        {% if a.regla.estado == 'bloquear' %}<button class="btn btn--sm btn--ghost" name="estado" value="bajar">Que los busque, pero con menos puntaje</button>
+        {% else %}<button class="btn btn--sm btn--ghost" name="estado" value="bloquear">No buscar más</button>{% endif %}
+        <button class="btn btn--sm btn--ghost" name="estado" value="rechazada">Deshacer</button>
+      </form>
+    </div>
+    {% empty %}<p class="muted">Todavía ninguna.</p>{% endfor %}
+    <p class="muted small">Deshacer vuelve los puntajes a los de la IA y reactiva las búsquedas pausadas. Los leads que ya se descartaron quedan descartados (podés cambiarles el estado desde su ficha).</p>
+  </section>
+</div>
+
+<aside class="stack">
+  {% if aprendido.rechazadas %}
+  <section class="card">
+    <h3 class="card__title">Le dijiste "seguí igual"</h3>
+    <ul class="rows rows--compact">{% for r in aprendido.rechazadas %}<li><span>{{ r.texto|capfirst }}</span>
+      <form method="post" action="{% url 'panel:regla_decidir' r.regla.pk %}">{% csrf_token %}<button class="btn btn--sm btn--ghost" name="estado" value="bajar">Bajar puntaje</button></form></li>{% endfor %}</ul>
+    <p class="muted small">Si los descartes se duplican, te lo vuelve a preguntar.</p>
+  </section>
+  {% endif %}
+  <section class="card">
+    <h3 class="card__title">Qué funciona en las visitas</h3>
+    {% with v=aprendido.visitas %}
+    {% if v.visitas %}
+    <p class="resultado__kpi"><span class="kpi__num">{{ v.tasa }}%</span><span class="label">les interesó · {{ v.interes }} de {{ v.visitas }} visitas</span></p>
+    <span class="label">Por rubro</span>
+    <ul class="rows rows--compact">{% for f in v.por_rubro %}<li><span>{{ f.nombre }}</span><small class="mono">{{ f.interes }}/{{ f.visitas }} · {{ f.tasa }}%</small></li>{% endfor %}</ul>
+    {% if v.motivos_no %}<span class="label">Por qué dicen que no</span>
+    <ul class="rows rows--compact">{% for m, n in v.motivos_no %}<li><span>{{ m }}</span><small class="mono">{{ n }}</small></li>{% endfor %}</ul>{% endif %}
+    {% else %}<p class="muted small">Cargá cómo te fue en cada visita (ficha del lead o ruta) y acá vas a ver qué rubros funcionan.</p>{% endif %}
+    {% endwith %}
+  </section>
+</aside>
+</div>

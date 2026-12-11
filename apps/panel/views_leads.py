@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -19,7 +20,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.leads import brief, consejo, demos, resultados
 from apps.leads.instagram_photos import DjangoInstagramPhotoStore
-from apps.leads.models import Interaction, Lead
+from apps.leads.models import Interaction, Lead, ReglaLead
 from core.contracts import types as ct
 
 from .views import render_panel
@@ -162,6 +163,7 @@ def _ficha_ctx(lead: Lead) -> dict:
         "ig": _instagram_ctx(lead),
         "resultados": [(k, v["label"]) for k, v in resultados.RESULTADOS.items()],
         "motivos_no": resultados.MOTIVOS_NO,
+        "motivos_descarte": aprender.MOTIVOS_DESCARTE,
         "resultado_label": resultados.RESULTADOS.get(lead.resultado, {}).get("label", ""),
         "consejo": consejo.ultimo(lead),
         "brief": brief.brief(lead),
@@ -258,9 +260,16 @@ def lead_estado(request, pk: int):
 @staff_member_required
 @require_POST
 def lead_descartar(request, pk: int):
+    """Descartar con motivo: el lead no vuelve y el motivo le enseña a Jarvis (apps/leads/aprender.py)."""
     lead = get_object_or_404(Lead, pk=pk)
-    _cambiar_estado(lead, ct.LeadStatus.DESCARTADO.value)
-    return _responder_ficha(request, lead)
+    if lead.status != ct.LeadStatus.DESCARTADO.value:
+        aprender.descartar(lead, request.POST.get("motivo", ""))
+    return _responder_ficha(request, lead, nuevas_reglas=_detectar())
+
+
+def _detectar() -> list[str]:
+    """Busca patrones nuevos; devuelve qué notó Jarvis, para avisarlo en la ficha."""
+    return [f"Ya descartaste {r.negativos} de {aprender.describir(r)}." for r in aprender.detectar()]
 
 
 @staff_member_required
@@ -273,10 +282,11 @@ def lead_resultado(request, pk: int):
                              request.POST.get("que_paso", ""))
     except ValueError:
         return HttpResponseBadRequest("Resultado inválido")
+    nuevas = _detectar() if lead.resultado == "no_interesa" else []
     volver = request.POST.get("volver", "")
     if volver.startswith("/panel/"):
         return redirect(volver)
-    return _responder_ficha(request, lead)
+    return _responder_ficha(request, lead, nuevas_reglas=nuevas)
 
 
 PLAN_MSGS = {
@@ -341,3 +351,34 @@ def demos_ctx() -> dict:
         else:
             grupos["por_armar"].append(lead)
     return {"grupos_demo": [{"estado": k, "titulo": t, "ayuda": a, "leads": grupos[k][:40]} for k, t, a in DEMO_GRUPOS]}
+
+
+# --- Lo que aprendió (apps/leads/aprender.py) --------------------------------------------------------
+
+
+def _regla_ctx(r: ReglaLead) -> dict:
+    return {"regla": r, "texto": aprender.describir(r)}
+
+
+def aprendizaje_ctx() -> dict:
+    res = aprender.resumen()
+    for clave in ("propuestas", "activas", "rechazadas"):
+        res[clave] = [_regla_ctx(r) for r in res[clave]]
+    res["visitas"] = resultados.aprendizaje()
+    return res
+
+
+@staff_member_required
+@require_POST
+def regla_decidir(request, pk: int):
+    """Botones de una regla aprendida: bajar puntaje, no buscar más, seguir igual (o deshacer)."""
+    regla = get_object_or_404(ReglaLead, pk=pk)
+    try:
+        out = aprender.decidir(regla, request.POST.get("estado", ""))
+    except ValueError:
+        return HttpResponseBadRequest("Opción inválida")
+    messages.success(request, aprender.mensaje_decision(regla, out))
+    volver = request.POST.get("volver", "")
+    if volver.startswith("/panel/"):
+        return redirect(volver)
+    return redirect(reverse("panel:leads") + "?vista=aprendizaje")

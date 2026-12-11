@@ -18,6 +18,7 @@ from django.utils import timezone
 from core.contracts import types as ct
 from core.contracts.ports import LeadNotFound, normalize_instagram_username
 
+from . import aprender
 from .models import Interaction, Lead
 
 _BY_SCORE = (F("score").desc(nulls_last=True), "id")
@@ -66,6 +67,7 @@ class DjangoLeadRepository:
                     source=ct.LeadSource.PLACES.value,
                     **data,
                 )
+                aprender.al_crear(lead)  # una regla "no buscar más" lo hace nacer descartado
             else:
                 web_anterior = lead.web
                 for key, value in data.items():
@@ -75,6 +77,7 @@ class DjangoLeadRepository:
                 # Sin web en Maps no se borra la que ya tenía (puede venir de su Instagram, leads-ig).
                 lead.web = data["web"] or web_anterior
             lead.save()
+            aprender.despues_de_crear(lead)
         return lead.to_contract()
 
     def create_manual(
@@ -120,10 +123,12 @@ class DjangoLeadRepository:
 
     def save_score(self, lead_id: int, score: ct.LeadScore) -> ct.Lead:
         lead = self._get(lead_id)
-        lead.score = score.score
-        lead.motivo = score.motivo
+        lead.score_ia = score.score
+        # Lo que Ulises le enseñó (apps/leads/aprender.py) ajusta el puntaje de la IA.
+        lead.score, aplican = aprender.puntaje_final(lead)
+        lead.motivo = score.motivo + (f" [Aprendido: {aprender.nota_ajuste(aplican)}]" if aplican else "")
         lead.servicio_sugerido = ct.ServiceKind(score.servicio_sugerido).value
-        lead.save(update_fields=["score", "motivo", "servicio_sugerido", "updated_at"])
+        lead.save(update_fields=["score", "score_ia", "motivo", "servicio_sugerido", "updated_at"])
         return lead.to_contract()
 
     def list_by_status(self, status: ct.LeadStatus) -> list[ct.Lead]:

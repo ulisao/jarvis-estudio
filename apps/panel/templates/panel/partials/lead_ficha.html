@@ -16,11 +16,16 @@
           </select>
           <button class="btn btn--primary" type="submit">Cambiar estado</button>
         </form>
-        {% if lead.status != 'descartado' %}
-        <button class="btn btn--danger" hx-post="{% url 'panel:lead_descartar' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML"
-                hx-confirm="¿Descartar este lead?">Descartar</button>
-        {% endif %}
       </div>
+      {% if lead.status != 'descartado' %}
+      <form hx-post="{% url 'panel:lead_descartar' lead.pk %}" hx-target="#lead-ficha" hx-swap="innerHTML" class="inline-form descarte">
+        <input class="input" name="motivo" list="motivos-descarte" placeholder="¿Por qué no te sirve? (Jarvis aprende)" aria-label="Motivo del descarte" maxlength="300">
+        <datalist id="motivos-descarte">{% for m in motivos_descarte %}<option value="{{ m }}">{% endfor %}</datalist>
+        <button class="btn btn--danger" type="submit">Descartar</button>
+      </form>
+      {% elif lead.descarte_motivo %}<p class="muted small">Lo descartaste: {{ lead.descarte_motivo }}</p>{% endif %}
+      {% if nuevas_reglas %}<div class="aprendio" role="status"><strong>Jarvis notó un patrón.</strong>
+        {% for t in nuevas_reglas %}{{ t }} {% endfor %}Te dejó una propuesta en el inicio para que decidas si deja de buscarlos. <a href="{% url 'panel:leads' %}?vista=aprendizaje">Ver</a></div>{% endif %}
     </section>
 
     <section class="card abordaje" id="abordaje">

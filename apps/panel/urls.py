@@ -108,6 +108,7 @@ urlpatterns = [
     path("marketing/guiones/<int:pk>/grabado/", views_marketing_hub.guion_grabado, name="guion_grabado"),
     path("marketing/instagram/<int:pk>/", views_marketing_hub.ig_publicacion, name="ig_publicacion"),
     path("marketing/radar/", views_marketing_hub.radar, name="marketing_radar"),
+    path("marketing/radar/aprender/", views_marketing_hub.radar_aprender, name="radar_aprender"),
     path("marketing/metricas/", views_marketing_hub.metricas, name="marketing_metricas"),
     # Archivos adjuntos y caption (S2)
     path("archivos/<str:modelo>/<int:pk>/subir/", views_archivos.archivos_subir, name="archivos_subir"),
