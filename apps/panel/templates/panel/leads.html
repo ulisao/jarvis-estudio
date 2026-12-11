@@ -9,6 +9,7 @@
     <a class="seg__item{% if vista == 'demos' %} is-active{% endif %}" href="?vista=demos">Dossiers y demos</a>
     <a class="seg__item{% if vista == 'ruta' %} is-active{% endif %}" href="?vista=ruta">Ruta y resultados</a>
     <a class="seg__item{% if vista == 'vender' %} is-active{% endif %}" href="?vista=vender">Cómo vender</a>
+    <a class="seg__item{% if vista == 'aprendizaje' %} is-active{% endif %}" href="?vista=aprendizaje">Lo que aprendió</a>
   </div>
 </div>
 
@@ -18,6 +19,8 @@
 {% include "panel/partials/leads_ruta.html" %}
 {% elif vista == 'vender' %}
 {% include "panel/partials/leads_manual.html" %}
+{% elif vista == 'aprendizaje' %}
+{% include "panel/partials/leads_aprendizaje.html" %}
 {% else %}
 
 <form class="filters card" method="get">

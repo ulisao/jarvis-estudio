@@ -484,3 +484,18 @@ form.card .form-row { width:100%; }
 .ruta__gancho { color:var(--lavender); }
 .ruta__guion summary { cursor:pointer; color:var(--ash); }
 .ruta__guion p, .ruta__guion ul { margin:6px 0; line-height:1.45; }
+
+/* Lo que aprendió Jarvis (leads y radar) */
+.descarte { margin-top:12px; }
+.descarte .input { flex:1 1 220px; }
+.aprendio { margin-top:12px; padding:12px 14px; border-radius:12px; border:1px solid rgba(157,130,255,.4); background:rgba(157,130,255,.08); font-size:14px; line-height:1.5; }
+.aprendio__kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px; margin:8px 0 12px; }
+.aprendio__kpis p { display:flex; flex-direction:column; gap:4px; margin:0; }
+.aprendio__kpis .kpi__num { font-size:34px; }
+.regla { padding:12px 0; border-top:1px solid rgba(255,255,255,.06); }
+.regla:first-of-type { border-top:0; }
+.regla p { margin:0 0 8px; }
+.ignorar { display:flex; gap:6px; flex-wrap:wrap; }
+.ignorar .input { flex:1 1 140px; padding:4px 8px; font-size:13px; }
+.trend-item { display:flex; flex-direction:column; gap:6px; }
+.trend-item .trend { flex:1; }
