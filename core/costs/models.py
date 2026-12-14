@@ -10,6 +10,7 @@ class ApiCost(models.Model):
         GOOGLE_PLACES = "google_places", "Google Places"
         VAPI = "vapi", "Vapi (histórico)"
         APIFY = "apify", "Apify"
+        ELEVENLABS = "elevenlabs", "ElevenLabs (voz de reels)"
 
     fecha = models.DateTimeField(default=timezone.now, db_index=True)
     proveedor = models.CharField(max_length=32, choices=Proveedor.choices, db_index=True)

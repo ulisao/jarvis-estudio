@@ -122,7 +122,8 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
                     continue
                 if "duracion_s" not in esc:
                     agregar([f'escena {i + 1}: en un reel falta "duracion_s"'])
-                if "subtitulo" not in esc and not data.get("audio"):
+                # Con voz (audio) o narración, los subtítulos salen de lo que se dice.
+                if "subtitulo" not in esc and not data.get("audio") and not esc.get("narracion"):
                     agregar([f'escena {i + 1}: en un reel falta "subtitulo"'])
                 d = esc.get("duracion_s")
                 if isinstance(d, (int, float)) and not isinstance(d, bool):

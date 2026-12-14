@@ -26,7 +26,7 @@ from .tokens import estimate_cost_usd
 GUION_PROMPT = "guion_pieza"
 GUION_CONCEPTO = "marketing_guion"
 GUION_TOOL = "guion_pieza"
-GUION_MAX_TOKENS = 4000
+GUION_MAX_TOKENS = 6000  # los reels con narración son más largos
 
 IDEAS_PROMPT = "ideas_marketing"
 IDEAS_CONCEPTO = "marketing_ideas"

@@ -216,6 +216,8 @@ test("reel con voz y escenas animadas (ejemplo) es válido", () => {
   const g = JSON.parse(readFileSync(new URL("../ejemplos/reel-voz-turnos.json", import.meta.url), "utf8"));
   assert.deepEqual(validarGuion(g).errores, []);
   delete g.audio;
+  assert.deepEqual(validarGuion(g).errores, []); // con narración alcanza
+  for (const e of g.escenas) delete e.narracion;
   assert.ok(validarGuion(g).errores.some((e) => e.includes('falta "subtitulo"')));
 });
 
