@@ -23,9 +23,9 @@ def _items(client):
     return client.get(reverse("panel:inicio")).context["bandeja"]
 
 
-def _render():
+def _render(fecha=None):
     pieza = PiezaContenido.objects.create(idea="Antes y después", formato="carrusel",
-                                          fecha=timezone.localdate() + timedelta(days=1))
+                                          fecha=fecha or timezone.localdate() + timedelta(days=5))
     return RenderPieza.objects.create(pieza=pieza, version=1, estado=RenderPieza.Estado.LISTO,
                                       archivos=["marketing/1/v1/slide-1.png", "marketing/1/v1/guion.json"])
 
@@ -37,6 +37,15 @@ def test_render_listo_aparece_con_miniatura_y_botones(staff_client):
     assert len(item["miniaturas"]) == 1 and "slide-1.png" in item["miniaturas"][0]
     html = staff_client.get(reverse("panel:inicio")).content.decode()
     assert "Aprobar" in html and 'name="motivo"' in html and str(r.pk) in html
+
+
+def test_lo_del_dia_a_aprobar_va_agrupado_a_su_pantalla(staff_client):
+    from apps.panel.views_aprobar import dia_a_aprobar
+
+    _render(dia_a_aprobar())
+    textos = [i["texto"] for i in _items(staff_client)]
+    assert any(t.startswith("Aprobar lo que sale") and t.endswith("(1)") for t in textos)
+    assert not any(t.startswith("Aprobar: ") for t in textos)
 
 
 def test_aprobar_render_desde_la_bandeja(staff_client):

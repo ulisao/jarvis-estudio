@@ -129,7 +129,18 @@ def items(hoy, resumen: dict) -> list[dict]:
         falta = [x for x, ok in (("archivos", p["tiene_archivos"]), ("caption", p["tiene_caption"])) if not ok]
         agregar("Marketing", f"Publicar: {p['titulo']}", p["url"],
                 f"{p['hora']:%H:%M}" + (f" · falta {' y '.join(falta)}" if falta else " · listo"), urgente=bool(falta))
-    renders = RenderPieza.objects.filter(estado=RenderPieza.Estado.LISTO).select_related("pieza")
+    from .views_aprobar import dia_a_aprobar, pendientes_de_aprobar
+
+    dia = dia_a_aprobar()
+    n_dia = pendientes_de_aprobar(dia)
+    if n_dia:
+        agregar("Marketing", f"Aprobar lo que sale {'mañana' if dia > hoy else 'hoy'} ({n_dia})",
+                reverse("panel:marketing_aprobar"),
+                "Mirá las piezas, ajustá el caption y aprobá: suben solas a su hora.",
+                urgente=timezone.localtime().hour >= 18 or dia == hoy)
+    # Las del día a aprobar van en su pantalla; acá quedan las otras (sueltas o de otros días).
+    renders = (RenderPieza.objects.filter(estado=RenderPieza.Estado.LISTO).select_related("pieza")
+               .exclude(pieza__fecha=dia))
     for r in renders[:MAX_RENDERS]:
         pieza = r.pieza
         cuando = f" · va el {DIAS[pieza.fecha.weekday()]} {pieza.fecha:%d/%m}" if pieza.fecha else ""

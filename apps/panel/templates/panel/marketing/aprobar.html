@@ -1,0 +1,82 @@
+{% extends "panel/base.html" %}
+{% block title %}Marketing · Aprobar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><span class="label">Marketing · {{ dia_nombre|lower }} {{ fecha|date:"j/n" }}</span>
+    <h1>Lo que sale {% if es_manana %}<em>mañana</em>{% elif es_hoy %}<em>hoy</em>{% else %}el <em>{{ dia_nombre|lower }}</em>{% endif %}</h1>
+    <p class="muted lede">{% if para_aprobar %}{{ para_aprobar }} para aprobar.{% else %}Nada esperando tu aprobación.{% endif %}
+      Lo que aprobás sube solo a Instagram a la hora indicada{% if not ig_activo %} (cuando se prenda <span class="mono">IG_PUBLICAR_ACTIVO</span>){% endif %}.</p></div>
+  <div class="seg"><a class="seg__item" href="?fecha={{ anterior|date:'Y-m-d' }}" aria-label="Día anterior">←</a>
+    <a class="seg__item" href="{% url 'panel:marketing_aprobar' %}">Mañana</a>
+    <a class="seg__item" href="?fecha={{ siguiente|date:'Y-m-d' }}" aria-label="Día siguiente">→</a></div>
+</div>
+{% include "panel/partials/marketing_tabs.html" %}
+
+{% if para_aprobar > 1 %}
+<form method="post" action="{% url 'panel:marketing_aprobar_accion' %}" id="aprobar-todo" class="aprobar-todo">{% csrf_token %}
+  <input type="hidden" name="accion" value="aprobar_todo"><input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button class="btn btn--primary" type="submit">Aprobar las {{ para_aprobar }} (con los captions de abajo)</button>
+</form>
+{% endif %}
+
+<section class="aprobar">
+{% for it in items %}
+  <article class="card aprobar__item aprobar__item--{{ it.estado }}">
+    <header class="aprobar__head">
+      <span class="mono">{% if it.hora %}{{ it.hora|time:"H:i" }}{% else %}sin hora{% endif %}</span>
+      <span class="slot__fmt">{{ it.formato|default:"pieza"|capfirst }}</span>
+      <strong>{% if it.pieza %}<a href="{% url 'panel:pieza_detalle' it.pieza.pk %}">{{ it.titulo }}</a>{% else %}{{ it.titulo }}{% endif %}</strong>
+      <span class="chip chip--{{ it.estado }}">{{ it.estado_texto|truncatechars:140 }}</span>
+    </header>
+    {% if it.videos %}
+      <div class="aprobar__medios">{% for v in it.videos %}<video src="{{ v }}" controls preload="metadata" playsinline></video>{% endfor %}</div>
+    {% elif it.imagenes %}
+      <div class="aprobar__medios">{% for img in it.imagenes %}<a href="{{ img }}" target="_blank" rel="noopener"><img src="{{ img }}" alt="Placa {{ forloop.counter }}" loading="lazy"></a>{% endfor %}</div>
+    {% endif %}
+    {% if it.render and it.estado == "listo" %}
+      <form method="post" action="{% url 'panel:marketing_aprobar_accion' %}" class="aprobar__form">{% csrf_token %}
+        <input type="hidden" name="render" value="{{ it.render.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% if it.pide_caption %}
+        <label class="label" for="cap-{{ it.render.pk }}">Caption</label>
+        <textarea class="input" id="cap-{{ it.render.pk }}" name="caption" rows="5" maxlength="2200" data-copia="caption_{{ it.render.pk }}">{{ it.caption }}</textarea>
+        {% endif %}
+        <div class="aprobar__botones">
+          <button class="btn btn--primary" name="accion" value="aprobar">Aprobar</button>
+          {% if it.pide_caption %}<button class="btn btn--ghost" name="accion" value="caption">Guardar caption</button>{% endif %}
+        </div>
+      </form>
+      <form method="post" action="{% url 'panel:marketing_aprobar_accion' %}" class="aprobar__rechazo">{% csrf_token %}
+        <input type="hidden" name="render" value="{{ it.render.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input class="input" name="motivo" required placeholder="Qué cambiarías (ej.: el título no engancha)">
+        <button class="btn btn--ghost" name="accion" value="rechazar">Rechazar y rehacer</button>
+      </form>
+    {% elif it.render and it.estado == "aprobado" %}
+      {% if it.caption %}<p class="aprobar__caption small">{{ it.caption|linebreaksbr }}</p>{% endif %}
+      <form method="post" action="{% url 'panel:marketing_aprobar_accion' %}" class="aprobar__rechazo">{% csrf_token %}
+        <input type="hidden" name="render" value="{{ it.render.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input class="input" name="motivo" required placeholder="¿Te arrepentiste? Decí qué cambiar">
+        <button class="btn btn--ghost btn--sm" name="accion" value="rechazar">Sacarla y rehacer</button>
+      </form>
+    {% elif it.prog and it.prog.permalink %}
+      <a class="small" href="{{ it.prog.permalink }}" target="_blank" rel="noopener">Ver en Instagram →</a>
+    {% endif %}
+  </article>
+{% empty %}
+  <p class="muted">Ese día no tiene publicaciones en el plan.</p>
+{% endfor %}
+</section>
+<script>
+// "Aprobar todas" manda también los captions editados de cada tarjeta.
+(function () {
+  var todo = document.getElementById("aprobar-todo");
+  if (!todo) return;
+  todo.addEventListener("submit", function () {
+    document.querySelectorAll("textarea[data-copia]").forEach(function (t) {
+      var i = document.createElement("input");
+      i.type = "hidden"; i.name = t.dataset.copia; i.value = t.value; todo.appendChild(i);
+    });
+  });
+})();
+</script>
+{% endblock %}
