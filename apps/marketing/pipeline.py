@@ -123,6 +123,9 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
     version = _siguiente_version(pieza)
     previo = RenderPieza.objects.filter(pieza=pieza, version=version - 1).first()
     feedback = (previo.motivo_rechazo if previo else "") or None
+    if feedback is None and previo is not None and previo.estado == R.FALLIDO and previo.error:
+        # Reintento automático (preparar.py): el error del intento anterior le sirve de guía al guion.
+        feedback = f"El intento anterior no sirvió por esto, evitalo: {previo.error[:600]}"
     render = RenderPieza.objects.create(pieza=pieza, version=version, estado=R.PENDIENTE)
 
     if pieza.formato not in FORMATOS_SOPORTADOS:
