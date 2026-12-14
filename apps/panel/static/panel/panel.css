@@ -499,3 +499,20 @@ form.card .form-row { width:100%; }
 .ignorar .input { flex:1 1 140px; padding:4px 8px; font-size:13px; }
 .trend-item { display:flex; flex-direction:column; gap:6px; }
 .trend-item .trend { flex:1; }
+
+/* Aprobar el día (marketing) */
+.aprobar { display:grid; gap:16px; }
+.aprobar-todo { margin:0 0 16px; }
+.aprobar__head { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:12px; }
+.aprobar__head strong { flex:1 1 240px; }
+.aprobar__medios { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:12px; scroll-snap-type:x mandatory; }
+.aprobar__medios img, .aprobar__medios video { height:340px; width:auto; border-radius:10px; scroll-snap-align:start; background:#000; }
+.aprobar__form textarea { margin:6px 0 10px; }
+.aprobar__botones, .aprobar__rechazo { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.aprobar__rechazo { margin-top:10px; }
+.aprobar__rechazo .input { flex:1 1 220px; }
+.aprobar__caption { white-space:normal; color:var(--muted, #a9a5a0); }
+.chip--aprobado { background:rgba(134,227,169,.12); color:var(--live); border-color:rgba(134,227,169,.3); }
+.chip--error, .chip--falta { background:rgba(255,120,120,.1); color:#ff9a9a; border-color:rgba(255,120,120,.3); }
+.chip--generando, .chip--manual { opacity:.8; }
+@media (max-width:600px) { .aprobar__medios img, .aprobar__medios video { height:260px; } }
