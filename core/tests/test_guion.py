@@ -78,15 +78,15 @@ def test_grabacion_no_exige_archivo():
 
 def test_reel_largo():
     g = reel()
-    g["escenas"][2]["duracion_s"] = 12
-    g["escenas"][3]["duracion_s"] = 12
-    rechaza(g, "entre 15 y 30")
+    for e in g["escenas"]:
+        e["duracion_s"] = 12
+    rechaza(g, "entre 15 y 60")
 
 
 def test_reel_corto():
     g = reel()
     g["escenas"] = g["escenas"][:2]
-    rechaza(g, "entre 15 y 30")
+    rechaza(g, "entre 15 y 60")
 
 
 def test_carrusel_2_escenas():
@@ -205,3 +205,27 @@ def test_sticker_solo_en_historia():
     r = reel()
     r["escenas"][0]["sticker"] = "Encuesta: x"
     rechaza(r, 'un reel no admite "sticker"')
+
+
+def test_reel_con_voz_animado_valido():
+    import json
+    from pathlib import Path
+
+    ruta = Path(__file__).resolve().parents[2] / "apps/marketing/remotion/ejemplos/reel-voz-turnos.json"
+    assert validar_guion(json.loads(ruta.read_text(encoding="utf-8"))) == []
+
+
+def test_reel_sin_voz_necesita_subtitulos():
+    import json
+    from pathlib import Path
+
+    ruta = Path(__file__).resolve().parents[2] / "apps/marketing/remotion/ejemplos/reel-voz-turnos.json"
+    g = json.loads(ruta.read_text(encoding="utf-8"))
+    del g["audio"]
+    rechaza(g, 'falta "subtitulo"')
+
+
+def test_escenas_animadas_solo_en_reel():
+    g = carrusel()
+    g["escenas"][1] = {"componente": "numero", "valor": 10}
+    rechaza(g, "solo para reels")

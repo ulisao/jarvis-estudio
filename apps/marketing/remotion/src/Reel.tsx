@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Escena } from "./Escena";
 import { framesDelReel, limitesEscenas } from "./guion/duracion.mjs";
 import type { Guion } from "./guion/tipos";
@@ -7,6 +7,7 @@ import { ProveedorEscena, type ContextoEscena } from "./marca/contexto";
 import { Fondo } from "./marca/Fondo";
 import { layoutPara } from "./marca/layout";
 import { Firma } from "./marca/Marco";
+import { SubtitulosVoz } from "./marca/SubtitulosVoz";
 
 /**
  * Frames of the scene change. The outgoing scene fades out over its last
@@ -78,13 +79,21 @@ export const Reel: React.FC<Guion> = (guion) => {
             <ProveedorEscena valor={base(i, duracion - entrada - (ultima ? 0 : SOLAPE))}>
               <Saliente duracion={duracion} ultima={ultima}>
                 <Sequence from={entrada} layout="none">
-                  <Escena e={e} />
+                  <Escena e={e} conVoz={Boolean(guion.audio)} />
                 </Sequence>
               </Saliente>
             </ProveedorEscena>
           </Sequence>
         );
       })}
+      {guion.audio ? (
+        <>
+          <Audio src={staticFile(guion.audio.archivo)} />
+          <ProveedorEscena valor={base(0, total)}>
+            <SubtitulosVoz audio={guion.audio} />
+          </ProveedorEscena>
+        </>
+      ) : null}
       {finFirma > 0 ? (
         <Sequence from={0} durationInFrames={finFirma} name="firma">
           <ProveedorEscena valor={base(0, finFirma)}>

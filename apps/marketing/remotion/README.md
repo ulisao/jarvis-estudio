@@ -127,3 +127,16 @@ de logo no se usan en el render y no están en el repo.
 - Una demo se rotula como demo (`es_demo: true`) y solo muestra lo que la captura
   realmente muestra.
 - No inventar clientes, casos ni métricas; no prometer resultados.
+
+## Reels con voz y escenas animadas (2026-12)
+
+Además de portada/placa/celular/captura/cierre, un **reel** puede usar escenas animadas estilo
+"motion explainer": `numero` (cifra que cuenta, con `antes`/`despues` y `tono` pierde/gana), `frase`
+(entra palabra por palabra, `*énfasis*` con el degradé), `tarjeta` (interfaz con encabezado, filas y una
+píldora `destacado`), `barras` (crecen, la última con el degradé) y `comparacion` (dos columnas ✕/✓).
+Son solo para reels.
+
+Con voz, el guion trae `audio: {archivo: "voz-vN.mp3", palabras: [{w, t}]}` (el mp3 va en la carpeta
+de la pieza, al lado de `grabacion.mp4`) y cada escena su `narracion`: el reel suena con esa voz y los
+subtítulos siguen la narración palabra por palabra (no hace falta `subtitulo`). Duración total: 15 a 60 s.
+Ejemplo: `ejemplos/reel-voz-turnos.json`.
