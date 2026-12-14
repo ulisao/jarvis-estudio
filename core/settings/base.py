@@ -255,6 +255,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.plan_semanal",
         "schedule": crontab(hour=8, minute=50, day_of_week="mon"),
     },
+    "marketing_preparar_piezas": {
+        "task": "apps.marketing.tasks.preparar_piezas",
+        "schedule": crontab(hour="13,18", minute=0),
+    },
     "marketing_recordatorio_publicar": {
         "task": "apps.marketing.tasks.recordatorio_publicar",
         "schedule": crontab(hour=9, minute=0),
@@ -352,6 +356,8 @@ IG_PUBLICAR_ACTIVO = env_bool("IG_PUBLICAR_ACTIVO", False)
 GUIONES_POR_SEMANA = int(env_or("GUIONES_POR_SEMANA", "2"))
 GUIONES_TOPE_MENSUAL_USD = float(env_or("GUIONES_TOPE_MENSUAL_USD", "1"))
 MARKETING_AUTOGENERAR = int(env_or("MARKETING_AUTOGENERAR", "2"))
+# Reintentos automáticos por pieza y por día cuando un render del plan falla (apps/marketing/preparar.py).
+PREPARAR_INTENTOS_DIA = int(env_or("PREPARAR_INTENTOS_DIA", "3"))
 DRIVE_ACTIVO = env_bool("DRIVE_ACTIVO", False)
 DRIVE_CARPETA_RAIZ = env_or("DRIVE_CARPETA_RAIZ", "Jarvis · Estudio Baretta")
 # Backup diario de la base a <DRIVE_CARPETA_RAIZ>/Backups (core/backup.py). Necesita Google autorizado con Drive.
