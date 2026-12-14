@@ -13,6 +13,7 @@ NAV = [
     ("presupuestos", "Presupuestos", "file", "ventas"),
     ("embudo", "Embudo", "funnel", "ventas"),
     # Marketing: el equipo de Instagram
+    ("marketing_aprobar", "Aprobar lo de mañana", "inbox", "marketing"),
     ("marketing", "Esta semana", "spark", "marketing"),
     ("contenido", "Contenido", "film", "marketing"),
     ("marketing_produccion", "Guiones y videos", "mic", "marketing"),
@@ -39,6 +40,7 @@ GRUPOS = [
 
 # Pestañas del área de marketing (clave de URL, etiqueta). Todas comparten la barra de pestañas.
 MARKETING_TABS = [
+    ("marketing_aprobar", "Aprobar"),
     ("marketing", "Semana"),
     ("contenido", "Calendario"),
     ("marketing_produccion", "Guiones y videos"),

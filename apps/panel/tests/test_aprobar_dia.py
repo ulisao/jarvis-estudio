@@ -1,0 +1,101 @@
+"""Aprobar el día: a la noche se aprueba lo de mañana y queda programado para su hora."""
+
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from django.urls import reverse
+from freezegun import freeze_time
+
+from apps.estudio.models import PiezaContenido
+from apps.marketing.models import PublicacionProgramada, RenderPieza, SlotPublicacion
+from apps.panel.views_aprobar import dia_a_aprobar
+
+pytestmark = pytest.mark.django_db
+R = RenderPieza.Estado
+MANANA = date(2026, 12, 15)
+AHORA = "2026-12-14 22:00:00-03:00"
+URL = reverse("panel:marketing_aprobar")
+ACCION = reverse("panel:marketing_aprobar_accion")
+
+
+def _pieza(formato="carrusel", idea="Tres señales", hora=time(19, 0), caption=""):
+    pieza = PiezaContenido.objects.create(idea=idea, formato=formato, fecha=MANANA, hora=hora, caption=caption)
+    SlotPublicacion.objects.create(semana=date(2026, 12, 14), fecha=MANANA, hora=hora, formato=formato, pieza=pieza)
+    archivos = [f"marketing/{pieza.pk}/1/01.png", f"marketing/{pieza.pk}/1/02.png"]
+    render = RenderPieza.objects.create(pieza=pieza, version=1, estado=R.LISTO, archivos=archivos,
+                                        guion={"caption": "Caption del guion"})
+    return pieza, render
+
+
+def test_dia_a_aprobar():
+    tz = ZoneInfo("America/Argentina/Cordoba")
+    assert dia_a_aprobar(datetime(2026, 12, 14, 22, tzinfo=tz)) == date(2026, 12, 15)
+    assert dia_a_aprobar(datetime(2026, 12, 15, 1, tzinfo=tz)) == date(2026, 12, 15)
+
+
+@freeze_time(AHORA)
+def test_muestra_lo_de_manana_con_placas_y_caption(staff_client):
+    _pieza()
+    SlotPublicacion.objects.create(semana=date(2026, 12, 14), fecha=MANANA, hora=time(12), formato="historia")
+    html = staff_client.get(URL).content.decode()
+    assert "Tres señales" in html and "02.png" in html and "Caption del guion" in html
+    assert "Sin pieza todavía" in html and "Aprobar" in html
+
+
+@freeze_time(AHORA)
+def test_aprobar_guarda_caption_y_programa_a_la_hora(staff_client):
+    pieza, render = _pieza()
+    resp = staff_client.post(ACCION, {"accion": "aprobar", "render": render.pk, "caption": "Mi caption final"})
+    assert resp.status_code == 302
+    render.refresh_from_db()
+    pieza.refresh_from_db()
+    assert render.estado == R.APROBADO and pieza.caption == "Mi caption final"
+    prog = PublicacionProgramada.objects.get(render=render)
+    assert prog.estado == "programada"
+    assert prog.cuando.astimezone(ZoneInfo("America/Argentina/Cordoba")).hour == 19
+
+
+@freeze_time(AHORA)
+def test_carrusel_sin_caption_no_se_aprueba(staff_client):
+    _, render = _pieza()
+    staff_client.post(ACCION, {"accion": "aprobar", "render": render.pk, "caption": "  "})
+    render.refresh_from_db()
+    assert render.estado == R.LISTO
+
+
+@freeze_time(AHORA)
+def test_historia_se_aprueba_sin_caption(staff_client):
+    _, render = _pieza(formato="historia")
+    staff_client.post(ACCION, {"accion": "aprobar", "render": render.pk})
+    render.refresh_from_db()
+    assert render.estado == R.APROBADO
+
+
+@freeze_time(AHORA)
+def test_aprobar_todo(staff_client):
+    _, r1 = _pieza(idea="Uno", caption="ya tenía")
+    _, r2 = _pieza(idea="Dos", formato="historia", hora=time(12))
+    resp = staff_client.post(ACCION, {"accion": "aprobar_todo", "fecha": "2026-12-15", f"caption_{r1.pk}": "editado"})
+    assert resp.status_code == 302
+    r1.refresh_from_db()
+    r2.refresh_from_db()
+    assert r1.estado == r2.estado == R.APROBADO
+    assert r1.pieza.caption == "editado"
+
+
+@freeze_time(AHORA)
+def test_rechazar_pide_otra_version(staff_client, settings, monkeypatch):
+    from apps.marketing import tasks
+
+    encoladas = []
+    monkeypatch.setattr(tasks.generar_pieza, "delay", lambda pk: encoladas.append(pk))
+    pieza, render = _pieza()
+    staff_client.post(ACCION, {"accion": "rechazar", "render": render.pk, "motivo": "El título no engancha"})
+    render.refresh_from_db()
+    assert render.estado == R.RECHAZADO and render.motivo_rechazo == "El título no engancha"
+    assert encoladas == [pieza.pk]
+
+
+def test_solo_staff(user_client):
+    assert user_client.get(URL).status_code == 302

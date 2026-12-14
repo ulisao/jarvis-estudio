@@ -50,5 +50,6 @@ export type Guion = {
   version: 1;
   formato: "reel" | "carrusel" | "historia";
   es_demo: boolean;
+  caption?: string;
   escenas: Escena[];
 };
