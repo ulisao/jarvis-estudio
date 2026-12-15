@@ -411,6 +411,17 @@
               }
             }
           }
+        },
+        "sin_subtitulos": {
+          "type": "array",
+          "maxItems": 14,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 13
+          },
+          "description": "Índices de escenas donde el texto en pantalla ya dice lo mismo que la voz: ahí no van subtítulos."
         }
       }
     },

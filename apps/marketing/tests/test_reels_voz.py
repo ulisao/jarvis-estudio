@@ -136,7 +136,8 @@ def test_google_error_es_voz_error(settings, rx, tmp_path):
 
 def test_sin_voz_usa_la_narracion_de_subtitulo():
     out = voz.sin_voz(guion_reel())
-    assert all(0 < len(e["subtitulo"]) <= 70 for e in out["escenas"])
+    assert all(len(e.get("subtitulo", "")) <= 70 for e in out["escenas"])
+    assert out["escenas"][-1]["subtitulo"]  # el cierre dice más que la pantalla
 
 
 def test_pipeline_reel_con_voz(activo, llm, renderer, notifier, google):
@@ -157,7 +158,7 @@ def test_pipeline_reel_sin_clave_sale_con_subtitulos(activo, llm, renderer, noti
     r = pipeline.generar(p.pk)
     assert r.estado == R.LISTO
     assert "audio" not in renderer.calls[0][0]
-    assert all(e.get("subtitulo") for e in renderer.calls[0][0]["escenas"])
+    assert renderer.calls[0][0]["escenas"][-1].get("subtitulo")
 
 
 def test_pipeline_reel_si_falla_la_voz_sigue_sin_voz(activo, llm, renderer, notifier, settings, rx):
@@ -176,3 +177,95 @@ def test_ideas_de_reel_se_aceptan_y_cuentan_para_no_repetir():
     assert aceptadas == [idea]
     crear_pieza("Un reel viejo", formato="reel", tema="otro")
     assert [x["formato"] for x in contexto.piezas_existentes()] == ["reel"]
+
+
+# --- Gemini (voz con emoción) y modo auto -------------------------------------------------
+
+
+def _gemini_ok(pcm=b"\x00\x01" * 2400):
+    return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"inlineData": {
+        "mimeType": "audio/L16;codec=pcm;rate=24000", "data": base64.b64encode(pcm).decode()}}]}}]})
+
+
+@pytest.fixture
+def mp3_falso(monkeypatch):
+    """ffmpeg no hace falta en los tests: el "mp3" es el wav con un prefijo."""
+    monkeypatch.setattr(voz, "_a_mp3", lambda o, d: d.write_bytes(b"ID3" + o.read_bytes()))
+
+
+def test_gemini_pide_estilo_y_arma_wav(settings, rx, tmp_path, mp3_falso):
+    import wave
+
+    settings.VOZ_MOTOR, settings.GEMINI_API_KEY = "gemini", "k"
+    ruta = rx.post(voz.GEMINI_URL.format(modelo=settings.GEMINI_TTS_MODELO)).mock(return_value=_gemini_ok())
+    assert voz.sintetizar("Hola che", tmp_path / "v.mp3") == "gemini"
+    body = json.loads(ruta.calls[0].request.content)
+    texto = body["contents"][0]["parts"][0]["text"]
+    assert "emoción" in texto and texto.endswith("Hola che")
+    assert body["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Puck"
+    assert ruta.calls[0].request.headers["x-goog-api-key"] == "k"
+    data = (tmp_path / "v.mp3").read_bytes()
+    assert data[:3] == b"ID3" and data[3:7] == b"RIFF"
+    (tmp_path / "w.wav").write_bytes(data[3:])
+    with wave.open(str(tmp_path / "w.wav")) as w:
+        assert w.getframerate() == 24000 and w.getnchannels() == 1
+
+
+def test_auto_sin_clave_usa_piper(settings, monkeypatch, tmp_path, mp3_falso):
+    settings.VOZ_MOTOR, settings.GEMINI_API_KEY = "auto", ""
+    monkeypatch.setattr(voz, "_con_piper", lambda texto, wav: wav.write_bytes(b"RIFFpiper"))
+    assert voz.sintetizar("hola", tmp_path / "v.mp3") == "piper"
+
+
+def test_auto_si_gemini_falla_sigue_con_piper(settings, rx, monkeypatch, tmp_path, mp3_falso):
+    settings.VOZ_MOTOR, settings.GEMINI_API_KEY = "auto", "k"
+    rx.post(voz.GEMINI_URL.format(modelo=settings.GEMINI_TTS_MODELO)).mock(return_value=httpx.Response(429))
+    monkeypatch.setattr(voz, "_con_piper", lambda texto, wav: wav.write_bytes(b"RIFFpiper"))
+    assert voz.sintetizar("hola", tmp_path / "v.mp3") == "piper"
+    assert (tmp_path / "v.mp3").read_bytes() == b"ID3RIFFpiper"
+
+
+def test_gemini_error_sin_respaldo(settings, rx, tmp_path):
+    settings.VOZ_MOTOR, settings.GEMINI_API_KEY = "gemini", "k"
+    rx.post(voz.GEMINI_URL.format(modelo=settings.GEMINI_TTS_MODELO)).mock(return_value=httpx.Response(429, text="cuota"))
+    with pytest.raises(voz.VozError, match="429"):
+        voz.sintetizar("hola", tmp_path / "v.mp3")
+
+
+# --- subtítulos solo donde hacen falta -----------------------------------------------------
+
+
+def test_cobertura_numeros_en_palabras_y_pesos():
+    pantalla = "Si te pasa 4 veces por día $32.000 que no entran"
+    narr = "Si te pasa cuatro veces por día, son treinta y dos mil pesos que no entran."
+    assert voz.cobertura(narr, pantalla) >= 0.8
+
+
+def test_cobertura_baja_si_la_voz_cuenta_otra_cosa():
+    assert voz.cobertura("Con una agenda online el cliente reserva solo y le llega el recordatorio", "¿Te pasa?") < 0.3
+
+
+def test_escenas_sin_subtitulos_del_ejemplo():
+    g = guion_reel()
+    sobran = voz.escenas_sin_subtitulos(g)
+    assert 2 in sobran  # número: la pantalla dice lo mismo que la voz
+    assert len(g["escenas"]) - 1 not in sobran  # cierre: la voz dice más que "¿Te pasa? Escribinos"
+
+
+def test_texto_en_pantalla_ignora_narracion_y_estilos():
+    e = {"componente": "numero", "valor": 32000, "texto": "que *no* entran", "tono": "pierde",
+         "narracion": "otra cosa", "duracion_s": 3}
+    assert voz.texto_en_pantalla(e) == "32000 que no entran"
+
+
+def test_locutar_marca_escenas_sin_subtitulos(google, tmp_path):
+    out = voz.locutar(guion_reel(), tmp_path, 1)
+    assert out["audio"]["sin_subtitulos"] == voz.escenas_sin_subtitulos(guion_reel())
+    assert validar_guion(out) == []
+
+
+def test_sin_voz_no_pone_subtitulo_donde_la_pantalla_alcanza():
+    out = voz.sin_voz(guion_reel())
+    sobran = voz.escenas_sin_subtitulos(guion_reel())
+    for i, e in enumerate(out["escenas"]):
+        assert bool(e.get("subtitulo")) == (i not in sobran)
