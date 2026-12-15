@@ -106,7 +106,25 @@ def plan_semanal() -> list[int] | None:
     """Beat semanal (lunes 08:50): plan de publicación (días, horas y formato) + aviso por Telegram."""
     from . import plan
 
-    return [s.pk for s in plan.generar_plan()] or None
+    slots = plan.generar_plan()
+    if slots:
+        # Toda la semana: cada carrusel e historia del plan queda generado para aprobar.
+        preparar_piezas.delay(min(s.fecha for s in slots).isoformat(), max(s.fecha for s in slots).isoformat())
+    return [s.pk for s in slots] or None
+
+
+@shared_task(name="apps.marketing.tasks.preparar_piezas", soft_time_limit=3300, time_limit=3500)
+def preparar_piezas(desde: str | None = None, hasta: str | None = None) -> dict | None:
+    """Beat 13:00 y 18:00 (y después del plan): genera o reintenta la pieza de cada lugar del plan
+    de hoy a pasado mañana, para que a la noche esté todo lo de mañana para aprobar."""
+    from datetime import date
+
+    from . import preparar
+
+    res = preparar.preparar(
+        date.fromisoformat(desde) if desde else None, date.fromisoformat(hasta) if hasta else None
+    )
+    return {"listas": res.listas, "fallidas": len(res.fallidas), "sin_pieza": res.sin_pieza}
 
 
 @shared_task(name="apps.marketing.tasks.recordatorio_publicar")

@@ -167,3 +167,11 @@ docker compose run --rm web python manage.py plan_semana             # rehace el
 docker compose run --rm web python manage.py plan_semana --ver --horarios   # ver plan + tabla de horarios
 docker compose run --rm web python manage.py tendencias               # buscar virales ya (gasta Apify)
 ```
+
+## Piezas del plan siempre listas (2026-12)
+
+`preparar.py` se asegura de que cada carrusel e historia del plan tenga su render listo para aprobar:
+corre después del plan del lunes (toda la semana) y todos los días a las **13:00 y 18:00** (hoy, mañana y
+pasado). Lugar sin pieza → toma una del banco o pide una idea de ese formato; pieza sin render → la genera;
+render fallido → reintenta con el error como feedback, hasta `PREPARAR_INTENTOS_DIA` (3) veces por pieza y
+por día. Lo que no pudo dejar listo aparece en los avisos del panel.
