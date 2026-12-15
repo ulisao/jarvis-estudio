@@ -103,7 +103,12 @@ export type Navegador = {
 export type Lista = { componente: "lista"; titulo: string; items: string[]; accion?: "tachar" | "tildar" } & SoloReel;
 
 /** Escena con el personaje de Ulises hablando a cámara y un cartel arriba (gancho o cierre). */
-export type Presentador = { componente: "presentador"; texto: string; chico?: string } & SoloReel;
+export type Presentador = {
+  componente: "presentador";
+  texto: string;
+  chico?: string;
+  pose?: "neutral" | "senala" | "sorprendido" | "pulgar" | "pensativo" | "risa";
+} & SoloReel;
 
 export type Escena =
   | Portada

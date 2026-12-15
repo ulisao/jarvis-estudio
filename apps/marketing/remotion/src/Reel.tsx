@@ -135,8 +135,12 @@ export const Reel: React.FC<Guion> = (guion) => {
           <Personaje
             audio={guion.audio}
             rangos={guion.escenas
-              .map((e, i) => (e.componente === "presentador" ? ([limites[i].desde, limites[i].desde + limites[i].duracion] as [number, number]) : null))
-              .filter((r): r is [number, number] => r !== null)}
+              .map((e, i) =>
+                e.componente === "presentador"
+                  ? { desde: limites[i].desde, hasta: limites[i].desde + limites[i].duracion, pose: e.pose }
+                  : null,
+              )
+              .filter((r): r is NonNullable<typeof r> => r !== null)}
           />
         </ProveedorEscena>
       ) : null}

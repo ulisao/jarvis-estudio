@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { grabacionesReferidas, validarGuion } from "../src/guion/validar.mjs";
 import { framesDelReel, limitesEscenas } from "../src/guion/duracion.mjs";
 import { puntoOrbe } from "../src/marca/texto.ts";
@@ -294,6 +294,18 @@ test("presentador: el personaje habla a cámara, solo en reels", () => {
   assert.deepEqual(validarGuion(leer("reel-personaje.json")).errores, []);
   const g = leer("carrusel-senales-web.json");
   g.escenas[1] = { componente: "presentador", texto: "Hola" };
+  assert.equal(validarGuion(g).ok, false);
+});
+
+test("presentador: pose del personaje, solo las que tienen imagen", () => {
+  const g = leer("reel-personaje.json");
+  const i = g.escenas.findIndex((e) => e.componente === "presentador");
+  for (const pose of ["neutral", "senala", "sorprendido", "pulgar", "pensativo", "risa"]) {
+    g.escenas[i].pose = pose;
+    assert.equal(validarGuion(g).ok, true, pose);
+    if (pose !== "neutral") assert.ok(existsSync(new URL(`../public/personaje/${pose}.webp`, import.meta.url)), pose);
+  }
+  g.escenas[i].pose = "bailando";
   assert.equal(validarGuion(g).ok, false);
 });
 

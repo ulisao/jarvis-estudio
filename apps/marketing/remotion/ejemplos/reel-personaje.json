@@ -9,7 +9,8 @@
       "chico": "Pasa todos los días",
       "texto": "¿Contestás los turnos *dos horas después*?",
       "narracion": "Te escriben para pedir un turno, y contestás dos horas después.",
-      "duracion_s": 3
+      "duracion_s": 3,
+      "pose": "pensativo"
     },
     {
       "componente": "tarjeta",
@@ -81,7 +82,8 @@
       "componente": "presentador",
       "texto": "Si te pasa, *escribinos*",
       "narracion": "Si te pasa, escribinos y vemos juntos qué te conviene.",
-      "duracion_s": 3
+      "duracion_s": 3,
+      "pose": "pulgar"
     },
     {
       "componente": "cierre",
