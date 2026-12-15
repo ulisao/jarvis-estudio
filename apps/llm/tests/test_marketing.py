@@ -74,7 +74,7 @@ def test_guion_valido_devuelve_data_y_costo(db):
     assert call["tool_choice"] == {"type": "tool", "name": "guion_pieza"}
     cost = ApiCost.objects.get()
     assert (cost.proveedor, cost.concepto) == ("anthropic", "marketing_guion")
-    assert cost.metadata["modelo"] == "sonnet" and cost.metadata["prompt_version"] == 2
+    assert cost.metadata["modelo"] == "sonnet" and cost.metadata["prompt_version"] == 3
     assert float(cost.usd) == pytest.approx(out.usd)
 
 
@@ -132,7 +132,7 @@ def test_guion_piezas_existentes_en_el_mensaje_y_prompt_las_prohibe(db):
 
 def test_guion_prompt_cubre_el_playbook(db):
     p = marketing.load_guion_prompt()
-    assert p.version == 2
+    assert p.version == 3
     for clave in ("sticker", "historia", "es_demo", "Voseo", "[ Proyectos ]", "Nunca inventes", "Checklist"):
         assert clave in p.text, clave
     assert "**Reel** (" not in p.text and "0–3 s" not in p.text  # el agente no hace reels

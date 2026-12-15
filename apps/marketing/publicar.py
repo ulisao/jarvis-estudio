@@ -225,8 +225,10 @@ class Publicador:
 
 
 def caption_de(prog: PublicacionProgramada) -> str:
+    """El caption de la pieza (el que Ulises vio al aprobar) o el del guion. Nunca `pieza.texto`: ahí
+    van notas internas ("Por qué: …") que no tienen que salir en Instagram."""
     pieza = prog.pieza
-    return (pieza.caption or str((prog.render.guion or {}).get("caption") or "") or pieza.texto or "").strip()[:2200]
+    return (pieza.caption or str((prog.render.guion or {}).get("caption") or "")).strip()[:2200]
 
 
 def publicar(prog_id: int, publicador: Publicador | None = None) -> PublicacionProgramada:

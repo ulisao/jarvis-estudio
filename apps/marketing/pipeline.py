@@ -185,9 +185,16 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
     render.estado = R.LISTO
     render.error = ""
     render.save()
+    campos = []
     if pieza.estado == PiezaContenido.Estado.IDEA:
         pieza.estado = PiezaContenido.Estado.BORRADOR
-        pieza.save(update_fields=["estado"])
+        campos.append("estado")
+    caption = str(resultado.data.get("caption") or "").strip()
+    if caption and not (pieza.caption or "").strip():
+        pieza.caption = caption  # el que se publica; Ulises lo puede editar al aprobar
+        campos.append("caption")
+    if campos:
+        pieza.save(update_fields=campos)
     _avisar(
         f"✅ Pieza lista: «{esc(pieza.idea, 80)}» ({esc(pieza.formato)}, v{version})\n"
         f"💵 US$ {render.usd:.2f}\nRevisala en el panel y aprobala o rechazala."
