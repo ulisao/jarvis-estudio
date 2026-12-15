@@ -214,14 +214,14 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
 
 
 def _con_voz(guion: dict[str, Any], pieza: PiezaContenido, version: int) -> dict[str, Any]:
-    """Reel: le pone la voz (ElevenLabs) y ajusta las duraciones; si no se puede, sale con subtítulos."""
+    """Reel: le pone la voz (Piper local o Google TTS) y ajusta las duraciones; si no se puede, sale con subtítulos."""
     from . import voz
 
     if not voz.disponible():
         return voz.sin_voz(guion)
     try:
         return voz.locutar(guion, contexto.carpeta_pieza(pieza.pk), version)
-    except (voz.VozError, BudgetExceeded) as exc:
+    except voz.VozError as exc:
         log.warning("marketing: reel %s sin voz: %s", pieza.pk, exc)
         if _primer_aviso_del_dia("voz"):
             _avisar(f"⚠️ El reel «{esc(pieza.idea, 80)}» salió sin voz: {esc(str(exc), 200)}")
