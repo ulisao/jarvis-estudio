@@ -1,4 +1,5 @@
 import type React from "react";
+import { Easing } from "remotion";
 
 // Paleta de DESIGN.md (2026-12): ink casi negro, texto hueso, el espectro solo en logo y auroras.
 export const COLOR = {
@@ -10,6 +11,7 @@ export const COLOR = {
   etiqueta: "#696772", // smoke (kickers mono)
   numero: "#696772",
   linea: "#23232b", // line
+  bordeMarcado: "#35353f", // line-2
   oscuro: "#09090c",
   cuerpo: "#a4a1ab", // ash
   tenue: "#696772",
@@ -60,3 +62,21 @@ export const PILDORA = {
 } as const;
 
 export const URL_ESTUDIO = "estudiobaretta.com.ar";
+
+// Movimiento de la marca (DESIGN.md › motion): una sola curva firma y pocas duraciones, para que
+// todas las escenas respiren igual. En frames a 30 fps.
+export const MOVIMIENTO = {
+  /** cubic-bezier(0.19, 1, 0.22, 1): arranca rápido y se asienta largo, sin rebote. */
+  firma: Easing.bezier(0.19, 1, 0.22, 1),
+  /** Entrada de un bloque (título, tarjeta). */
+  entrada: 18,
+  /** Entre elementos de una secuencia (palabras, filas, pasos). */
+  escalon: 5,
+  /** Salida de una escena. */
+  salida: 6,
+  /** "Escribiendo…" antes de una respuesta del negocio en un chat. */
+  tipeo: 16,
+} as const;
+
+/** Verde/rojo suaves para lo que se gana o se pierde (no compiten con el espectro). */
+export const ESTADO = { gana: "#86e3a9", pierde: "#ff8c9a" } as const;

@@ -99,3 +99,22 @@ def test_rechazar_pide_otra_version(staff_client, settings, monkeypatch):
 
 def test_solo_staff(user_client):
     assert user_client.get(URL).status_code == 302
+
+
+@freeze_time(AHORA)
+def test_muestra_el_concepto_visual_del_reel(staff_client):
+    _, render = _pieza(formato="reel")
+    render.guion = {"caption": "c", "concepto": "La noche de un comercio contada desde el chat"}
+    render.save()
+    html = staff_client.get(URL).content.decode()
+    assert "La noche de un comercio contada desde el chat" in html
+
+
+@freeze_time(AHORA)
+def test_muestra_la_critica_del_guion(staff_client):
+    _, render = _pieza()
+    render.critica = {"veredicto": "mejorar", "general": 3.4, "rondas": 2, "problemas": ["escena 1: gancho genérico"]}
+    render.save()
+    html = staff_client.get(URL).content.decode()
+    assert "Crítico · 3,4/5" in html or "Crítico · 3.4/5" in html
+    assert "escena 1: gancho genérico" in html and "2 reescrituras" in html

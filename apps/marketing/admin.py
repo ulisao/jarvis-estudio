@@ -3,6 +3,7 @@ from django.contrib import admin
 from .models import (
     Ignorado,
     BriefSemanal,
+    AnalisisPost,
     CuentaReferencia,
     EntregaSemanal,
     GuionReel,
@@ -35,10 +36,19 @@ class CuentaReferenciaAdmin(admin.ModelAdmin):
 
 @admin.register(PostReferencia)
 class PostReferenciaAdmin(admin.ModelAdmin):
-    list_display = ("cuenta", "fecha", "tipo", "es_reel", "likes", "comentarios", "vistas", "factor", "es_outlier")
-    list_filter = ("es_outlier", "es_reel", "cuenta")
+    list_display = ("cuenta", "fecha", "tipo", "es_reel", "likes", "comentarios", "vistas", "factor", "metrica",
+                    "confianza", "es_outlier")
+    list_filter = ("es_outlier", "confianza", "es_reel", "cuenta")
     search_fields = ("caption", "shortcode", "cuenta__usuario")
     readonly_fields = [f.name for f in PostReferencia._meta.fields]
+
+
+@admin.register(AnalisisPost)
+class AnalisisPostAdmin(admin.ModelAdmin):
+    list_display = ("post", "tipo_gancho", "estructura", "formato_visual", "cta", "con_imagen", "usd", "error", "creado")
+    list_filter = ("tipo_gancho", "estructura", "formato_visual", "con_imagen")
+    search_fields = ("gancho", "por_que", "adaptacion", "post__cuenta__usuario")
+    readonly_fields = [f.name for f in AnalisisPost._meta.fields]
 
 
 @admin.register(BriefSemanal)

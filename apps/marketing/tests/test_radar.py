@@ -106,13 +106,17 @@ def test_error_de_apify_registra_lo_cobrado(radar_on, rx):
 
 def test_outliers_contra_la_mediana_de_cada_cuenta(radar_on):
     c = CuentaReferencia.objects.create(usuario="uno")
+    hace = timezone.now() - timedelta(days=5)
     for i, likes in enumerate([10, 12, 8, 11, 40]):
-        PostReferencia.objects.create(cuenta=c, shortcode=f"S{i}", likes=likes, comentarios=0, fecha=timezone.now())
+        PostReferencia.objects.create(cuenta=c, shortcode=f"S{i}", likes=likes, comentarios=0, fecha=hace)
     chica = CuentaReferencia.objects.create(usuario="pocos")
-    PostReferencia.objects.create(cuenta=chica, shortcode="X", likes=100, fecha=timezone.now())
+    PostReferencia.objects.create(cuenta=chica, shortcode="X", likes=100, fecha=hace)
     assert radar.marcar_outliers() == 1
     top = PostReferencia.objects.get(shortcode="S4")
-    assert top.es_outlier and top.factor == pytest.approx(40 / 11, abs=0.01)
+    # contra la mediana de los OTROS posts de la cuenta (10, 12, 8, 11 → 10,5)
+    assert top.es_outlier and top.factor == pytest.approx(40 / 10.5, abs=0.01)
+    assert top.metrica == "interaccion" and top.muestra == 5 and top.confianza == "media"
+    assert "@uno" in top.motivo
     assert not PostReferencia.objects.get(shortcode="X").es_outlier  # menos de 4 posts: sin mediana
 
 

@@ -74,7 +74,7 @@ def test_guion_valido_devuelve_data_y_costo(db):
     assert call["tool_choice"] == {"type": "tool", "name": "guion_pieza"}
     cost = ApiCost.objects.get()
     assert (cost.proveedor, cost.concepto) == ("anthropic", "marketing_guion")
-    assert cost.metadata["modelo"] == "sonnet" and cost.metadata["prompt_version"] == 3
+    assert cost.metadata["modelo"] == "sonnet" and cost.metadata["prompt_version"] == 5
     assert float(cost.usd) == pytest.approx(out.usd)
 
 
@@ -132,7 +132,7 @@ def test_guion_piezas_existentes_en_el_mensaje_y_prompt_las_prohibe(db):
 
 def test_guion_prompt_cubre_el_playbook(db):
     p = marketing.load_guion_prompt()
-    assert p.version == 3
+    assert p.version == 5
     for clave in ("sticker", "historia", "es_demo", "Voseo", "[ Proyectos ]", "Nunca inventes", "Checklist"):
         assert clave in p.text, clave
     # Reels animados con voz (2026-12): narración, números en palabras, escenas animadas.
@@ -254,7 +254,7 @@ def test_ideas_piezas_existentes_en_el_mensaje(db):
     AnthropicLLMClient(client=sdk).proponer_ideas(ctx, cantidad=1)
     user = sdk.calls[0]["messages"][0]["content"]
     assert "Idea vieja" in user and "web propia" in user and "presupuesto" in user
-    assert "tema" in marketing.load_ideas_prompt().text and marketing.load_ideas_prompt().version == 3
+    assert "tema" in marketing.load_ideas_prompt().text and marketing.load_ideas_prompt().version == 4
 
 
 def test_ideas_descarta_tema_repetido_sin_acentos_ni_mayusculas(db):
@@ -316,3 +316,50 @@ def test_ideas_schema_y_prompt_con_reel_animado(db):
     props = marketing.ideas_tool(5)["input_schema"]["properties"]["ideas"]["items"]["properties"]
     assert props["formato"]["enum"] == ["carrusel", "historia", "reel"]
     assert "reel animado con voz" in marketing.load_ideas_prompt().text
+
+
+def test_guion_prompt_explica_las_escenas_de_motion_design():
+    texto = marketing.load_guion_prompt().text
+    for clave in ("`chat`", "`pasos`", "`navegador`", "`lista`", "`concepto`", "`transicion`", "efecto"):
+        assert clave in texto
+
+
+def test_guion_tool_incluye_las_escenas_nuevas():
+    schema = marketing.guion_tool()["input_schema"]
+    refs = {x["$ref"].rsplit("/", 1)[-1] for x in schema["properties"]["escenas"]["items"]["oneOf"]}
+    assert {"chat", "pasos", "navegador", "lista"} <= refs
+    assert "concepto" in schema["properties"]
+
+
+def test_ideas_prompt_usa_los_patrones_con_evidencia():
+    texto = marketing.load_ideas_prompt().text
+    assert "`patrones_mercado`" in texto and "evidencia" in texto
+
+
+@pytest.mark.django_db
+def test_extraer_manda_imagenes_y_registra_el_costo(settings):
+    """`extraer`: tool use forzado, la imagen va antes del texto y el costo pasa por core.costs."""
+    from types import SimpleNamespace
+
+    from apps.llm.client import AnthropicLLMClient
+    from core.costs.models import ApiCost
+
+    creado = {}
+
+    class Mensajes:
+        def create(self, **kw):
+            creado.update(kw)
+            bloque = SimpleNamespace(type="tool_use", name="t", input={"ok": True})
+            uso = SimpleNamespace(input_tokens=1500, output_tokens=200, cache_creation_input_tokens=0,
+                                  cache_read_input_tokens=0)
+            return SimpleNamespace(content=[bloque], usage=uso)
+
+    cliente = AnthropicLLMClient(client=SimpleNamespace(messages=Mensajes()))
+    tool = {"name": "t", "description": "d", "input_schema": {"type": "object"}}
+    data, usd = cliente.extraer("sys", "hola", tool, concepto="prueba", imagenes=[("image/jpeg", b"\xff\xd8")])
+    assert data == {"ok": True} and usd > 0
+    contenido = creado["messages"][0]["content"]
+    assert contenido[0]["type"] == "image" and contenido[0]["source"]["media_type"] == "image/jpeg"
+    assert contenido[-1] == {"type": "text", "text": "hola"}
+    assert creado["tool_choice"] == {"type": "tool", "name": "t"}
+    assert ApiCost.objects.filter(concepto="prueba").exists()

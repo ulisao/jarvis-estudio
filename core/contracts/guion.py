@@ -19,7 +19,7 @@ from jsonschema import Draft202012Validator
 
 REEL_MIN_S = 15
 REEL_MAX_S = 60
-SOLO_REEL = ("numero", "frase", "tarjeta", "barras", "comparacion")  # escenas animadas
+SOLO_REEL = ("numero", "frase", "tarjeta", "barras", "comparacion", "chat", "pasos", "navegador", "lista")  # escenas animadas
 CARRUSEL_MIN = 3
 CARRUSEL_MAX = 8
 HISTORIA_MIN = 1
@@ -79,6 +79,8 @@ def _mensaje(e: Any, prefijo: list[Any]) -> list[str]:
         return [f"{donde}: debe ser {val!r}"]
     if v == "enum":
         return [f"{donde}: valor no permitido (válidos: {', '.join(map(str, val))})"]
+    if v == "anyOf":
+        return [f'{donde}: necesita "imagen" o "titulo"']
     if v == "oneOf":
         return [f"{donde}: debe tener exactamente uno de los campos alternativos (texto/items o imagen/video)"]
     if v in ("minItems", "maxItems"):
@@ -134,7 +136,7 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
             for i, esc in enumerate(escenas):
                 if not isinstance(esc, dict):
                     continue
-                for campo in ("duracion_s", "subtitulo", "narracion"):
+                for campo in ("duracion_s", "subtitulo", "narracion", "transicion"):
                     if campo in esc:
                         agregar([f'escena {i + 1}: un carrusel no admite "{campo}"'])
                 if esc.get("componente") in SOLO_REEL:
@@ -145,7 +147,7 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
             for i, esc in enumerate(escenas):
                 if not isinstance(esc, dict):
                     continue
-                for campo in ("duracion_s", "subtitulo", "narracion"):
+                for campo in ("duracion_s", "subtitulo", "narracion", "transicion"):
                     if campo in esc:
                         agregar([f'escena {i + 1}: una historia no admite "{campo}"'])
                 if esc.get("componente") in SOLO_REEL:
@@ -155,6 +157,8 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
 
         if formato != "reel" and "audio" in data:
             agregar(['guion: solo un reel lleva "audio"'])
+        if formato != "reel" and "concepto" in data:
+            agregar(['guion: solo un reel lleva "concepto"'])
 
         if formato in ("reel", "carrusel"):
             for i, esc in enumerate(escenas):

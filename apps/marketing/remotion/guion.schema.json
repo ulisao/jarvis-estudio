@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://estudiobaretta.com.ar/schemas/guion.schema.json",
   "title": "Guion de reel, carrusel o historia del Estudio Baretta",
-  "description": "Contrato entre quien escribe el guion (Sonnet) y el render (Remotion). Las reglas entre campos (duracion_s/subtitulo solo en reel, duración total 15-60 s; componentes animados numero/frase/tarjeta/barras/comparacion solo en reel; subtitulo obligatorio en reel salvo que traiga audio, 3-8 escenas del carrusel, 1-4 escenas de la historia (sin duracion_s/subtitulo; sticker solo en historia), existencia de los assets) las aplica validarGuion() en src/guion/validar.mjs.",
+  "description": "Contrato entre quien escribe el guion (Sonnet) y el render (Remotion). Las reglas entre campos (duracion_s/subtitulo solo en reel, duración total 15-60 s; componentes animados numero/frase/tarjeta/barras/comparacion/chat/pasos/navegador/lista solo en reel; subtitulo obligatorio en reel salvo que traiga audio, 3-8 escenas del carrusel, 1-4 escenas de la historia (sin duracion_s/subtitulo; sticker solo en historia; transicion y concepto solo en reel), existencia de los assets) las aplica validarGuion() en src/guion/validar.mjs.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -67,6 +67,18 @@
           },
           {
             "$ref": "#/$defs/comparacion"
+          },
+          {
+            "$ref": "#/$defs/chat"
+          },
+          {
+            "$ref": "#/$defs/pasos"
+          },
+          {
+            "$ref": "#/$defs/navegador"
+          },
+          {
+            "$ref": "#/$defs/lista"
           }
         ]
       }
@@ -78,6 +90,12 @@
     },
     "audio": {
       "$ref": "#/$defs/audio"
+    },
+    "concepto": {
+      "description": "Dirección creativa del reel en una frase: la idea visual que une las escenas.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
     }
   },
   "$defs": {
@@ -142,6 +160,9 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -199,6 +220,9 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -233,6 +257,9 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -307,6 +334,9 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -336,6 +366,9 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -448,6 +481,9 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -480,6 +516,17 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "efecto": {
+          "description": "palabras (default), mascara (líneas que suben detrás de una máscara) o escala (entra grande y se asienta).",
+          "enum": [
+            "palabras",
+            "mascara",
+            "escala"
+          ]
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -554,6 +601,9 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -612,6 +662,9 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     },
@@ -691,6 +744,275 @@
         },
         "narracion": {
           "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
+        }
+      }
+    },
+    "transicion": {
+      "description": "Cómo sale la escena (solo reel). fundido por defecto.",
+      "enum": [
+        "fundido",
+        "deslizar",
+        "zoom",
+        "barrido"
+      ]
+    },
+    "chat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "componente",
+        "mensajes"
+      ],
+      "properties": {
+        "componente": {
+          "const": "chat"
+        },
+        "arriba": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "encabezado": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "mensajes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "de",
+              "texto"
+            ],
+            "properties": {
+              "de": {
+                "enum": [
+                  "cliente",
+                  "negocio"
+                ]
+              },
+              "texto": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 90
+              },
+              "hora": {
+                "type": "string",
+                "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+              }
+            }
+          }
+        },
+        "duracion_s": {
+          "$ref": "#/$defs/duracion_s"
+        },
+        "subtitulo": {
+          "$ref": "#/$defs/subtitulo"
+        },
+        "narracion": {
+          "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
+        }
+      }
+    },
+    "pasos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "componente",
+        "titulo",
+        "pasos"
+      ],
+      "properties": {
+        "componente": {
+          "const": "pasos"
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "pasos": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "titulo"
+            ],
+            "properties": {
+              "titulo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 36
+              },
+              "detalle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 56
+              }
+            }
+          }
+        },
+        "automatico": {
+          "type": "boolean"
+        },
+        "duracion_s": {
+          "$ref": "#/$defs/duracion_s"
+        },
+        "subtitulo": {
+          "$ref": "#/$defs/subtitulo"
+        },
+        "narracion": {
+          "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
+        }
+      }
+    },
+    "navegador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "componente",
+        "url"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "imagen"
+          ]
+        },
+        {
+          "required": [
+            "titulo"
+          ]
+        }
+      ],
+      "properties": {
+        "componente": {
+          "const": "navegador"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9.\\-/]+$"
+        },
+        "arriba": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "imagen": {
+          "type": "string",
+          "pattern": "^assets/trabajos/[A-Za-z0-9._-]+\\.(webp|png|jpg)$"
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "filas": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "etiqueta",
+              "valor"
+            ],
+            "properties": {
+              "etiqueta": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 28
+              },
+              "valor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 18
+              }
+            }
+          }
+        },
+        "boton": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "duracion_s": {
+          "$ref": "#/$defs/duracion_s"
+        },
+        "subtitulo": {
+          "$ref": "#/$defs/subtitulo"
+        },
+        "narracion": {
+          "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
+        }
+      }
+    },
+    "lista": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "componente",
+        "titulo",
+        "items"
+      ],
+      "properties": {
+        "componente": {
+          "const": "lista"
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 44
+          }
+        },
+        "accion": {
+          "enum": [
+            "tachar",
+            "tildar"
+          ]
+        },
+        "duracion_s": {
+          "$ref": "#/$defs/duracion_s"
+        },
+        "subtitulo": {
+          "$ref": "#/$defs/subtitulo"
+        },
+        "narracion": {
+          "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
         }
       }
     }

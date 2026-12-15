@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "formato": "reel",
+  "es_demo": true,
+  "concepto": "La noche de un comercio contada desde el chat: lo que se pierde a mano y lo que pasa solo con un bot.",
+  "caption": "¿Cuántas consultas te llegan con el local cerrado? 🌙\n\nEjemplo ilustrativo: un bot contesta, toma el pedido y te lo deja anotado para la mañana.\n\nSi te pasa, escribinos y vemos qué conviene.\n\n#whatsappbusiness #comercios #estudiobaretta",
+  "escenas": [
+    {
+      "componente": "frase",
+      "efecto": "escala",
+      "chico": "[ Ejemplo ilustrativo ]",
+      "texto": "Son las 23:40 y tu local está *cerrado*",
+      "duracion_s": 3.2,
+      "narracion": "Son las once y cuarenta, y tu local está cerrado.",
+      "transicion": "zoom"
+    },
+    {
+      "componente": "lista",
+      "titulo": "Lo que hacés *a mano* mañana",
+      "items": ["Contestar 14 WhatsApp", "Pasar pedidos a la planilla", "Confirmar horarios", "Avisar que no hay stock"],
+      "accion": "tachar",
+      "duracion_s": 5,
+      "narracion": "Mañana te esperan catorce mensajes, la planilla, los horarios y avisar lo que no hay.",
+      "transicion": "deslizar"
+    },
+    {
+      "componente": "chat",
+      "arriba": "Mientras tanto, *solo*:",
+      "encabezado": "Rotisería · WhatsApp",
+      "mensajes": [
+        { "de": "cliente", "texto": "Hola! Mañana tienen empanadas?", "hora": "23:41" },
+        { "de": "negocio", "texto": "¡Sí! Docena de carne $12.000. ¿Te la reservo para las 12?", "hora": "23:41" },
+        { "de": "cliente", "texto": "Dale, a nombre de Caro", "hora": "23:42" },
+        { "de": "negocio", "texto": "Listo Caro, reservada ✓", "hora": "23:42" }
+      ],
+      "duracion_s": 6.5,
+      "narracion": "Mientras tanto, un bot contesta, ofrece y reserva. A las once y cuarenta y dos ya está.",
+      "transicion": "barrido"
+    },
+    {
+      "componente": "pasos",
+      "titulo": "Lo que pasa *solo*",
+      "pasos": [
+        { "titulo": "Llega la consulta", "detalle": "a cualquier hora" },
+        { "titulo": "El bot responde", "detalle": "precios y stock reales" },
+        { "titulo": "Queda anotado", "detalle": "en tu panel, ordenado" }
+      ],
+      "automatico": true,
+      "duracion_s": 5,
+      "narracion": "La consulta llega, el bot responde con tus precios, y queda anotado en tu panel."
+    },
+    {
+      "componente": "navegador",
+      "url": "panel.tunegocio.com/pedidos",
+      "titulo": "Pedidos de anoche",
+      "filas": [
+        { "etiqueta": "Caro · docena carne", "valor": "12:00" },
+        { "etiqueta": "Juan · 2 pollos", "valor": "12:30" },
+        { "etiqueta": "Marta · tarta", "valor": "13:00" }
+      ],
+      "boton": "Confirmar todos",
+      "duracion_s": 5.5,
+      "narracion": "A la mañana abrís el panel y tenés todo listo para confirmar.",
+      "transicion": "deslizar"
+    },
+    {
+      "componente": "cierre",
+      "cta": "¿Te pasa? *Escribinos*",
+      "duracion_s": 3,
+      "narracion": "Si te pasa, escribinos y vemos qué conviene."
+    }
+  ]
+}

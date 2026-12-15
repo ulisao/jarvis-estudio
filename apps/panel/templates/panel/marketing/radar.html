@@ -33,19 +33,48 @@
       {% else %}<p class="muted small">{% if tendencias_instaladas %}Esta semana todavía no se buscaron tendencias.{% else %}La búsqueda de posts y reels virales por hashtag llega con la próxima actualización del equipo de marketing.{% endif %}</p>{% endif %}
     </section>
 
-    <section class="card card--flush">
-      <div class="card__head pad"><h3 class="card__title">Lo que explotó en la competencia (45 días)</h3></div>
-      <div class="table-wrap"><table class="table">
-        <thead><tr><th>Cuenta</th><th>Post</th><th class="right">× su promedio</th><th class="right">Likes</th><th class="right">Vistas</th></tr></thead><tbody>
-        {% for p in outliers %}<tr><td class="mono">@{{ p.cuenta.usuario }}</td>
-          <td>{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">{{ p.caption|default:"(sin texto)"|truncatechars:90 }}</a>{% else %}{{ p.caption|truncatechars:90 }}{% endif %}
-            <small class="muted block">{% if p.es_reel %}Reel{% else %}{{ p.tipo|default:"Post" }}{% endif %} · {{ p.fecha|date:"d/m" }}</small></td>
-          <td class="right mono up">{{ p.factor|floatformat:1 }}×</td><td class="right mono">{{ p.likes|default_if_none:"—" }}</td><td class="right mono">{{ p.vistas|default_if_none:"—" }}</td></tr>
-        {% empty %}<tr><td colspan="5" class="muted">Sin posts destacados todavía.</td></tr>{% endfor %}</tbody></table></div>
+    <section class="card">
+      <div class="card__head"><h3 class="card__title">Lo que explotó, y por qué (45 días)</h3>{% if outliers %}<span class="badge">{{ outliers|length }}</span>{% endif %}</div>
+      <p class="muted small">Cada post comparado con lo normal de <em>su propia</em> cuenta: vistas con vistas, likes con likes. Los mejores los desarma Jarvis (gancho, estructura y portada).</p>
+      {% for p in outliers %}
+      <details class="outlier">
+        <summary>
+          <span class="mono up">{{ p.factor|floatformat:1 }}×</span>
+          <span class="outlier__titulo"><span class="mono muted">@{{ p.cuenta.usuario }}</span> · {% if p.es_reel %}Reel{% else %}{{ p.tipo|default:"Post" }}{% endif %} · {{ p.fecha|date:"d/m" }}
+            <small class="block">{% if p.analisis and not p.analisis.error %}{{ p.analisis.gancho }}{% else %}{{ p.caption|default:"(sin texto)"|truncatechars:100 }}{% endif %}</small></span>
+          {% if p.confianza %}<span class="chip chip--{% if p.confianza == 'alta' %}up{% elif p.confianza == 'media' %}score{% else %}down{% endif %}" title="Confianza del dato">{{ p.confianza }}</span>{% endif %}
+        </summary>
+        <div class="outlier__body small">
+          {% if p.motivo %}<p class="muted">{{ p.motivo }}{% if p.metrica == "vistas" %} · {{ p.vistas|floatformat:"0g" }} vistas{% elif p.likes is not None %} · {{ p.likes|floatformat:"0g" }} ♥ · {{ p.comentarios|default_if_none:0 }} comentarios{% endif %}</p>{% endif %}
+          {% with a=p.analisis %}{% if a and not a.error %}
+          <dl class="outlier__dl">
+            {% with l=a.legible %}
+            <dt>Gancho</dt><dd>{{ l.tipo_gancho }}</dd>
+            <dt>Estructura</dt><dd>{{ l.estructura }} · {{ l.intencion }}</dd>
+            <dt>Formato</dt><dd>{{ l.formato_visual }}{% if l.recursos %} · {{ l.recursos }}{% endif %}</dd>
+            <dt>CTA</dt><dd>{{ l.cta }}</dd>{% endwith %}
+            {% if a.estilo_visual %}<dt>Estilo</dt><dd>{{ a.estilo_visual }}</dd>{% endif %}
+            <dt>Por qué</dt><dd>{{ a.por_que }}</dd>
+            <dt>Para vos</dt><dd>{{ a.adaptacion }}</dd>
+          </dl>
+          {% elif a.error %}<p class="muted">No se pudo analizar: {{ a.error }}</p>{% endif %}{% endwith %}
+          {% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer">Ver el original →</a>{% endif %}
+        </div>
+      </details>
+      {% empty %}<p class="muted small">Sin posts destacados todavía.</p>{% endfor %}
     </section>
   </div>
 
   <aside class="stack">
+    <section class="card card--glow">
+      <div class="card__head"><h3 class="card__title">Patrones que se repiten</h3></div>
+      {% if patrones %}<ul class="patrones">{% for x in patrones %}
+        <li><span class="label">{{ x.dimension_nombre }}</span> <strong>{{ x.nombre }}</strong>
+          <small class="muted block">{{ x.posts }} posts · {{ x.cuentas }} cuenta{{ x.cuentas|pluralize }}{% if x.factor_medio %} · {{ x.factor_medio }}× su mediana{% endif %}{% if not x.consenso %} · una sola cuenta, no es tendencia{% endif %}</small>
+          {% for e in x.ejemplos %}<a class="small" href="{{ e.url }}" target="_blank" rel="noopener noreferrer">{{ e.cuenta }} {{ e.factor|floatformat:1 }}×</a>{% if not forloop.last %} · {% endif %}{% endfor %}</li>{% endfor %}</ul>
+      <p class="muted small">Son hipótesis con evidencia, no garantías. Las ideas del lunes y los guiones las usan como inspiración.</p>
+      {% else %}<p class="muted small">Aparecen cuando Jarvis haya desarmado posts de al menos dos cuentas (cada domingo, con el radar).</p>{% endif %}
+    </section>
     <section class="card">
       <div class="card__head"><h3 class="card__title">Sonidos en tendencia</h3></div>
       {% if sonidos %}<ol class="sound-list">{% for s in sonidos %}

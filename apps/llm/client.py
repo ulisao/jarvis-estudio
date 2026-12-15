@@ -390,6 +390,50 @@ class AnthropicLLMClient:
                 return (data if isinstance(data, dict) else None), usd
         return None, usd
 
+    def extraer(
+        self,
+        system: str,
+        user: str,
+        tool: dict[str, Any],
+        *,
+        model: ModelAlias = "haiku",
+        max_tokens: int = 1024,
+        concepto: str = "extraer",
+        imagenes: list[tuple[str, bytes]] | None = None,
+    ) -> tuple[dict[str, Any] | None, float]:
+        """Ver `LLMClient.extraer`. Cada imagen se estima como ~1600 tokens de entrada."""
+        import base64
+        import json as _json
+
+        sdk = self.sdk
+        imagenes = list(imagenes or [])
+        relleno = "x" * (6400 * len(imagenes))  # ~1600 tokens por imagen, para el estimado
+
+        def estimar(alias: str) -> Decimal:
+            return estimate_cost_usd(alias, user + _json.dumps(tool) + relleno, max_tokens=max_tokens, system=system)
+
+        alias = self.choose_model(model, estimar)
+        params = self.message_params(alias, user, max_tokens=max_tokens, system=system)
+        if imagenes:
+            bloques: list[dict[str, Any]] = [
+                {"type": "image", "source": {"type": "base64", "media_type": mt, "data": base64.b64encode(b).decode()}}
+                for mt, b in imagenes
+            ]
+            params["messages"][0]["content"] = [*bloques, {"type": "text", "text": user}]
+        try:
+            message = sdk.messages.create(**params, tools=[tool], tool_choice={"type": "tool", "name": tool["name"]})
+        except Exception as exc:
+            if _pasajero(exc):
+                raise LLMUnavailable(f"Anthropic no respondió ({type(exc).__name__})") from exc
+            raise
+        extra = {"solicitado": model} if alias != model else {}
+        usd = self.track_usage(alias, concepto, message.usage, imagenes=len(imagenes), **extra)
+        for block in getattr(message, "content", None) or []:
+            if getattr(block, "type", None) == "tool_use" and getattr(block, "name", None) == tool["name"]:
+                data = getattr(block, "input", None)
+                return (data if isinstance(data, dict) else None), float(usd)
+        return None, float(usd)
+
     def generate_guion(
         self,
         pieza: dict[str, Any],

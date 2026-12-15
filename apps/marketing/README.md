@@ -53,6 +53,23 @@ entonces el mix es todo explorar.
 - Se descartan las ideas casi iguales a algo ya existente (similitud ≥ 0,75) y las que harían
   más de 2 piezas seguidas con el mismo tema.
 
+## Crítico automático (2026-12)
+
+Antes de la voz y el render, Haiku revisa el guion como director creativo (`critico.py`): puntúa de 1 a 5
+gancho, claridad, interés para el público, naturalidad, valor comercial, originalidad, coherencia, CTA,
+marca, formato y **dirección visual** (en reels: concepto, variedad de escenas, poco texto en pantalla).
+Reglas visuales gratis se suman antes (reel sin `concepto`, la misma escena más de 2 veces o dos iguales
+seguidas, poca variedad) y bajan la dirección visual a 2.
+
+- Veredicto determinístico: **aprobado** (promedio ≥ 4 y ninguna dimensión ≤ 2), **necesita mejoras** o
+  **requiere tu revisión** (un riesgo que no se arregla reescribiendo, como nombrar un cliente real).
+- Con *necesita mejoras*, Sonnet reescribe con los cambios pedidos, como mucho `MARKETING_CRITICO_RONDAS`
+  (2) veces. Si una reescritura no valida o se repite, queda la versión anterior.
+- La pieza se renderiza igual con cualquier veredicto: **el crítico no reemplaza tu aprobación**. En
+  *Aprobar* ves el puntaje, el veredicto y los problemas.
+- Costo: ~USD 0,006 por revisión (tope `MARKETING_CRITICO_TOPE_MENSUAL_USD`, 0,5) + cada reescritura es un
+  guion de Sonnet (cuenta en `MARKETING_TOPE_MENSUAL_USD`). Sin presupuesto se saltea. `MARKETING_CRITICO_ACTIVO=false` lo apaga.
+
 ## Guion repetido y seguridad del render
 
 - Tras validar el guion se compara su texto visible (título de portada + título de la primera
@@ -76,6 +93,26 @@ agregan ahí o con `manage.py radar --agregar @usuario`), marca los posts que ri
 mediana de su propia cuenta y Sonnet escribe un **brief** (qué funcionó afuera, huecos, tu semana e ideas
 para probar). Llega por Telegram, queda en **Briefs semanales** y la tanda de ideas del lunes lo recibe
 como `brief_mercado`.
+
+### Inteligencia de contenido (2026-12)
+
+- **Rendimiento relativo** (`radar.marcar_outliers`): cada post se compara con la mediana de los *otros*
+  posts de su cuenta con la **misma métrica** (vistas en reels con vistas, interacción en el resto; nunca se
+  mezclan ni se toma un dato faltante como cero). Guarda factor, métrica, mediana, muestra, **confianza**
+  (alta/media/baja según la muestra, la antigüedad y si oculta likes) y el **motivo**. Un post de menos de
+  48 h no es outlier todavía. `radar.candidatos(n)` arma el ranking (factor × confianza, máx. 2 por cuenta).
+- **Desarme** (`analisis.py`): los mejores `RADAR_ANALISIS_POR_SEMANA` (6) candidatos sin analizar pasan por
+  Haiku con su caption y su **portada** (bajada solo del CDN de Instagram, ≤ 3 MB, verificada y achicada):
+  tipo de gancho, estructura, intención, CTA, formato visual, recursos, estilo visual, por qué pudo funcionar
+  y cómo adaptarlo al estudio. Un post se analiza una vez (2 intentos si la respuesta es inválida). Tope
+  propio `RADAR_ANALISIS_TOPE_MENSUAL_USD` (0,5; ~USD 0,01 por post).
+- **Patrones** (`analisis.patrones`, sin IA): lo que se repite en los análisis de 60 días, con cuántos posts y
+  **cuántas cuentas** lo respaldan. Uno de una sola cuenta se muestra como tal, nunca como tendencia.
+- Adónde va: al brief (`inteligencia`), a las ideas del lunes (`patrones_mercado`, y el `por_que` cita la
+  evidencia), al guion de cada pieza (`referencias_de_estilo`: patrones visuales y notas de portadas, como
+  inspiración abstracta) y al panel (*Marketing → Radar*: cada post con su análisis y la lista de patrones).
+- Cuentas: además de *competencia* y *referente*, el tipo puede ser *negocios* o *marketing* (otros rubros
+  con formatos transferibles).
 
 - Costo: un perfil de Apify por cuenta (~USD 0,003; 8 cuentas ≈ USD 0,10 por mes, dentro del tope de
   Apify que comparte con la prospección) + un brief de Sonnet por semana con tope propio

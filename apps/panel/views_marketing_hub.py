@@ -274,8 +274,11 @@ def radar(request):
     hace = timezone.now() - timedelta(days=45)
     outliers = list(
         PostReferencia.objects.filter(es_outlier=True, cuenta__activa=True, fecha__gte=hace)
-        .select_related("cuenta").order_by("-factor")[:18]
+        .select_related("cuenta", "analisis").order_by("-factor")[:18]
     )
+    from apps.marketing import analisis as analisis_mod
+
+    patrones = analisis_mod.patrones()[:12]
     ignoradas = aprender_radar.cuentas_ignoradas()
     Tendencia = _modelo("Tendencia")
     tendencias, sonidos = [], []
@@ -292,6 +295,7 @@ def radar(request):
         "briefs": briefs, "brief": elegido,
         "brief_html": render_markdown(elegido.markdown) if elegido else "",
         "outliers": outliers,
+        "patrones": patrones,
         "tendencias": tendencias, "sonidos": sonidos, "tendencias_instaladas": Tendencia is not None,
         "cuentas": list(CuentaReferencia.objects.all()),
         "ignorados": list(aprender_radar.Ignorado.objects.all()[:30]),

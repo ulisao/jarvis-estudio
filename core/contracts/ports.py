@@ -248,6 +248,23 @@ class LLMClient(Protocol):
         presupuesto lanza `BudgetExceeded`."""
         ...
 
+    def extraer(
+        self,
+        system: str,
+        user: str,
+        tool: dict[str, Any],
+        *,
+        model: ModelAlias = "haiku",
+        max_tokens: int = 1024,
+        concepto: str = "extraer",
+        imagenes: list[tuple[str, bytes]] | None = None,
+    ) -> tuple[dict[str, Any] | None, float]:
+        """Salida estructurada con tool use forzado: `(input de la tool o None, usd)`. `imagenes`:
+        `[(media_type, bytes)]` que van antes del texto del usuario (jpeg/png/webp, ya validadas).
+        Con `sonnet` sin presupuesto cae a `haiku`; sin presupuesto para Haiku lanza
+        `BudgetExceeded`. No valida el resultado: lo hace quien llama (2026-12, marketing)."""
+        ...
+
 
 # --- Instagram (apps/leads) -----------------------------------------------------
 
