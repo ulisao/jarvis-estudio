@@ -284,7 +284,12 @@ class FakeLLMClient:
         ideas: list[dict[str, Any]] | None = None,
         ideas_usd: float = 0.0,
         ideas_budget_exceeded: bool = False,
+        extracciones: dict[str, list[dict[str, Any] | None]] | None = None,
+        extraer_usd: float = 0.0,
     ) -> None:
+        # `extraer`: cola de respuestas por nombre de tool (el último se repite); sin cola, None.
+        self.extracciones = {k: list(v) for k, v in (extracciones or {}).items()}
+        self.extraer_usd = extraer_usd
         self.ideas = list(ideas or [])
         self.ideas_usd = ideas_usd
         self.ideas_budget_exceeded = ideas_budget_exceeded
@@ -381,6 +386,28 @@ class FakeLLMClient:
         ))
         ideas = self.ideas if self.ideas else minimal_ideas(cantidad)
         return IdeasPropuestas(ideas=copy.deepcopy(ideas), model="haiku", usd=self.ideas_usd)
+
+    def extraer(
+        self,
+        system: str,
+        user: str,
+        tool: dict[str, Any],
+        *,
+        model: ModelAlias = "haiku",
+        max_tokens: int = 1024,
+        concepto: str = "extraer",
+        imagenes: list[tuple[str, bytes]] | None = None,
+    ) -> tuple[dict[str, Any] | None, float]:
+        self._check_budget()
+        nombre = tool.get("name", "")
+        self.calls.append((
+            "extraer",
+            {"system": system, "user": user, "tool": nombre, "model": self._model(model),
+             "max_tokens": max_tokens, "concepto": concepto, "imagenes": [mt for mt, _ in imagenes or []]},
+        ))
+        cola = self.extracciones.get(nombre) or []
+        data = (cola.pop(0) if len(cola) > 1 else cola[0]) if cola else None
+        return copy.deepcopy(data), self.extraer_usd
 
     def generate_work_plan(self, consulta: dict[str, Any]) -> WorkPlan:
         self._check_budget()

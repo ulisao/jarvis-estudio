@@ -341,6 +341,9 @@ MARKETING_CONTROL_CALIDAD = env_bool("MARKETING_CONTROL_CALIDAD", True)
 RADAR_ACTIVO = env_bool("RADAR_ACTIVO", False)
 RADAR_CUENTAS_MAX = int(env_or("RADAR_CUENTAS_MAX", "12"))
 RADAR_TOPE_MENSUAL_USD = float(env_or("RADAR_TOPE_MENSUAL_USD", "1"))
+# Análisis de los posts que explotaron (apps/marketing/analisis.py): Haiku con caption y portada.
+RADAR_ANALISIS_POR_SEMANA = int(env_or("RADAR_ANALISIS_POR_SEMANA", "6"))
+RADAR_ANALISIS_TOPE_MENSUAL_USD = float(env_or("RADAR_ANALISIS_TOPE_MENSUAL_USD", "0.5"))
 # Métricas automáticas del Instagram del estudio (API de Instagram). INSTAGRAM_LOGIN: "unificado"
 # (apps nuevas de Meta, graph.facebook.com, token que no vence) o "instagram" (apps viejas,
 # graph.instagram.com, token de 60 días que Jarvis renueva solo). Jarvis guarda el token cifrado.

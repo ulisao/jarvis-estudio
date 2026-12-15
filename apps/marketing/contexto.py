@@ -149,4 +149,12 @@ def contexto_guion(pieza: PiezaContenido) -> dict[str, Any]:
     if subida is not None:
         ctx["assets"] = [*ctx["assets"], subida.name]
     ctx["piezas_existentes"] = piezas_existentes(excluir_id=pieza.pk)
+    try:
+        from . import analisis
+
+        referencias = analisis.referencias_de_estilo()
+    except Exception:  # el radar nunca frena un guion
+        referencias = {}
+    if referencias:
+        ctx["referencias_de_estilo"] = referencias
     return ctx

@@ -65,4 +65,6 @@ def test_render_respuesta_sin_archivos():
 
 def test_registrado_como_pieza_renderer(settings):
     settings.JARVIS_PORTS = {"pieza_renderer": "apps.marketing.renderer.HttpPiezaRenderer"}
+    registry.reset()  # otro test pudo dejar cacheada la instancia falsa
     assert isinstance(registry.get_pieza_renderer(), HttpPiezaRenderer)
+    registry.reset()

@@ -331,6 +331,15 @@ def contexto_ideas(cantidad: int) -> dict[str, Any]:
     virales = tendencias.vigentes()
     if virales.get("posts"):
         ctx["virales_del_nicho"] = virales["posts"][:5]
+    from . import analisis
+
+    try:
+        patrones = analisis.para_ideas()
+    except Exception:
+        log.exception("marketing: no pude juntar los patrones del radar")
+        patrones = []
+    if patrones:
+        ctx["patrones_mercado"] = patrones
     return ctx
 
 
