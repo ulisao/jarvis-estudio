@@ -226,12 +226,16 @@ Cada semana el plan tiene `PLAN_REELS_POR_SEMANA` (3) reels: `PLAN_REELS_ANIMADO
 Jarvis solos y el resto son **hablados** (los grabás vos el finde: los guiones llegan el **viernes** a las 10).
 
 Reel animado: Sonnet escribe un guion de 25 a 45 s con escenas animadas (número que cuenta, tarjeta, barras,
-comparación) y la `narracion` de cada escena; ElevenLabs la locuta con el tiempo de cada palabra
-(`voz.py`), las escenas se ajustan a la voz y Remotion renderiza `reel.mp4` con subtítulos palabra por
+comparación) y la `narracion` de cada escena; una voz gratis la locuta (`voz.py`), Whisper local saca
+el tiempo de cada palabra, las escenas se ajustan a la voz y Remotion renderiza `reel.mp4` con subtítulos palabra por
 palabra. Queda para aprobar como cualquier pieza y, aprobado, sube como reel a su hora.
 
-- Costo: guion ~USD 0,05 (Sonnet) + voz ~USD 0,04 por reel. ElevenLabs Starter (USD 6/mes, 75.000
-  caracteres) alcanza para ~150 reels. Tope propio `ELEVENLABS_TOPE_MENSUAL_USD` (6).
-- Sin `ELEVENLABS_API_KEY`/`ELEVENLABS_VOICE_ID`, o si la voz falla, el reel sale sin voz y con la
-  narración como subtítulo (avisa en el panel).
+- Costo: guion ~USD 0,05 (Sonnet); la voz es gratis.
+- `VOZ_MOTOR=piper` (por defecto): voz local con acento argentino (`es_AR-daniela-high`), corre en el
+  servidor; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `.cache/piper`.
+- `VOZ_MOTOR=google`: Google Cloud TTS Chirp 3 HD (`GOOGLE_TTS_VOZ`, español latino, más natural).
+  Gratis hasta 1 millón de caracteres por mes (un reel ≈ 500). Pide `GOOGLE_TTS_API_KEY` del proyecto
+  de Google Cloud con "Cloud Text-to-Speech API" activada (Google exige facturación activa aunque no cobre).
+- `VOZ_MOTOR=` vacío, o si la voz falla: el reel sale sin voz y con la narración como subtítulo (avisa
+  en el panel).
 - Un lugar de reel hablado sin guion lo completa Jarvis con un reel animado.

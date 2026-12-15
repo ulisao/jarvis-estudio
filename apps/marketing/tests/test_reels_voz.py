@@ -1,15 +1,15 @@
-"""Reels animados con voz (2026-12): ElevenLabs con tiempos por palabra, duraciones y pipeline."""
+"""Reels animados con voz (2026-12): voz gratis (Piper local o Google TTS), tiempos por palabra con
+Whisper, duraciones y pipeline."""
 
 import base64
 import json
-from decimal import Decimal
+import re
 
 import httpx
 import pytest
 
 from apps.marketing import contexto, estrategia, pipeline, voz
 from apps.marketing.models import RenderPieza
-from core import costs
 from core.contracts.guion import validar_guion
 
 from .conftest import EJEMPLOS, crear_pieza
@@ -24,37 +24,59 @@ def guion_reel():
     return g
 
 
-def alineacion(texto, por_char=0.05):
-    chars = list(texto)
-    return {
-        "characters": chars,
-        "character_start_times_seconds": [i * por_char for i in range(len(chars))],
-        "character_end_times_seconds": [(i + 1) * por_char for i in range(len(chars))],
-    }
+def oido_de(texto, por_palabra=0.3, errores=None):
+    """Lo que "oye" Whisper: las palabras del texto, 0,3 s cada una, con algunos errores."""
+    out = []
+    for i, w in enumerate(texto.split()):
+        w = (errores or {}).get(w, w)
+        out.append((round(i * por_palabra, 2), round(i * por_palabra + por_palabra - 0.05, 2), w))
+    return out
 
 
 @pytest.fixture
-def eleven(settings, rx):
-    settings.ELEVENLABS_API_KEY = "clave-de-prueba"
-    settings.ELEVENLABS_VOICE_ID = "voz123"
+def google(settings, rx, monkeypatch):
+    settings.VOZ_MOTOR = "google"
+    settings.GOOGLE_TTS_API_KEY = "clave-de-prueba"
     pedidos = []
 
     def responder(request):
         body = json.loads(request.content)
         pedidos.append(body)
-        return httpx.Response(200, json={
-            "audio_base64": base64.b64encode(b"ID3mp3falso").decode(),
-            "alignment": alineacion(body["text"]),
-        })
+        return httpx.Response(200, json={"audioContent": base64.b64encode(b"ID3mp3falso").decode()})
 
-    rx.post("https://api.elevenlabs.io/v1/text-to-speech/voz123/with-timestamps").mock(side_effect=responder)
+    rx.post(voz.GOOGLE_URL).mock(side_effect=responder)
+    monkeypatch.setattr(voz, "oir", lambda ruta: oido_de(pedidos[-1]["input"]["text"]))
     return pedidos
 
 
-def test_palabras_de_la_alineacion():
-    p = voz.palabras_de(alineacion("Hola che, todo bien"))
-    assert [x["w"] for x in p] == ["Hola", "che,", "todo", "bien"]
-    assert p[1]["t"] == pytest.approx(0.25)
+def test_disponible_segun_motor(settings):
+    settings.VOZ_MOTOR = ""
+    assert not voz.disponible()
+    settings.VOZ_MOTOR, settings.GOOGLE_TTS_API_KEY = "google", ""
+    assert not voz.disponible()
+    settings.GOOGLE_TTS_API_KEY = "k"
+    assert voz.disponible()
+
+
+def test_alinear_usa_las_palabras_del_guion_aunque_whisper_se_equivoque():
+    palabras = "tus clientes reservan solos y cobrás la seña".split()
+    oido = oido_de("tus clientes beserban solo si corras las cenas")
+    t = voz.alinear(palabras, oido)
+    assert [x.w for x in t] == palabras
+    assert t[2].inicio == pytest.approx(0.6, abs=0.1)  # "reservan" cae donde Whisper oyó "beserban"
+    assert t[-1].inicio == pytest.approx(2.1, abs=0.2)
+    assert all(a.inicio <= b.inicio for a, b in zip(t, t[1:]))
+
+
+def test_alinear_palabra_no_reconocida_queda_entre_vecinas():
+    t = voz.alinear(["Hola", "—", "che"], [(0.0, 0.4, "Hola"), (0.6, 0.9, "che")])
+    assert t[0].inicio == 0.0 and t[2].inicio == pytest.approx(0.6)
+    assert 0.0 <= t[1].inicio <= 0.6
+
+
+def test_alinear_sin_lo_oido_falla():
+    with pytest.raises(voz.VozError):
+        voz.alinear(["hola"], [])
 
 
 def test_duraciones_siguen_la_voz_con_minimo_y_cola():
@@ -64,24 +86,52 @@ def test_duraciones_siguen_la_voz_con_minimo_y_cola():
     assert sum(d) == pytest.approx(6.0 + voz.COLA_S)
 
 
-def test_locutar_guarda_mp3_y_arma_audio(activo, eleven, tmp_path):
+def test_locutar_guarda_mp3_y_arma_audio(google, tmp_path):
     g = guion_reel()
     out = voz.locutar(g, tmp_path / "pieza", 3)
     assert (tmp_path / "pieza" / "voz-v3.mp3").read_bytes() == b"ID3mp3falso"
     assert out["audio"]["archivo"] == "voz-v3.mp3" and out["audio"]["palabras"][0]["w"] == "Te"
-    texto = eleven[0]["text"]
+    texto = google[0]["input"]["text"]
     assert "*" not in texto and texto.startswith("Te escriben para pedir un turno")
+    assert google[0]["voice"] == {"languageCode": "es-US", "name": "es-US-Chirp3-HD-Charon"}
+    assert len(out["audio"]["palabras"]) == len(texto.split())
+    # cada escena dura lo que su narración (0,3 s por palabra) y la última deja la cola
+    n0 = len(re.sub(r"\s+", " ", g["escenas"][0]["narracion"].replace("*", "")).strip().split())
+    assert out["escenas"][0]["duracion_s"] == pytest.approx(max(voz.MIN_ESCENA_S, n0 * 0.3 - 0.05 + 0.15), abs=0.02)
     assert validar_guion(out) == []
-    assert costs.month_by_provider()["elevenlabs"] > 0
 
 
-def test_locutar_sin_presupuesto(activo, eleven, settings, tmp_path):
-    from core.contracts import BudgetExceeded
+def test_locutar_con_piper(settings, monkeypatch, tmp_path):
+    settings.VOZ_MOTOR = "piper"
+    textos = []
 
-    settings.ELEVENLABS_TOPE_MENSUAL_USD = 0
-    with pytest.raises(BudgetExceeded):
-        voz.locutar(guion_reel(), tmp_path, 1)
-    assert eleven == []
+    def con_piper(texto, wav):
+        textos.append(texto)
+        wav.write_bytes(b"RIFFwav")
+
+    monkeypatch.setattr(voz, "_con_piper", con_piper)
+    monkeypatch.setattr(voz, "_a_mp3", lambda o, d: d.write_bytes(b"ID3" + o.read_bytes()))
+    monkeypatch.setattr(voz, "oir", lambda ruta: oido_de(textos[-1]))
+    out = voz.locutar(guion_reel(), tmp_path, 2)
+    assert (tmp_path / "voz-v2.mp3").read_bytes() == b"ID3RIFFwav"
+    assert validar_guion(out) == []
+
+
+def test_modelo_piper_se_baja_una_vez(settings, rx, tmp_path):
+    settings.VOZ_MODELOS_DIR = str(tmp_path)
+    base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_AR/daniela/high/es_AR-daniela-high.onnx"
+    r1 = rx.get(base + ".json").mock(return_value=httpx.Response(200, content=b"{}"))
+    r2 = rx.get(base).mock(return_value=httpx.Response(200, content=b"onnx"))
+    assert voz.modelo_piper().read_bytes() == b"onnx"
+    voz.modelo_piper()
+    assert r1.call_count == 1 and r2.call_count == 1
+
+
+def test_google_error_es_voz_error(settings, rx, tmp_path):
+    settings.VOZ_MOTOR, settings.GOOGLE_TTS_API_KEY = "google", "k"
+    rx.post(voz.GOOGLE_URL).mock(return_value=httpx.Response(403, text="billing"))
+    with pytest.raises(voz.VozError, match="403"):
+        voz.sintetizar("hola", tmp_path / "v.mp3")
 
 
 def test_sin_voz_usa_la_narracion_de_subtitulo():
@@ -89,7 +139,7 @@ def test_sin_voz_usa_la_narracion_de_subtitulo():
     assert all(0 < len(e["subtitulo"]) <= 70 for e in out["escenas"])
 
 
-def test_pipeline_reel_con_voz(activo, llm, renderer, notifier, eleven):
+def test_pipeline_reel_con_voz(activo, llm, renderer, notifier, google):
     llm.guiones = [guion_reel()]
     p = crear_pieza("Turnos que se pierden", formato="reel")
     r = pipeline.generar(p.pk)
@@ -101,7 +151,7 @@ def test_pipeline_reel_con_voz(activo, llm, renderer, notifier, eleven):
 
 
 def test_pipeline_reel_sin_clave_sale_con_subtitulos(activo, llm, renderer, notifier, settings):
-    settings.ELEVENLABS_API_KEY = ""
+    settings.VOZ_MOTOR = ""
     llm.guiones = [guion_reel()]
     p = crear_pieza("Reel mudo", formato="reel")
     r = pipeline.generar(p.pk)
@@ -111,8 +161,8 @@ def test_pipeline_reel_sin_clave_sale_con_subtitulos(activo, llm, renderer, noti
 
 
 def test_pipeline_reel_si_falla_la_voz_sigue_sin_voz(activo, llm, renderer, notifier, settings, rx):
-    settings.ELEVENLABS_API_KEY, settings.ELEVENLABS_VOICE_ID = "k", "v"
-    rx.post("https://api.elevenlabs.io/v1/text-to-speech/v/with-timestamps").mock(return_value=httpx.Response(401))
+    settings.VOZ_MOTOR, settings.GOOGLE_TTS_API_KEY = "google", "k"
+    rx.post(voz.GOOGLE_URL).mock(return_value=httpx.Response(401))
     llm.guiones = [guion_reel()]
     r = pipeline.generar(crear_pieza("Reel", formato="reel").pk)
     assert r.estado == R.LISTO and "audio" not in r.guion
