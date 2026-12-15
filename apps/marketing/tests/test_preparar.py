@@ -38,18 +38,13 @@ def test_genera_la_pieza_de_cada_lugar_sin_render(activo, llm, renderer, notifie
 
 
 @freeze_time("2026-12-15 10:00:00-03:00")
-def test_no_toca_lo_que_ya_esta_listo_ni_lo_lejano_ni_los_reels_hablados(activo, llm, renderer, notifier):
-    from apps.marketing.models import GuionReel
-
+def test_no_toca_lo_que_ya_esta_listo_ni_lo_lejano_ni_los_reels(activo, llm, renderer, notifier):
     lista = crear_pieza("Ya lista")
     RenderPieza.objects.create(pieza=lista, version=1, estado=R.LISTO)
     lejana = crear_pieza("Lejana")
     slot(HOY, pieza=lista)
     slot(HOY + timedelta(days=5), pieza=lejana)
-    guion = GuionReel.objects.create(semana=date(2026, 12, 14), numero=1, titulo="Hablado", gancho="g", guion="x")
-    hablado = slot(HOY, "reel")
-    hablado.guion = guion
-    hablado.save()
+    slot(HOY, "reel")
 
     res = preparar.preparar()
 
@@ -116,19 +111,3 @@ def test_lugar_sin_pieza_ni_banco_pide_una_idea_del_formato(activo, llm, rendere
 def test_apagado_no_hace_nada(settings, llm):
     settings.MARKETING_ACTIVO = False
     assert preparar.preparar().listas == []
-
-
-@freeze_time("2026-12-15 10:00:00-03:00")
-def test_reel_animado_del_plan_se_genera(activo, llm, renderer, notifier, settings):
-    import json
-
-    from .conftest import EJEMPLOS
-
-    settings.VOZ_MOTOR = ""
-    g = json.loads((EJEMPLOS / "reel-voz-turnos.json").read_text(encoding="utf-8"))
-    del g["audio"]
-    llm.guiones = [g]
-    p = crear_pieza("Reel animado", formato="reel")
-    slot(HOY + timedelta(days=1), "reel", pieza=p)
-    res = preparar.preparar()
-    assert len(res.listas) == 1

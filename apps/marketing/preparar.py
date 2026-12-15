@@ -32,7 +32,7 @@ from .models import RenderPieza, SlotPublicacion
 log = logging.getLogger(__name__)
 
 R = RenderPieza.Estado
-FORMATOS = ("carrusel", "historia", "reel")  # reel = animado con voz; los hablados (con guion) los graba Ulises
+FORMATOS = ("carrusel", "historia")
 EN_CURSO = (R.PENDIENTE, R.RENDERIZANDO)
 SIRVE = (R.LISTO, R.APROBADO)
 
@@ -121,7 +121,7 @@ def preparar_pieza(pieza: PiezaContenido, res: Resultado) -> None:
 
 
 def preparar(desde: date | None = None, hasta: date | None = None) -> Resultado:
-    """Deja lista (para aprobar) la pieza de cada lugar de carrusel, historia o reel animado entre `desde` y `hasta`."""
+    """Deja lista (para aprobar) la pieza de cada lugar de carrusel/historia entre `desde` y `hasta`."""
     res = Resultado()
     if not settings.MARKETING_ACTIVO:
         return res
@@ -130,7 +130,6 @@ def preparar(desde: date | None = None, hasta: date | None = None) -> Resultado:
     slots = SlotPublicacion.objects.filter(
         fecha__gte=desde, fecha__lte=hasta, formato__in=FORMATOS,
         estado__in=(SlotPublicacion.Estado.SUGERIDO, SlotPublicacion.Estado.LISTO),
-        guion__isnull=True,  # un reel hablado con guion lo graba Ulises; sin guion, Jarvis lo hace animado
     ).select_related("pieza").order_by("fecha", "hora")
     for slot in slots:
         pieza = slot.pieza
