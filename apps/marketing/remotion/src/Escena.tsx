@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill } from "remotion";
 import type { Escena as EscenaT } from "./guion/tipos";
 import { Captura } from "./marca/Captura";
+import { Barras, Comparacion, Frase, Numero, Tarjeta } from "./marca/Motion";
 import { Celular } from "./marca/Celular";
 import { Cierre } from "./marca/Cierre";
 import { Placa } from "./marca/Placa";
@@ -9,7 +10,7 @@ import { Portada } from "./marca/Portada";
 import { Subtitulos } from "./marca/Subtitulos";
 
 /** Renders one scene with its component (+ captions in a reel). */
-export const Escena: React.FC<{ e: EscenaT }> = ({ e }) => {
+export const Escena: React.FC<{ e: EscenaT; conVoz?: boolean }> = ({ e, conVoz }) => {
   let cuerpo: React.ReactNode;
   switch (e.componente) {
     case "portada":
@@ -27,11 +28,26 @@ export const Escena: React.FC<{ e: EscenaT }> = ({ e }) => {
     case "cierre":
       cuerpo = <Cierre e={e} />;
       break;
+    case "numero":
+      cuerpo = <Numero e={e} />;
+      break;
+    case "frase":
+      cuerpo = <Frase e={e} />;
+      break;
+    case "tarjeta":
+      cuerpo = <Tarjeta e={e} />;
+      break;
+    case "barras":
+      cuerpo = <Barras e={e} />;
+      break;
+    case "comparacion":
+      cuerpo = <Comparacion e={e} />;
+      break;
   }
   return (
     <AbsoluteFill>
       {cuerpo}
-      <Subtitulos texto={e.subtitulo} />
+      {conVoz ? null : <Subtitulos texto={e.subtitulo} />}
     </AbsoluteFill>
   );
 };

@@ -63,17 +63,16 @@ test("acepta grabacion.mp4 sin exigir el archivo", () => {
   assert.deepEqual(validarGuion(g).errores, []);
 });
 
-test("rechaza un reel de más de 30 s", () => {
+test("rechaza un reel de más de 60 s", () => {
   const g = reel();
-  g.escenas[2].duracion_s = 12;
-  g.escenas[3].duracion_s = 12;
-  rechaza(g, "entre 15 y 30");
+  for (const e of g.escenas) e.duracion_s = 12;
+  rechaza(g, "entre 15 y 60");
 });
 
 test("rechaza un reel de menos de 15 s", () => {
   const g = reel();
   g.escenas = g.escenas.slice(0, 2);
-  rechaza(g, "entre 15 y 30");
+  rechaza(g, "entre 15 y 60");
 });
 
 test("rechaza un carrusel de 2 escenas", () => {
@@ -211,4 +210,17 @@ test("rechaza rutas tipo grabacion que no son la reservada", () => {
     g.escenas[3] = { componente: "captura", video: ruta, texto: "Demo", duracion_s: 6, subtitulo: "Demo" };
     assert.ok(!validarGuion(g).ok, ruta);
   }
+});
+
+test("reel con voz y escenas animadas (ejemplo) es válido", () => {
+  const g = JSON.parse(readFileSync(new URL("../ejemplos/reel-voz-turnos.json", import.meta.url), "utf8"));
+  assert.deepEqual(validarGuion(g).errores, []);
+  delete g.audio;
+  assert.ok(validarGuion(g).errores.some((e) => e.includes('falta "subtitulo"')));
+});
+
+test("escenas animadas solo en reels", () => {
+  const g = carrusel();
+  g.escenas[1] = { componente: "frase", texto: "Hola" };
+  rechaza(g, "solo para reels");
 });

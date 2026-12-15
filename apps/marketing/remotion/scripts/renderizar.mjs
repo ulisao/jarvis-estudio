@@ -43,6 +43,8 @@ export function textoStickers(guion) {
  */
 export function prepararGrabaciones(guion, { serveUrl, carpeta }) {
   const nombres = grabacionesReferidas(guion);
+  const voz = guion.audio?.archivo;
+  if (voz) nombres.push(voz);
   if (nombres.length === 0) return { guion, limpiar: () => {} };
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const destino = join(serveUrl, "public", "grabaciones", id);
@@ -51,6 +53,7 @@ export function prepararGrabaciones(guion, { serveUrl, carpeta }) {
   const mapa = (v) => (nombres.includes(v) ? `grabaciones/${id}/${v}` : v);
   const nuevo = {
     ...guion,
+    ...(voz ? { audio: { ...guion.audio, archivo: mapa(voz) } } : {}),
     escenas: guion.escenas.map((e) => ({
       ...e,
       ...(typeof e.imagen === "string" ? { imagen: mapa(e.imagen) } : {}),
@@ -77,7 +80,7 @@ export async function renderizarGuion({ guion: guionOriginal, serveUrl, carpeta,
 
 async function renderizarGuionPreparado({ guion, serveUrl, carpeta, onProgreso, concurrency }) {
   if (guion.formato === "reel") {
-    const comp = await selectComposition({ serveUrl, id: "Reel", inputProps: guion });
+    const comp = await selectComposition({ serveUrl, id: "Reel", inputProps: guion, browserExecutable: NAVEGADOR });
     await renderMedia({
       composition: comp,
       serveUrl,
@@ -86,6 +89,7 @@ async function renderizarGuionPreparado({ guion, serveUrl, carpeta, onProgreso, 
       crf: 18,
       outputLocation: join(carpeta, "reel.mp4"),
       inputProps: guion,
+      browserExecutable: NAVEGADOR,
       concurrency: concurrency ?? null,
       onProgress: onProgreso ? ({ progress }) => onProgreso(progress) : undefined,
     });

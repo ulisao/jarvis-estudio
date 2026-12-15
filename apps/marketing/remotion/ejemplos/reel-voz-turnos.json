@@ -1,0 +1,416 @@
+{
+  "version": 1,
+  "formato": "reel",
+  "es_demo": true,
+  "caption": "¿Cuántos turnos se te van por contestar tarde? 💬\n\nEjemplo ilustrativo: si 4 consultas por día se van a otro lado, a fin de mes es mucha plata.\n\nUna agenda online responde y reserva sola, a cualquier hora. Si te pasa, escribinos y vemos qué conviene.\n\n#turnosonline #emprendedores #estudiobaretta",
+  "escenas": [
+    {
+      "componente": "frase",
+      "chico": "[ Ejemplo ilustrativo ]",
+      "texto": "Te escriben para un turno y contestás *dos horas* después",
+      "duracion_s": 4.57,
+      "narracion": "Te escriben para pedir un turno, y contestás dos horas después."
+    },
+    {
+      "componente": "tarjeta",
+      "arriba": "Para ese momento…",
+      "encabezado": "WhatsApp · 21:47",
+      "titulo": "Ya reservé en otro lado, gracias",
+      "tono": "pierde",
+      "duracion_s": 3.46,
+      "narracion": "Para ese momento, ya reservó en otro lado."
+    },
+    {
+      "componente": "numero",
+      "antes": "Si te pasa 4 veces por día",
+      "valor": 32000,
+      "prefijo": "$",
+      "despues": "que *no entran* cada día",
+      "tono": "pierde",
+      "duracion_s": 8.65,
+      "narracion": "Si te pasa cuatro veces por día, con turnos de ocho mil pesos, son treinta y dos mil pesos que no entran."
+    },
+    {
+      "componente": "barras",
+      "titulo": "En un mes se *acumula*",
+      "barras": [
+        {
+          "etiqueta": "sem 1",
+          "valor": 160000
+        },
+        {
+          "etiqueta": "sem 2",
+          "valor": 320000
+        },
+        {
+          "etiqueta": "sem 3",
+          "valor": 480000
+        },
+        {
+          "etiqueta": "sem 4",
+          "valor": 640000
+        }
+      ],
+      "total": "$640.000 al mes",
+      "duracion_s": 4.57,
+      "narracion": "Y en un mes, se acumula: más de seiscientos mil pesos."
+    },
+    {
+      "componente": "comparacion",
+      "titulo": "Lo mismo, pero *ordenado*",
+      "izquierda": {
+        "titulo": "A mano",
+        "items": [
+          "Contestás cuando podés",
+          "Turnos pisados",
+          "Nadie confirma"
+        ]
+      },
+      "derecha": {
+        "titulo": "Agenda online",
+        "items": [
+          "Reserva sola, 24 h",
+          "Ve los horarios libres",
+          "Recordatorio automático"
+        ]
+      },
+      "duracion_s": 7.91,
+      "narracion": "Con una agenda online, el cliente ve los horarios libres, reserva solo a cualquier hora, y le llega el recordatorio."
+    },
+    {
+      "componente": "cierre",
+      "cta": "¿Te pasa? *Escribinos*",
+      "duracion_s": 3.83,
+      "narracion": "Si te pasa, escribinos y vemos qué te conviene."
+    }
+  ],
+  "audio": {
+    "archivo": "voz-v1.mp3",
+    "palabras": [
+      {
+        "w": "Te",
+        "t": 0.2
+      },
+      {
+        "w": "escriben",
+        "t": 0.57
+      },
+      {
+        "w": "para",
+        "t": 0.94
+      },
+      {
+        "w": "pedir",
+        "t": 1.31
+      },
+      {
+        "w": "un",
+        "t": 1.68
+      },
+      {
+        "w": "turno,",
+        "t": 2.05
+      },
+      {
+        "w": "y",
+        "t": 2.42
+      },
+      {
+        "w": "contestás",
+        "t": 2.79
+      },
+      {
+        "w": "dos",
+        "t": 3.16
+      },
+      {
+        "w": "horas",
+        "t": 3.53
+      },
+      {
+        "w": "después.",
+        "t": 3.9
+      },
+      {
+        "w": "Para",
+        "t": 4.77
+      },
+      {
+        "w": "ese",
+        "t": 5.14
+      },
+      {
+        "w": "momento,",
+        "t": 5.51
+      },
+      {
+        "w": "ya",
+        "t": 5.88
+      },
+      {
+        "w": "reservó",
+        "t": 6.25
+      },
+      {
+        "w": "en",
+        "t": 6.62
+      },
+      {
+        "w": "otro",
+        "t": 6.99
+      },
+      {
+        "w": "lado.",
+        "t": 7.36
+      },
+      {
+        "w": "Si",
+        "t": 8.23
+      },
+      {
+        "w": "te",
+        "t": 8.6
+      },
+      {
+        "w": "pasa",
+        "t": 8.97
+      },
+      {
+        "w": "cuatro",
+        "t": 9.34
+      },
+      {
+        "w": "veces",
+        "t": 9.71
+      },
+      {
+        "w": "por",
+        "t": 10.08
+      },
+      {
+        "w": "día,",
+        "t": 10.45
+      },
+      {
+        "w": "con",
+        "t": 10.82
+      },
+      {
+        "w": "turnos",
+        "t": 11.19
+      },
+      {
+        "w": "de",
+        "t": 11.56
+      },
+      {
+        "w": "ocho",
+        "t": 11.93
+      },
+      {
+        "w": "mil",
+        "t": 12.3
+      },
+      {
+        "w": "pesos,",
+        "t": 12.67
+      },
+      {
+        "w": "son",
+        "t": 13.04
+      },
+      {
+        "w": "treinta",
+        "t": 13.42
+      },
+      {
+        "w": "y",
+        "t": 13.79
+      },
+      {
+        "w": "dos",
+        "t": 14.16
+      },
+      {
+        "w": "mil",
+        "t": 14.53
+      },
+      {
+        "w": "pesos",
+        "t": 14.9
+      },
+      {
+        "w": "que",
+        "t": 15.27
+      },
+      {
+        "w": "no",
+        "t": 15.64
+      },
+      {
+        "w": "entran.",
+        "t": 16.01
+      },
+      {
+        "w": "Y",
+        "t": 16.88
+      },
+      {
+        "w": "en",
+        "t": 17.25
+      },
+      {
+        "w": "un",
+        "t": 17.62
+      },
+      {
+        "w": "mes,",
+        "t": 17.99
+      },
+      {
+        "w": "se",
+        "t": 18.36
+      },
+      {
+        "w": "acumula:",
+        "t": 18.73
+      },
+      {
+        "w": "más",
+        "t": 19.1
+      },
+      {
+        "w": "de",
+        "t": 19.47
+      },
+      {
+        "w": "seiscientos",
+        "t": 19.84
+      },
+      {
+        "w": "mil",
+        "t": 20.21
+      },
+      {
+        "w": "pesos.",
+        "t": 20.58
+      },
+      {
+        "w": "Con",
+        "t": 21.45
+      },
+      {
+        "w": "una",
+        "t": 21.82
+      },
+      {
+        "w": "agenda",
+        "t": 22.19
+      },
+      {
+        "w": "online,",
+        "t": 22.56
+      },
+      {
+        "w": "el",
+        "t": 22.93
+      },
+      {
+        "w": "cliente",
+        "t": 23.3
+      },
+      {
+        "w": "ve",
+        "t": 23.67
+      },
+      {
+        "w": "los",
+        "t": 24.04
+      },
+      {
+        "w": "horarios",
+        "t": 24.41
+      },
+      {
+        "w": "libres,",
+        "t": 24.78
+      },
+      {
+        "w": "reserva",
+        "t": 25.15
+      },
+      {
+        "w": "solo",
+        "t": 25.52
+      },
+      {
+        "w": "a",
+        "t": 25.89
+      },
+      {
+        "w": "cualquier",
+        "t": 26.26
+      },
+      {
+        "w": "hora,",
+        "t": 26.64
+      },
+      {
+        "w": "y",
+        "t": 27.01
+      },
+      {
+        "w": "le",
+        "t": 27.38
+      },
+      {
+        "w": "llega",
+        "t": 27.75
+      },
+      {
+        "w": "el",
+        "t": 28.12
+      },
+      {
+        "w": "recordatorio.",
+        "t": 28.49
+      },
+      {
+        "w": "Si",
+        "t": 29.36
+      },
+      {
+        "w": "te",
+        "t": 29.73
+      },
+      {
+        "w": "pasa,",
+        "t": 30.1
+      },
+      {
+        "w": "escribinos",
+        "t": 30.47
+      },
+      {
+        "w": "y",
+        "t": 30.84
+      },
+      {
+        "w": "vemos",
+        "t": 31.21
+      },
+      {
+        "w": "qué",
+        "t": 31.58
+      },
+      {
+        "w": "te",
+        "t": 31.95
+      },
+      {
+        "w": "conviene.",
+        "t": 32.32
+      }
+    ]
+  }
+}

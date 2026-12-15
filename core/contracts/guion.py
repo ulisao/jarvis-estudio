@@ -18,7 +18,8 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 REEL_MIN_S = 15
-REEL_MAX_S = 30
+REEL_MAX_S = 60
+SOLO_REEL = ("numero", "frase", "tarjeta", "barras", "comparacion")  # escenas animadas
 CARRUSEL_MIN = 3
 CARRUSEL_MAX = 8
 HISTORIA_MIN = 1
@@ -46,7 +47,7 @@ def _load() -> tuple[dict[str, Any], Draft202012Validator, dict[str, Draft202012
     raiz["properties"]["escenas"]["items"] = {"type": "object"}
     porcomp = {
         name: Draft202012Validator({"$defs": defs, "$ref": f"#/$defs/{name}"})
-        for name in ("portada", "placa", "celular", "captura", "cierre")
+        for name in ("portada", "placa", "celular", "captura", "cierre", *SOLO_REEL)
     }
     return schema, Draft202012Validator(raiz), porcomp
 
@@ -121,7 +122,7 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
                     continue
                 if "duracion_s" not in esc:
                     agregar([f'escena {i + 1}: en un reel falta "duracion_s"'])
-                if "subtitulo" not in esc:
+                if "subtitulo" not in esc and not data.get("audio"):
                     agregar([f'escena {i + 1}: en un reel falta "subtitulo"'])
                 d = esc.get("duracion_s")
                 if isinstance(d, (int, float)) and not isinstance(d, bool):
@@ -132,20 +133,27 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
             for i, esc in enumerate(escenas):
                 if not isinstance(esc, dict):
                     continue
-                for campo in ("duracion_s", "subtitulo"):
+                for campo in ("duracion_s", "subtitulo", "narracion"):
                     if campo in esc:
                         agregar([f'escena {i + 1}: un carrusel no admite "{campo}"'])
+                if esc.get("componente") in SOLO_REEL:
+                    agregar([f'escena {i + 1}: el componente "{esc["componente"]}" es solo para reels'])
             if not CARRUSEL_MIN <= len(escenas) <= CARRUSEL_MAX:
                 agregar([f"carrusel: tiene {len(escenas)} escenas y debe tener entre {CARRUSEL_MIN} y {CARRUSEL_MAX}"])
         elif formato == "historia":
             for i, esc in enumerate(escenas):
                 if not isinstance(esc, dict):
                     continue
-                for campo in ("duracion_s", "subtitulo"):
+                for campo in ("duracion_s", "subtitulo", "narracion"):
                     if campo in esc:
                         agregar([f'escena {i + 1}: una historia no admite "{campo}"'])
+                if esc.get("componente") in SOLO_REEL:
+                    agregar([f'escena {i + 1}: el componente "{esc["componente"]}" es solo para reels'])
             if not HISTORIA_MIN <= len(escenas) <= HISTORIA_MAX:
                 agregar([f"historia: tiene {len(escenas)} escenas y debe tener entre {HISTORIA_MIN} y {HISTORIA_MAX}"])
+
+        if formato != "reel" and "audio" in data:
+            agregar(['guion: solo un reel lleva "audio"'])
 
         if formato in ("reel", "carrusel"):
             for i, esc in enumerate(escenas):

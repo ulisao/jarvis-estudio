@@ -22,7 +22,7 @@ export const Historia: React.FC<Guion> = (guion) => {
   const e = guion.escenas[i];
   const etiquetaGlobal =
     guion.escenas.find((x) => x.componente === "portada")?.etiqueta ?? "Estudio Baretta";
-  const layout = { ...base, contenidoBottom: e.sticker ? 1060 : base.contenidoBottom };
+  const layout = { ...base, contenidoBottom: "sticker" in e && e.sticker ? 1060 : base.contenidoBottom };
 
   return (
     <AbsoluteFill>

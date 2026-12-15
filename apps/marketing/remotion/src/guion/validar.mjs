@@ -13,7 +13,9 @@ addFormats(ajv);
 const validarSchema = ajv.compile(SCHEMA);
 
 export const REEL_MIN_S = 15;
-export const REEL_MAX_S = 30;
+export const REEL_MAX_S = 60;
+// Escenas animadas (estilo motion): solo en un reel.
+export const SOLO_REEL = ["numero", "frase", "tarjeta", "barras", "comparacion"];
 export const CARRUSEL_MIN = 3;
 export const CARRUSEL_MAX = 8;
 export const HISTORIA_MIN = 1;
@@ -89,6 +91,9 @@ export function grabacionesReferidas(guion) {
  * (`carpeta` = `<media>/marketing/<pieza>/<version>`; the recording is one level up), else null.
  */
 export function errorGrabacion(guion, carpeta) {
+  const voz = guion && typeof guion === "object" ? guion.audio?.archivo : undefined;
+  if (typeof voz === "string" && !existsSync(join(dirname(carpeta), voz)))
+    return `la voz "${voz}" no existe en la carpeta de la pieza`;
   for (const nombre of grabacionesReferidas(guion)) {
     if (!existsSync(join(dirname(carpeta), nombre)))
       return `el asset "${nombre}" no existe: subí la grabación de esta pieza antes de generar`;
@@ -127,7 +132,8 @@ export function validarGuion(guion, opciones = {}) {
         if (!e || typeof e !== "object") return;
         if (e.duracion_s === undefined)
           errores.push(`escena ${i + 1}: en un reel falta "duracion_s"`);
-        if (e.subtitulo === undefined)
+        // Con voz (audio) los subtítulos salen de la narración palabra por palabra.
+        if (e.subtitulo === undefined && !guion.audio)
           errores.push(`escena ${i + 1}: en un reel falta "subtitulo"`);
         if (typeof e.duracion_s === "number") total += e.duracion_s;
       });
@@ -138,10 +144,12 @@ export function validarGuion(guion, opciones = {}) {
     } else if (formato === "carrusel") {
       escenas.forEach((e, i) => {
         if (!e || typeof e !== "object") return;
-        for (const campo of ["duracion_s", "subtitulo"]) {
+        for (const campo of ["duracion_s", "subtitulo", "narracion"]) {
           if (e[campo] !== undefined)
             errores.push(`escena ${i + 1}: un carrusel no admite "${campo}"`);
         }
+        if (SOLO_REEL.includes(e.componente))
+          errores.push(`escena ${i + 1}: el componente "${e.componente}" es solo para reels`);
       });
       if (escenas.length < CARRUSEL_MIN || escenas.length > CARRUSEL_MAX)
         errores.push(
@@ -150,16 +158,20 @@ export function validarGuion(guion, opciones = {}) {
     } else if (formato === "historia") {
       escenas.forEach((e, i) => {
         if (!e || typeof e !== "object") return;
-        for (const campo of ["duracion_s", "subtitulo"]) {
+        for (const campo of ["duracion_s", "subtitulo", "narracion"]) {
           if (e[campo] !== undefined)
             errores.push(`escena ${i + 1}: una historia no admite "${campo}"`);
         }
+        if (SOLO_REEL.includes(e.componente))
+          errores.push(`escena ${i + 1}: el componente "${e.componente}" es solo para reels`);
       });
       if (escenas.length < HISTORIA_MIN || escenas.length > HISTORIA_MAX)
         errores.push(
           `historia: tiene ${escenas.length} escenas y debe tener entre ${HISTORIA_MIN} y ${HISTORIA_MAX}`,
         );
     }
+
+    if (formato !== "reel" && guion.audio !== undefined) errores.push(`guion: solo un reel lleva "audio"`);
 
     if (formato === "reel" || formato === "carrusel") {
       escenas.forEach((e, i) => {
