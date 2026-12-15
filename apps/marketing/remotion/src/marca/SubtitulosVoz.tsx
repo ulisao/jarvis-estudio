@@ -21,13 +21,19 @@ export function agrupar(palabras: Audio["palabras"]): { desde: number; palabras:
   return grupos;
 }
 
-/** Reel with voice: the caption follows the narration and lights up the word being said. */
-export const SubtitulosVoz: React.FC<{ audio: Audio }> = ({ audio }) => {
+/**
+ * Reel with voice: the caption follows the narration and lights up the word being said.
+ * `ocultar`: frame ranges [from, to) of scenes whose on-screen text already says what the voice says
+ * (decided in Python, `audio.sin_subtitulos`): no caption there.
+ */
+export const SubtitulosVoz: React.FC<{ audio: Audio; ocultar?: [number, number][] }> = ({ audio, ocultar = [] }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const { layout } = useEscena();
   const t = frame / fps;
-  const grupos = agrupar(audio.palabras);
+  const oculto = (f: number) => ocultar.some(([a, b]) => f >= a && f < b);
+  if (oculto(frame)) return null;
+  const grupos = agrupar(audio.palabras.filter((p) => !oculto(Math.round(p.t * fps))));
   let idx = -1;
   for (let i = 0; i < grupos.length; i++) if (grupos[i].desde <= t) idx = i;
   if (idx < 0) return null;

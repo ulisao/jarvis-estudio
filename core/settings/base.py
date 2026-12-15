@@ -359,11 +359,17 @@ INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
 # Publicar en Instagram lo aprobado (apps/marketing/publicar.py). false: lo aprobado queda programado
 # pero no se sube (hasta tener el permiso instagram_content_publish y la ruta /ig/ en el túnel).
 IG_PUBLICAR_ACTIVO = env_bool("IG_PUBLICAR_ACTIVO", False)
-# Voz de los reels animados (apps/marketing/voz.py), gratis: "piper" = voz local con acento argentino
-# (se baja sola la primera vez, ~115 MB), "google" = Google Cloud TTS Chirp 3 HD (gratis hasta 1 M de
-# caracteres/mes, necesita GOOGLE_TTS_API_KEY), vacío = sin voz (subtítulos). Los tiempos de cada
-# palabra salen de Whisper local (VIDEO_WHISPER_MODELO).
-VOZ_MOTOR = env_or("VOZ_MOTOR", "piper")
+# Voz de los reels animados (apps/marketing/voz.py), gratis: "auto" = Gemini si hay GEMINI_API_KEY
+# (capa gratis de AI Studio, la más expresiva), si no o si falla Piper; "gemini"; "piper" = voz local
+# con acento argentino (se baja sola, ~115 MB); "google" = Cloud TTS Chirp 3 HD (GOOGLE_TTS_API_KEY);
+# vacío = sin voz (subtítulos). Los tiempos de cada palabra salen de Whisper local.
+VOZ_MOTOR = env_or("VOZ_MOTOR", "auto")
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+GEMINI_TTS_MODELO = env_or("GEMINI_TTS_MODELO", "gemini-3.1-flash-tts-preview")
+GEMINI_TTS_VOZ = env_or("GEMINI_TTS_VOZ", "Puck")
+VOZ_ESTILO = env_or("VOZ_ESTILO", "")  # vacío: locutor argentino de reels, con energía (voz.ESTILO)
+# Escenas donde el texto en pantalla ya cubre esta parte de lo que dice la voz van sin subtítulos.
+VOZ_UMBRAL_SIN_SUBTITULOS = float(env_or("VOZ_UMBRAL_SIN_SUBTITULOS", "0.7"))
 VOZ_PIPER_MODELO = env_or("VOZ_PIPER_MODELO", "es_AR-daniela-high")
 VOZ_PIPER_VELOCIDAD = float(env_or("VOZ_PIPER_VELOCIDAD", "0.95"))  # <1 más rápido
 VOZ_MODELOS_DIR = env_or("VOZ_MODELOS_DIR", str(BASE_DIR / ".cache" / "piper"))

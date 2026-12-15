@@ -119,7 +119,7 @@ export type Escena =
   | Lista;
 
 /** Voz del reel: archivo (copiado al bundle por el render) y el inicio en segundos de cada palabra. */
-export type Audio = { archivo: string; palabras: { w: string; t: number }[] };
+export type Audio = { archivo: string; palabras: { w: string; t: number }[]; sin_subtitulos?: number[] };
 
 export type Guion = {
   version: 1;
