@@ -182,3 +182,19 @@ corre después del plan del lunes (toda la semana) y todos los días a las **13:
 pasado). Lugar sin pieza → toma una del banco o pide una idea de ese formato; pieza sin render → la genera;
 render fallido → reintenta con el error como feedback, hasta `PREPARAR_INTENTOS_DIA` (3) veces por pieza y
 por día. Lo que no pudo dejar listo aparece en los avisos del panel.
+
+## Reels automáticos (2026-12)
+
+Cada semana el plan tiene `PLAN_REELS_POR_SEMANA` (3) reels: `PLAN_REELS_ANIMADOS_POR_SEMANA` (2) los hace
+Jarvis solos y el resto son **hablados** (los grabás vos el finde: los guiones llegan el **viernes** a las 10).
+
+Reel animado: Sonnet escribe un guion de 25 a 45 s con escenas animadas (número que cuenta, tarjeta, barras,
+comparación) y la `narracion` de cada escena; ElevenLabs la locuta con el tiempo de cada palabra
+(`voz.py`), las escenas se ajustan a la voz y Remotion renderiza `reel.mp4` con subtítulos palabra por
+palabra. Queda para aprobar como cualquier pieza y, aprobado, sube como reel a su hora.
+
+- Costo: guion ~USD 0,05 (Sonnet) + voz ~USD 0,04 por reel. ElevenLabs Starter (USD 6/mes, 75.000
+  caracteres) alcanza para ~150 reels. Tope propio `ELEVENLABS_TOPE_MENSUAL_USD` (6).
+- Sin `ELEVENLABS_API_KEY`/`ELEVENLABS_VOICE_ID`, o si la voz falla, el reel sale sin voz y con la
+  narración como subtítulo (avisa en el panel).
+- Un lugar de reel hablado sin guion lo completa Jarvis con un reel animado.

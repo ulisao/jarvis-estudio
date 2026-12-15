@@ -656,14 +656,14 @@ def test_reel_sin_render_no_tiene_generar(staff_client, media):
     assert 'data-accion="generar"' not in html and "Generar" not in html
 
 
-def test_reel_viejo_se_ve_pero_sin_generar_ni_rehacer(staff_client, media):
+def test_reel_se_ve_con_video_y_se_puede_generar(staff_client, media):
     p = pieza(formato="reel")
     render(p, media=media)
     html = ficha(staff_client, p).content.decode()
-    assert "<video controls" in html and 'data-accion="generar"' not in html and "Rehacer" not in html
+    assert "<video controls" in html and 'data-accion="generar"' in html
 
 
-def test_generar_reel_devuelve_400_y_no_encola(staff_client, media, encolado):
-    p = pieza(formato="reel")
+def test_generar_post_devuelve_400_y_no_encola(staff_client, media, encolado):
+    p = pieza(formato="post")
     assert staff_client.post(reverse("panel:pieza_generar", args=[p.pk])).status_code == 400
     assert encolado == [] and not RenderPieza.objects.filter(pieza=p).exists()

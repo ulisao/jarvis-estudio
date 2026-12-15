@@ -35,10 +35,10 @@ def gastar(total):
 @pytest.mark.parametrize(
     "gastado, permitidos",
     [
-        ("8.99", {"anthropic:haiku", "apify", *NO_HAIKU}),
-        ("9.00", {"anthropic:haiku", "apify"}),
-        ("9.99", {"anthropic:haiku", "apify"}),
-        ("10.00", {"apify"}),
+        ("8.99", {"anthropic:haiku", "apify", "elevenlabs", *NO_HAIKU}),
+        ("9.00", {"anthropic:haiku", "apify", "elevenlabs"}),
+        ("9.99", {"anthropic:haiku", "apify", "elevenlabs"}),
+        ("10.00", {"apify", "elevenlabs"}),
     ],
 )
 def test_escenarios_de_degradacion(gastado, permitidos):
@@ -125,6 +125,7 @@ def test_month_by_provider():
         "google_places": Decimal("0"),
         "vapi": Decimal("0"),
         "apify": Decimal("0"),
+        "elevenlabs": Decimal("0"),
     }
     costs.track("anthropic:haiku", "brief", "0.10")
     costs.track("anthropic:sonnet", "fabrica", "0.25")
@@ -135,6 +136,7 @@ def test_month_by_provider():
         "google_places": Decimal("0"),
         "vapi": Decimal("0.6"),
         "apify": Decimal("0"),
+        "elevenlabs": Decimal("0"),
     }
     assert all(isinstance(v, Decimal) for v in by.values())
     assert costs.month_total() == Decimal("0.95")

@@ -65,11 +65,12 @@ def test_registry_pieza_renderer(settings):
         registry.reset()
 
 
-def test_validar_idea_rechaza_reel_y_minimal_ideas_no_lo_usa():
+def test_validar_idea_acepta_reel_animado():
     from core.contracts.fakes import minimal_ideas
     from core.contracts.ideas import FORMATOS, validar_idea
 
-    assert FORMATOS == ("carrusel", "historia")
+    assert FORMATOS == ("carrusel", "historia", "reel")
     ideas = minimal_ideas(6)
-    assert all(validar_idea(i) == [] for i in ideas) and {i["formato"] for i in ideas} == {"carrusel", "historia"}
-    assert validar_idea({**ideas[0], "formato": "reel"}) == ["formato: valor no permitido (válidos: carrusel, historia)"]
+    assert all(validar_idea(i) == [] for i in ideas)
+    assert validar_idea({**ideas[0], "formato": "reel"}) == []
+    assert validar_idea({**ideas[0], "formato": "post"}) == ["formato: valor no permitido (válidos: carrusel, historia, reel)"]

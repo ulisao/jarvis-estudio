@@ -32,7 +32,7 @@ def _settings(**extra):
 def test_defaults():
     s = _settings()
     assert s["activo"] is False and s["tope"] == 3.0
-    assert s["url"] == "http://render:3000" and s["timeout"] == 600
+    assert s["url"] == "http://render:3000" and s["timeout"] == 1500
     assert "apps.marketing" in s["apps"]
     assert s["ports"]["pieza_renderer"] == "apps.marketing.renderer.HttpPiezaRenderer"
 

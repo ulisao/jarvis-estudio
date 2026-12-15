@@ -245,7 +245,8 @@ CELERY_BEAT_SCHEDULE: dict = {
     },
     "marketing_guiones_reels": {
         "task": "apps.marketing.tasks.guiones_reels_semana",
-        "schedule": crontab(hour=8, minute=20, day_of_week="mon"),
+        # Viernes: Ulises graba los reels hablados el fin de semana para la semana que viene.
+        "schedule": crontab(hour=10, minute=0, day_of_week="fri"),
     },
     "marketing_piezas_semana": {
         "task": "apps.marketing.tasks.generar_piezas_semana",
@@ -330,7 +331,7 @@ MARKETING_ACTIVO = env_bool("MARKETING_ACTIVO", False)
 MARKETING_TOPE_MENSUAL_USD = float(env_or("MARKETING_TOPE_MENSUAL_USD", "3"))
 MARKETING_IDEAS_POR_SEMANA = int(env_or("MARKETING_IDEAS_POR_SEMANA", "5"))
 MARKETING_RENDER_URL = env_or("MARKETING_RENDER_URL", "http://render:3000")
-MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "600"))
+MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "1500"))  # un reel de 45 s en ARM tarda minutos
 # Radar de competencia (2026-12): cada domingo lee con Apify los últimos 12 posts de las cuentas de
 # referencia (admin -> Cuentas de referencia), marca los que rinden muy por encima de la mediana de su
 # cuenta y Sonnet escribe un brief que llega por Telegram y alimenta las ideas del lunes.
@@ -349,6 +350,12 @@ INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
 # Publicar en Instagram lo aprobado (apps/marketing/publicar.py). false: lo aprobado queda programado
 # pero no se sube (hasta tener el permiso instagram_content_publish y la ruta /ig/ en el túnel).
 IG_PUBLICAR_ACTIVO = env_bool("IG_PUBLICAR_ACTIVO", False)
+# Voz de los reels animados (apps/marketing/voz.py): ElevenLabs con tiempos por palabra. Sin clave el
+# reel sale sin voz, con subtítulos. Tope propio aparte del de Anthropic (plan Starter ≈ USD 6/mes).
+ELEVENLABS_API_KEY = env("ELEVENLABS_API_KEY", default="")
+ELEVENLABS_VOICE_ID = env_or("ELEVENLABS_VOICE_ID", "")
+ELEVENLABS_MODEL = env_or("ELEVENLABS_MODEL", "eleven_multilingual_v2")
+ELEVENLABS_TOPE_MENSUAL_USD = float(env_or("ELEVENLABS_TOPE_MENSUAL_USD", "6"))
 # Contenido completo (2026-12): guiones de reels hablados (Sonnet, lunes), piezas renderizadas
 # solas desde el banco de ideas, edición de videos crudos (FFmpeg + faster-whisper, local, sin
 # costo de API) y entrega semanal en una carpeta de Google Drive (usa el OAuth de Google Calendar
@@ -373,8 +380,10 @@ VIDEO_CAPTION_ACTIVO = env_bool("VIDEO_CAPTION_ACTIVO", True)
 # Equipo de marketing (2026-12): plan semanal (lunes 08:50) con días, horas y formato por lugar
 # (apps/marketing/plan.py + calendario.py) y radar de virales por hashtag dentro del radar del
 # domingo (apps/marketing/tendencias.py, Apify ~USD 0,16 por semana con los defaults).
-PLAN_FEED_POR_SEMANA = int(env_or("PLAN_FEED_POR_SEMANA", "4"))
-PLAN_REELS_POR_SEMANA = int(env_or("PLAN_REELS_POR_SEMANA", "2"))
+PLAN_FEED_POR_SEMANA = int(env_or("PLAN_FEED_POR_SEMANA", "5"))
+PLAN_REELS_POR_SEMANA = int(env_or("PLAN_REELS_POR_SEMANA", "3"))
+# De los reels, cuántos son animados con voz (los hace Jarvis); el resto son hablados (los grabás vos).
+PLAN_REELS_ANIMADOS_POR_SEMANA = int(env_or("PLAN_REELS_ANIMADOS_POR_SEMANA", "2"))
 PLAN_HISTORIAS_POR_SEMANA = int(env_or("PLAN_HISTORIAS_POR_SEMANA", "3"))
 CALENDARIO_DIAS = int(env_or("CALENDARIO_DIAS", "120"))
 TENDENCIAS_ACTIVO = env_bool("TENDENCIAS_ACTIVO", True)
