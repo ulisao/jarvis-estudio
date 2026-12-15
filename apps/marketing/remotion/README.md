@@ -140,3 +140,29 @@ Con voz, el guion trae `audio: {archivo: "voz-vN.mp3", palabras: [{w, t}]}` (el 
 de la pieza, al lado de `grabacion.mp4`) y cada escena su `narracion`: el reel suena con esa voz y los
 subtítulos siguen la narración palabra por palabra (no hace falta `subtitulo`). Duración total: 15 a 60 s.
 Ejemplo: `ejemplos/reel-voz-turnos.json`.
+
+## Motion design: escenas de producto, efectos y transiciones (2026-12)
+
+Más escenas solo para reels (`src/marca/MotionUI.tsx`), elegidas por lo que la escena tiene que
+**hacer** en la historia (el prompt del guion tiene la tabla):
+
+| Escena | Qué muestra |
+| --- | --- |
+| `chat` | Una conversación de WhatsApp que se escribe sola: el negocio "escribe…" antes de contestar. `encabezado`, `arriba`, 2–6 `mensajes` `{de: cliente\|negocio, texto, hora}`. |
+| `pasos` | 2–5 pasos que se encienden sobre un riel con el degradé. `automatico: true` cierra con la píldora "Todo automático". |
+| `navegador` | Una web o sistema en una ventana que entra en perspectiva y escribe su `url`. Con `imagen` (captura real) hace scroll lento; sin imagen arma una interfaz (`titulo`, `filas`, `boton`) y un cursor le hace clic. |
+| `lista` | Tareas que aparecen y después se tachan (`accion: tachar`, lo manual) o se tildan (`tildar`). |
+
+- `frase` suma `efecto`: `palabras` (como antes), `mascara` (cada palabra sube detrás de una máscara)
+  o `escala` (entra grande y desenfocada y se asienta), para el golpe del gancho.
+- `transicion` por escena (solo reel): cómo **sale** la escena. `fundido` (por defecto), `deslizar`,
+  `zoom` (empuja con desenfoque) o `barrido` (una línea del espectro barre la pantalla).
+- `concepto` (solo reel): la dirección creativa en una frase. No se renderiza; se ve en *Aprobar*.
+- Todo el movimiento sale de `MOVIMIENTO` en `src/marca/tokens.ts`: la curva firma de DESIGN.md
+  (`cubic-bezier(0.19, 1, 0.22, 1)`) y pocas duraciones (entrada, escalón, salida, tipeo).
+
+Ejemplo con todo: `ejemplos/reel-motion-consultas.json` (`node scripts/render.mjs` o `scripts/stills.mjs`).
+
+Después de cada render el worker revisa los archivos (`apps/marketing/calidad.py`): tamaño de las placas,
+y en el reel 1080×1920, 30 fps, duración del guion ±1,5 s y audio si tiene voz. Si algo falla el render
+queda `fallido` con el motivo, nunca `listo` (`MARKETING_CONTROL_CALIDAD=false` lo apaga).

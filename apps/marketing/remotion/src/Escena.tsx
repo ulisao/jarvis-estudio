@@ -4,6 +4,7 @@ import type { Escena as EscenaT } from "./guion/tipos";
 import { Captura } from "./marca/Captura";
 import { Barras, Comparacion, Frase, Numero, Tarjeta } from "./marca/Motion";
 import { Celular } from "./marca/Celular";
+import { Chat, Lista, Navegador, Pasos } from "./marca/MotionUI";
 import { Cierre } from "./marca/Cierre";
 import { Placa } from "./marca/Placa";
 import { Portada } from "./marca/Portada";
@@ -42,6 +43,18 @@ export const Escena: React.FC<{ e: EscenaT; conVoz?: boolean }> = ({ e, conVoz }
       break;
     case "comparacion":
       cuerpo = <Comparacion e={e} />;
+      break;
+    case "chat":
+      cuerpo = <Chat e={e} />;
+      break;
+    case "pasos":
+      cuerpo = <Pasos e={e} />;
+      break;
+    case "navegador":
+      cuerpo = <Navegador e={e} />;
+      break;
+    case "lista":
+      cuerpo = <Lista e={e} />;
       break;
   }
   return (

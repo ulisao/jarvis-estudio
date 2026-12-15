@@ -227,6 +227,61 @@ test("escenas animadas solo en reels", () => {
   rechaza(g, "solo para reels");
 });
 
+// --- motion design (2026-12): chat, pasos, navegador, lista, efectos y transiciones ---------------
+
+const motion = () => leer("reel-motion-consultas.json");
+
+test("el reel de motion design valida", () => {
+  assert.deepEqual(validarGuion(motion()).errores, []);
+});
+
+test("las escenas nuevas son solo para reels", () => {
+  for (const comp of ["chat", "pasos", "navegador", "lista"]) {
+    const g = carrusel();
+    const esc = motion().escenas.find((e) => e.componente === comp);
+    for (const k of ["duracion_s", "narracion", "transicion"]) delete esc[k];
+    g.escenas[1] = esc;
+    rechaza(g, `"${comp}" es solo para reels`);
+  }
+});
+
+test("transicion y concepto solo en un reel", () => {
+  const g = carrusel();
+  g.escenas[0].transicion = "zoom";
+  rechaza(g, 'no admite "transicion"');
+  const h = carrusel();
+  h.concepto = "algo";
+  rechaza(h, 'solo un reel lleva "concepto"');
+});
+
+test("rechaza una transición o un efecto desconocidos", () => {
+  const g = motion();
+  g.escenas[0].transicion = "espiral";
+  rechaza(g, "valor no permitido");
+  const h = motion();
+  h.escenas[0].efecto = "rebote";
+  rechaza(h, "valor no permitido");
+});
+
+test("el navegador necesita imagen o titulo y una url simple", () => {
+  const g = motion();
+  const nav = g.escenas.find((e) => e.componente === "navegador");
+  delete nav.titulo;
+  rechaza(g, 'necesita "imagen" o "titulo"');
+  const h = motion();
+  h.escenas.find((e) => e.componente === "navegador").url = "javascript:alert(1)";
+  rechaza(h, "formato inválido");
+});
+
+test("el chat valida quién habla y la hora", () => {
+  const g = motion();
+  g.escenas.find((e) => e.componente === "chat").mensajes[0].de = "bot";
+  rechaza(g, "valor no permitido");
+  const h = motion();
+  h.escenas.find((e) => e.componente === "chat").mensajes[0].hora = "tarde";
+  rechaza(h, "formato inválido");
+});
+
 test("audio.sin_subtitulos: escenas donde la pantalla ya dice lo de la voz", () => {
   const g = JSON.parse(readFileSync(new URL("../ejemplos/reel-voz-turnos.json", import.meta.url), "utf8"));
   g.audio.sin_subtitulos = [0, 2];

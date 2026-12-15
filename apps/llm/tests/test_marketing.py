@@ -74,7 +74,7 @@ def test_guion_valido_devuelve_data_y_costo(db):
     assert call["tool_choice"] == {"type": "tool", "name": "guion_pieza"}
     cost = ApiCost.objects.get()
     assert (cost.proveedor, cost.concepto) == ("anthropic", "marketing_guion")
-    assert cost.metadata["modelo"] == "sonnet" and cost.metadata["prompt_version"] == 3
+    assert cost.metadata["modelo"] == "sonnet" and cost.metadata["prompt_version"] == 4
     assert float(cost.usd) == pytest.approx(out.usd)
 
 
@@ -132,7 +132,7 @@ def test_guion_piezas_existentes_en_el_mensaje_y_prompt_las_prohibe(db):
 
 def test_guion_prompt_cubre_el_playbook(db):
     p = marketing.load_guion_prompt()
-    assert p.version == 3
+    assert p.version == 4
     for clave in ("sticker", "historia", "es_demo", "Voseo", "[ Proyectos ]", "Nunca inventes", "Checklist"):
         assert clave in p.text, clave
     # Reels animados con voz (2026-12): narración, números en palabras, escenas animadas.
@@ -316,3 +316,16 @@ def test_ideas_schema_y_prompt_con_reel_animado(db):
     props = marketing.ideas_tool(5)["input_schema"]["properties"]["ideas"]["items"]["properties"]
     assert props["formato"]["enum"] == ["carrusel", "historia", "reel"]
     assert "reel animado con voz" in marketing.load_ideas_prompt().text
+
+
+def test_guion_prompt_explica_las_escenas_de_motion_design():
+    texto = marketing.load_guion_prompt().text
+    for clave in ("`chat`", "`pasos`", "`navegador`", "`lista`", "`concepto`", "`transicion`", "efecto"):
+        assert clave in texto
+
+
+def test_guion_tool_incluye_las_escenas_nuevas():
+    schema = marketing.guion_tool()["input_schema"]
+    refs = {x["$ref"].rsplit("/", 1)[-1] for x in schema["properties"]["escenas"]["items"]["oneOf"]}
+    assert {"chat", "pasos", "navegador", "lista"} <= refs
+    assert "concepto" in schema["properties"]

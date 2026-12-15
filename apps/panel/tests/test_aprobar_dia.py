@@ -99,3 +99,12 @@ def test_rechazar_pide_otra_version(staff_client, settings, monkeypatch):
 
 def test_solo_staff(user_client):
     assert user_client.get(URL).status_code == 302
+
+
+@freeze_time(AHORA)
+def test_muestra_el_concepto_visual_del_reel(staff_client):
+    _, render = _pieza(formato="reel")
+    render.guion = {"caption": "c", "concepto": "La noche de un comercio contada desde el chat"}
+    render.save()
+    html = staff_client.get(URL).content.decode()
+    assert "La noche de un comercio contada desde el chat" in html

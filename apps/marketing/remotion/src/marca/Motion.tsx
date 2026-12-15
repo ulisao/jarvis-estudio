@@ -7,10 +7,10 @@ import type { Barras as BarrasT, Comparacion as ComparacionT, Frase as FraseT, N
 import { Entra, useEntrada } from "./animacion";
 import { useEscena } from "./contexto";
 import { segmentarEnfasis } from "./enfasis";
-import { COLOR, FUENTE, PILDORA, textoAcento } from "./tokens";
+import { COLOR, FUENTE, MOVIMIENTO, PILDORA, textoAcento } from "./tokens";
 
-const TONO: Record<Tono, string> = { neutro: COLOR.titulo, pierde: "#ff8c9a", gana: "#86e3a9" };
-const VIDRIO: React.CSSProperties = {
+export const TONO: Record<Tono, string> = { neutro: COLOR.titulo, pierde: "#ff8c9a", gana: "#86e3a9" };
+export const VIDRIO: React.CSSProperties = {
   background: "linear-gradient(160deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03))",
   border: "2px solid rgba(255,255,255,0.12)",
   borderRadius: 44,
@@ -18,7 +18,7 @@ const VIDRIO: React.CSSProperties = {
 };
 
 /** Centra el contenido en la banda útil del reel (entre la fila de arriba y los subtítulos). */
-const Centro: React.FC<{ children: React.ReactNode; gap?: number }> = ({ children, gap = 40 }) => {
+export const Centro: React.FC<{ children: React.ReactNode; gap?: number }> = ({ children, gap = 40 }) => {
   const { layout } = useEscena();
   return (
     <div
@@ -47,7 +47,7 @@ export function formatear(n: number, decimales = 0): string {
 }
 
 /** Texto con *énfasis*: las palabras marcadas van en serif itálica con el degradé. */
-const ConEnfasis: React.FC<{ texto: string }> = ({ texto }) => (
+export const ConEnfasis: React.FC<{ texto: string }> = ({ texto }) => (
   <>
     {segmentarEnfasis([texto])[0].map((s, i) =>
       s.enfasis ? (
@@ -116,20 +116,54 @@ export const Numero: React.FC<{ e: NumeroT }> = ({ e }) => {
 export const Frase: React.FC<{ e: FraseT }> = ({ e }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const efecto = e.efecto ?? "palabras";
   const palabras: { w: string; enfasis: boolean }[] = [];
   for (const seg of segmentarEnfasis([e.texto])[0]) {
     for (const w of seg.texto.split(/\s+/).filter(Boolean)) palabras.push({ w, enfasis: seg.enfasis });
   }
   const largo = e.texto.replace(/\*/g, "").length;
   const size = largo <= 28 ? 132 : largo <= 50 ? 112 : 92;
+  const serif = { fontFamily: FUENTE.serif, fontStyle: "italic", fontWeight: 400, ...textoAcento } as const;
+  // "escala": el bloque entra grande y desenfocado y se asienta con la curva firma.
+  const asienta = interpolate(frame, [2, 2 + MOVIMIENTO.entrada + 6], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: MOVIMIENTO.firma,
+  });
+  const bloque: React.CSSProperties =
+    efecto === "escala"
+      ? {
+          opacity: Math.min(1, asienta * 1.6),
+          transform: `scale(${1.32 - 0.32 * asienta})`,
+          transformOrigin: "left center",
+          filter: `blur(${(1 - asienta) * 14}px)`,
+          letterSpacing: `${-0.01 - 0.035 * asienta}em`,
+        }
+      : { letterSpacing: "-0.045em" };
   return (
     <Centro gap={44}>
       {e.chico ? (
         <Entra style={{ fontFamily: FUENTE.mono, fontSize: 34, color: COLOR.etiqueta, letterSpacing: "0.02em" }}>{e.chico}</Entra>
       ) : null}
-      <div style={{ fontFamily: FUENTE.sans, fontWeight: 500, fontSize: size, lineHeight: 1.0, letterSpacing: "-0.045em", color: COLOR.titulo }}>
+      <div style={{ fontFamily: FUENTE.sans, fontWeight: 500, fontSize: size, lineHeight: 1.0, color: COLOR.titulo, ...bloque }}>
         {palabras.map((p, i) => {
-          const s = spring({ frame: frame - 4 - i * 3, fps, config: { damping: 200 }, durationInFrames: 10 });
+          if (efecto === "mascara") {
+            // Cada palabra sube desde atrás de su propia máscara (se lee como líneas que se revelan).
+            const s = interpolate(frame, [3 + i * 2, 3 + i * 2 + MOVIMIENTO.entrada], [0, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+              easing: MOVIMIENTO.firma,
+            });
+            return (
+              <span key={i} style={{ display: "inline-block", overflow: "hidden", verticalAlign: "top", marginRight: "0.24em", paddingBottom: "0.08em" }}>
+                <span style={{ display: "inline-block", transform: `translateY(${(1 - s) * 112}%)`, ...(p.enfasis ? serif : {}) }}>{p.w}</span>
+              </span>
+            );
+          }
+          const s =
+            efecto === "escala"
+              ? 1
+              : spring({ frame: frame - 4 - i * 3, fps, config: { damping: 200 }, durationInFrames: 10 });
           return (
             <span
               key={i}
@@ -138,7 +172,7 @@ export const Frase: React.FC<{ e: FraseT }> = ({ e }) => {
                 marginRight: "0.24em",
                 opacity: s,
                 transform: `translateY(${(1 - s) * 40}px)`,
-                ...(p.enfasis ? { fontFamily: FUENTE.serif, fontStyle: "italic", fontWeight: 400, ...textoAcento } : {}),
+                ...(p.enfasis ? serif : {}),
               }}
             >
               {p.w}

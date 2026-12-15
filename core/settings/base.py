@@ -332,6 +332,8 @@ MARKETING_TOPE_MENSUAL_USD = float(env_or("MARKETING_TOPE_MENSUAL_USD", "3"))
 MARKETING_IDEAS_POR_SEMANA = int(env_or("MARKETING_IDEAS_POR_SEMANA", "5"))
 MARKETING_RENDER_URL = env_or("MARKETING_RENDER_URL", "http://render:3000")
 MARKETING_RENDER_TIMEOUT_S = int(env_or("MARKETING_RENDER_TIMEOUT_S", "1500"))  # un reel de 45 s en ARM tarda minutos
+# Control de calidad del render (apps/marketing/calidad.py): tamaño, fps, duración y audio antes de `listo`.
+MARKETING_CONTROL_CALIDAD = env_bool("MARKETING_CONTROL_CALIDAD", True)
 # Radar de competencia (2026-12): cada domingo lee con Apify los últimos 12 posts de las cuentas de
 # referencia (admin -> Cuentas de referencia), marca los que rinden muy por encima de la mediana de su
 # cuenta y Sonnet escribe un brief que llega por Telegram y alimenta las ideas del lunes.

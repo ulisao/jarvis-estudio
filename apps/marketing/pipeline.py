@@ -24,7 +24,7 @@ from core.contracts import BudgetExceeded, RenderError, registry
 from core.contracts.guion import validar_guion
 from core.contracts.ideas import FORMATOS, OBJETIVOS, PILARES, validar_idea
 
-from . import contexto, estrategia, radar
+from . import calidad, contexto, estrategia, radar
 from .models import RenderPieza
 
 log = logging.getLogger(__name__)
@@ -191,6 +191,12 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
     except Exception as exc:
         log.exception("marketing: falló el render de la pieza %s", pieza.pk)
         return _fallar(render, pieza, f"Falló el render: {type(exc).__name__}: {exc}")
+
+    if getattr(settings, "MARKETING_CONTROL_CALIDAD", True):
+        problemas = calidad.revisar(guion, list(archivos))
+        if problemas:
+            render.archivos = list(archivos)
+            return _fallar(render, pieza, "Control de calidad: " + "; ".join(problemas[:5]))
 
     render.archivos = list(archivos)
     render.estado = R.LISTO
