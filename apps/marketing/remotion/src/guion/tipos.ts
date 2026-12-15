@@ -102,6 +102,9 @@ export type Navegador = {
 
 export type Lista = { componente: "lista"; titulo: string; items: string[]; accion?: "tachar" | "tildar" } & SoloReel;
 
+/** Escena con el personaje de Ulises hablando a cámara y un cartel arriba (gancho o cierre). */
+export type Presentador = { componente: "presentador"; texto: string; chico?: string } & SoloReel;
+
 export type Escena =
   | Portada
   | Placa
@@ -116,7 +119,8 @@ export type Escena =
   | Chat
   | Pasos
   | Navegador
-  | Lista;
+  | Lista
+  | Presentador;
 
 /** Voz del reel: archivo (copiado al bundle por el render) y el inicio en segundos de cada palabra. */
 export type Audio = { archivo: string; palabras: { w: string; t: number }[]; sin_subtitulos?: number[] };

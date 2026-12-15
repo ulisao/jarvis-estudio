@@ -245,3 +245,10 @@ palabra. Queda para aprobar como cualquier pieza y, aprobado, sube como reel a s
 - `VOZ_MOTOR=` vacío, o si la voz falla: el reel sale sin voz y con la narración como subtítulo (avisa
   en el panel).
 - Un lugar de reel hablado sin guion lo completa Jarvis con un reel animado.
+
+## Personaje de Ulises (2026-12)
+
+Escena `presentador` (solo reels): la ilustración de Ulises (`remotion/public/personaje/`) aparece abajo,
+respira y mueve la boca al ritmo de la voz (dos bocas dibujadas que se superponen según los tiempos de
+`audio.palabras`, `src/marca/boca.ts`); arriba va un cartel con `texto`. Sonnet la usa en el gancho y/o
+antes del cierre, como mucho 2 por reel. Las bocas se regeneran con `python scripts/personaje_bocas.py`.

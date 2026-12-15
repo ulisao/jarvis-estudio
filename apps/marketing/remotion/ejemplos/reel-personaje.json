@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "formato": "reel",
+  "es_demo": true,
+  "caption": "¿Cuántos turnos se te van por contestar tarde? 💬\n\nEjemplo ilustrativo: si 4 consultas por día se van a otro lado, a fin de mes es mucha plata.\n\nUna agenda online responde y reserva sola, a cualquier hora. Si te pasa, escribinos y vemos qué conviene.\n\n#turnosonline #emprendedores #estudiobaretta",
+  "escenas": [
+    {
+      "componente": "presentador",
+      "chico": "Pasa todos los días",
+      "texto": "¿Contestás los turnos *dos horas después*?",
+      "narracion": "Te escriben para pedir un turno, y contestás dos horas después.",
+      "duracion_s": 3
+    },
+    {
+      "componente": "tarjeta",
+      "arriba": "Para ese momento…",
+      "encabezado": "WhatsApp · 21:47",
+      "titulo": "Ya reservé en otro lado, gracias",
+      "tono": "pierde",
+      "duracion_s": 3.46,
+      "narracion": "Para ese momento, ya reservó en otro lado."
+    },
+    {
+      "componente": "numero",
+      "antes": "Si te pasa 4 veces por día",
+      "valor": 32000,
+      "prefijo": "$",
+      "despues": "que *no entran* cada día",
+      "tono": "pierde",
+      "duracion_s": 8.65,
+      "narracion": "Si te pasa cuatro veces por día, con turnos de ocho mil pesos, son treinta y dos mil pesos que no entran."
+    },
+    {
+      "componente": "barras",
+      "titulo": "En un mes se *acumula*",
+      "barras": [
+        {
+          "etiqueta": "sem 1",
+          "valor": 160000
+        },
+        {
+          "etiqueta": "sem 2",
+          "valor": 320000
+        },
+        {
+          "etiqueta": "sem 3",
+          "valor": 480000
+        },
+        {
+          "etiqueta": "sem 4",
+          "valor": 640000
+        }
+      ],
+      "total": "$640.000 al mes",
+      "duracion_s": 4.57,
+      "narracion": "Y en un mes, se acumula: más de seiscientos mil pesos."
+    },
+    {
+      "componente": "comparacion",
+      "titulo": "Lo mismo, pero *ordenado*",
+      "izquierda": {
+        "titulo": "A mano",
+        "items": [
+          "Contestás cuando podés",
+          "Turnos pisados",
+          "Nadie confirma"
+        ]
+      },
+      "derecha": {
+        "titulo": "Agenda online",
+        "items": [
+          "Reserva sola, 24 h",
+          "Ve los horarios libres",
+          "Recordatorio automático"
+        ]
+      },
+      "duracion_s": 7.91,
+      "narracion": "Con una agenda online, el cliente ve los horarios libres, reserva solo a cualquier hora, y le llega el recordatorio."
+    },
+    {
+      "componente": "presentador",
+      "texto": "Si te pasa, *escribinos*",
+      "narracion": "Si te pasa, escribinos y vemos juntos qué te conviene.",
+      "duracion_s": 3
+    },
+    {
+      "componente": "cierre",
+      "cta": "¿Te pasa? *Escribinos*",
+      "duracion_s": 3.83,
+      "narracion": "Estudio Baretta."
+    }
+  ]
+}

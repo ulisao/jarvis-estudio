@@ -289,3 +289,18 @@ test("audio.sin_subtitulos: escenas donde la pantalla ya dice lo de la voz", () 
   g.audio.sin_subtitulos = ["a"];
   assert.equal(validarGuion(g).ok, false);
 });
+
+test("presentador: el personaje habla a cámara, solo en reels", () => {
+  assert.deepEqual(validarGuion(leer("reel-personaje.json")).errores, []);
+  const g = leer("carrusel-senales-web.json");
+  g.escenas[1] = { componente: "presentador", texto: "Hola" };
+  assert.equal(validarGuion(g).ok, false);
+});
+
+test("bocaEn: abre la boca mientras habla y la cierra en las pausas", async () => {
+  const { bocaEn } = await import("../src/marca/boca.ts");
+  const palabras = [{ w: "Hola", t: 0.2 }, { w: "che,", t: 0.5 }, { w: "todo", t: 2.0 }];
+  assert.equal(bocaEn(palabras, 0.1, 30), "cerrada");
+  assert.notEqual(bocaEn(palabras, 0.2, 30), "cerrada");
+  assert.equal(bocaEn(palabras, 1.5, 30), "cerrada");
+});

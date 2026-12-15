@@ -19,7 +19,7 @@ from jsonschema import Draft202012Validator
 
 REEL_MIN_S = 15
 REEL_MAX_S = 60
-SOLO_REEL = ("numero", "frase", "tarjeta", "barras", "comparacion", "chat", "pasos", "navegador", "lista")  # escenas animadas
+SOLO_REEL = ("numero", "frase", "tarjeta", "barras", "comparacion", "chat", "pasos", "navegador", "lista", "presentador")  # escenas animadas
 CARRUSEL_MIN = 3
 CARRUSEL_MAX = 8
 HISTORIA_MIN = 1

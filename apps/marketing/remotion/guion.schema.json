@@ -79,6 +79,9 @@
           },
           {
             "$ref": "#/$defs/lista"
+          },
+          {
+            "$ref": "#/$defs/presentador"
           }
         ]
       }
@@ -1001,6 +1004,42 @@
             "tachar",
             "tildar"
           ]
+        },
+        "duracion_s": {
+          "$ref": "#/$defs/duracion_s"
+        },
+        "subtitulo": {
+          "$ref": "#/$defs/subtitulo"
+        },
+        "narracion": {
+          "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
+        }
+      }
+    },
+    "presentador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "componente",
+        "texto"
+      ],
+      "description": "Solo reel: el personaje ilustrado de Ulises habla a cámara (abajo) con un cartel arriba. Para el gancho o el cierre.",
+      "properties": {
+        "componente": {
+          "const": "presentador"
+        },
+        "texto": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90
+        },
+        "chico": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
         },
         "duracion_s": {
           "$ref": "#/$defs/duracion_s"
