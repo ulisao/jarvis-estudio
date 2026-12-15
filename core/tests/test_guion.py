@@ -222,6 +222,9 @@ def test_reel_sin_voz_necesita_subtitulos():
     ruta = Path(__file__).resolve().parents[2] / "apps/marketing/remotion/ejemplos/reel-voz-turnos.json"
     g = json.loads(ruta.read_text(encoding="utf-8"))
     del g["audio"]
+    assert validar_guion(g) == []  # con narración alcanza
+    for e in g["escenas"]:
+        del e["narracion"]
     rechaza(g, 'falta "subtitulo"')
 
 

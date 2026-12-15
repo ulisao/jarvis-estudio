@@ -76,6 +76,7 @@ def test_la_competencia_y_tus_metricas_mueven_los_horarios():
 def banco(activo, settings):
     settings.PLAN_FEED_POR_SEMANA = 4
     settings.PLAN_REELS_POR_SEMANA = 2
+    settings.PLAN_REELS_ANIMADOS_POR_SEMANA = 0  # estos tests miran los reels hablados
     settings.PLAN_HISTORIAS_POR_SEMANA = 2
     g1 = GuionReel.objects.create(semana=LUNES, numero=1, titulo="Reel uno", gancho="Gancho 1", guion="…")
     g2 = GuionReel.objects.create(semana=LUNES, numero=2, titulo="Reel dos", gancho="Gancho 2", guion="…")
@@ -252,3 +253,16 @@ def test_virales_llegan_al_brief_y_a_los_guiones(activo):
 
     assert radar.datos_brief()["virales_del_nicho"]["sonidos"][0]["cancion"] == "Tema"
     assert guiones._datos(1)["virales_del_nicho"]["sonidos"][0]["reels_virales_que_lo_usan"] == 3
+
+
+def test_plan_con_reels_animados_y_hablados(banco, notifier, settings):
+    settings.PLAN_REELS_ANIMADOS_POR_SEMANA = 1
+    animado = PiezaContenido.objects.create(idea="Reel animado del banco", formato="reel", estado="idea",
+                                            semana=PiezaContenido.Semana.BANCO, pilar="educacion")
+    with freeze_time(local(LUNES, 7)):
+        slots = plan.generar_plan()
+    reels = [s for s in slots if s.formato == "reel"]
+    assert len(reels) == 2
+    assert reels[0].pieza == animado and reels[0].guion is None and "animado" in reels[0].motivo
+    assert reels[1].guion is not None and reels[1].pieza is None and "hablado" in reels[1].motivo
+    assert "1 animados" in notifier.last.text

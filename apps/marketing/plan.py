@@ -89,7 +89,9 @@ def cantidades() -> dict[str, Any]:
         motivo = f"tus reels rinden {relacion:.1f} veces lo que el feed: uno menos"
     elif relacion is not None:
         motivo = f"reels y feed rinden parecido ({relacion:.1f})"
-    return {"feed": feed, "reels": reels, "carruseles": feed - reels, "historias": max(_cfg("PLAN_HISTORIAS_POR_SEMANA", 3), 0), "motivo": motivo}
+    animados = min(max(_cfg("PLAN_REELS_ANIMADOS_POR_SEMANA", 2), 0), reels)
+    return {"feed": feed, "reels": reels, "animados": animados, "hablados": reels - animados, "carruseles": feed - reels,
+            "historias": max(_cfg("PLAN_HISTORIAS_POR_SEMANA", 3), 0), "motivo": motivo}
 
 
 # --- días y horas ----------------------------------------------------------------------------------
@@ -184,15 +186,22 @@ def generar_plan(semana: date | None = None, *, avisar: bool = True) -> list[Slo
     usadas: set[int] = set()
     guiones = _guiones(semana)
     reels_n = cant["reels"]
+    animados_n = min(cant["animados"], reels_n)
     for i, (d, fecha, _) in enumerate(dias_feed):
         franja, info = _franja_libre(d, fecha, ahora, tabla)
         es_reel = i < reels_n
         motivo_hora = f"{calendario.DIAS[d]} {franja:02d} h: puntaje {info['puntaje']:.2f} ({info['fuente']})"
         slot = SlotPublicacion(semana=semana, fecha=fecha, hora=calendario.hora(franja))
-        if es_reel:
+        if es_reel and i < animados_n:
+            # Reel animado con voz: lo genera Jarvis (preparar.py) como cualquier pieza.
+            slot.formato = F.REEL
+            slot.pieza = _pieza_para("reel", usadas)
+            slot.pilar = slot.pieza.pilar if slot.pieza else "educacion"
+            slot.motivo = f"Reel animado con voz (lo arma Jarvis). {motivo_hora}"
+        elif es_reel:
             slot.formato, slot.pilar = F.REEL, "persona"
             slot.guion = guiones.pop(0) if guiones else None
-            slot.motivo = f"Reel en el mejor lugar (llega a gente nueva). {motivo_hora}"
+            slot.motivo = f"Reel hablado (lo grabás vos). {motivo_hora}"
         else:
             slot.formato = F.CARRUSEL
             slot.pieza = _pieza_para("carrusel", usadas)
@@ -246,7 +255,7 @@ def _titulo(s: SlotPublicacion) -> str:
     if s.pieza:
         return s.pieza.idea
     if s.formato == F.REEL:
-        return "reel hablado (sin guion: corré manage.py guiones_reels)"
+        return "reel hablado (sin guion: corré manage.py guiones_reels)" if "hablado" in s.motivo else "reel animado (sin idea todavía: Jarvis la busca)"
     if s.formato == F.HISTORIA:
         return "historia libre: detrás de escena, caja de preguntas o compartí el último post"
     return "sin pieza: hay que sumar una idea de carrusel al banco"
@@ -299,7 +308,7 @@ def texto_telegram(semana: date) -> str:
     if not slots:
         return f"🗓️ Plan de la semana del {semana:%d/%m}: no quedó nada para planificar."
     cant = cantidades()
-    lineas = [f"🗓️ Plan de la semana del {semana:%d/%m}", f"{cant['reels']} reel(s), {cant['carruseles']} carrusel(es), {cant['historias']} historia(s) · {cant['motivo']}", ""]
+    lineas = [f"🗓️ Plan de la semana del {semana:%d/%m}", f"{cant['reels']} reel(s) ({cant['animados']} animados), {cant['carruseles']} carrusel(es), {cant['historias']} historia(s) · {cant['motivo']}", ""]
     for s in slots:
         lineas.append(f"{_EMOJI.get(s.formato, '•')} {calendario.DIAS[s.fecha.weekday()].capitalize()} {s.fecha:%d/%m} {s.hora:%H:%M} · {s.formato}: {_titulo(s)}")
     libres = [calendario.DIAS[d] for d in range(7) if semana + timedelta(days=d) not in {s.fecha for s in slots}]

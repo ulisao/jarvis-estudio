@@ -13,8 +13,7 @@ Aprender sin saturar (S4)
     `SEMANAS_MIN` (8) semanas: hasta entonces `mix()` es todo explorar y rota hacia lo menos usado.
     Con datos, `mix(n)` = ~70 % explotar / ~30 % explorar: explorar = 0,3·n redondeado (.5 hacia
     arriba), al menos 1 si n ≥ 2 (5 → 3 explotar / 2 explorar).
-    Los reels (hechos a mano por Ulises) no se tienen en cuenta en nada de esto: ni similitud, ni ranking,
-    ni mix, ni temas; `filtrar_ideas` descarta cualquier idea con formato reel.
+    Desde 2026-12 los reels animados (con voz) son piezas como las demás y cuentan en todo esto.
     Antisaturación: nunca más de 2 piezas consecutivas con el mismo tema. `temas_recientes()` da los
     temas de las últimas `TEMAS_RECIENTES` piezas con fecha; una idea cuyo tema es el de las dos
     últimas piezas (consecutivas) se descarta, contando también las ideas ya aceptadas del lote.
@@ -30,7 +29,6 @@ from datetime import date, timedelta
 from typing import Any
 
 from apps.estudio.models import PiezaContenido
-from apps.marketing.contexto import FORMATO_EXCLUIDO
 from core.contracts.ideas import FORMATOS, OBJETIVOS, PILARES
 
 UMBRAL_SIMILITUD = 0.75
@@ -44,8 +42,8 @@ _VACIAS = frozenset("de la el que los las una uno por con para tu tus sin del al
 
 
 def piezas_que_cuentan():
-    """Piezas que el agente tiene en cuenta: todas menos los reels (hechos a mano, no se toman en cuenta)."""
-    return PiezaContenido.objects.exclude(formato=FORMATO_EXCLUIDO)
+    """Piezas que el agente tiene en cuenta: todas (desde 2026-12 también los reels animados)."""
+    return PiezaContenido.objects.all()
 
 
 # --- similitud --------------------------------------------------------------------
@@ -182,9 +180,6 @@ def filtrar_ideas(ideas: list[dict[str, Any]], cantidad: int | None = None) -> t
     for idea in ideas:
         if cantidad is not None and len(aceptadas) >= cantidad:
             break
-        if idea.get("formato") == FORMATO_EXCLUIDO:
-            descartadas.append((idea, "formato reel: el agente no propone reels"))
-            continue
         texto, tema = str(idea.get("idea", "")), str(idea.get("tema", ""))
         if _mas_parecida(texto, tema, existentes) >= UMBRAL_SIMILITUD:
             descartadas.append((idea, "parecida a una pieza que ya existe"))

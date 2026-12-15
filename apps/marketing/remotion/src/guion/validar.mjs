@@ -133,7 +133,7 @@ export function validarGuion(guion, opciones = {}) {
         if (e.duracion_s === undefined)
           errores.push(`escena ${i + 1}: en un reel falta "duracion_s"`);
         // Con voz (audio) los subtítulos salen de la narración palabra por palabra.
-        if (e.subtitulo === undefined && !guion.audio)
+        if (e.subtitulo === undefined && !guion.audio && !e.narracion)
           errores.push(`escena ${i + 1}: en un reel falta "subtitulo"`);
         if (typeof e.duracion_s === "number") total += e.duracion_s;
       });

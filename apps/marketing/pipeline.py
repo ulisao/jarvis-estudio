@@ -30,7 +30,7 @@ from .models import RenderPieza
 log = logging.getLogger(__name__)
 
 CONCEPTO_GUION = "marketing_guion"
-FORMATOS_SOPORTADOS = ("carrusel", "historia")  # los reels los hace Ulises a mano
+FORMATOS_SOPORTADOS = ("carrusel", "historia", "reel")  # reel = animado con voz (2026-12); los hablados los graba Ulises
 LOCK_S = 15 * 60  # un render no tarda más (MARKETING_RENDER_TIMEOUT_S = 600)
 _DOS_DIAS = 2 * 86400
 RETENCION_DIAS = 30
@@ -101,7 +101,9 @@ def _texto_visible(guion: dict[str, Any], pieza: PiezaContenido) -> str:
     escenas = guion.get("escenas") or []
     portada = next((e for e in escenas if e.get("componente") == "portada"), {})
     placa = next((e for e in escenas if e.get("componente") == "placa"), {})
-    return " ".join(str(t) for t in (portada.get("titulo"), placa.get("titulo")) if t)
+    frase = next((e for e in escenas if e.get("componente") == "frase"), {})
+    textos = (portada.get("titulo"), placa.get("titulo"), frase.get("texto"))
+    return " ".join(str(t).replace("*", "") for t in textos if t)
 
 
 def _guion_repetido(guion: dict[str, Any], pieza: PiezaContenido) -> tuple[PiezaContenido, float] | None:
@@ -127,7 +129,7 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
     render = RenderPieza.objects.create(pieza=pieza, version=version, estado=R.PENDIENTE)
 
     if pieza.formato not in FORMATOS_SOPORTADOS:
-        return _fallar(render, pieza, f"formato no soportado: «{pieza.formato or 'sin formato'}» (el agente solo genera carrusel o historia)")
+        return _fallar(render, pieza, f"formato no soportado: «{pieza.formato or 'sin formato'}» (el agente genera carrusel, historia o reel)")
 
     tope = costs.to_usd(settings.MARKETING_TOPE_MENSUAL_USD)
     if costs.month_total_for(CONCEPTO_GUION) >= tope:
@@ -172,9 +174,18 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
         render.motivo_rechazo = f"Repetía «{otra.idea}»: escribí un guion con otro ángulo y otro título."
         return _fallar(render, pieza, f"Guion repetido: se parece a la pieza «{otra.idea}» (id {otra.pk})")
 
+    guion = resultado.data
+    if guion.get("formato") == "reel":
+        guion = _con_voz(guion, pieza, version)
+        errores = validar_guion(guion, assets_dir=contexto.public_dir())
+        if errores:
+            return _fallar(render, pieza, "Guion con voz inválido: " + "; ".join(errores[:8]))
+        render.guion = guion
+        render.save()
+
     destino = f"marketing/{pieza.pk}/{version}"
     try:
-        archivos = registry.get_pieza_renderer().render(resultado.data, destino)
+        archivos = registry.get_pieza_renderer().render(guion, destino)
     except RenderError as exc:
         return _fallar(render, pieza, f"Falló el render: {exc}")
     except Exception as exc:
@@ -200,6 +211,21 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
         f"💵 US$ {render.usd:.2f}\nRevisala en el panel y aprobala o rechazala."
     )
     return render
+
+
+def _con_voz(guion: dict[str, Any], pieza: PiezaContenido, version: int) -> dict[str, Any]:
+    """Reel: le pone la voz (Piper local o Google TTS) y ajusta las duraciones; si no se puede, sale con subtítulos."""
+    from . import voz
+
+    if not voz.disponible():
+        return voz.sin_voz(guion)
+    try:
+        return voz.locutar(guion, contexto.carpeta_pieza(pieza.pk), version)
+    except voz.VozError as exc:
+        log.warning("marketing: reel %s sin voz: %s", pieza.pk, exc)
+        if _primer_aviso_del_dia("voz"):
+            _avisar(f"⚠️ El reel «{esc(pieza.idea, 80)}» salió sin voz: {esc(str(exc), 200)}")
+        return voz.sin_voz(guion)
 
 
 # --- aprobar / rechazar -------------------------------------------------------------

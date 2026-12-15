@@ -154,8 +154,9 @@ def items(hoy, resumen: dict) -> list[dict]:
         agregar("Marketing", f"{resto} pieza{'s' if resto > 1 else ''} más para aprobar",
                 f"{reverse('panel:contenido')}?vista=tablero")
     lunes = hoy - timedelta(days=hoy.weekday())
-    for g in GuionReel.objects.filter(semana=lunes, grabado=False)[:4]:
-        agregar("Marketing", f"Grabar reel: {g.titulo}", reverse("panel:marketing_produccion"), "guion de esta semana",
+    for g in GuionReel.objects.filter(semana__in=(lunes, lunes + timedelta(days=7)), grabado=False)[:4]:
+        cuando = "guion de esta semana" if g.semana == lunes else "para grabar el finde (sale la semana que viene)"
+        agregar("Marketing", f"Grabar reel: {g.titulo}", reverse("panel:marketing_produccion"), cuando,
                 acciones=[_accion("guion_grabado", g.pk, "Ya lo grabé")])
 
     from apps.marketing import aprender as aprender_radar

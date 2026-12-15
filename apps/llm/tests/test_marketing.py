@@ -135,7 +135,9 @@ def test_guion_prompt_cubre_el_playbook(db):
     assert p.version == 3
     for clave in ("sticker", "historia", "es_demo", "Voseo", "[ Proyectos ]", "Nunca inventes", "Checklist"):
         assert clave in p.text, clave
-    assert "**Reel** (" not in p.text and "0–3 s" not in p.text  # el agente no hace reels
+    # Reels animados con voz (2026-12): narración, números en palabras, escenas animadas.
+    for clave in ("**Reel** (", "narracion", "en palabras", "comparacion", "Ejemplo ilustrativo"):
+        assert clave in p.text, clave
 
 
 def test_guion_invalido_reintenta_con_el_error_y_suma_costo(db):
@@ -310,7 +312,7 @@ def test_ideas_sin_presupuesto_no_llama_al_sdk(db, monkeypatch):
     assert pedidos == ["anthropic:haiku"]
 
 
-def test_ideas_schema_y_prompt_sin_reel(db):
+def test_ideas_schema_y_prompt_con_reel_animado(db):
     props = marketing.ideas_tool(5)["input_schema"]["properties"]["ideas"]["items"]["properties"]
-    assert props["formato"]["enum"] == ["carrusel", "historia"]
-    assert "Nunca `reel`" in marketing.load_ideas_prompt().text
+    assert props["formato"]["enum"] == ["carrusel", "historia", "reel"]
+    assert "reel animado con voz" in marketing.load_ideas_prompt().text

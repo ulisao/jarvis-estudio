@@ -24,7 +24,7 @@ Un objeto con exactamente estos campos:
 
 - `idea`: el gancho o título de la pieza, concreto, en una frase (≤ 120 caracteres).
 - `pilar`: `educacion` (explicar problemas comunes), `demostracion` (algo funcionando), `persona` (Ulises y su proceso) o `confianza` (servicios claros, proceso, preguntas frecuentes).
-- `formato`: `carrusel` o `historia`. **Nunca `reel`**: los reels los hace Ulises a mano y no se tienen en cuenta.
+- `formato`: `carrusel`, `historia` o `reel`. El `reel` es un **reel animado con voz en off** (30–45 s): una historia corta con números concretos de un negocio tipo (ejemplo ilustrativo), tarjetas que se mueven y una comparación "a mano vs con sistema". Sirve para ideas con plata o tiempo en juego ("cuánto te cuesta contestar tarde", "comisiones que pagás") o para mostrar un trabajo real terminado.
 - `objetivo`: `descubrimiento` (alcance a gente nueva), `utilidad` (guardados y compartidos), `confianza` (que la gente pregunte) o `negocio` (consultas relevantes).
 - `tema`: etiqueta corta en minúsculas del asunto (≤ 40 caracteres), por ejemplo `bot whatsapp`, `catalogo online`, `presupuesto`. Sirve para no repetir ni saturar un asunto.
 - `por_que`: por qué esta idea, en una frase (≤ 200 caracteres), citando el ranking o el hueco que cubre, sin inventar números.
