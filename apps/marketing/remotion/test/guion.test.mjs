@@ -226,3 +226,11 @@ test("escenas animadas solo en reels", () => {
   g.escenas[1] = { componente: "frase", texto: "Hola" };
   rechaza(g, "solo para reels");
 });
+
+test("audio.sin_subtitulos: escenas donde la pantalla ya dice lo de la voz", () => {
+  const g = JSON.parse(readFileSync(new URL("../ejemplos/reel-voz-turnos.json", import.meta.url), "utf8"));
+  g.audio.sin_subtitulos = [0, 2];
+  assert.equal(validarGuion(g).ok, true);
+  g.audio.sin_subtitulos = ["a"];
+  assert.equal(validarGuion(g).ok, false);
+});
