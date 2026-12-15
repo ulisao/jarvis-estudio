@@ -280,6 +280,7 @@ test("el chat valida quién habla y la hora", () => {
   const h = motion();
   h.escenas.find((e) => e.componente === "chat").mensajes[0].hora = "tarde";
   rechaza(h, "formato inválido");
+});
 
 test("audio.sin_subtitulos: escenas donde la pantalla ya dice lo de la voz", () => {
   const g = JSON.parse(readFileSync(new URL("../ejemplos/reel-voz-turnos.json", import.meta.url), "utf8"));
