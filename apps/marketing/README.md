@@ -220,3 +220,28 @@ corre después del plan del lunes (toda la semana) y todos los días a las **13:
 pasado). Lugar sin pieza → toma una del banco o pide una idea de ese formato; pieza sin render → la genera;
 render fallido → reintenta con el error como feedback, hasta `PREPARAR_INTENTOS_DIA` (3) veces por pieza y
 por día. Lo que no pudo dejar listo aparece en los avisos del panel.
+
+## Reels automáticos (2026-12)
+
+Cada semana el plan tiene `PLAN_REELS_POR_SEMANA` (3) reels: `PLAN_REELS_ANIMADOS_POR_SEMANA` (2) los hace
+Jarvis solos y el resto son **hablados** (los grabás vos el finde: los guiones llegan el **viernes** a las 10).
+
+Reel animado: Sonnet escribe un guion de 25 a 45 s con escenas animadas (número que cuenta, tarjeta, barras,
+comparación) y la `narracion` de cada escena; una voz gratis la locuta (`voz.py`), Whisper local saca
+el tiempo de cada palabra, las escenas se ajustan a la voz y Remotion renderiza `reel.mp4` con subtítulos palabra por
+palabra. Queda para aprobar como cualquier pieza y, aprobado, sube como reel a su hora.
+
+- Costo: guion ~USD 0,05 (Sonnet); la voz es gratis.
+- `VOZ_MOTOR=auto` (por defecto): Gemini TTS si hay `GEMINI_API_KEY` (clave gratis de AI Studio, sin
+  tarjeta; la voz con más emoción, con el tono pedido en `VOZ_ESTILO`), si no o si falla, Piper.
+- Subtítulos solo donde hacen falta: si el texto de una escena ya dice lo que dice la voz (≥ 70 % de
+  las palabras con contenido, `VOZ_UMBRAL_SIN_SUBTITULOS`), esa escena va sin subtítulos
+  (`audio.sin_subtitulos`).
+- `VOZ_MOTOR=piper`: voz local con acento argentino (`es_AR-daniela-high`), corre en el
+  servidor; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `.cache/piper`.
+- `VOZ_MOTOR=google`: Google Cloud TTS Chirp 3 HD (`GOOGLE_TTS_VOZ`, español latino, más natural).
+  Gratis hasta 1 millón de caracteres por mes (un reel ≈ 500). Pide `GOOGLE_TTS_API_KEY` del proyecto
+  de Google Cloud con "Cloud Text-to-Speech API" activada (Google exige facturación activa aunque no cobre).
+- `VOZ_MOTOR=` vacío, o si la voz falla: el reel sale sin voz y con la narración como subtítulo (avisa
+  en el panel).
+- Un lugar de reel hablado sin guion lo completa Jarvis con un reel animado.
