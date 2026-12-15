@@ -103,6 +103,7 @@ def items_del_dia(fecha: date) -> list[dict]:
             if slot and slot.guion:
                 item["titulo"] = slot.guion.titulo
                 item["estado"], item["estado_texto"] = "manual", "Reel hablado: lo grabás vos con el guion"
+                item["puede_generar"] = True
             else:
                 item["titulo"] = "Sin pieza todavía"
                 item["estado"], item["estado_texto"] = "falta", "Jarvis busca o pide una idea a las 13 y a las 18"
@@ -196,6 +197,25 @@ def aprobar_dia_accion(request):
             messages.success(request, f"Aprobadas {hechas}: salen solas a su hora.")
         for e in errores:
             messages.error(request, e)
+        return redirect(destino)
+
+    if accion == "generar":
+        from apps.marketing import preparar
+
+        slot = get_object_or_404(SlotPublicacion.objects.select_related("guion", "pieza"), pk=request.POST.get("slot"))
+        try:
+            pieza = preparar.reel_desde_guion(slot)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect(destino)
+        try:
+            tasks.generar_pieza.delay(pieza.pk)
+        except Exception:
+            log.exception("aprobar: no se pudo encolar el reel animado de %s", pieza.pk)
+        messages.success(
+            request, f"Armando el reel animado de «{pieza.idea}» con el mismo contenido (tarda unos minutos). "
+            "Aparece acá para aprobar."
+        )
         return redirect(destino)
 
     render = get_object_or_404(RenderPieza.objects.select_related("pieza"), pk=request.POST.get("render"))

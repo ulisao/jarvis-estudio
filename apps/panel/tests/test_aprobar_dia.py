@@ -118,3 +118,50 @@ def test_muestra_la_critica_del_guion(staff_client):
     html = staff_client.get(URL).content.decode()
     assert "Crítico · 3,4/5" in html or "Crítico · 3.4/5" in html
     assert "escena 1: gancho genérico" in html and "2 reescrituras" in html
+
+
+def _slot_hablado():
+    from apps.marketing.models import GuionReel
+
+    g = GuionReel.objects.create(semana=date(2026, 12, 14), titulo="Ulisao atiende cuando vos no podés",
+                                 gancho="¿Cuántas consultas perdés de noche?", guion="## Toma 1\nHablás a cámara…")
+    return SlotPublicacion.objects.create(semana=date(2026, 12, 14), fecha=MANANA, hora=time(19, 0),
+                                          formato="reel", guion=g, pilar="educacion")
+
+
+@freeze_time(AHORA)
+def test_reel_hablado_muestra_boton_generar(staff_client):
+    _slot_hablado()
+    html = staff_client.get(URL).content.decode()
+    assert "Reel hablado: lo grabás vos" in html and 'value="generar"' in html
+
+
+@freeze_time(AHORA)
+def test_generar_arma_reel_animado_con_el_contenido_del_guion(staff_client, monkeypatch):
+    from apps.marketing import tasks
+
+    encoladas = []
+    monkeypatch.setattr(tasks.generar_pieza, "delay", lambda pk: encoladas.append(pk))
+    slot = _slot_hablado()
+    r = staff_client.post(ACCION, {"accion": "generar", "slot": slot.pk})
+    assert r.status_code == 302
+    slot.refresh_from_db()
+    p = slot.pieza
+    assert p is not None and p.formato == "reel" and p.idea == "Ulisao atiende cuando vos no podés"
+    assert "Hablás a cámara" in p.texto and "¿Cuántas consultas" in p.texto
+    assert (p.fecha, p.hora) == (MANANA, time(19, 0))
+    assert encoladas == [p.pk]
+    # Ya no pide grabarlo: queda como pieza (generándose) y el botón no se repite.
+    html = staff_client.get(URL).content.decode()
+    assert 'value="generar"' not in html
+    staff_client.post(ACCION, {"accion": "generar", "slot": slot.pk})
+    assert PiezaContenido.objects.filter(formato="reel").count() == 1
+
+
+def test_generar_solo_para_reels_hablados(staff_client):
+    pieza, _ = _pieza()
+    slot = SlotPublicacion.objects.get(pieza=pieza)
+    slot.pieza = None
+    slot.save()
+    staff_client.post(ACCION, {"accion": "generar", "slot": slot.pk})
+    assert not PiezaContenido.objects.filter(formato="reel").exists()
