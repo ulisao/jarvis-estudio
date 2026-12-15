@@ -44,3 +44,5 @@ BUDGET_HARD_STOP_USD = 9.0
 JARVIS_PORTS: dict[str, str] = {}
 
 # TIME_ZONE / LANGUAGE_CODE heredados de base.
+# El render falso escribe archivos vacíos: el control de calidad se prueba aparte.
+MARKETING_CONTROL_CALIDAD = False

@@ -1,7 +1,10 @@
 // Types mirroring guion.schema.json (the contract). Field names are Spanish on purpose.
 export type Zoom = { x: number; y: number; escala: number };
 
-type SoloReel = { duracion_s?: number; subtitulo?: string; narracion?: string };
+/** Cómo sale la escena (solo reel): fundido por defecto. */
+export type Transicion = "fundido" | "deslizar" | "zoom" | "barrido";
+
+type SoloReel = { duracion_s?: number; subtitulo?: string; narracion?: string; transicion?: Transicion };
 // Solo historia: sugerencia del sticker de Instagram a poner a mano (≤ 120).
 type SoloHistoria = { sticker?: string };
 
@@ -58,7 +61,8 @@ export type Numero = {
   tono?: Tono;
 } & SoloReel;
 
-export type Frase = { componente: "frase"; texto: string; chico?: string } & SoloReel;
+export type EfectoFrase = "palabras" | "mascara" | "escala";
+export type Frase = { componente: "frase"; texto: string; chico?: string; efecto?: EfectoFrase } & SoloReel;
 
 export type Tarjeta = {
   componente: "tarjeta";
@@ -80,7 +84,39 @@ export type Barras = {
 export type Lado = { titulo: string; items: string[] };
 export type Comparacion = { componente: "comparacion"; titulo: string; izquierda: Lado; derecha: Lado } & SoloReel;
 
-export type Escena = Portada | Placa | Celular | Captura | Cierre | Numero | Frase | Tarjeta | Barras | Comparacion;
+export type Mensaje = { de: "cliente" | "negocio"; texto: string; hora?: string };
+export type Chat = { componente: "chat"; arriba?: string; encabezado?: string; mensajes: Mensaje[] } & SoloReel;
+
+export type Paso = { titulo: string; detalle?: string };
+export type Pasos = { componente: "pasos"; titulo: string; pasos: Paso[]; automatico?: boolean } & SoloReel;
+
+export type Navegador = {
+  componente: "navegador";
+  url: string;
+  arriba?: string;
+  imagen?: string;
+  titulo?: string;
+  filas?: { etiqueta: string; valor: string }[];
+  boton?: string;
+} & SoloReel;
+
+export type Lista = { componente: "lista"; titulo: string; items: string[]; accion?: "tachar" | "tildar" } & SoloReel;
+
+export type Escena =
+  | Portada
+  | Placa
+  | Celular
+  | Captura
+  | Cierre
+  | Numero
+  | Frase
+  | Tarjeta
+  | Barras
+  | Comparacion
+  | Chat
+  | Pasos
+  | Navegador
+  | Lista;
 
 /** Voz del reel: archivo (copiado al bundle por el render) y el inicio en segundos de cada palabra. */
 export type Audio = { archivo: string; palabras: { w: string; t: number }[] };
@@ -90,6 +126,8 @@ export type Guion = {
   formato: "reel" | "carrusel" | "historia";
   es_demo: boolean;
   caption?: string;
+  /** Dirección creativa del reel (no se renderiza). */
+  concepto?: string;
   audio?: Audio;
   escenas: Escena[];
 };

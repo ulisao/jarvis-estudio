@@ -21,11 +21,12 @@ if (!r.ok) {
 }
 const id = { reel: "Reel", carrusel: "Carrusel", historia: "Historia" }[guion.formato];
 const serveUrl = await bundle({ entryPoint: join(RAIZ, "src", "index-render.ts"), publicDir: join(RAIZ, "public") });
-const comp = await selectComposition({ serveUrl, id, inputProps: guion });
+const NAVEGADOR = process.env.REMOTION_BROWSER_EXECUTABLE || null;
+const comp = await selectComposition({ serveUrl, id, inputProps: guion, browserExecutable: NAVEGADOR });
 const carpeta = join(RAIZ, "out", "frames");
 mkdirSync(carpeta, { recursive: true });
 for (const f of frames) {
   const output = join(carpeta, `f-${f}.png`);
-  await renderStill({ composition: comp, serveUrl, output, frame: Number(f), inputProps: guion, imageFormat: "png" });
+  await renderStill({ composition: comp, serveUrl, output, frame: Number(f), inputProps: guion, imageFormat: "png", browserExecutable: NAVEGADOR });
   console.log(output);
 }

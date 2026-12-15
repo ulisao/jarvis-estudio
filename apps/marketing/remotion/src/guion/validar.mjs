@@ -15,7 +15,7 @@ const validarSchema = ajv.compile(SCHEMA);
 export const REEL_MIN_S = 15;
 export const REEL_MAX_S = 60;
 // Escenas animadas (estilo motion): solo en un reel.
-export const SOLO_REEL = ["numero", "frase", "tarjeta", "barras", "comparacion"];
+export const SOLO_REEL = ["numero", "frase", "tarjeta", "barras", "comparacion", "chat", "pasos", "navegador", "lista"];
 export const CARRUSEL_MIN = 3;
 export const CARRUSEL_MAX = 8;
 export const HISTORIA_MIN = 1;
@@ -50,6 +50,8 @@ function mensajeAjv(e) {
       return `${donde}: valor no permitido (válidos: ${p.allowedValues.join(", ")})`;
     case "discriminator":
       return `${donde}: componente desconocido o inválido (${e.message})`;
+    case "anyOf":
+      return `${donde}: necesita "imagen" o "titulo"`;
     case "oneOf":
       return `${donde}: debe tener exactamente uno de los campos alternativos (texto/items o imagen/video)`;
     case "minItems":
@@ -144,7 +146,7 @@ export function validarGuion(guion, opciones = {}) {
     } else if (formato === "carrusel") {
       escenas.forEach((e, i) => {
         if (!e || typeof e !== "object") return;
-        for (const campo of ["duracion_s", "subtitulo", "narracion"]) {
+        for (const campo of ["duracion_s", "subtitulo", "narracion", "transicion"]) {
           if (e[campo] !== undefined)
             errores.push(`escena ${i + 1}: un carrusel no admite "${campo}"`);
         }
@@ -158,7 +160,7 @@ export function validarGuion(guion, opciones = {}) {
     } else if (formato === "historia") {
       escenas.forEach((e, i) => {
         if (!e || typeof e !== "object") return;
-        for (const campo of ["duracion_s", "subtitulo", "narracion"]) {
+        for (const campo of ["duracion_s", "subtitulo", "narracion", "transicion"]) {
           if (e[campo] !== undefined)
             errores.push(`escena ${i + 1}: una historia no admite "${campo}"`);
         }
@@ -172,6 +174,7 @@ export function validarGuion(guion, opciones = {}) {
     }
 
     if (formato !== "reel" && guion.audio !== undefined) errores.push(`guion: solo un reel lleva "audio"`);
+    if (formato !== "reel" && guion.concepto !== undefined) errores.push(`guion: solo un reel lleva "concepto"`);
 
     if (formato === "reel" || formato === "carrusel") {
       escenas.forEach((e, i) => {

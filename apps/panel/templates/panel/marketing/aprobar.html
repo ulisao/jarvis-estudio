@@ -29,6 +29,7 @@
       <strong>{% if it.pieza %}<a href="{% url 'panel:pieza_detalle' it.pieza.pk %}">{{ it.titulo }}</a>{% else %}{{ it.titulo }}{% endif %}</strong>
       <span class="chip chip--{{ it.estado }}">{{ it.estado_texto|truncatechars:140 }}</span>
     </header>
+    {% if it.render.guion.concepto %}<p class="small muted aprobar__concepto"><span class="mono">Concepto</span> · {{ it.render.guion.concepto }}</p>{% endif %}
     {% if it.videos %}
       <div class="aprobar__medios">{% for v in it.videos %}<video src="{{ v }}" controls preload="metadata" playsinline></video>{% endfor %}</div>
     {% elif it.imagenes %}
