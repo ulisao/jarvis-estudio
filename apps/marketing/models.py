@@ -41,8 +41,11 @@ class CuentaReferencia(models.Model):
     """Cuenta de Instagram que mira el radar semanal (competencia directa o referente)."""
 
     class Tipo(models.TextChoices):
-        COMPETENCIA = "competencia", "Competencia"
-        REFERENTE = "referente", "Referente"
+        COMPETENCIA = "competencia", "Competencia directa"
+        REFERENTE = "referente", "Referente del sector"
+        # 2026-12: cuentas de otros rubros que aportan formatos y ganchos transferibles.
+        NEGOCIOS = "negocios", "Contenido de negocios"
+        MARKETING = "marketing", "Marketing y ventas"
 
     usuario = models.CharField(max_length=30, unique=True)
     nombre = models.CharField(max_length=120, blank=True)
@@ -80,6 +83,15 @@ class PostReferencia(models.Model):
     factor = models.FloatField(null=True, blank=True)
     es_outlier = models.BooleanField(default=False)
     leido = models.DateTimeField(auto_now=True)
+    # Rendimiento relativo (2026-12, `radar.marcar_outliers`): con qué se comparó y cuánto creerle.
+    metrica = models.CharField(max_length=12, blank=True)  # "vistas" | "interaccion"
+    mediana_ref = models.FloatField(null=True, blank=True)
+    muestra = models.PositiveSmallIntegerField(null=True, blank=True)
+    confianza = models.CharField(max_length=5, blank=True)  # alta | media | baja
+    motivo = models.CharField(max_length=200, blank=True)
+    # Portada (URL firmada del CDN de Instagram, vence en días) y duración del video si la hay.
+    imagen_url = models.URLField(max_length=1000, blank=True)
+    duracion_s = models.FloatField(null=True, blank=True)
 
     class Meta:
         ordering = ["-fecha", "-id"]
@@ -94,6 +106,46 @@ class PostReferencia(models.Model):
         if self.likes is None and self.comentarios is None:
             return None
         return max(self.likes or 0, 0) + 2 * max(self.comentarios or 0, 0)
+
+
+class AnalisisPost(models.Model):
+    """Desarme de un post que rindió mucho más de lo normal para su cuenta (2026-12, `analisis.py`).
+
+    Lo escribe Haiku con el caption y la portada. Es una hipótesis sobre por qué funcionó, no una
+    verdad: los patrones salen de juntar muchos análisis de cuentas distintas."""
+
+    post = models.OneToOneField(PostReferencia, on_delete=models.CASCADE, related_name="analisis")
+    gancho = models.CharField(max_length=300, blank=True)
+    tipo_gancho = models.CharField(max_length=30, blank=True)
+    estructura = models.CharField(max_length=30, blank=True)
+    intencion = models.CharField(max_length=20, blank=True)
+    cta = models.CharField(max_length=20, blank=True)
+    formato_visual = models.CharField(max_length=30, blank=True)
+    recursos = models.JSONField(default=list, blank=True)  # recursos visuales/narrativos (lista corta)
+    estilo_visual = models.TextField(blank=True)  # composición, tipografía, color, de la portada
+    tema = models.CharField(max_length=80, blank=True)
+    por_que = models.TextField(blank=True)
+    adaptacion = models.TextField(blank=True)  # cómo lo usaría Estudio Baretta, sin copiar
+    con_imagen = models.BooleanField(default=False)
+    datos = models.JSONField(default=dict, blank=True)  # salida completa validada
+    usd = models.DecimalField(max_digits=8, decimal_places=4, default=0)
+    error = models.CharField(max_length=200, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado"]
+        verbose_name = "análisis de post"
+        verbose_name_plural = "análisis de posts"
+
+    def __str__(self) -> str:
+        return f"Análisis {self.post}"
+
+    @property
+    def legible(self) -> dict[str, str]:
+        """Las categorías con nombre para el panel ("perdida" → "Plata o tiempo que se pierde")."""
+        from .analisis import etiquetas
+
+        return etiquetas(self)
 
 
 class BriefSemanal(models.Model):

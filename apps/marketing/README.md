@@ -77,6 +77,26 @@ mediana de su propia cuenta y Sonnet escribe un **brief** (qué funcionó afuera
 para probar). Llega por Telegram, queda en **Briefs semanales** y la tanda de ideas del lunes lo recibe
 como `brief_mercado`.
 
+### Inteligencia de contenido (2026-12)
+
+- **Rendimiento relativo** (`radar.marcar_outliers`): cada post se compara con la mediana de los *otros*
+  posts de su cuenta con la **misma métrica** (vistas en reels con vistas, interacción en el resto; nunca se
+  mezclan ni se toma un dato faltante como cero). Guarda factor, métrica, mediana, muestra, **confianza**
+  (alta/media/baja según la muestra, la antigüedad y si oculta likes) y el **motivo**. Un post de menos de
+  48 h no es outlier todavía. `radar.candidatos(n)` arma el ranking (factor × confianza, máx. 2 por cuenta).
+- **Desarme** (`analisis.py`): los mejores `RADAR_ANALISIS_POR_SEMANA` (6) candidatos sin analizar pasan por
+  Haiku con su caption y su **portada** (bajada solo del CDN de Instagram, ≤ 3 MB, verificada y achicada):
+  tipo de gancho, estructura, intención, CTA, formato visual, recursos, estilo visual, por qué pudo funcionar
+  y cómo adaptarlo al estudio. Un post se analiza una vez (2 intentos si la respuesta es inválida). Tope
+  propio `RADAR_ANALISIS_TOPE_MENSUAL_USD` (0,5; ~USD 0,01 por post).
+- **Patrones** (`analisis.patrones`, sin IA): lo que se repite en los análisis de 60 días, con cuántos posts y
+  **cuántas cuentas** lo respaldan. Uno de una sola cuenta se muestra como tal, nunca como tendencia.
+- Adónde va: al brief (`inteligencia`), a las ideas del lunes (`patrones_mercado`, y el `por_que` cita la
+  evidencia), al guion de cada pieza (`referencias_de_estilo`: patrones visuales y notas de portadas, como
+  inspiración abstracta) y al panel (*Marketing → Radar*: cada post con su análisis y la lista de patrones).
+- Cuentas: además de *competencia* y *referente*, el tipo puede ser *negocios* o *marketing* (otros rubros
+  con formatos transferibles).
+
 - Costo: un perfil de Apify por cuenta (~USD 0,003; 8 cuentas ≈ USD 0,10 por mes, dentro del tope de
   Apify que comparte con la prospección) + un brief de Sonnet por semana con tope propio
   `RADAR_TOPE_MENSUAL_USD` (1).

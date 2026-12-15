@@ -72,6 +72,18 @@ def _entero(valor: Any) -> int | None:
     return int(valor) if isinstance(valor, (int, float)) and not isinstance(valor, bool) else None
 
 
+def _numero(valor: Any) -> float | None:
+    return round(float(valor), 2) if isinstance(valor, (int, float)) and not isinstance(valor, bool) and valor >= 0 else None
+
+
+def _url_cdn(valor: Any) -> str:
+    """URL de la portada solo si es https y del CDN de Instagram/Facebook (si no, vacío)."""
+    from .analisis import url_permitida
+
+    url = str(valor or "")
+    return url[:1000] if url_permitida(url) else ""
+
+
 # --- 1. lectura ------------------------------------------------------------------------------------
 
 
@@ -175,6 +187,8 @@ def _guardar_post(cuenta: CuentaReferencia, post: dict[str, Any]) -> bool:
             "likes": likes if likes is None or likes >= 0 else None,  # -1 = likes ocultos
             "comentarios": _entero(post.get("commentsCount")),
             "vistas": _entero(post.get("videoViewCount")) or _entero(post.get("videoPlayCount")),
+            "imagen_url": _url_cdn(post.get("displayUrl")),
+            "duracion_s": _numero(post.get("videoDuration")),
         },
     )
     return True
@@ -183,22 +197,87 @@ def _guardar_post(cuenta: CuentaReferencia, post: dict[str, Any]) -> bool:
 # --- 2. outliers -----------------------------------------------------------------------------------
 
 
+POSTS_POR_CUENTA = 24
+DIAS_PARA_JUZGAR = 2  # antes de 48 h un post todavía está creciendo: no es outlier ni fracaso
+PESO_CONFIANZA = {"alta": 1.0, "media": 0.8, "baja": 0.5}
+
+
+def metrica_de(p: PostReferencia) -> tuple[str, float | None]:
+    """Qué se compara de un post: vistas en reels y videos (si Apify las trae), si no interacción.
+    Nunca se mezclan: un reel con vistas se compara con los otros reels con vistas de su cuenta."""
+    if (p.es_reel or p.tipo.lower() == "video") and p.vistas:
+        return "vistas", float(p.vistas)
+    v = p.interaccion()
+    return "interaccion", (float(v) if v is not None else None)
+
+
+def _confianza(muestra: int, dias: float | None, likes_ocultos: bool) -> str:
+    if dias is None or dias < DIAS_PARA_JUZGAR or muestra < POSTS_MIN_PARA_MEDIANA:
+        return "baja"
+    nivel = "alta" if muestra >= 8 and dias >= 3 else "media"
+    if likes_ocultos:
+        nivel = {"alta": "media", "media": "baja"}[nivel]
+    return nivel
+
+
 def marcar_outliers() -> int:
-    """Calcula `factor` y `es_outlier` de los últimos 12 posts de cada cuenta. Devuelve cuántos outliers hay."""
+    """Rendimiento relativo de los últimos `POSTS_POR_CUENTA` posts de cada cuenta (2026-12).
+
+    Cada post se compara contra la **mediana de los otros posts de su cuenta con la misma métrica**
+    (vistas con vistas, interacción con interacción), con al menos `POSTS_MIN_PARA_MEDIANA` valores.
+    Guarda `factor`, `metrica`, `mediana_ref`, `muestra`, `confianza` y `motivo`. Es outlier desde
+    `FACTOR_OUTLIER` veces si tiene 48 h o más (antes todavía está creciendo). Devuelve cuántos hay."""
+    ahora = timezone.now()
     total = 0
     for cuenta in CuentaReferencia.objects.all():
-        posts = list(cuenta.posts.order_by("-fecha", "-id")[:12])
-        valores = [v for p in posts if (v := p.interaccion()) is not None]
-        mediana = statistics.median(valores) if len(valores) >= POSTS_MIN_PARA_MEDIANA else None
+        posts = list(cuenta.posts.order_by("-fecha", "-id")[:POSTS_POR_CUENTA])
+        valores = {p.pk: metrica_de(p) for p in posts}
         for p in posts:
-            v = p.interaccion()
-            factor = round(v / mediana, 2) if mediana and v is not None else None
-            outlier = factor is not None and factor >= FACTOR_OUTLIER
+            metrica, v = valores[p.pk]
+            otros = [x for pk, (m, x) in valores.items() if pk != p.pk and m == metrica and x is not None]
+            muestra = len(otros) + (v is not None)
+            mediana = statistics.median(otros) if v is not None and muestra >= POSTS_MIN_PARA_MEDIANA else None
+            dias = (ahora - p.fecha).total_seconds() / 86400 if p.fecha else None
+            factor = round(v / max(mediana, 1.0), 2) if mediana is not None and v is not None else None
+            confianza = _confianza(muestra, dias, p.likes is None and metrica == "interaccion")
+            maduro = dias is not None and dias >= DIAS_PARA_JUZGAR
+            outlier = factor is not None and factor >= FACTOR_OUTLIER and maduro
+            if factor is None:
+                motivo = "sin datos suficientes para comparar" if v is not None else "sin métricas visibles"
+            elif not maduro:
+                motivo = f"{factor:g}× su mediana de {metrica}, pero tiene menos de 48 h: todavía no se sabe"
+            else:
+                motivo = f"{factor:g}× la mediana de {metrica} de @{cuenta.usuario} ({mediana:,.0f}, {muestra} posts)".replace(",", ".")
+            nuevos = {
+                "factor": factor, "es_outlier": outlier, "metrica": metrica if v is not None else "",
+                "mediana_ref": mediana, "muestra": muestra, "confianza": confianza, "motivo": motivo[:200],
+            }
+            if any(getattr(p, k) != val for k, val in nuevos.items()):
+                for k, val in nuevos.items():
+                    setattr(p, k, val)
+                p.save(update_fields=list(nuevos))
             total += outlier
-            if p.factor != factor or p.es_outlier != outlier:
-                p.factor, p.es_outlier = factor, outlier
-                p.save(update_fields=["factor", "es_outlier"])
     return total
+
+
+def candidatos(n: int, *, dias: int = 45, por_cuenta: int = 2) -> list[PostReferencia]:
+    """Ranking de oportunidades de investigación: outliers recientes de cuentas activas, ordenados
+    por factor × peso de la confianza, con como mucho `por_cuenta` posts de la misma cuenta (para
+    que un patrón no salga de un solo creador)."""
+    qs = (PostReferencia.objects.filter(es_outlier=True, cuenta__activa=True,
+                                        fecha__gte=timezone.now() - timedelta(days=dias))
+          .select_related("cuenta"))
+    orden = sorted(qs, key=lambda p: -(p.factor or 0) * PESO_CONFIANZA.get(p.confianza, 0.5))
+    elegidos: list[PostReferencia] = []
+    usados: Counter[int] = Counter()
+    for p in orden:
+        if usados[p.cuenta_id] >= por_cuenta:
+            continue
+        usados[p.cuenta_id] += 1
+        elegidos.append(p)
+        if len(elegidos) >= n:
+            break
+    return elegidos
 
 
 # --- 3. brief --------------------------------------------------------------------------------------
@@ -233,6 +312,7 @@ def datos_brief() -> dict[str, Any]:
         "outliers": [
             {
                 "cuenta": f"@{p.cuenta.usuario}", "formato": _formato(p), "factor": p.factor,
+                "metrica": p.metrica, "confianza": p.confianza,
                 "fecha": timezone.localtime(p.fecha).date().isoformat() if p.fecha else None,
                 "likes": p.likes, "comentarios": p.comentarios, "vistas": p.vistas,
                 "caption": _limpio(p.caption, 400),
@@ -242,7 +322,18 @@ def datos_brief() -> dict[str, Any]:
         "propio": instagram_api.resumen_propio(),
         "ranking": estrategia.ranking(),
         "virales_del_nicho": _virales(),
+        "inteligencia": _inteligencia(),
     }
+
+
+def _inteligencia() -> dict[str, Any]:
+    from . import analisis
+
+    try:
+        return analisis.para_brief()
+    except Exception:
+        log.exception("radar: no pude juntar los patrones")
+        return {}
 
 
 def _virales() -> dict[str, Any]:
@@ -324,6 +415,15 @@ def radar_semanal() -> BriefSemanal | None:
             log.exception("radar: falló la búsqueda de virales")
             _avisar("⚠️ Radar: falló la búsqueda de virales; sigo con el brief.")
     marcar_outliers()
+    analizados = None
+    try:
+        from . import analisis
+
+        analizados = analisis.analizar_pendientes()
+        if analizados.get("sin_presupuesto"):
+            _avisar("⚠️ Radar: se alcanzó el tope del análisis de posts (RADAR_ANALISIS_TOPE_MENSUAL_USD).")
+    except Exception:
+        log.exception("radar: falló el análisis de posts")
     try:
         brief = escribir_brief(datos_brief())
     except BudgetExceeded:
@@ -339,6 +439,8 @@ def radar_semanal() -> BriefSemanal | None:
     cabecera = f"📡 Brief de mercado, semana del {brief.semana:%d/%m}"
     if leido:
         cabecera += f" ({leido['cuentas']} cuentas, {leido['posts']} posts, US$ {brief.usd:.2f})"
+    if analizados and analizados.get("analizados"):
+        cabecera += f"\n🔎 {analizados['analizados']} posts que explotaron, desarmados (gancho, estructura y portada)"
     if virales:
         cabecera += f"\n🔥 Virales: {virales['reels']} reels, {virales['posts']} posts y {virales['sonidos']} sonidos en tendencia"
     _avisar(f"{cabecera}\n\n{brief.markdown}"[:TELEGRAM_MAX])

@@ -161,3 +161,20 @@ def test_vista_demos_agrupa_por_armar_hechas_y_no_van(staff_client):
     grupos = {g["estado"]: [l.nombre for l in g["leads"]] for g in r.context["grupos_demo"]}
     assert grupos == {"por_armar": ["Por armar"], "hecha": ["Ya hecha"], "no_va": ["Sin necesidad"]}
     assert "Brief .md" in r.content.decode() and "Construir igual" not in r.content.decode()
+
+
+def test_radar_muestra_analisis_y_patrones(staff_client):
+    from apps.marketing.models import AnalisisPost
+
+    for i, u in enumerate(["uno", "dos"]):
+        c = CuentaReferencia.objects.create(usuario=u)
+        p = PostReferencia.objects.create(cuenta=c, shortcode=f"s{i}", es_outlier=True, factor=5.0, confianza="alta",
+                                          motivo=f"5× la mediana de vistas de @{u}", fecha=timezone.now())
+        AnalisisPost.objects.create(post=p, gancho="Cuánto pierde un comercio por contestar tarde", tipo_gancho="perdida",
+                                    estructura="problema_solucion", intencion="consultas", cta="guardar",
+                                    formato_visual="motion_texto", recursos=["numero_grande"],
+                                    por_que="Pone un costo concreto.", adaptacion="Mostrar las consultas de noche.")
+    html = staff_client.get(reverse("panel:marketing_radar")).content.decode()
+    assert "Patrones que se repiten" in html and "Plata o tiempo que se pierde" in html
+    assert "2 cuentas" in html and "Número grande" in html
+    assert "Mostrar las consultas de noche." in html and "5× la mediana de vistas de @uno" in html
