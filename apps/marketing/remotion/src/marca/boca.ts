@@ -17,3 +17,13 @@ export function bocaEn(palabras: Palabra[], t: number, fps: number): "cerrada" |
   return CICLO[paso % CICLO.length];
 }
 
+
+/** Pestañeo: cada 2,6 a 4,6 s (variación fija por número de parpadeo), dura 3 cuadros. */
+export function pestanea(frame: number, fps: number): boolean {
+  let inicio = Math.round(fps * 1.2);
+  for (let n = 0; inicio <= frame; n++) {
+    if (frame < inicio + 3) return true;
+    inicio += Math.round(fps * (2.6 + ((n * 7919) % 20) / 10));
+  }
+  return false;
+}

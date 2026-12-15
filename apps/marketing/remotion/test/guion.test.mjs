@@ -304,3 +304,10 @@ test("bocaEn: abre la boca mientras habla y la cierra en las pausas", async () =
   assert.notEqual(bocaEn(palabras, 0.2, 30), "cerrada");
   assert.equal(bocaEn(palabras, 1.5, 30), "cerrada");
 });
+
+test("pestanea: parpadea cada pocos segundos, 3 cuadros", async () => {
+  const { pestanea } = await import("../src/marca/boca.ts");
+  const cerrados = Array.from({ length: 30 * 10 }, (_, f) => pestanea(f, 30)).filter(Boolean).length;
+  assert.ok(cerrados >= 6 && cerrados <= 12, String(cerrados));
+  assert.equal(pestanea(0, 30), false);
+});

@@ -6,7 +6,7 @@ import React from "react";
 import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Audio, Presentador as PresentadorT } from "../guion/tipos";
 import { Entra } from "./animacion";
-import { bocaEn } from "./boca";
+import { bocaEn, pestanea } from "./boca";
 import { useEscena } from "./contexto";
 import { segmentarEnfasis } from "./enfasis";
 import { VIDRIO } from "./Motion";
@@ -15,6 +15,7 @@ import { COLOR, FUENTE, textoAcento } from "./tokens";
 // Ilustración recortada (796x1657) y dónde va la boca dentro de ella.
 const IMG = { ancho: 796, alto: 1657 };
 const BOCA = { x: 440, y: 580, ancho: 160, alto: 80 };
+const OJOS = { x: 410, y: 365, ancho: 290, alto: 120 };
 /** El personaje en la parte de abajo del reel, entre `desde` y `hasta` (cuadros del reel). */
 export const Personaje: React.FC<{ audio?: Audio; rangos: [number, number][] }> = ({ audio, rangos }) => {
   const frame = useCurrentFrame();
@@ -50,6 +51,12 @@ export const Personaje: React.FC<{ audio?: Audio; rangos: [number, number][] }> 
     >
       <div style={{ position: "relative", width: IMG.ancho, height: IMG.alto, transform: `scale(${escala})`, transformOrigin: "0 0" }}>
         <Img src={staticFile("personaje/personaje.webp")} style={{ width: IMG.ancho, height: IMG.alto }} />
+        {pestanea(frame - desde, fps) ? (
+          <Img
+            src={staticFile("personaje/ojos-cerrados.png")}
+            style={{ position: "absolute", left: OJOS.x, top: OJOS.y, width: OJOS.ancho, height: OJOS.alto }}
+          />
+        ) : null}
         {boca !== "cerrada" ? (
           <Img
             src={staticFile(`personaje/boca-${boca}.png`)}
