@@ -5,8 +5,8 @@ Motores (`VOZ_MOTOR`):
 - `auto` (por defecto): Gemini si hay `GEMINI_API_KEY`; si no hay o falla, Piper.
 - `gemini`: Gemini TTS (capa gratis de Google AI Studio, sin tarjeta). La más expresiva: se le pide
   el tono ("locutor de reel, con energía") con `VOZ_ESTILO`.
-- `piper`: voz local en el servidor, acento argentino (`es_AR-daniela-high`). Gratis y sin cuentas,
-  pero más plana; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `VOZ_MODELOS_DIR`.
+- `piper`: voz local de hombre en el servidor (`es_MX-ald-medium`; la única argentina de Piper es de
+  mujer). Gratis y sin cuentas, pero más plana; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `VOZ_MODELOS_DIR`.
 - `google`: Google Cloud Text-to-Speech, voz Chirp 3 HD (más natural, español latino `es-US`). Gratis
   hasta 1 millón de caracteres por mes (un reel usa ~500). Necesita `GOOGLE_TTS_API_KEY` del proyecto
   de Google Cloud con la API activada.
@@ -119,8 +119,8 @@ def _bajar(url: str, destino: Path) -> None:
 
 
 def modelo_piper() -> Path:
-    """Ruta del modelo de Piper; lo baja la primera vez (`es_AR-daniela-high` → .onnx + .onnx.json)."""
-    modelo = str(_cfg("VOZ_PIPER_MODELO", "es_AR-daniela-high"))
+    """Ruta del modelo de Piper; lo baja la primera vez (`es_MX-ald-medium` → .onnx + .onnx.json)."""
+    modelo = str(_cfg("VOZ_PIPER_MODELO", "es_MX-ald-medium"))
     onnx = _modelos_dir() / f"{modelo}.onnx"
     js = onnx.with_suffix(".onnx.json")
     if onnx.exists() and js.exists():
@@ -171,9 +171,11 @@ def _con_google(texto: str, destino_mp3: Path) -> None:
 
 
 ESTILO = (
-    "Leé el siguiente texto como un locutor argentino de reels de Instagram: con energía y emoción, "
-    "cercano, como contándole algo importante a un amigo, voseo rioplatense, ritmo ágil, subiendo el "
-    "tono en las preguntas y remarcando los números. Leé solo el texto, sin agregar nada"
+    "Leé el siguiente texto como un pibe argentino de unos 30 años que le cuenta algo a un amigo por "
+    "un audio de WhatsApp: informal, cercano, con ganas y entusiasmo de verdad, sonriendo mientras habla. "
+    "Acento rioplatense y voseo. Nada de locutor ni de tono publicitario o de vendedor: natural, como "
+    "hablando, con ritmo ágil, subiendo el tono en las preguntas y con un poco de énfasis en los números. "
+    "Leé solo el texto, sin agregar nada"
 )
 
 
@@ -183,7 +185,7 @@ def _con_gemini(texto: str, destino_wav: Path) -> None:
         "contents": [{"parts": [{"text": f"{_cfg('VOZ_ESTILO', '') or ESTILO}:\n\n{texto}"}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
-            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": str(_cfg("GEMINI_TTS_VOZ", "Puck"))}}},
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": str(_cfg("GEMINI_TTS_VOZ", "Achird"))}}},
         },
     }
     try:
@@ -234,6 +236,17 @@ def _por_wav(fn, texto: str, destino_mp3: Path) -> None:
         _a_mp3(wav, destino_mp3)
 
 
+def _avisar_respaldo(exc: Exception) -> None:
+    """Una vez por día: el reel salió con la voz local porque Gemini falló (así se ve el porqué)."""
+    try:
+        from . import pipeline
+
+        if pipeline._primer_aviso_del_dia("voz_gemini"):
+            pipeline._avisar(f"⚠️ La voz de Gemini falló y el reel salió con la voz local: {pipeline.esc(str(exc), 300)}")
+    except Exception:  # el aviso nunca frena el reel
+        log.exception("voz: no se pudo avisar el respaldo")
+
+
 def sintetizar(texto: str, destino_mp3: Path) -> str:
     """Genera el audio en `destino_mp3` con el motor configurado. Devuelve el motor que se usó."""
     m = motor()
@@ -252,6 +265,7 @@ def sintetizar(texto: str, destino_mp3: Path) -> str:
                 if not _hay_piper():
                     raise
                 log.warning("voz: Gemini falló, sigo con Piper: %s", exc)
+                _avisar_respaldo(exc)
         _por_wav(_con_piper, texto, destino_mp3)
         return "piper"
     else:

@@ -237,8 +237,8 @@ palabra. Queda para aprobar como cualquier pieza y, aprobado, sube como reel a s
 - Subtítulos solo donde hacen falta: si el texto de una escena ya dice lo que dice la voz (≥ 70 % de
   las palabras con contenido, `VOZ_UMBRAL_SIN_SUBTITULOS`), esa escena va sin subtítulos
   (`audio.sin_subtitulos`).
-- `VOZ_MOTOR=piper`: voz local con acento argentino (`es_AR-daniela-high`), corre en el
-  servidor; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `.cache/piper`.
+- `VOZ_MOTOR=piper`: voz local de hombre (`es_MX-ald-medium`; la única argentina de Piper es de mujer),
+  corre en el servidor; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `.cache/piper`.
 - `VOZ_MOTOR=google`: Google Cloud TTS Chirp 3 HD (`GOOGLE_TTS_VOZ`, español latino, más natural).
   Gratis hasta 1 millón de caracteres por mes (un reel ≈ 500). Pide `GOOGLE_TTS_API_KEY` del proyecto
   de Google Cloud con "Cloud Text-to-Speech API" activada (Google exige facturación activa aunque no cobre).

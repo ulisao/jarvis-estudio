@@ -119,7 +119,7 @@ def test_locutar_con_piper(settings, monkeypatch, tmp_path):
 
 def test_modelo_piper_se_baja_una_vez(settings, rx, tmp_path):
     settings.VOZ_MODELOS_DIR = str(tmp_path)
-    base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_AR/daniela/high/es_AR-daniela-high.onnx"
+    base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx"
     r1 = rx.get(base + ".json").mock(return_value=httpx.Response(200, content=b"{}"))
     r2 = rx.get(base).mock(return_value=httpx.Response(200, content=b"onnx"))
     assert voz.modelo_piper().read_bytes() == b"onnx"
@@ -201,8 +201,8 @@ def test_gemini_pide_estilo_y_arma_wav(settings, rx, tmp_path, mp3_falso):
     assert voz.sintetizar("Hola che", tmp_path / "v.mp3") == "gemini"
     body = json.loads(ruta.calls[0].request.content)
     texto = body["contents"][0]["parts"][0]["text"]
-    assert "emoción" in texto and texto.endswith("Hola che")
-    assert body["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Puck"
+    assert "con ganas" in texto and texto.endswith("Hola che")
+    assert body["generationConfig"]["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "Achird"
     assert ruta.calls[0].request.headers["x-goog-api-key"] == "k"
     data = (tmp_path / "v.mp3").read_bytes()
     assert data[:3] == b"ID3" and data[3:7] == b"RIFF"
@@ -269,3 +269,17 @@ def test_sin_voz_no_pone_subtitulo_donde_la_pantalla_alcanza():
     sobran = voz.escenas_sin_subtitulos(guion_reel())
     for i, e in enumerate(out["escenas"]):
         assert bool(e.get("subtitulo")) == (i not in sobran)
+
+
+def test_estilo_pide_hombre_informal_y_no_publicitario():
+    assert "pibe" in voz.ESTILO and "informal" in voz.ESTILO and "publicitario" in voz.ESTILO
+
+
+def test_si_gemini_falla_avisa_en_el_panel(settings, rx, monkeypatch, tmp_path, mp3_falso, notifier):
+    settings.VOZ_MOTOR, settings.GEMINI_API_KEY = "auto", "k"
+    rx.post(voz.GEMINI_URL.format(modelo=settings.GEMINI_TTS_MODELO)).mock(return_value=httpx.Response(429, text="cuota"))
+    monkeypatch.setattr(voz, "_con_piper", lambda texto, wav: wav.write_bytes(b"RIFFpiper"))
+    voz.sintetizar("hola", tmp_path / "v.mp3")
+    voz.sintetizar("hola", tmp_path / "v.mp3")
+    avisos = [m.text for m in notifier.sent if "Gemini falló" in m.text]
+    assert len(avisos) == 1 and "429" in avisos[0]
