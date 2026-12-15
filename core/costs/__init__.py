@@ -71,10 +71,9 @@ _KEYS: dict[str, tuple[str, str | None, bool]] = {
     "google_places": ("google_places", None, False),
     "vapi": ("vapi", None, False),
     "apify": ("apify", None, False),
-    "elevenlabs": ("elevenlabs", None, False),
 }
 PROVIDER_KEYS: tuple[str, ...] = tuple(_KEYS)
-BASE_PROVIDERS: tuple[str, ...] = ("anthropic", "google_places", "vapi", "apify", "elevenlabs")
+BASE_PROVIDERS: tuple[str, ...] = ("anthropic", "google_places", "vapi", "apify")
 
 
 def _parse_key(proveedor: str) -> tuple[str, str | None, bool]:
@@ -123,11 +122,7 @@ def limit_for(proveedor: str) -> Decimal:
 
 
 # Proveedor base -> (setting del tope propio, default). Lo que no está solo tiene el general.
-_PROVIDER_CAPS: dict[str, tuple[str, str]] = {
-    "apify": ("APIFY_TOPE_MENSUAL_USD", "5"),
-    # Voz de los reels: plan de ElevenLabs aparte del presupuesto de Anthropic.
-    "elevenlabs": ("ELEVENLABS_TOPE_MENSUAL_USD", "6"),
-}
+_PROVIDER_CAPS: dict[str, tuple[str, str]] = {"apify": ("APIFY_TOPE_MENSUAL_USD", "5")}
 
 
 def provider_cap(base: str) -> Decimal | None:

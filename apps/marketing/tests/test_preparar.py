@@ -124,7 +124,7 @@ def test_reel_animado_del_plan_se_genera(activo, llm, renderer, notifier, settin
 
     from .conftest import EJEMPLOS
 
-    settings.ELEVENLABS_API_KEY = ""
+    settings.VOZ_MOTOR = ""
     g = json.loads((EJEMPLOS / "reel-voz-turnos.json").read_text(encoding="utf-8"))
     del g["audio"]
     llm.guiones = [g]

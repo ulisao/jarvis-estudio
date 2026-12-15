@@ -15,6 +15,8 @@ cryptography==50.0.2
 notion-client==2.5.0
 fpdf2==2.9.0  # PDF de presupuestos (Python puro; fuentes Geist en apps/estudio/pdf/fonts)
 faster-whisper==1.2.1  # subtítulos de videos (CPU int8, modelos en .cache/whisper)
+av>=14,<17  # lo usa faster-whisper; av 17+ ya no acepta metadata_errors y rompe la transcripción
+piper-tts==1.9.1  # voz local de los reels (es_AR), CPU, gratis
 Pillow==13.0.0  # llega con fpdf2; fijada porque cambia cómo leads baja fotos de Instagram (JPEG)
 
 # Tests: en requirements-dev.txt (la imagen los instala salvo INSTALL_DEV=false).

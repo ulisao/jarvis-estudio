@@ -355,12 +355,17 @@ INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
 # Publicar en Instagram lo aprobado (apps/marketing/publicar.py). false: lo aprobado queda programado
 # pero no se sube (hasta tener el permiso instagram_content_publish y la ruta /ig/ en el túnel).
 IG_PUBLICAR_ACTIVO = env_bool("IG_PUBLICAR_ACTIVO", False)
-# Voz de los reels animados (apps/marketing/voz.py): ElevenLabs con tiempos por palabra. Sin clave el
-# reel sale sin voz, con subtítulos. Tope propio aparte del de Anthropic (plan Starter ≈ USD 6/mes).
-ELEVENLABS_API_KEY = env("ELEVENLABS_API_KEY", default="")
-ELEVENLABS_VOICE_ID = env_or("ELEVENLABS_VOICE_ID", "")
-ELEVENLABS_MODEL = env_or("ELEVENLABS_MODEL", "eleven_multilingual_v2")
-ELEVENLABS_TOPE_MENSUAL_USD = float(env_or("ELEVENLABS_TOPE_MENSUAL_USD", "6"))
+# Voz de los reels animados (apps/marketing/voz.py), gratis: "piper" = voz local con acento argentino
+# (se baja sola la primera vez, ~115 MB), "google" = Google Cloud TTS Chirp 3 HD (gratis hasta 1 M de
+# caracteres/mes, necesita GOOGLE_TTS_API_KEY), vacío = sin voz (subtítulos). Los tiempos de cada
+# palabra salen de Whisper local (VIDEO_WHISPER_MODELO).
+VOZ_MOTOR = env_or("VOZ_MOTOR", "piper")
+VOZ_PIPER_MODELO = env_or("VOZ_PIPER_MODELO", "es_AR-daniela-high")
+VOZ_PIPER_VELOCIDAD = float(env_or("VOZ_PIPER_VELOCIDAD", "0.95"))  # <1 más rápido
+VOZ_MODELOS_DIR = env_or("VOZ_MODELOS_DIR", str(BASE_DIR / ".cache" / "piper"))
+GOOGLE_TTS_API_KEY = env("GOOGLE_TTS_API_KEY", default="")
+GOOGLE_TTS_VOZ = env_or("GOOGLE_TTS_VOZ", "es-US-Chirp3-HD-Charon")
+GOOGLE_TTS_VELOCIDAD = float(env_or("GOOGLE_TTS_VELOCIDAD", "1.08"))
 # Contenido completo (2026-12): guiones de reels hablados (Sonnet, lunes), piezas renderizadas
 # solas desde el banco de ideas, edición de videos crudos (FFmpeg + faster-whisper, local, sin
 # costo de API) y entrega semanal en una carpeta de Google Drive (usa el OAuth de Google Calendar

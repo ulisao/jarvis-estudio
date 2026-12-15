@@ -10,7 +10,7 @@ from core.costs.models import ApiCost
 from . import charts
 from .views import render_panel
 
-NOMBRES = {"anthropic": "Anthropic", "google_places": "Google Places", "vapi": "Vapi (histórico)", "apify": "Apify", "elevenlabs": "ElevenLabs (voz de reels)"}
+NOMBRES = {"anthropic": "Anthropic", "google_places": "Google Places", "vapi": "Vapi (histórico)", "apify": "Apify"}
 
 
 def _por_area() -> list[dict]:
