@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { grabacionesReferidas, validarGuion } from "../src/guion/validar.mjs";
 import { framesDelReel, limitesEscenas } from "../src/guion/duracion.mjs";
 import { puntoOrbe } from "../src/marca/texto.ts";
@@ -288,4 +288,38 @@ test("audio.sin_subtitulos: escenas donde la pantalla ya dice lo de la voz", () 
   assert.equal(validarGuion(g).ok, true);
   g.audio.sin_subtitulos = ["a"];
   assert.equal(validarGuion(g).ok, false);
+});
+
+test("presentador: el personaje habla a cámara, solo en reels", () => {
+  assert.deepEqual(validarGuion(leer("reel-personaje.json")).errores, []);
+  const g = leer("carrusel-senales-web.json");
+  g.escenas[1] = { componente: "presentador", texto: "Hola" };
+  assert.equal(validarGuion(g).ok, false);
+});
+
+test("presentador: pose del personaje, solo las que tienen imagen", () => {
+  const g = leer("reel-personaje.json");
+  const i = g.escenas.findIndex((e) => e.componente === "presentador");
+  for (const pose of ["neutral", "senala", "sorprendido", "pulgar", "pensativo", "risa"]) {
+    g.escenas[i].pose = pose;
+    assert.equal(validarGuion(g).ok, true, pose);
+    if (pose !== "neutral") assert.ok(existsSync(new URL(`../public/personaje/${pose}.webp`, import.meta.url)), pose);
+  }
+  g.escenas[i].pose = "bailando";
+  assert.equal(validarGuion(g).ok, false);
+});
+
+test("bocaEn: abre la boca mientras habla y la cierra en las pausas", async () => {
+  const { bocaEn } = await import("../src/marca/boca.ts");
+  const palabras = [{ w: "Hola", t: 0.2 }, { w: "che,", t: 0.5 }, { w: "todo", t: 2.0 }];
+  assert.equal(bocaEn(palabras, 0.1, 30), "cerrada");
+  assert.notEqual(bocaEn(palabras, 0.2, 30), "cerrada");
+  assert.equal(bocaEn(palabras, 1.5, 30), "cerrada");
+});
+
+test("pestanea: parpadea cada pocos segundos, 3 cuadros", async () => {
+  const { pestanea } = await import("../src/marca/boca.ts");
+  const cerrados = Array.from({ length: 30 * 10 }, (_, f) => pestanea(f, 30)).filter(Boolean).length;
+  assert.ok(cerrados >= 6 && cerrados <= 12, String(cerrados));
+  assert.equal(pestanea(0, 30), false);
 });

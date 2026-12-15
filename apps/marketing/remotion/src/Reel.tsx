@@ -8,6 +8,7 @@ import { Fondo } from "./marca/Fondo";
 import { layoutPara } from "./marca/layout";
 import { Firma } from "./marca/Marco";
 import { SubtitulosVoz } from "./marca/SubtitulosVoz";
+import { Personaje } from "./marca/Personaje";
 import { MOVIMIENTO } from "./marca/tokens";
 
 /**
@@ -129,6 +130,20 @@ export const Reel: React.FC<Guion> = (guion) => {
           </Sequence>
         );
       })}
+      {guion.escenas.some((e) => e.componente === "presentador") ? (
+        <ProveedorEscena valor={base(0, total)}>
+          <Personaje
+            audio={guion.audio}
+            rangos={guion.escenas
+              .map((e, i) =>
+                e.componente === "presentador"
+                  ? { desde: limites[i].desde, hasta: limites[i].desde + limites[i].duracion, pose: e.pose }
+                  : null,
+              )
+              .filter((r): r is NonNullable<typeof r> => r !== null)}
+          />
+        </ProveedorEscena>
+      ) : null}
       {guion.audio ? (
         <>
           <Audio src={staticFile(guion.audio.archivo)} />

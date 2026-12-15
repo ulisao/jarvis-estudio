@@ -79,6 +79,9 @@
           },
           {
             "$ref": "#/$defs/lista"
+          },
+          {
+            "$ref": "#/$defs/presentador"
           }
         ]
       }
@@ -1013,6 +1016,53 @@
         },
         "transicion": {
           "$ref": "#/$defs/transicion"
+        }
+      }
+    },
+    "presentador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "componente",
+        "texto"
+      ],
+      "description": "Solo reel: el personaje ilustrado de Ulises habla a cámara (abajo) con un cartel arriba. Para el gancho o el cierre.",
+      "properties": {
+        "componente": {
+          "const": "presentador"
+        },
+        "texto": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90
+        },
+        "chico": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 70
+        },
+        "duracion_s": {
+          "$ref": "#/$defs/duracion_s"
+        },
+        "subtitulo": {
+          "$ref": "#/$defs/subtitulo"
+        },
+        "narracion": {
+          "$ref": "#/$defs/narracion"
+        },
+        "transicion": {
+          "$ref": "#/$defs/transicion"
+        },
+        "pose": {
+          "enum": [
+            "neutral",
+            "senala",
+            "sorprendido",
+            "pulgar",
+            "pensativo",
+            "risa"
+          ],
+          "description": "neutral (habla con la boca sincronizada, default), senala (dato o 'mirá esto'), sorprendido (número que impacta), pulgar (la solución, el cierre), pensativo (pregunta del gancho), risa (momento liviano)."
         }
       }
     }

@@ -232,3 +232,19 @@ def test_escenas_animadas_solo_en_reel():
     g = carrusel()
     g["escenas"][1] = {"componente": "numero", "valor": 10}
     rechaza(g, "solo para reels")
+
+
+def test_presentador_es_solo_para_reels():
+    import json
+    from pathlib import Path
+
+    from django.conf import settings
+
+    from core.contracts.guion import validar_guion
+
+    base = Path(settings.BASE_DIR) / "apps" / "marketing" / "remotion" / "ejemplos"
+    g = json.loads((base / "reel-personaje.json").read_text(encoding="utf-8"))
+    assert validar_guion(g) == []
+    c = json.loads((base / "carrusel-senales-web.json").read_text(encoding="utf-8"))
+    c["escenas"][1] = {"componente": "presentador", "texto": "Hola"}
+    assert any("solo" in e for e in validar_guion(c))

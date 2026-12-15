@@ -74,7 +74,7 @@ def test_guion_valido_devuelve_data_y_costo(db):
     assert call["tool_choice"] == {"type": "tool", "name": "guion_pieza"}
     cost = ApiCost.objects.get()
     assert (cost.proveedor, cost.concepto) == ("anthropic", "marketing_guion")
-    assert cost.metadata["modelo"] == "sonnet" and cost.metadata["prompt_version"] == 5
+    assert cost.metadata["modelo"] == "sonnet" and cost.metadata["prompt_version"] == 6
     assert float(cost.usd) == pytest.approx(out.usd)
 
 
@@ -132,7 +132,7 @@ def test_guion_piezas_existentes_en_el_mensaje_y_prompt_las_prohibe(db):
 
 def test_guion_prompt_cubre_el_playbook(db):
     p = marketing.load_guion_prompt()
-    assert p.version == 5
+    assert p.version == 6
     for clave in ("sticker", "historia", "es_demo", "Voseo", "[ Proyectos ]", "Nunca inventes", "Checklist"):
         assert clave in p.text, clave
     # Reels animados con voz (2026-12): narración, números en palabras, escenas animadas.

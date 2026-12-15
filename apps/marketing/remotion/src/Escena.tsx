@@ -6,6 +6,7 @@ import { Barras, Comparacion, Frase, Numero, Tarjeta } from "./marca/Motion";
 import { Celular } from "./marca/Celular";
 import { Chat, Lista, Navegador, Pasos } from "./marca/MotionUI";
 import { Cierre } from "./marca/Cierre";
+import { Presentador } from "./marca/Personaje";
 import { Placa } from "./marca/Placa";
 import { Portada } from "./marca/Portada";
 import { Subtitulos } from "./marca/Subtitulos";
@@ -55,6 +56,9 @@ export const Escena: React.FC<{ e: EscenaT; conVoz?: boolean }> = ({ e, conVoz }
       break;
     case "lista":
       cuerpo = <Lista e={e} />;
+      break;
+    case "presentador":
+      cuerpo = <Presentador e={e} />;
       break;
   }
   return (

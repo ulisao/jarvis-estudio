@@ -15,7 +15,7 @@ const validarSchema = ajv.compile(SCHEMA);
 export const REEL_MIN_S = 15;
 export const REEL_MAX_S = 60;
 // Escenas animadas (estilo motion): solo en un reel.
-export const SOLO_REEL = ["numero", "frase", "tarjeta", "barras", "comparacion", "chat", "pasos", "navegador", "lista"];
+export const SOLO_REEL = ["numero", "frase", "tarjeta", "barras", "comparacion", "chat", "pasos", "navegador", "lista", "presentador"];
 export const CARRUSEL_MIN = 3;
 export const CARRUSEL_MAX = 8;
 export const HISTORIA_MIN = 1;
