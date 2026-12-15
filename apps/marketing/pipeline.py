@@ -24,7 +24,7 @@ from core.contracts import BudgetExceeded, RenderError, registry
 from core.contracts.guion import validar_guion
 from core.contracts.ideas import FORMATOS, OBJETIVOS, PILARES, validar_idea
 
-from . import calidad, contexto, estrategia, radar
+from . import calidad, contexto, critico, estrategia, radar
 from .models import RenderPieza
 
 log = logging.getLogger(__name__)
@@ -106,6 +106,21 @@ def _texto_visible(guion: dict[str, Any], pieza: PiezaContenido) -> str:
     return " ".join(str(t).replace("*", "") for t in textos if t)
 
 
+def _errores_guion(data: dict[str, Any], pieza: PiezaContenido) -> list[str]:
+    """Schema + formato de la pieza + grabación subida (lo mismo para el guion y sus reescrituras)."""
+    errores = validar_guion(data, assets_dir=contexto.public_dir())
+    if not errores and data.get("formato") != pieza.formato:
+        errores = [f'el guion es de formato "{data.get("formato")}" y la pieza es "{pieza.formato}"']
+    if not errores:
+        subida = contexto.grabacion(pieza)
+        errores = [
+            f'el asset "{n}" no existe: la grabación de esta pieza no está subida'
+            for n in contexto.grabaciones_referidas(data)
+            if subida is None or subida.name != n
+        ]
+    return errores
+
+
 def _guion_repetido(guion: dict[str, Any], pieza: PiezaContenido) -> tuple[PiezaContenido, float] | None:
     """La pieza existente más parecida (≥ `UMBRAL_SIMILITUD`) al texto visible del guion, o None."""
     texto = _texto_visible(guion, pieza)
@@ -155,16 +170,7 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
     render.usd = Decimal(str(resultado.usd or 0))
     render.save()
 
-    errores = validar_guion(resultado.data, assets_dir=contexto.public_dir())
-    if not errores and resultado.data.get("formato") != pieza.formato:
-        errores = [f'el guion es de formato "{resultado.data.get("formato")}" y la pieza es "{pieza.formato}"']
-    if not errores:
-        subida = contexto.grabacion(pieza)
-        errores = [
-            f'el asset "{n}" no existe: la grabación de esta pieza no está subida'
-            for n in contexto.grabaciones_referidas(resultado.data)
-            if subida is None or subida.name != n
-        ]
+    errores = _errores_guion(resultado.data, pieza)
     if errores:
         return _fallar(render, pieza, "Guion inválido: " + "; ".join(errores[:8]))
 
@@ -173,6 +179,25 @@ def _generar(pieza: PiezaContenido) -> RenderPieza:
         otra, _ = repetida
         render.motivo_rechazo = f"Repetía «{otra.idea}»: escribí un guion con otro ángulo y otro título."
         return _fallar(render, pieza, f"Guion repetido: se parece a la pieza «{otra.idea}» (id {otra.pk})")
+
+    def regenerar(texto: str):
+        """Una reescritura pedida por el crítico: None si no valida, se repite o no hay presupuesto."""
+        if costs.month_total_for(CONCEPTO_GUION) >= tope:
+            return None
+        try:
+            nuevo = registry.get_llm_client().generate_guion(datos, contexto.contexto_guion(pieza), feedback=texto)
+        except Exception as exc:  # BudgetExceeded incluido: se queda la versión anterior
+            log.warning("marketing: la reescritura del crítico falló (%s)", type(exc).__name__)
+            return None
+        if _errores_guion(nuevo.data, pieza) or _guion_repetido(nuevo.data, pieza) is not None:
+            return None
+        return nuevo
+
+    resultado, critica_final, extra = critico.mejorar(resultado, datos, regenerar)
+    render.guion = resultado.data
+    render.critica = critica_final
+    render.usd += extra
+    render.save()
 
     guion = resultado.data
     if guion.get("formato") == "reel":

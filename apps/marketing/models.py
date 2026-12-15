@@ -17,6 +17,8 @@ class RenderPieza(models.Model):
     guion = models.JSONField(default=dict, blank=True)
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.PENDIENTE)
     # Rutas relativas a MEDIA_ROOT, en orden (reel.mp4 o 01.png..NN.png).
+    # Crítica automática del guion (critico.py): puntajes, problemas, veredicto y rondas.
+    critica = models.JSONField(default=dict, blank=True)
     archivos = models.JSONField(default=list, blank=True)
     usd = models.DecimalField(max_digits=8, decimal_places=4, default=0)
     error = models.TextField(blank=True)

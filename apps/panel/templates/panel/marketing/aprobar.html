@@ -30,6 +30,13 @@
       <span class="chip chip--{{ it.estado }}">{{ it.estado_texto|truncatechars:140 }}</span>
     </header>
     {% if it.render.guion.concepto %}<p class="small muted aprobar__concepto"><span class="mono">Concepto</span> · {{ it.render.guion.concepto }}</p>{% endif %}
+    {% with c=it.render.critica %}{% if c.veredicto %}
+    <details class="critica small">
+      <summary><span class="chip chip--{% if c.veredicto == 'aprobado' %}up{% elif c.veredicto == 'mejorar' %}score{% else %}down{% endif %}">Crítico · {{ c.general|floatformat:1 }}/5</span>
+        {% if c.veredicto == "aprobado" %}Aprobado por calidad{% elif c.veredicto == "mejorar" %}Le faltó: revisalo con ojo{% else %}Requiere tu revisión{% endif %}{% if c.rondas %} · {{ c.rondas }} reescritura{{ c.rondas|pluralize }}{% endif %}</summary>
+      {% if c.problemas %}<ul>{% for pr in c.problemas %}<li>{{ pr }}</li>{% endfor %}</ul>{% endif %}
+    </details>
+    {% elif c.nota %}<p class="small muted">Crítico: {{ c.nota }}.</p>{% endif %}{% endwith %}
     {% if it.videos %}
       <div class="aprobar__medios">{% for v in it.videos %}<video src="{{ v }}" controls preload="metadata" playsinline></video>{% endfor %}</div>
     {% elif it.imagenes %}
