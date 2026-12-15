@@ -66,6 +66,12 @@
         <input class="input" name="motivo" required placeholder="¿Te arrepentiste? Decí qué cambiar">
         <button class="btn btn--ghost btn--sm" name="accion" value="rechazar">Sacarla y rehacer</button>
       </form>
+    {% elif it.puede_generar %}
+      <form method="post" action="{% url 'panel:marketing_aprobar_accion' %}" class="aprobar__generar">{% csrf_token %}
+        <input type="hidden" name="slot" value="{{ it.slot.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <p class="small muted">¿No llegaste a grabarlo? Jarvis arma un reel animado con voz con el mismo contenido.</p>
+        <button class="btn btn--primary" name="accion" value="generar">Generar reel animado</button>
+      </form>
     {% elif it.prog and it.prog.permalink %}
       <a class="small" href="{{ it.prog.permalink }}" target="_blank" rel="noopener">Ver en Instagram →</a>
     {% endif %}

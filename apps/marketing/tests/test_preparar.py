@@ -132,3 +132,28 @@ def test_reel_animado_del_plan_se_genera(activo, llm, renderer, notifier, settin
     slot(HOY + timedelta(days=1), "reel", pieza=p)
     res = preparar.preparar()
     assert len(res.listas) == 1
+
+
+@freeze_time("2026-12-15 10:00:00-03:00")
+def test_reel_hablado_que_ulises_mando_a_generar_se_reintenta(activo, llm, renderer, notifier, settings):
+    import json
+
+    from apps.marketing.models import GuionReel
+
+    from .conftest import EJEMPLOS
+
+    settings.VOZ_MOTOR = ""
+    g = json.loads((EJEMPLOS / "reel-voz-turnos.json").read_text(encoding="utf-8"))
+    del g["audio"]
+    llm.guiones = [g]
+    guion = GuionReel.objects.create(semana=date(2026, 12, 14), numero=1, titulo="Hablado", gancho="g", guion="x")
+    hablado = slot(HOY + timedelta(days=1), "reel")
+    hablado.guion = guion
+    hablado.save()
+    pieza = preparar.reel_desde_guion(hablado)
+    RenderPieza.objects.create(pieza=pieza, version=1, estado=R.FALLIDO, error="se cortó")
+
+    res = preparar.preparar()
+
+    assert len(res.listas) == 1
+    assert pieza.renders.filter(estado=R.LISTO).exists()

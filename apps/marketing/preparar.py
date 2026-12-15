@@ -22,12 +22,13 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.estudio.models import PiezaContenido
 
 from . import pipeline
-from .models import RenderPieza, SlotPublicacion
+from .models import GuionReel, RenderPieza, SlotPublicacion
 
 log = logging.getLogger(__name__)
 
@@ -120,6 +121,30 @@ def preparar_pieza(pieza: PiezaContenido, res: Resultado) -> None:
         res.fallidas.append(f"{pieza.idea}: {render.error}")
 
 
+def reel_desde_guion(slot: SlotPublicacion) -> PiezaContenido:
+    """Ulises no grabó el reel hablado de este lugar: arma una pieza de reel animado con el mismo
+    contenido (el guion hablado va de base para Sonnet) y la deja en el lugar. El render lo encola quien
+    llama (`tasks.generar_pieza`); si falla, `preparar` lo reintenta."""
+    if slot.formato != "reel" or slot.guion_id is None:
+        raise ValueError("ese lugar no es un reel hablado")
+    if slot.pieza_id:
+        return slot.pieza
+    g: GuionReel = slot.guion
+    texto = (
+        "Base: el guion de un reel hablado que Ulises no llegó a grabar. Convertilo en un reel animado con "
+        "voz en off que cuente lo mismo (mismo gancho, mismas ideas y mismo cierre), adaptado a escenas.\n\n"
+        f"Gancho: {g.gancho}\n\n{g.guion}"
+    )[:6000]
+    pieza = PiezaContenido.objects.create(
+        idea=g.titulo[:300], estado=PiezaContenido.Estado.BORRADOR, formato="reel",
+        pilar=slot.pilar if slot.pilar in PiezaContenido.Pilar.values else "",
+        fecha=slot.fecha, hora=slot.hora, texto=texto,
+    )
+    slot.pieza = pieza
+    slot.save(update_fields=["pieza"])
+    return pieza
+
+
 def preparar(desde: date | None = None, hasta: date | None = None) -> Resultado:
     """Deja lista (para aprobar) la pieza de cada lugar de carrusel, historia o reel animado entre `desde` y `hasta`."""
     res = Resultado()
@@ -130,7 +155,10 @@ def preparar(desde: date | None = None, hasta: date | None = None) -> Resultado:
     slots = SlotPublicacion.objects.filter(
         fecha__gte=desde, fecha__lte=hasta, formato__in=FORMATOS,
         estado__in=(SlotPublicacion.Estado.SUGERIDO, SlotPublicacion.Estado.LISTO),
-        guion__isnull=True,  # un reel hablado con guion lo graba Ulises; sin guion, Jarvis lo hace animado
+    ).filter(
+        # Un reel hablado con guion lo graba Ulises; sin guion, Jarvis lo hace animado. Si Ulises tocó
+        # "Generar" (reel_desde_guion), el lugar ya tiene pieza y se reintenta como cualquier otra.
+        Q(guion__isnull=True) | Q(pieza__isnull=False),
     ).select_related("pieza").order_by("fecha", "hora")
     for slot in slots:
         pieza = slot.pieza
