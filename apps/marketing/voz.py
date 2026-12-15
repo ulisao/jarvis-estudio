@@ -1,9 +1,12 @@
 """Voz de los reels automáticos (2026-12): gratis, sin suscripción.
 
-Dos motores (`VOZ_MOTOR`):
+Motores (`VOZ_MOTOR`):
 
-- `piper` (por defecto): voz local en el servidor, acento argentino (`es_AR-daniela-high`). Gratis y
-  sin cuentas; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `VOZ_MODELOS_DIR`.
+- `auto` (por defecto): Gemini si hay `GEMINI_API_KEY`; si no hay o falla, Piper.
+- `gemini`: Gemini TTS (capa gratis de Google AI Studio, sin tarjeta). La más expresiva: se le pide
+  el tono ("locutor de reel, con energía") con `VOZ_ESTILO`.
+- `piper`: voz local en el servidor, acento argentino (`es_AR-daniela-high`). Gratis y sin cuentas,
+  pero más plana; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `VOZ_MODELOS_DIR`.
 - `google`: Google Cloud Text-to-Speech, voz Chirp 3 HD (más natural, español latino `es-US`). Gratis
   hasta 1 millón de caracteres por mes (un reel usa ~500). Necesita `GOOGLE_TTS_API_KEY` del proyecto
   de Google Cloud con la API activada.
@@ -48,6 +51,7 @@ SEG_POR_LETRA = 0.065  # para estimar cuando Whisper no reconoce una palabra
 
 PIPER_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/{loc}/{nombre}/{calidad}/{modelo}.onnx"
 GOOGLE_URL = "https://texttospeech.googleapis.com/v1/text:synthesize"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
 
 
 class VozError(RuntimeError):
@@ -64,15 +68,23 @@ def motor() -> str:
 
 def disponible() -> bool:
     m = motor()
+    if m == "gemini":
+        return bool(_cfg("GEMINI_API_KEY", ""))
+    if m == "auto":
+        return bool(_cfg("GEMINI_API_KEY", "")) or _hay_piper()
     if m == "google":
         return bool(_cfg("GOOGLE_TTS_API_KEY", ""))
     if m == "piper":
-        try:
-            _piper()
-        except ImportError:
-            return False
-        return True
+        return _hay_piper()
     return False
+
+
+def _hay_piper() -> bool:
+    try:
+        _piper()
+    except ImportError:
+        return False
+    return True
 
 
 # ---------------------------------------------------------------------------------- motores
@@ -127,7 +139,11 @@ def modelo_piper() -> Path:
 def _con_piper(texto: str, destino_wav: Path) -> None:
     mod = _piper()
     voz = mod.PiperVoice.load(str(modelo_piper()))
-    conf = mod.SynthesisConfig(length_scale=float(_cfg("VOZ_PIPER_VELOCIDAD", 0.95)))
+    conf = mod.SynthesisConfig(
+        length_scale=float(_cfg("VOZ_PIPER_VELOCIDAD", 0.95)),
+        noise_scale=0.8,  # un poco más de variación que el default (0,667): suena menos plana
+        noise_w_scale=1.0,
+    )
     with wave.open(str(destino_wav), "wb") as w:
         voz.synthesize_wav(texto, w, syn_config=conf)
 
@@ -154,6 +170,50 @@ def _con_google(texto: str, destino_mp3: Path) -> None:
     destino_mp3.write_bytes(audio)
 
 
+ESTILO = (
+    "Leé el siguiente texto como un locutor argentino de reels de Instagram: con energía y emoción, "
+    "cercano, como contándole algo importante a un amigo, voseo rioplatense, ritmo ágil, subiendo el "
+    "tono en las preguntas y remarcando los números. Leé solo el texto, sin agregar nada"
+)
+
+
+def _con_gemini(texto: str, destino_wav: Path) -> None:
+    modelo = str(_cfg("GEMINI_TTS_MODELO", "gemini-3.1-flash-tts-preview"))
+    body = {
+        "contents": [{"parts": [{"text": f"{_cfg('VOZ_ESTILO', '') or ESTILO}:\n\n{texto}"}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": str(_cfg("GEMINI_TTS_VOZ", "Puck"))}}},
+        },
+    }
+    try:
+        resp = httpx.post(
+            GEMINI_URL.format(modelo=modelo), json=body,
+            headers={"x-goog-api-key": settings.GEMINI_API_KEY}, timeout=TIMEOUT_S,
+        )
+    except httpx.HTTPError as exc:
+        raise VozError(f"no se pudo conectar con Gemini: {exc}") from exc
+    if resp.status_code != 200:
+        raise VozError(f"Gemini TTS respondió {resp.status_code}: {resp.text[:300]}")
+    try:
+        parte = resp.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
+        audio = base64.b64decode(parte["data"])
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise VozError("Gemini TTS no devolvió audio") from exc
+    if not audio:
+        raise VozError("Gemini TTS no devolvió audio")
+    if audio[:4] == b"RIFF":
+        destino_wav.write_bytes(audio)
+        return
+    # PCM crudo: 16 bits, mono, 24 kHz (o lo que diga el mimeType, ej. "audio/L16;codec=pcm;rate=24000").
+    m = re.search(r"rate=(\d+)", str(parte.get("mimeType", "")))
+    with wave.open(str(destino_wav), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(int(m.group(1)) if m else 24000)
+        w.writeframes(audio)
+
+
 def _a_mp3(origen: Path, destino: Path) -> None:
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
@@ -167,18 +227,36 @@ def _a_mp3(origen: Path, destino: Path) -> None:
         raise VozError(f"ffmpeg no pudo pasar la voz a mp3: {r.stderr[-300:]}")
 
 
-def sintetizar(texto: str, destino_mp3: Path) -> None:
-    """Genera el audio en `destino_mp3` con el motor configurado."""
+def _por_wav(fn, texto: str, destino_mp3: Path) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / "voz.wav"
+        fn(texto, wav)
+        _a_mp3(wav, destino_mp3)
+
+
+def sintetizar(texto: str, destino_mp3: Path) -> str:
+    """Genera el audio en `destino_mp3` con el motor configurado. Devuelve el motor que se usó."""
     m = motor()
     if m == "google":
         _con_google(texto, destino_mp3)
+    elif m == "gemini":
+        _por_wav(_con_gemini, texto, destino_mp3)
     elif m == "piper":
-        with tempfile.TemporaryDirectory() as tmp:
-            wav = Path(tmp) / "voz.wav"
-            _con_piper(texto, wav)
-            _a_mp3(wav, destino_mp3)
+        _por_wav(_con_piper, texto, destino_mp3)
+    elif m == "auto":
+        if _cfg("GEMINI_API_KEY", ""):
+            try:
+                _por_wav(_con_gemini, texto, destino_mp3)
+                return "gemini"
+            except VozError as exc:
+                if not _hay_piper():
+                    raise
+                log.warning("voz: Gemini falló, sigo con Piper: %s", exc)
+        _por_wav(_con_piper, texto, destino_mp3)
+        return "piper"
     else:
         raise VozError("no hay motor de voz configurado (VOZ_MOTOR)")
+    return m
 
 
 # ---------------------------------------------------------------------------------- tiempos
@@ -283,6 +361,84 @@ def _limpiar(texto: str) -> str:
     return re.sub(r"\s+", " ", texto.replace("*", "")).strip()
 
 
+# --------------------------------------------------------------------- ¿hacen falta subtítulos?
+
+# Campos de una escena que no son texto en pantalla.
+_NO_PANTALLA = {"componente", "narracion", "subtitulo", "duracion_s", "transicion", "efecto", "icono",
+                "variante", "layout", "color", "acento", "tono", "sticker", "archivo", "imagen", "url_imagen", "concepto"}
+_VACIAS = set("""para pero porque como cuando donde esto esta este estos estas eso esos esas
+aquello todo toda todos todas cada otro otra otros otras mismo misma muy mucho mucha muchos muchas
+poco poca algo nada sobre entre desde hasta hacia tiene tienen tenes tenés hace hacen haces hacés
+puede pueden podes podés estan están estas estás sino solo sólo tambien también ahora despues después
+entonces cual cuál cuales quien quién vos ustedes ellos ellas nosotros tuyo tuya suyo suya nuestro
+nuestra""".split())
+_NUMEROS = set("""uno una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince
+dieciseis diecisiete dieciocho diecinueve veinte veinti veintiuno veintidos veintitres veinticuatro
+veinticinco treinta cuarenta cincuenta sesenta setenta ochenta noventa cien ciento cientos doscientos
+trescientos cuatrocientos quinientos seiscientos setecientos ochocientos novecientos mil miles millon
+millones medio media doble triple mitad porciento""".split())
+_MONEDA = {"pesos", "peso", "dolares", "dolar", "lucas", "luca"}
+
+
+def _palabras_norm(texto: str) -> list[str]:
+    return [w for w in (_norm(x) for x in re.split(r"[\s/\-–—]+", texto)) if w]
+
+
+def texto_en_pantalla(escena: dict[str, Any]) -> str:
+    """Todo el texto que se ve en una escena (títulos, filas, mensajes...), sin la narración."""
+    partes: list[str] = []
+
+    def juntar(v: Any, clave: str = "") -> None:
+        if clave in _NO_PANTALLA:
+            return
+        if isinstance(v, str):
+            partes.append(v.replace("*", ""))
+        elif isinstance(v, (int, float)) and not isinstance(v, bool):
+            partes.append(str(v))
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                juntar(x, k)
+        elif isinstance(v, list):
+            for x in v:
+                juntar(x, clave)
+
+    juntar(escena)
+    return " ".join(partes)
+
+
+def cobertura(narracion: str, pantalla: str) -> float:
+    """Qué parte de lo que dice la voz (palabras con contenido) ya está escrito en pantalla, de 0 a 1.
+    Los números dichos en palabras cuentan si en pantalla hay cifras; "pesos" cuenta si hay "$"."""
+    vistas = set(_palabras_norm(pantalla))
+    hay_cifras = any(c.isdigit() for c in pantalla)
+    hay_moneda = "$" in pantalla or "usd" in vistas
+    raices = {w[:5] for w in vistas if len(w) >= 5}
+    claves = [w for w in _palabras_norm(narracion) if len(w) >= 4 and w not in _VACIAS]
+    claves += [w for w in _palabras_norm(narracion) if w in _NUMEROS and len(w) < 4]  # "dos", "mil"
+    if not claves:
+        return 1.0
+    dichas = 0
+    for w in claves:
+        if w in vistas or (len(w) >= 5 and w[:5] in raices):
+            dichas += 1
+        elif w in _NUMEROS or w.isdigit():
+            dichas += hay_cifras
+        elif w in _MONEDA:
+            dichas += hay_moneda
+    return dichas / len(claves)
+
+
+def escenas_sin_subtitulos(guion: dict[str, Any]) -> list[int]:
+    """Escenas donde el texto en pantalla ya cuenta lo que dice la voz: ahí los subtítulos sobran."""
+    umbral = float(_cfg("VOZ_UMBRAL_SIN_SUBTITULOS", 0.7))
+    out = []
+    for i, e in enumerate(guion.get("escenas") or []):
+        narr = _limpiar(str(e.get("narracion") or ""))
+        if narr and cobertura(narr, texto_en_pantalla(e)) >= umbral:
+            out.append(i)
+    return out
+
+
 def locutar(guion: dict[str, Any], carpeta_pieza: Path, version: int) -> dict[str, Any]:
     """Devuelve el guion con voz (`audio` + duraciones nuevas). Lanza `VozError`."""
     escenas = guion.get("escenas") or []
@@ -303,17 +459,23 @@ def locutar(guion: dict[str, Any], carpeta_pieza: Path, version: int) -> dict[st
         fines.append(tiempos[pos - 1].fin)
     nuevas = duraciones(fines)
     palabras = [{"w": t.w[:40], "t": t.inicio} for t in tiempos][:600]
-    con_voz = {**guion, "audio": {"archivo": archivo, "palabras": palabras}}
+    audio: dict[str, Any] = {"archivo": archivo, "palabras": palabras}
+    sobran = escenas_sin_subtitulos(guion)
+    if sobran:
+        audio["sin_subtitulos"] = sobran
+    con_voz = {**guion, "audio": audio}
     con_voz["escenas"] = [{**e, "duracion_s": d} for e, d in zip(escenas, nuevas)]
     return con_voz
 
 
 def sin_voz(guion: dict[str, Any]) -> dict[str, Any]:
-    """Sin voz: el reel sale mudo, con la narración (recortada) como subtítulo de cada escena."""
+    """Sin voz: el reel sale mudo, con la narración (recortada) como subtítulo de cada escena, salvo
+    donde el texto en pantalla ya dice lo mismo."""
     escenas = []
-    for e in guion.get("escenas") or []:
+    sobran = set(escenas_sin_subtitulos(guion))
+    for i, e in enumerate(guion.get("escenas") or []):
         e = dict(e)
-        if not e.get("subtitulo") and e.get("narracion"):
+        if not e.get("subtitulo") and e.get("narracion") and i not in sobran:
             texto = _limpiar(e["narracion"])
             e["subtitulo"] = texto if len(texto) <= 70 else texto[:69].rsplit(" ", 1)[0] + "…"
         escenas.append(e)

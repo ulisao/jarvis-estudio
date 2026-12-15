@@ -133,7 +133,12 @@ export const Reel: React.FC<Guion> = (guion) => {
         <>
           <Audio src={staticFile(guion.audio.archivo)} />
           <ProveedorEscena valor={base(0, total)}>
-            <SubtitulosVoz audio={guion.audio} />
+            <SubtitulosVoz
+              audio={guion.audio}
+              ocultar={(guion.audio.sin_subtitulos ?? [])
+                .filter((i) => limites[i])
+                .map((i) => [limites[i].desde, limites[i].desde + limites[i].duracion] as [number, number])}
+            />
           </ProveedorEscena>
         </>
       ) : null}
