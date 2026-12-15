@@ -168,10 +168,10 @@ docker compose run --rm web python manage.py plan_semana --ver --horarios   # ve
 docker compose run --rm web python manage.py tendencias               # buscar virales ya (gasta Apify)
 ```
 
-## Aprobar lo de mañana (2026-12)
+## Piezas del plan siempre listas (2026-12)
 
-Panel → Marketing → **Aprobar** (`/panel/marketing/aprobar/`): por defecto muestra lo que sale **mañana**
-(antes de las 6 de la mañana, lo de hoy), con todas las placas o el video, el caption editable y los botones
-**Aprobar**, **Aprobar las N** y **Rechazar y rehacer** (pide otra versión en el momento, con tu comentario).
-Aprobar programa la subida a Instagram a la hora del plan. El caption sale del guion (Sonnet lo escribe en los
-carruseles); un carrusel o reel sin caption no se puede aprobar. El inicio muestra "Aprobar lo que sale mañana (N)".
+`preparar.py` se asegura de que cada carrusel e historia del plan tenga su render listo para aprobar:
+corre después del plan del lunes (toda la semana) y todos los días a las **13:00 y 18:00** (hoy, mañana y
+pasado). Lugar sin pieza → toma una del banco o pide una idea de ese formato; pieza sin render → la genera;
+render fallido → reintenta con el error como feedback, hasta `PREPARAR_INTENTOS_DIA` (3) veces por pieza y
+por día. Lo que no pudo dejar listo aparece en los avisos del panel.
