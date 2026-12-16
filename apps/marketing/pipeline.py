@@ -76,6 +76,23 @@ def _fallar(render: RenderPieza, pieza: PiezaContenido, motivo: str, *, avisar: 
     return render
 
 
+TRABADO_S = LOCK_S + 5 * 60  # en curso sin moverse más que esto: el worker murió o se cortó
+
+
+def liberar_trabados(pieza: PiezaContenido | None = None) -> int:
+    """Renders `pendiente`/`renderizando` que no se tocan hace más de `TRABADO_S` pasan a `fallido`.
+    Pasaba cuando un error inesperado (o un reinicio del worker) cortaba la tarea a mitad de camino:
+    la versión quedaba "Renderizando" para siempre y el panel no dejaba regenerar."""
+    limite = timezone.now() - timedelta(seconds=TRABADO_S)
+    qs = RenderPieza.objects.filter(estado__in=(R.PENDIENTE, R.RENDERIZANDO), actualizado__lt=limite)
+    if pieza is not None:
+        qs = qs.filter(pieza=pieza)
+    return qs.update(
+        estado=R.FALLIDO, actualizado=timezone.now(),
+        error="Se cortó a mitad de camino (el worker falló o se reinició). Generala de nuevo.",
+    )
+
+
 def generar(pieza_id: int) -> RenderPieza | None:
     """Genera una versión nueva de la pieza: guion (Sonnet) → render → `listo`. Devuelve el render
     (o None si no hay nada que hacer: apagado, pieza inexistente o ya en curso). Los fallos dejan el
@@ -92,6 +109,15 @@ def generar(pieza_id: int) -> RenderPieza | None:
         return None
     try:
         return _generar(pieza)
+    except Exception as exc:
+        # Nada puede dejar la versión colgada en "Renderizando": el panel no dejaría regenerar.
+        log.exception("marketing: error inesperado generando la pieza %s", pieza.pk)
+        render = (
+            RenderPieza.objects.filter(pieza=pieza, estado__in=(R.PENDIENTE, R.RENDERIZANDO)).order_by("-version").first()
+        )
+        if render is None:
+            raise
+        return _fallar(render, pieza, f"Error inesperado: {type(exc).__name__}: {exc}")
     finally:
         cache.delete(clave)
 
@@ -252,8 +278,8 @@ def _con_voz(guion: dict[str, Any], pieza: PiezaContenido, version: int) -> dict
         return voz.sin_voz(guion)
     try:
         return voz.locutar(guion, contexto.carpeta_pieza(pieza.pk), version)
-    except voz.VozError as exc:
-        log.warning("marketing: reel %s sin voz: %s", pieza.pk, exc)
+    except Exception as exc:  # VozError o algo inesperado (p. ej. permisos de la carpeta de modelos)
+        log.warning("marketing: reel %s sin voz: %s: %s", pieza.pk, type(exc).__name__, exc)
         if _primer_aviso_del_dia("voz"):
             _avisar(f"⚠️ El reel «{esc(pieza.idea, 80)}» salió sin voz: {esc(str(exc), 200)}")
         return voz.sin_voz(guion)

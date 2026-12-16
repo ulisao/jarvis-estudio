@@ -71,6 +71,7 @@ def _existentes(render_: RenderPieza) -> list[tuple[str, Path]]:
 
 
 def _bloque_ctx(pieza: PiezaContenido, *, cola: int | None = None, error: str = "", mensaje: str = "") -> dict:
+    pipeline.liberar_trabados(pieza)
     renders = list(RenderPieza.objects.filter(pieza=pieza).order_by("-version"))
     ultimo = renders[0] if renders else None
     ahora = int(time.time())
@@ -139,6 +140,7 @@ def pieza_generar(request, pk: int):
         return HttpResponseForbidden("El agente de marketing está apagado (MARKETING_ACTIVO).")
     if pieza.formato not in pipeline.FORMATOS_SOPORTADOS:
         return HttpResponseBadRequest("El agente genera carrusel, historia o reel.")
+    pipeline.liberar_trabados(pieza)
     if RenderPieza.objects.filter(pieza=pieza, estado__in=EN_CURSO).exists():
         return _bloque(request, pieza, error="Ya hay una generación en curso para esta pieza.")
     if not cache.add(f"marketing:encolado:pieza:{pieza.pk}", 1, timeout=30):
