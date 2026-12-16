@@ -43,7 +43,7 @@ orígenes de Vapi al CSP de `_headers` (ver comentario en ese archivo).
 ## Publicar (Cloudflare Pages)
 
 ```bash
-npx wrangler pages deploy sitio --project-name ulisao-estudio
+npx wrangler pages deploy sitio --project-name ulisao-estudio   # a mano (Node 22+); normalmente lo hace GitHub Actions (.github/workflows/landing.yml) al mergear cambios de sitio/
 ```
 
 Si cambia el endpoint, actualizar `js/config.js` y `connect-src` en `_headers`.
