@@ -252,3 +252,12 @@ Escena `presentador` (solo reels): la ilustración de Ulises (`remotion/public/p
 respira y mueve la boca al ritmo de la voz (dos bocas dibujadas que se superponen según los tiempos de
 `audio.palabras`, `src/marca/boca.ts`); arriba va un cartel con `texto`. Sonnet la usa en el gancho y/o
 antes del cierre, como mucho 2 por reel. Las bocas se regeneran con `python scripts/personaje_bocas.py`.
+
+## TikTok en modo borrador (2026-12)
+
+`tiktok.py`: los reels (video) y carruseles/posts (fotos) aprobados van como **borrador** a la bandeja de
+TikTok a la misma hora que Instagram (beat cada 5 min, `TIKTOK_ACTIVO=true`). A Ulises le llega la
+notificación de TikTok y toca Publicar. Las historias no van. La cuenta se conecta desde Marketing →
+"Conectar TikTok" (tokens cifrados en `CredencialTikTok`, se renuevan solos). Los videos no llevan caption
+por API: va en el aviso y en la tarjeta de TikTok para pegarla. Las fotos las baja TikTok de `/ig/m/<firma>`,
+así que el dominio de `PUBLIC_BASE_URL` tiene que estar verificado en la app de TikTok.

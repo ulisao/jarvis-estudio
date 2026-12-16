@@ -154,3 +154,19 @@ def publicar_una(prog_id: int) -> str:
     if not publicar.activo():
         return "inactivo"
     return publicar.publicar(prog_id).estado
+
+
+@shared_task(name="apps.marketing.tasks.enviar_tiktok")
+def enviar_tiktok() -> int:
+    """Beat cada 5 min: manda a la bandeja de TikTok lo aprobado cuya hora llegó (solo con TIKTOK_ACTIVO)."""
+    from . import tiktok
+
+    return tiktok.enviar_pendientes()
+
+
+@shared_task(name="apps.marketing.tasks.enviar_tiktok_uno")
+def enviar_tiktok_uno(envio_id: int) -> str:
+    """Botón "Reintentar" del panel."""
+    from . import tiktok
+
+    return tiktok.enviar(envio_id).estado

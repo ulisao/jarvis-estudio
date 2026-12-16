@@ -166,8 +166,19 @@ def semana(request):
         "brief_html": render_markdown(_recorte(brief.markdown)) if brief else "",
         "gasto": views_marketing.gasto_del_mes(),
         **cola_ig_ctx(),
+        **_tiktok_ctx(),
     }
     return render_panel(request, "panel/marketing/semana.html", "marketing", **ctx)
+
+
+def _tiktok_ctx() -> dict:
+    from .views_tiktok import tiktok_ctx
+
+    try:
+        return tiktok_ctx()
+    except Exception:  # la tarjeta de TikTok nunca rompe la semana
+        log.exception("panel: no pude armar la tarjeta de TikTok")
+        return {}
 
 
 # --- Cola de Instagram (publicar lo aprobado) ------------------------------------------

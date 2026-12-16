@@ -272,6 +272,10 @@ CELERY_BEAT_SCHEDULE: dict = {
         "task": "apps.marketing.tasks.publicar_programadas",
         "schedule": crontab(minute="*/5"),
     },
+    "marketing_enviar_tiktok": {
+        "task": "apps.marketing.tasks.enviar_tiktok",
+        "schedule": crontab(minute="2-59/5"),
+    },
     "marketing_entrega_drive": {
         "task": "apps.marketing.tasks.entrega_semanal",
         "schedule": crontab(hour=10, minute=0, day_of_week="mon"),
@@ -359,6 +363,14 @@ INSTAGRAM_METRICAS_DIAS = int(env_or("INSTAGRAM_METRICAS_DIAS", "90"))
 # Publicar en Instagram lo aprobado (apps/marketing/publicar.py). false: lo aprobado queda programado
 # pero no se sube (hasta tener el permiso instagram_content_publish y la ruta /ig/ en el túnel).
 IG_PUBLICAR_ACTIVO = env_bool("IG_PUBLICAR_ACTIVO", False)
+# TikTok en modo borrador (apps/marketing/tiktok.py): reels y carruseles aprobados van a la bandeja de
+# TikTok y Ulises toca Publicar en la app. Claves de la app de developers.tiktok.com (Login Kit +
+# Content Posting API, permiso video.upload). TIKTOK_REDIRECT_URI vacío = PANEL_BASE_URL +
+# /panel/marketing/tiktok/volver/ (tiene que estar igual en la app de TikTok).
+TIKTOK_CLIENT_KEY = env("TIKTOK_CLIENT_KEY", default="")
+TIKTOK_CLIENT_SECRET = env("TIKTOK_CLIENT_SECRET", default="")
+TIKTOK_REDIRECT_URI = env_or("TIKTOK_REDIRECT_URI", "")
+TIKTOK_ACTIVO = env_bool("TIKTOK_ACTIVO", False)
 # Voz de los reels animados (apps/marketing/voz.py), gratis: "auto" = Gemini si hay GEMINI_API_KEY
 # (capa gratis de AI Studio, la más expresiva), si no o si falla Piper; "gemini"; "piper" = voz local
 # de hombre (se baja sola); "google" = Cloud TTS Chirp 3 HD (GOOGLE_TTS_API_KEY);
