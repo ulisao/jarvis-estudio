@@ -377,6 +377,11 @@ def contexto_ideas(cantidad: int) -> dict[str, Any]:
     brief = radar.brief_vigente()
     if brief:
         ctx["brief_mercado"] = brief
+    from . import instagram_api
+
+    propio = instagram_api.resumen_propio()
+    if propio:
+        ctx["propio"] = propio
     from . import tendencias
 
     virales = tendencias.vigentes()
