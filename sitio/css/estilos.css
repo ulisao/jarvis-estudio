@@ -157,8 +157,6 @@ em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;letter-spacing
 .checks svg{margin-top:5px;color:var(--ash)}
 .svc-for{color:var(--ash);font-size:15.5px}
 .svc-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding-top:18px;border-top:1px solid var(--line)}
-.svc-price{font:400 13px/1.4 var(--f-mono);color:var(--ash)}
-.svc-price b{color:var(--bone);font-weight:500}
 
 /* Trabajos: grilla con filtros (modelo A) */
 .tr-head{display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between;align-items:flex-end;margin-bottom:clamp(36px,4.5vw,56px)}
