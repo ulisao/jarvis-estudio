@@ -321,3 +321,36 @@ def test_rehacer_tras_repeticion_pasa_la_idea_repetida_como_feedback(activo, llm
     r2 = correr(p.id)
     assert r2.version == 2
     assert "Repetía" in llm.calls[1][1]["feedback"] and "Una web simple Lo esencial" in llm.calls[1][1]["feedback"]
+
+
+def test_error_inesperado_no_deja_la_version_renderizando(activo, llm, renderer, notifier, monkeypatch):
+    """2026-12-15: un PermissionError fuera de lo previsto cortó la tarea y la v2 quedó
+    "Renderizando" para siempre: el panel no dejaba regenerar."""
+    p = crear_pieza()
+
+    monkeypatch.setattr(pipeline, "_generar", _con_error(pipeline._generar))
+    r = correr(p.id)
+    assert r.estado == R.FALLIDO and "PermissionError" in r.error
+    assert not RenderPieza.objects.filter(pieza=p, estado__in=(R.PENDIENTE, R.RENDERIZANDO)).exists()
+
+
+def _con_error(original):
+    def envuelto(pieza):
+        # Simula un fallo después de pasar a "renderizando" que no atrapa ningún except de _generar.
+        RenderPieza.objects.create(pieza=pieza, version=1, estado=R.RENDERIZANDO)
+        raise PermissionError(13, "Permission denied", "/app/.cache")
+
+    return envuelto
+
+
+def test_liberar_trabados_solo_los_viejos(activo):
+    p = crear_pieza()
+    with freeze_time("2026-12-15 21:05"):
+        viejo = RenderPieza.objects.create(pieza=p, version=1, estado=R.RENDERIZANDO)
+    with freeze_time("2026-12-15 22:00"):
+        nuevo = RenderPieza.objects.create(pieza=p, version=2, estado=R.PENDIENTE)
+        assert pipeline.liberar_trabados(p) == 1
+    viejo.refresh_from_db()
+    nuevo.refresh_from_db()
+    assert viejo.estado == R.FALLIDO and "Generala de nuevo" in viejo.error
+    assert nuevo.estado == R.PENDIENTE

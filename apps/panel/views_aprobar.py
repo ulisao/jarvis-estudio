@@ -86,6 +86,9 @@ def _estado(render: RenderPieza | None, prog: PublicacionProgramada | None) -> t
 
 
 def items_del_dia(fecha: date) -> list[dict]:
+    from apps.marketing import pipeline
+
+    pipeline.liberar_trabados()
     slots = list(SlotPublicacion.objects.filter(fecha=fecha).select_related("pieza", "guion"))
     piezas_en_slot = {s.pieza_id for s in slots if s.pieza_id}
     sueltas = PiezaContenido.objects.filter(fecha=fecha).exclude(pk__in=piezas_en_slot).exclude(formato="")

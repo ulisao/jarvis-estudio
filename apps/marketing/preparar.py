@@ -105,6 +105,7 @@ def _idea_nueva(formato: str) -> PiezaContenido | None:
 
 
 def preparar_pieza(pieza: PiezaContenido, res: Resultado) -> None:
+    pipeline.liberar_trabados(pieza)
     renders = RenderPieza.objects.filter(pieza=pieza)
     if renders.filter(estado__in=SIRVE + EN_CURSO).exists():
         return
