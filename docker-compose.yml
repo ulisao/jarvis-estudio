@@ -21,6 +21,7 @@ x-app: &app
     REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-jarvis}@redis:6379/0}
   volumes:
     - .:/app
+    - modelos:/home/jarvis/.cache  # Whisper y Piper (core/settings MODELOS_DIR)
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   restart: unless-stopped
@@ -172,3 +173,4 @@ volumes:
   pgdata:
   redisdata:
   beatdata:
+  modelos:

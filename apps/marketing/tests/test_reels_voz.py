@@ -283,3 +283,26 @@ def test_si_gemini_falla_avisa_en_el_panel(settings, rx, monkeypatch, tmp_path, 
     voz.sintetizar("hola", tmp_path / "v.mp3")
     avisos = [m.text for m in notifier.sent if "Gemini falló" in m.text]
     assert len(avisos) == 1 and "429" in avisos[0]
+
+
+def test_carpeta_modelos_cae_a_otra_si_la_configurada_no_se_puede_crear(tmp_path, monkeypatch):
+    """2026-12-15: /app (repo montado del host) no era escribible y el reel moría con
+    PermissionError al crear /app/.cache/whisper."""
+    from pathlib import Path
+
+    from apps.marketing import video
+
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    bloqueada = tmp_path / "bloqueada"
+    real_mkdir = Path.mkdir
+
+    def mkdir(self, *a, **k):
+        if bloqueada in (self, *self.parents):
+            raise PermissionError(13, "Permission denied", str(self))
+        return real_mkdir(self, *a, **k)
+
+    monkeypatch.setattr(Path, "mkdir", mkdir)
+    d = video.carpeta_modelos(bloqueada / "whisper", "whisper")
+    assert d == tmp_path / "home" / ".cache" / "jarvis" / "whisper"
+    assert d.is_dir()
+    assert video.carpeta_modelos(tmp_path / "ok", "whisper") == tmp_path / "ok"

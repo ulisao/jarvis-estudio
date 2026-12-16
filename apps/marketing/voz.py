@@ -99,9 +99,9 @@ def _piper():
 
 
 def _modelos_dir() -> Path:
-    d = Path(_cfg("VOZ_MODELOS_DIR", Path(settings.BASE_DIR) / ".cache" / "piper"))
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+    from apps.marketing import video
+
+    return video.carpeta_modelos(_cfg("VOZ_MODELOS_DIR", None), "piper")
 
 
 def _bajar(url: str, destino: Path) -> None:

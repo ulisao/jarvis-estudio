@@ -372,7 +372,10 @@ VOZ_ESTILO = env_or("VOZ_ESTILO", "")  # vacío: locutor argentino de reels, con
 VOZ_UMBRAL_SIN_SUBTITULOS = float(env_or("VOZ_UMBRAL_SIN_SUBTITULOS", "0.7"))
 VOZ_PIPER_MODELO = env_or("VOZ_PIPER_MODELO", "es_MX-ald-medium")  # hombre (la argentina es de mujer)
 VOZ_PIPER_VELOCIDAD = float(env_or("VOZ_PIPER_VELOCIDAD", "0.95"))  # <1 más rápido
-VOZ_MODELOS_DIR = env_or("VOZ_MODELOS_DIR", str(BASE_DIR / ".cache" / "piper"))
+# Modelos locales (Piper, Whisper): en Docker van al volumen `modelos` (/home/jarvis/.cache), no a
+# /app: el repo montado desde el host puede no ser escribible para el usuario del contenedor.
+MODELOS_DIR = Path(env_or("MODELOS_DIR", str(Path.home() / ".cache" / "jarvis")))
+VOZ_MODELOS_DIR = env_or("VOZ_MODELOS_DIR", str(MODELOS_DIR / "piper"))
 GOOGLE_TTS_API_KEY = env("GOOGLE_TTS_API_KEY", default="")
 GOOGLE_TTS_VOZ = env_or("GOOGLE_TTS_VOZ", "es-US-Chirp3-HD-Charon")
 GOOGLE_TTS_VELOCIDAD = float(env_or("GOOGLE_TTS_VELOCIDAD", "1.08"))
@@ -392,7 +395,7 @@ BACKUP_DRIVE_ACTIVO = env_bool("BACKUP_DRIVE_ACTIVO", False)
 BACKUP_DRIVE_GUARDAR = int(env_or("BACKUP_DRIVE_GUARDAR", "14"))
 BACKUP_MIN_BYTES = int(env_or("BACKUP_MIN_BYTES", "5000"))
 VIDEO_WHISPER_MODELO = env_or("VIDEO_WHISPER_MODELO", "small")
-VIDEO_MODELOS_DIR = env_or("VIDEO_MODELOS_DIR", str(BASE_DIR / ".cache" / "whisper"))
+VIDEO_MODELOS_DIR = env_or("VIDEO_MODELOS_DIR", str(MODELOS_DIR / "whisper"))
 VIDEO_MAX_S = int(env_or("VIDEO_MAX_S", "600"))
 VIDEO_SILENCIO_DB = int(env_or("VIDEO_SILENCIO_DB", "-35"))
 VIDEO_SILENCIO_MIN_S = float(env_or("VIDEO_SILENCIO_MIN_S", "0.6"))

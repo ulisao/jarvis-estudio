@@ -114,6 +114,22 @@ def desenvolver_guion(data: Any) -> Any:
     return data
 
 
+def completar_duraciones(data: Any) -> Any:
+    """En un reel con voz, a veces Sonnet omite `duracion_s` en las escenas (pasó el 2026-12-15:
+    las 7 escenas sin duración y un reintento pagado). Si la escena tiene `narracion`, la duración
+    se estima con la misma regla del prompt (palabras ÷ 2,7 + 0,3; mínimo 1,5): después `voz.py`
+    la ajusta a lo que dura el audio real. Escenas sin narración quedan igual (las valida
+    `validar_guion`)."""
+    if not isinstance(data, dict) or data.get("formato") != "reel" or not isinstance(data.get("escenas"), list):
+        return data
+    for esc in data["escenas"]:
+        if isinstance(esc, dict) and "duracion_s" not in esc:
+            narracion = esc.get("narracion")
+            if isinstance(narracion, str) and narracion.strip():
+                esc["duracion_s"] = round(min(max(len(narracion.split()) / 2.7 + 0.3, 1.5), 15), 1)
+    return data
+
+
 def guion_user_message(
     pieza: dict[str, Any],
     contexto: dict[str, Any],

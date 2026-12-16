@@ -172,7 +172,7 @@ Puesta en marcha de Drive (una vez): habilitar **Google Drive API** en el mismo 
 del calendario, dejar la pantalla de consentimiento en *In production* (en *Testing* el permiso vence a
 los 7 días), volver a correr `manage.py google_calendar_auth` (ahora pide también Drive) y poner
 `DRIVE_ACTIVO=true` en `.env`. Whisper baja su modelo (`VIDEO_WHISPER_MODELO`, *small*, ~460 MB) la
-primera vez a `.cache/whisper`.
+primera vez a `~/.cache/jarvis/whisper` (volumen `modelos` en Docker).
 
 ## Equipo de marketing (2026-12): cuándo, qué formato y qué está explotando
 
@@ -238,7 +238,7 @@ palabra. Queda para aprobar como cualquier pieza y, aprobado, sube como reel a s
   las palabras con contenido, `VOZ_UMBRAL_SIN_SUBTITULOS`), esa escena va sin subtítulos
   (`audio.sin_subtitulos`).
 - `VOZ_MOTOR=piper`: voz local de hombre (`es_MX-ald-medium`; la única argentina de Piper es de mujer),
-  corre en el servidor; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `.cache/piper`.
+  corre en el servidor; el modelo (~115 MB) se baja solo de Hugging Face la primera vez a `~/.cache/jarvis/piper` (volumen `modelos` en Docker).
 - `VOZ_MOTOR=google`: Google Cloud TTS Chirp 3 HD (`GOOGLE_TTS_VOZ`, español latino, más natural).
   Gratis hasta 1 millón de caracteres por mes (un reel ≈ 500). Pide `GOOGLE_TTS_API_KEY` del proyecto
   de Google Cloud con "Cloud Text-to-Speech API" activada (Google exige facturación activa aunque no cobre).

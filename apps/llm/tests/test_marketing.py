@@ -363,3 +363,36 @@ def test_extraer_manda_imagenes_y_registra_el_costo(settings):
     assert contenido[-1] == {"type": "text", "text": "hola"}
     assert creado["tool_choice"] == {"type": "tool", "name": "t"}
     assert ApiCost.objects.filter(concepto="prueba").exists()
+
+
+def _reel_con_voz() -> dict:
+    from pathlib import Path
+
+    from django.conf import settings
+
+    ruta = Path(settings.BASE_DIR) / "apps/marketing/remotion/ejemplos/reel-voz-turnos.json"
+    return json.loads(ruta.read_text(encoding="utf-8"))
+
+
+def test_reel_sin_duraciones_se_completan_sin_reintento(db):
+    """2026-12-15: Sonnet devolvió las escenas de un reel con voz sin `duracion_s` y se pagó un
+    reintento. Con `narracion` la duración se estima (voz.py la ajusta al audio real)."""
+    reel = _reel_con_voz()
+    assert reel["formato"] == "reel"
+    for esc in reel["escenas"]:
+        esc.pop("duracion_s", None)
+    sdk = FakeSDK(guion_msg(reel))
+    out = AnthropicLLMClient(client=sdk).generate_guion(PIEZA, CONTEXTO)
+    assert len(sdk.calls) == 1
+    assert validar_guion(out.data) == []
+    assert all(1.5 <= e["duracion_s"] <= 15 for e in out.data["escenas"])
+
+
+def test_completar_duraciones_no_toca_lo_que_ya_viene():
+    reel = {"formato": "reel", "escenas": [{"narracion": "uno dos", "duracion_s": 4}, {"narracion": "a b c d e f g h i j"}, {}]}
+    out = marketing.completar_duraciones(reel)
+    assert out["escenas"][0]["duracion_s"] == 4
+    assert out["escenas"][1]["duracion_s"] == pytest.approx(10 / 2.7 + 0.3, abs=0.05)
+    assert "duracion_s" not in out["escenas"][2]
+    carrusel = {"formato": "carrusel", "escenas": [{"narracion": "hola"}]}
+    assert "duracion_s" not in marketing.completar_duraciones(carrusel)["escenas"][0]
