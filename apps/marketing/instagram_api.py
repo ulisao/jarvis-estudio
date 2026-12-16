@@ -344,10 +344,16 @@ def sincronizar(api: InstagramApi | None = None) -> ResultadoSync:
     return res
 
 
+MADURA_DIAS = 2  # antes de 48 h un post todavía está juntando alcance: no se lo compara
+
+
 def resumen_propio(dias: int = 30) -> dict[str, Any]:
-    """Tus publicaciones de los últimos `dias` para el brief: totales y las mejores por envíos y guardados."""
-    desde = timezone.now() - timedelta(days=dias)
-    pubs = list(PublicacionIG.objects.filter(fecha__gte=desde))
+    """Tus publicaciones de los últimos `dias` para el brief, los guiones y las ideas: totales y las
+    mejores y peores por envíos y guardados. Cuentan todas, también las que Ulises subió por su
+    cuenta sin pasar por el plan (`planificada: false`). Las de menos de 48 h van aparte en
+    `recientes`: todavía están creciendo y no se comparan."""
+    ahora = timezone.now()
+    pubs = list(PublicacionIG.objects.filter(fecha__gte=ahora - timedelta(days=dias)))
     if not pubs:
         return {}
 
@@ -356,15 +362,24 @@ def resumen_propio(dias: int = 30) -> dict[str, Any]:
             return 0.0
         return round(((p.compartidos or 0) * 2 + (p.guardados or 0)) * 100 / p.alcance, 2)
 
-    filas = [
-        {
+    def fila(p: PublicacionIG) -> dict[str, Any]:
+        return {
             "fecha": timezone.localtime(p.fecha).date().isoformat() if p.fecha else "",
             "tipo": p.producto or p.tipo,
+            "planificada": p.pieza_id is not None,
             "caption": " ".join((p.caption or "").split())[:160],
             "alcance": p.alcance, "guardados": p.guardados, "compartidos": p.compartidos,
             "likes": p.likes, "comentarios": p.comentarios, "vistas": p.vistas,
             "envios_y_guardados_cada_100": tasa(p),
         }
-        for p in sorted(pubs, key=tasa, reverse=True)
-    ]
-    return {"publicaciones": len(pubs), "mejores": filas[:3], "peores": filas[-3:] if len(filas) > 3 else []}
+
+    madura = ahora - timedelta(days=MADURA_DIAS)
+    maduras = [p for p in pubs if p.fecha and p.fecha <= madura]
+    filas = [fila(p) for p in sorted(maduras, key=tasa, reverse=True)]
+    out: dict[str, Any] = {
+        "publicaciones": len(pubs), "mejores": filas[:3], "peores": filas[-3:] if len(filas) > 3 else [],
+    }
+    recientes = [fila(p) for p in pubs if p not in maduras]
+    if recientes:
+        out["recientes"] = recientes[:3]
+    return out

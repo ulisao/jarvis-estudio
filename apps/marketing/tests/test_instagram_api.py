@@ -152,11 +152,30 @@ def test_sin_token_la_tarea_no_hace_nada(settings, notifier):
 
 
 def test_resumen_propio_ordena_por_envios_y_guardados(token, rx):
-    PublicacionIG.objects.create(ig_id="1", fecha=timezone.now(), alcance=100, compartidos=10, guardados=0, caption="buena")
-    PublicacionIG.objects.create(ig_id="2", fecha=timezone.now(), alcance=100, compartidos=0, guardados=1, caption="floja")
+    hace3 = timezone.now() - timedelta(days=3)
+    PublicacionIG.objects.create(ig_id="1", fecha=hace3, alcance=100, compartidos=10, guardados=0, caption="buena")
+    PublicacionIG.objects.create(ig_id="2", fecha=hace3, alcance=100, compartidos=0, guardados=1, caption="floja")
     r = ig.resumen_propio()
     assert r["publicaciones"] == 2 and r["mejores"][0]["caption"] == "buena"
     assert r["mejores"][0]["envios_y_guardados_cada_100"] == 20.0
+    assert r["mejores"][0]["planificada"] is False
+
+
+def test_resumen_propio_deja_aparte_lo_de_menos_de_48_h(token, rx):
+    """Un reel subido hace horas todavía está creciendo: no entra en mejores/peores."""
+    PublicacionIG.objects.create(ig_id="1", fecha=timezone.now() - timedelta(days=3), alcance=100, compartidos=1)
+    PublicacionIG.objects.create(ig_id="2", fecha=timezone.now() - timedelta(hours=10), alcance=40, caption="reel nuevo")
+    r = ig.resumen_propio()
+    assert [f["caption"] for f in r["mejores"]] == [""]
+    assert r["recientes"][0]["caption"] == "reel nuevo"
+
+
+def test_las_ideas_reciben_lo_propio_aunque_no_este_planificado(token, rx):
+    from apps.marketing import pipeline
+
+    PublicacionIG.objects.create(ig_id="1", fecha=timezone.now() - timedelta(days=5), alcance=200, compartidos=8, caption="Quién lo lleva")
+    ctx = pipeline.contexto_ideas(3)
+    assert ctx["propio"]["mejores"][0]["caption"] == "Quién lo lleva"
 
 
 def test_comando_guarda_token_y_sincroniza(settings, rx):
