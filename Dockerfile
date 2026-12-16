@@ -21,10 +21,11 @@ RUN if [ "$INSTALL_DEV" = "true" ]; then pip install -r requirements-dev.txt; el
 
 # Sin root: uid 1000 es el usuario `ubuntu` del servidor, dueño del repo montado en /app, así
 # media/ (bind mount) quedan escribibles. /var/lib/celerybeat es el volumen de la beat:
-# un volumen nuevo toma el dueño de la carpeta de la imagen.
+# un volumen nuevo toma el dueño de la carpeta de la imagen. /home/jarvis/.cache es el volumen
+# `modelos` (Whisper, Piper): se bajan una vez y sobreviven a los rebuilds.
 RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin jarvis \
- && mkdir -p /app/media /app/staticfiles /var/lib/celerybeat \
- && chown -R jarvis:jarvis /app /var/lib/celerybeat
+ && mkdir -p /app/media /app/staticfiles /var/lib/celerybeat /home/jarvis/.cache/jarvis \
+ && chown -R jarvis:jarvis /app /var/lib/celerybeat /home/jarvis/.cache
 
 COPY --chown=jarvis:jarvis . .
 

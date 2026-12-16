@@ -466,7 +466,7 @@ class AnthropicLLMClient:
                 **extra,
             )
             total += usd
-            data = marketing.desenvolver_guion(data)
+            data = marketing.completar_duraciones(marketing.desenvolver_guion(data))
             errores = ["no devolvió el guion por la herramienta"] if data is None else validar_guion(data)
             if not errores:
                 return GuionPieza(data=data, model="sonnet", usd=float(total))

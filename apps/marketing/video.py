@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -166,14 +168,34 @@ def cortar_y_encuadrar(origen: Path, destino: Path, info: dict[str, Any], tramos
     _correr(args)
 
 
+def carpeta_modelos(configurada: Any, nombre: str) -> Path:
+    """Carpeta escribible para modelos locales (Whisper, Piper). Primero la configurada; si no se
+    puede crear (p. ej. `/app` montado desde el host con otro dueño), cae a `~/.cache/jarvis/<nombre>`
+    y, en último caso, a la carpeta temporal. Antes el render del reel moría con PermissionError."""
+    candidatas = [Path(configurada)] if configurada else []
+    candidatas += [Path.home() / ".cache" / "jarvis" / nombre, Path(tempfile.gettempdir()) / "jarvis-modelos" / nombre]
+    ultimo: OSError | None = None
+    for i, d in enumerate(candidatas):
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+            if not os.access(d, os.W_OK):
+                raise PermissionError(f"sin permiso de escritura en {d}")
+        except OSError as exc:
+            ultimo = exc
+            continue
+        if i and configurada:
+            log.warning("modelos %s: no se puede usar %s (%s); uso %s", nombre, configurada, ultimo, d)
+        return d
+    raise VideoError(f"no hay carpeta escribible para los modelos de {nombre}: {ultimo}")
+
+
 def transcribir(ruta: Path) -> list[Palabra]:
     """Palabras con tiempos (Whisper local). Vacío si el video no tiene voz."""
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
         raise VideoError("falta faster-whisper en la imagen (docker compose build)") from exc
-    modelos = Path(_cfg("VIDEO_MODELOS_DIR", Path(settings.BASE_DIR) / ".cache" / "whisper"))
-    modelos.mkdir(parents=True, exist_ok=True)
+    modelos = carpeta_modelos(_cfg("VIDEO_MODELOS_DIR", None), "whisper")
     modelo = WhisperModel(str(_cfg("VIDEO_WHISPER_MODELO", "small")), device="cpu", compute_type="int8", download_root=str(modelos))
     segmentos, _ = modelo.transcribe(str(ruta), language="es", word_timestamps=True, vad_filter=True)
     palabras: list[Palabra] = []
