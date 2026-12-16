@@ -111,7 +111,7 @@
       "descripcion": "El asistente del estudio. Atiende en la web, arma cada consulta y avisa a Ulises por Telegram. Corre en un servidor propio.",
       "tecnologias": ["Django", "Claude API", "Vapi", "Telegram"],
       "asset": "assets/trabajos/ulisao.webp",
-      "reglas": "Es el asistente del propio estudio."
+      "reglas": "Es el asistente del propio estudio. Otra captura: assets/trabajos/ulisao-chat.webp (el chat de Ulisao recién abierto, vertical)."
     }
   ],
   "assets": [
@@ -121,7 +121,8 @@
     "assets/trabajos/humo-burger.webp",
     "assets/trabajos/reclamos.webp",
     "assets/trabajos/simulador.webp",
-    "assets/trabajos/ulisao.webp"
+    "assets/trabajos/ulisao.webp",
+    "assets/trabajos/ulisao-chat.webp"
   ],
   "reglas_generales": [
     "No inventes clientes, casos, testimonios, plazos, precios ni métricas: usá solo lo de este archivo.",
