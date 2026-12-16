@@ -180,6 +180,7 @@ em.s{font-family:var(--f-serif);font-style:italic;font-weight:400;letter-spacing
 .mock-shot,.card .mock-shot{padding:0}
 .mock-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
 .mock-shot-feat{width:100%;max-width:380px;justify-self:center;aspect-ratio:4/5}
+.card-wide .mock-shot{height:auto;aspect-ratio:15/8}
 
 
 
