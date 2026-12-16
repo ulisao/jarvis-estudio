@@ -11,8 +11,8 @@
 
   /* Necesidades que Ulisao sabe clasificar. `ph` y `chips` son del paso "detalle". */
   const NEC = {
-    web:       { label: 'Una web o tienda online', corto: 'Web o tienda online', plan: 'el plan Presencia', q: '¿Querés mostrar tu negocio o también vender online?', chips: ['Mostrar mi negocio', 'Vender online', 'Las dos cosas'] },
-    bot:       { label: 'Un bot de WhatsApp', corto: 'Bot de WhatsApp', plan: 'el plan Atención', q: '¿Qué te gustaría que haga el bot?', chips: ['Responder consultas', 'Tomar pedidos', 'Dar turnos'] },
+    web:       { label: 'Una web o tienda online', corto: 'Web o tienda online', plan: 'una web o tienda online', q: '¿Querés mostrar tu negocio o también vender online?', chips: ['Mostrar mi negocio', 'Vender online', 'Las dos cosas'] },
+    bot:       { label: 'Un bot de WhatsApp', corto: 'Bot de WhatsApp', plan: 'un bot de WhatsApp', q: '¿Qué te gustaría que haga el bot?', chips: ['Responder consultas', 'Tomar pedidos', 'Dar turnos'] },
     sistema:   { label: 'Un sistema a medida', corto: 'Sistema a medida', plan: 'un proyecto a medida', q: 'Contame en una línea qué hacés hoy a mano o en un Excel.', ph: 'Ej.: anoto los pedidos en un cuaderno' },
     asistente: { label: 'Un asistente como vos', corto: 'Asistente con IA', plan: 'un asistente con IA', q: '¿Dónde querés que atienda tu asistente?', chips: ['En mi web', 'En WhatsApp', 'En los dos'] },
     otra:      { label: 'Otra cosa', corto: 'Otra cosa', q: 'Contame en una línea qué tenés en mente.', ph: 'Escribí tu idea' },
