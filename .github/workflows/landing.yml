@@ -1,0 +1,48 @@
+# Publica la landing (sitio/) en Cloudflare Pages sola, cada vez que entra un cambio de sitio/ a
+# `integracion` (2026-12). También se puede lanzar a mano: Actions → Landing → Run workflow.
+# Hace lo mismo que `npx wrangler pages deploy sitio --project-name ulisao-estudio`, sin tener
+# que instalar nada en el servidor.
+#
+# Una sola vez, en GitHub → Settings → Secrets and variables → Actions → New repository secret:
+#   CLOUDFLARE_API_TOKEN   token de Cloudflare con el permiso "Cloudflare Pages: Edit"
+#   CLOUDFLARE_ACCOUNT_ID  el Account ID (Cloudflare → Workers & Pages, columna de la derecha)
+name: Landing
+
+on:
+  push:
+    branches: [integracion]
+    paths: ["sitio/**", ".github/workflows/landing.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: landing
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Faltan las claves de Cloudflare
+        if: ${{ env.TOKEN == '' }}
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          echo "::error::Cargá CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID en Settings → Secrets and variables → Actions."
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Publicar en Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # Se publica en la rama de producción del proyecto (la que sirve estudiobaretta.com.ar); sin
+        # --branch, wrangler tomaría "integracion" y quedaría como vista previa.
+        run: |
+          RAMA=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/ulisao-estudio" \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['production_branch'])")
+          echo "Rama de producción: $RAMA"
+          npx --yes wrangler@4 pages deploy sitio --project-name ulisao-estudio --branch "$RAMA" --commit-dirty=true
