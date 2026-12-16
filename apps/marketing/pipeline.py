@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 
 CONCEPTO_GUION = "marketing_guion"
 FORMATOS_SOPORTADOS = ("carrusel", "historia", "reel")  # reel = animado con voz (2026-12); los hablados los graba Ulises
-LOCK_S = 15 * 60  # un render no tarda más (MARKETING_RENDER_TIMEOUT_S = 600)
+LOCK_S = 45 * 60  # más que el time_limit de tasks.generar_pieza (42 min)
 _DOS_DIAS = 2 * 86400
 RETENCION_DIAS = 30
 _MD_ESPECIALES = re.compile(r"([\\_*`\[])")
