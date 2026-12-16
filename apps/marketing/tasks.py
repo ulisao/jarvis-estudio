@@ -8,7 +8,10 @@ from django.core.cache import cache
 from . import pipeline
 
 
-@shared_task(name="apps.marketing.tasks.generar_pieza")
+# Sin límite propio heredaba el global de 5 min (CELERY_TASK_SOFT_TIME_LIMIT) y un reel no entra:
+# guion + crítico (~1 min), voz y Whisper (la 1.ª vez baja el modelo) y el render de Remotion, que
+# solo puede tardar hasta MARKETING_RENDER_TIMEOUT_S (25 min). 2026-12-15: SoftTimeLimitExceeded.
+@shared_task(name="apps.marketing.tasks.generar_pieza", soft_time_limit=2400, time_limit=2520)
 def generar_pieza(pieza_id: int) -> int | None:
     """Genera una versión nueva de la pieza. Devuelve el id del `RenderPieza` (None: nada que hacer)."""
     try:

@@ -354,3 +354,10 @@ def test_liberar_trabados_solo_los_viejos(activo):
     nuevo.refresh_from_db()
     assert viejo.estado == R.FALLIDO and "Generala de nuevo" in viejo.error
     assert nuevo.estado == R.PENDIENTE
+
+
+def test_generar_pieza_tiene_tiempo_para_un_reel(settings):
+    """2026-12-15: heredaba el límite global de 5 min y el reel moría con SoftTimeLimitExceeded."""
+    assert generar_pieza.soft_time_limit > settings.MARKETING_RENDER_TIMEOUT_S + 5 * 60
+    assert pipeline.LOCK_S > generar_pieza.time_limit
+    assert pipeline.TRABADO_S > pipeline.LOCK_S
