@@ -248,3 +248,18 @@ def test_presentador_es_solo_para_reels():
     c = json.loads((base / "carrusel-senales-web.json").read_text(encoding="utf-8"))
     c["escenas"][1] = {"componente": "presentador", "texto": "Hola"}
     assert any("solo" in e for e in validar_guion(c))
+
+
+def test_reel_que_repite_la_narracion_no_valida():
+    """2026-12-15: el presentador decía el CTA y el cierre lo repetía (la voz decía lo mismo dos veces)."""
+    from core.contracts.guion import _narraciones_repetidas
+
+    escenas = [
+        {"narracion": "¿Sabés cuántas consultas te llegan a las once de la noche?"},
+        {"narracion": "Si tu negocio pierde consultas fuera de horario, escribime por WhatsApp y te cuento cómo armarlo."},
+        {"narracion": "Escribime por WhatsApp y te cuento cómo armarlo para tu negocio."},
+    ]
+    errores = _narraciones_repetidas(escenas)
+    assert len(errores) == 1 and errores[0].startswith("escena 3:") and "escena 2" in errores[0]
+    escenas[2]["narracion"] = "Soy Ulises, de Estudio Baretta."
+    assert _narraciones_repetidas(escenas) == []

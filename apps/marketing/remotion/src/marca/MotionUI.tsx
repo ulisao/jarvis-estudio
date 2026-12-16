@@ -9,6 +9,10 @@ import { Entra } from "./animacion";
 import { useEscena } from "./contexto";
 import { Centro, ConEnfasis, VIDRIO } from "./Motion";
 import { COLOR, ESTADO, FUENTE, MOVIMIENTO, PILDORA } from "./tokens";
+import { useDimensiones } from "./useDimensiones";
+
+const BARRA_NAVEGADOR = 90;
+const ALTO_MAX_NAVEGADOR = 1060;
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
@@ -245,7 +249,13 @@ export const Navegador: React.FC<{ e: NavegadorT }> = ({ e }) => {
   const duracion = useDuracion();
   const { layout } = useEscena();
   const ancho = layout.ancho - 2 * layout.margen;
-  const altoVentana = e.imagen ? 1060 : undefined;
+  // La captura va SIEMPRE entera a lo ancho (antes `cover` en una ventana alta recortaba los
+  // costados de las capturas apaisadas: 2026-12-15, "Ulisao" salía cortado). Si es más alta que la
+  // ventana, se recorre de arriba abajo; si es más baja, la ventana se achica a su medida.
+  const dim = useDimensiones(e.imagen ? staticFile(e.imagen) : undefined);
+  const altoImagen = dim ? Math.round((ancho * dim.h) / dim.w) : ALTO_MAX_NAVEGADOR - BARRA_NAVEGADOR;
+  const altoVisible = Math.min(altoImagen, ALTO_MAX_NAVEGADOR - BARRA_NAVEGADOR);
+  const altoVentana = e.imagen ? BARRA_NAVEGADOR + altoVisible : undefined;
   // La ventana entra inclinada y se endereza (perspectiva), como si se apoyara en la pantalla.
   const entra = firma(frame, 2, 26);
   const filas = e.filas ?? [];
@@ -286,15 +296,14 @@ export const Navegador: React.FC<{ e: NavegadorT }> = ({ e }) => {
             </div>
           </div>
           {e.imagen ? (
-            <div style={{ position: "absolute", top: 90, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: BARRA_NAVEGADOR, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
               <Img
                 src={staticFile(e.imagen)}
                 style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  objectPosition: `50% ${desplaza * 100}%`,
-                  transform: `scale(${1.04 - 0.04 * desplaza})`,
+                  display: "block",
+                  width: ancho,
+                  height: altoImagen,
+                  transform: `translateY(${-desplaza * (altoImagen - altoVisible)}px)`,
                 }}
               />
             </div>
