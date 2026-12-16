@@ -20,6 +20,7 @@ from . import (
     views_negocio,
     views_proyectos,
     views_sistema,
+    views_tiktok,
 )
 
 app_name = "panel"
@@ -110,6 +111,10 @@ urlpatterns = [
     path("marketing/instagram/<int:pk>/", views_marketing_hub.ig_publicacion, name="ig_publicacion"),
     path("marketing/aprobar/", views_aprobar.aprobar_dia, name="marketing_aprobar"),
     path("marketing/aprobar/accion/", views_aprobar.aprobar_dia_accion, name="marketing_aprobar_accion"),
+    path("marketing/tiktok/conectar/", views_tiktok.conectar, name="tiktok_conectar"),
+    path("marketing/tiktok/volver/", views_tiktok.volver, name="tiktok_volver"),
+    path("marketing/tiktok/desconectar/", views_tiktok.desconectar, name="tiktok_desconectar"),
+    path("marketing/tiktok/<int:pk>/", views_tiktok.envio, name="tiktok_envio"),
     path("marketing/radar/", views_marketing_hub.radar, name="marketing_radar"),
     path("marketing/radar/aprender/", views_marketing_hub.radar_aprender, name="radar_aprender"),
     path("marketing/metricas/", views_marketing_hub.metricas, name="marketing_metricas"),

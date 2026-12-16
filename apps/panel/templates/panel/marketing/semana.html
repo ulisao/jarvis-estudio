@@ -86,6 +86,43 @@
   <ul class="rows rows--compact">{% for p in ig_subidas %}<li>{% if p.permalink %}<a href="{{ p.permalink }}" target="_blank" rel="noopener">{{ p.pieza.idea|truncatechars:60 }}</a>{% else %}<span>{{ p.pieza.idea|truncatechars:60 }}</span>{% endif %}<small class="mono muted">{{ p.publicada_en|date:"D j/n H:i" }}</small></li>{% endfor %}</ul>{% endif %}
 </section>
 
+<section class="card ig-cola" id="tiktok" aria-label="TikTok">
+  <div class="card__head"><h3 class="card__title">TikTok</h3>
+    {% if tt_activo %}<span class="chip chip--publicado">envío automático prendido</span>{% elif tt_conectado %}<span class="chip">conectado, envío apagado</span>{% else %}<span class="chip">sin conectar</span>{% endif %}</div>
+  <p class="muted small">Los reels y carruseles que aprobás van como borrador a tu bandeja de TikTok a la misma hora que Instagram. Te llega una notificación, la abrís y tocás Publicar (ahí podés sumar un sonido en tendencia). Las historias no van.</p>
+  {% if not tt_configurado %}
+  <p class="muted small">Falta la app de TikTok: cargá <span class="mono">TIKTOK_CLIENT_KEY</span> y <span class="mono">TIKTOK_CLIENT_SECRET</span> en el .env.</p>
+  {% elif not tt_conectado %}
+  <a class="btn btn--sm btn--primary" href="{% url 'panel:tiktok_conectar' %}">Conectar TikTok</a>
+  {% if tt_cred %}<small class="ig-cola__error">Venció la conexión: conectalo de nuevo.</small>{% endif %}
+  {% else %}
+  <div class="ig-cola__item">
+    <div><span>Cuenta: <strong>{{ tt_cred.nombre|default:"conectada" }}</strong></span>
+      <small class="muted">La conexión vence el {{ tt_cred.vence_refresh|date:"j/n/Y" }}{% if not tt_activo %} · prendé <span class="mono">TIKTOK_ACTIVO</span> para que mande solo{% endif %}</small></div>
+    <form method="post" action="{% url 'panel:tiktok_desconectar' %}" class="ig-cola__form">{% csrf_token %}
+      <button class="btn btn--sm btn--ghost">Desconectar</button></form>
+  </div>
+  {% endif %}
+  {% if tt_envios %}<span class="label">Últimos envíos</span>
+  <ul class="rows">
+    {% for e in tt_envios %}
+    <li class="ig-cola__item">
+      <div><a href="{% url 'panel:pieza_detalle' e.publicacion.pieza_id %}">{{ e.publicacion.pieza.idea|truncatechars:70 }}</a>
+        <small class="muted">{{ e.get_tipo_display }}{% if e.enviado_en %} · {{ e.enviado_en|date:"D j/n H:i" }}{% endif %}</small>
+        {% if e.error %}<small class="ig-cola__error">{{ e.error }}</small>{% endif %}
+        {% if e.tipo == "video" and e.estado == "en_bandeja" and e.publicacion.pieza.caption %}<details><summary class="small">Caption para pegar</summary><pre class="small">{{ e.publicacion.pieza.caption }}</pre></details>{% endif %}</div>
+      <span class="chip chip--{{ e.estado }}">{{ e.get_estado_display }}</span>
+      {% if e.estado == "error" or e.estado == "en_bandeja" %}
+      <form method="post" action="{% url 'panel:tiktok_envio' e.pk %}" class="ig-cola__form">{% csrf_token %}
+        {% if e.estado == "error" %}<button class="btn btn--sm btn--primary" name="accion" value="reintentar">Reintentar</button>{% endif %}
+        <button class="btn btn--sm btn--ghost" name="accion" value="descartar">Descartar</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>{% endif %}
+</section>
+
 <div class="grid grid--2">
   <section class="card card--glow">
     <div class="card__head"><h3 class="card__title">Qué dice el radar</h3><a class="btn btn--ghost btn--sm" href="{% url 'panel:marketing_radar' %}">Ver brief y tendencias</a></div>

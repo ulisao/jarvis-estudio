@@ -414,6 +414,67 @@ class PublicacionProgramada(models.Model):
         return f"{self.pieza} ({self.estado})"
 
 
+class CredencialTikTok(models.Model):
+    """La cuenta de TikTok del estudio conectada desde el panel (una sola fila, pk=1), tokens cifrados.
+
+    El access token dura ~2 h y se renueva solo con el refresh token (~180 días, rota en cada renovación).
+    """
+
+    access_enc = models.TextField()
+    refresh_enc = models.TextField()
+    open_id = models.CharField(max_length=100, blank=True)
+    nombre = models.CharField(max_length=150, blank=True)  # display_name de la cuenta
+    scope = models.CharField(max_length=200, blank=True)
+    vence_access = models.DateTimeField()
+    vence_refresh = models.DateTimeField()
+    conectado = models.DateTimeField(auto_now_add=True)
+    renovado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "credencial de TikTok"
+        verbose_name_plural = "credencial de TikTok"
+
+    def __str__(self) -> str:
+        return f"TikTok ({self.nombre or self.open_id})"
+
+
+class EnvioTikTok(models.Model):
+    """Una publicación aprobada que Jarvis mandó como borrador a la bandeja de TikTok (2026-12).
+
+    Modo borrador (`video.upload`, sin auditoría): TikTok le avisa a Ulises y él toca Publicar en la app.
+    Solo reels (video) y carruseles/posts (fotos); las historias no van a TikTok.
+    """
+
+    class Estado(models.TextChoices):
+        ENVIANDO = "enviando", "Enviando"
+        EN_BANDEJA = "en_bandeja", "En tu bandeja de TikTok"
+        PUBLICADO = "publicado", "Publicado"
+        ERROR = "error", "Error"
+        DESCARTADO = "descartado", "Descartado"
+
+    class Tipo(models.TextChoices):
+        VIDEO = "video", "Video"
+        FOTOS = "fotos", "Fotos"
+
+    publicacion = models.OneToOneField(PublicacionProgramada, on_delete=models.CASCADE, related_name="tiktok")
+    tipo = models.CharField(max_length=5, choices=Tipo.choices)
+    estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ENVIANDO)
+    publish_id = models.CharField(max_length=64, blank=True)
+    error = models.TextField(blank=True)
+    intentos = models.PositiveSmallIntegerField(default=0)
+    enviado_en = models.DateTimeField(null=True, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-creado"]
+        verbose_name = "envío a TikTok"
+        verbose_name_plural = "envíos a TikTok"
+
+    def __str__(self) -> str:
+        return f"TikTok: {self.publicacion.pieza} ({self.estado})"
+
+
 class Ignorado(models.Model):
     """Lo que Ulises le dijo al radar que no mire más: una cuenta (de los virales) o un hashtag."""
 

@@ -515,6 +515,7 @@ form.card .form-row { width:100%; }
 .chip--aprobado { background:rgba(134,227,169,.12); color:var(--live); border-color:rgba(134,227,169,.3); }
 .chip--error, .chip--falta { background:rgba(255,120,120,.1); color:#ff9a9a; border-color:rgba(255,120,120,.3); }
 .chip--generando, .chip--manual { opacity:.8; }
+.chip--en_bandeja, .chip--enviando { background:rgba(127,230,255,.1); color:var(--cyan); border-color:rgba(127,230,255,.3); }
 @media (max-width:600px) { .aprobar__medios img, .aprobar__medios video { height:260px; } }
 
 /* Radar: posts que explotaron con su análisis y patrones que se repiten (2026-12) */
