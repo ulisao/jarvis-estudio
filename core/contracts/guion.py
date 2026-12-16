@@ -17,6 +17,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+NARRACION_PARECIDA = 0.5  # pares de palabras seguidas en común (sobre la más corta): desde ahí "dicen lo mismo"
 REEL_MIN_S = 15
 REEL_MAX_S = 60
 SOLO_REEL = ("numero", "frase", "tarjeta", "barras", "comparacion", "chat", "pasos", "navegador", "lista", "presentador")  # escenas animadas
@@ -132,6 +133,7 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
                     total += d
             if total < REEL_MIN_S or total > REEL_MAX_S:
                 agregar([f"reel: la duración total es {total:g} s y debe estar entre {REEL_MIN_S} y {REEL_MAX_S} s"])
+            agregar(_narraciones_repetidas(escenas))
         elif formato == "carrusel":
             for i, esc in enumerate(escenas):
                 if not isinstance(esc, dict):
@@ -175,4 +177,33 @@ def validar_guion(data: Any, assets_dir: Path | None = None) -> list[str]:
                         continue
                     if ".." in valor.split("/") or not (Path(assets_dir) / valor).exists():
                         agregar([f'escena {i + 1}: el asset "{valor}" no existe en public/'])
+    return errores
+
+
+def _palabras(texto: str) -> set[tuple[str, str]]:
+    """Pares de palabras seguidas: una frase repetida los comparte; dos frases que solo comparten
+    palabras sueltas ("once", "cuarenta") no."""
+    ws = re.findall(r"\w+", texto.lower())
+    return set(zip(ws, ws[1:]))
+
+
+def _narraciones_repetidas(escenas: list[Any]) -> list[str]:
+    """2026-12-15: el presentador decía el CTA y la escena `cierre` lo volvía a decir: la voz
+    repetía la misma frase dos veces seguidas. Cada cosa se dice una sola vez."""
+    errores = []
+    vistas: list[tuple[int, set[str]]] = []
+    for i, esc in enumerate(escenas):
+        if not isinstance(esc, dict) or not isinstance(esc.get("narracion"), str):
+            continue
+        ws = _palabras(esc["narracion"])
+        if len(ws) < 4:
+            continue
+        for j, otras in vistas:
+            if len(ws & otras) / min(len(ws), len(otras)) >= NARRACION_PARECIDA:
+                errores.append(
+                    f"escena {i + 1}: la narración repite lo que ya dice la escena {j + 1}; "
+                    "cada frase se dice una sola vez (si el CTA ya lo dijo el presentador, el cierre dice otra cosa corta)"
+                )
+                break
+        vistas.append((i, ws))
     return errores
