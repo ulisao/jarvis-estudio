@@ -450,6 +450,11 @@ if _estudio_datos:
 PLACES_MONTHLY_REQUEST_LIMIT = int(env_or("PLACES_MONTHLY_REQUEST_LIMIT", "900"))
 PLACES_MAX_PAGES = int(env_or("PLACES_MAX_PAGES", "1"))
 
+# Leads automáticos (búsqueda en Maps/Apify del domingo, puntaje con Haiku, dossiers del lunes y
+# borradores de seguimiento de leads). Pausados desde 2026-12-21: Ulises vende puerta fría en persona.
+# Apagado no borra nada: leads, dossiers y panel siguen; los botones manuales (Preparar la visita,
+# consejo tras la visita, /prospect) siguen andando. `LEADS_ACTIVO=true` los vuelve a prender.
+LEADS_ACTIVO = env_bool("LEADS_ACTIVO", False)
 # Fuente de leads de la prospección semanal: "apify" (Google Maps Scraper) o "places" (10.D1).
 LEADS_SOURCE = env_or("LEADS_SOURCE", "apify")
 APIFY_MAPS_MAX_PER_SEARCH = int(env_or("APIFY_MAPS_MAX_PER_SEARCH", "5"))

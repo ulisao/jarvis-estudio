@@ -51,3 +51,5 @@ JARVIS_PORTS: dict[str, str] = {}
 MARKETING_CONTROL_CALIDAD = False
 # El crítico suma llamadas al LLM falso: se prueba aparte (apps/marketing/tests/test_critico.py).
 MARKETING_CRITICO_ACTIVO = False
+# Los tests de leads prueban las tareas prendidas; la pausa se prueba aparte.
+LEADS_ACTIVO = True

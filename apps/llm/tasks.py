@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from celery import shared_task
+from django.conf import settings
 from django.utils import timezone
 
 from core.contracts import registry
@@ -59,7 +60,9 @@ def _leads_in_open_batches() -> set[int]:
 @shared_task(name="apps.llm.tasks.score_pending")
 def score_pending() -> str | None:
     """Manda un batch con los leads `nuevo` pendientes. Devuelve el `batch_id`, o
-    `None` si no había leads o no hay presupuesto (no se reintenta)."""
+    `None` si no había leads, no hay presupuesto (no se reintenta) o los leads están en pausa."""
+    if not getattr(settings, "LEADS_ACTIVO", True):
+        return None
     now = timezone.now()
     expire_stale(now)
     busy = _leads_in_open_batches()
