@@ -229,7 +229,7 @@ def test_virales_y_sonidos(apify):
     assert not Tendencia.objects.filter(tipo="sonido", audio_id="orig-e").exists()
     gasto = ApiCost.objects.filter(concepto=tendencias.CONCEPTO)
     assert gasto.count() == 2 and float(sum(g.usd for g in gasto)) == pytest.approx(0.0026 * 7)
-    with freeze_time(timezone.now()):
+    with freeze_time(LUNES):  # `vigentes` mira los últimos 10 días: fecha fija, no la de hoy
         v = tendencias.vigentes()
     assert v["sonidos"][0]["reels_virales_que_lo_usan"] == 2 and v["reels"][0]["cuenta"] == "@cuenta_b"
 
