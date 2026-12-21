@@ -48,6 +48,7 @@ NOMBRES = {
 
 # Interruptores del `.env` que apagan partes enteras (nombre, etiqueta).
 INTERRUPTORES = [
+    ("LEADS_ACTIVO", "Leads automáticos"),
     ("MARKETING_ACTIVO", "Agente de marketing"),
     ("RADAR_ACTIVO", "Radar de competencia"),
     ("TENDENCIAS_ACTIVO", "Tendencias virales"),

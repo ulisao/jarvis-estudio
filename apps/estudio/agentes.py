@@ -118,7 +118,11 @@ def _pendientes(ahora: datetime, dias: int) -> list[dict[str, Any]]:
         for s in Seguimiento.objects.filter(creado__gt=corte)
     }
     items: list[dict[str, Any]] = []
-    for lead in Lead.objects.filter(status__in=LEADS_ESPERAN, updated_at__lte=corte):
+    # Con los leads en pausa (LEADS_ACTIVO=false) solo se siguen las consultas de la web.
+    leads = Lead.objects.filter(status__in=LEADS_ESPERAN, updated_at__lte=corte)
+    if not getattr(settings, "LEADS_ACTIVO", True):
+        leads = leads.none()
+    for lead in leads:
         if (Seguimiento.Tipo.LEAD, lead.pk) in recientes:
             continue
         items.append({

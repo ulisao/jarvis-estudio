@@ -408,7 +408,10 @@ def _notify(summary: dict[str, Any]) -> None:
 # del lock de 3 h.
 @shared_task(name=TASK_NAME, soft_time_limit=9000, time_limit=9300)
 def prospect_weekly() -> dict[str, Any]:
-    """Tarea Celery. Devuelve el resumen de la corrida (o `{"skipped": "lock"}`)."""
+    """Tarea Celery. Devuelve el resumen de la corrida (o `{"skipped": "lock"}` / `{"skipped": "pausa"}`)."""
+    if not getattr(settings, "LEADS_ACTIVO", True):
+        logger.info("prospect_weekly: leads en pausa (LEADS_ACTIVO=false); no se busca")
+        return {"skipped": "pausa"}
     token = uuid.uuid4().hex
     if not cache.add(LOCK_KEY, token, timeout=LOCK_TIMEOUT_S):
         logger.warning("prospect_weekly: ya hay una corrida en curso (lock); se sale")
@@ -665,6 +668,8 @@ def dossiers_semanales() -> dict[str, Any]:
     """Lunes 06:00: dossier de los `DEMOS_POR_SEMANA` mejores leads (ver `apps.leads.demos`)."""
     from . import demos
 
+    if not getattr(settings, "LEADS_ACTIVO", True):
+        return {"skipped": "pausa"}
     if not cache.add(DEMOS_LOCK_KEY, 1, timeout=LOCK_TIMEOUT_S):
         logger.warning("dossiers_semanales: ya hay una corrida en curso")
         return {"skipped": "lock"}
