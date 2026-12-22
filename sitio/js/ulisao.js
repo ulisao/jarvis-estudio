@@ -10,7 +10,7 @@ const $ =(s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FINE = matchMedia('(pointer: fine)').matches;
-const DESK = matchMedia('(min-width: 921px)');
+const DESK = matchMedia('(min-width: 901px)');
 const TAU = Math.PI * 2;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const VIVO = CONFIG.modo === 'vivo';
@@ -144,10 +144,6 @@ heroOrb.track($('#inicio'));
 new Orb($('#orb-console'), { points: 420, radius: .36, dot: 1.2, intro: false });
 
 /* ================= Navegación ================= */
-const hdr = $('.hdr');
-const onScroll = () => hdr.classList.toggle('scrolled', scrollY > 8);
-addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
 const menuBtn = $('#menu-btn'), menu = $('#menu');
 const closeMenu = () => { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); };
 menuBtn.addEventListener('click', () => {
@@ -156,53 +152,33 @@ menuBtn.addEventListener('click', () => {
 });
 DESK.addEventListener('change', closeMenu);
 
-function irA(el, block = 'start') { el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block }); }
-function abrirUlisao(need) {
-  irA(DESK.matches ? $('#ulisao') : $('#console'));
-  if (need) chat.prefill(need);
-  if (FINE) setTimeout(() => chat.input.focus({ preventScroll: true }), REDUCED ? 0 : 700);
+function irA(el) { el.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth' }); }
+/* El chat vive en un <dialog>: lo abren el orbe y todo lo que lleve data-ulisao. */
+const dlg = $('#console');
+function abrirUlisao() {
+  closeMenu();
+  if (!dlg.open) dlg.showModal();
+  (FINE ? chat.input : dlg).focus(); // en el celular no se abre el teclado solo
+  chat.scroll();
 }
+$('#c-cerrar').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { // clic en el fondo oscuro
+  const r = dlg.getBoundingClientRect();
+  if (e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dlg.close();
+});
+$$('[data-ulisao]').forEach(el => el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); abrirUlisao(); }));
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
   closeMenu();
-  if (a.hasAttribute('data-ulisao')) { e.preventDefault(); abrirUlisao(a.dataset.ulisao || null); return; }
   const target = document.getElementById(a.getAttribute('href').slice(1));
   if (!target) return;
   e.preventDefault(); irA(target);
   if (target.id === 'main') { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
 });
-$('#orb-hero-btn').addEventListener('click', () => abrirUlisao());
+$('#orb-hero-btn').addEventListener('click', abrirUlisao);
 $('#orb-hero-btn').addEventListener('focus', () => { heroOrb.ptr.over = true; });
 $('#orb-hero-btn').addEventListener('blur', () => { heroOrb.ptr.over = false; });
-$('#fab').addEventListener('click', () => abrirUlisao());
-
-// El botón flotante aparece cuando no se ve ni el hero ni la consola de Ulisao.
-if ('IntersectionObserver' in window) {
-  const fab = $('#fab'), seen = new Map();
-  const io = new IntersectionObserver(es => {
-    es.forEach(en => seen.set(en.target, en.isIntersecting));
-    fab.classList.toggle('show', ![...seen.values()].some(Boolean));
-  });
-  [$('#inicio'), $('#console')].forEach(el => { seen.set(el, true); io.observe(el); });
-}
-
-/* ================= Servicios ================= */
-const svcBtns = $$('.svc-btn');
-function openSvc(btn, toggle) {
-  const isOpen = btn.getAttribute('aria-expanded') === 'true';
-  if (isOpen && (!toggle || DESK.matches)) return;
-  svcBtns.forEach(b => {
-    const on = b === btn && !isOpen;
-    b.setAttribute('aria-expanded', String(on));
-    $('#' + b.getAttribute('aria-controls')).hidden = !on;
-  });
-}
-svcBtns.forEach(b => {
-  b.addEventListener('click', () => openSvc(b, true));
-  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && DESK.matches) openSvc(b, false); });
-});
-DESK.addEventListener('change', () => { if (DESK.matches && !svcBtns.some(b => b.getAttribute('aria-expanded') === 'true')) openSvc(svcBtns[0], false); });
 
 /* ================= Copiar ================= */
 async function copiar(text, btn, selEl) {
@@ -214,7 +190,6 @@ async function copiar(text, btn, selEl) {
   }
   setTimeout(() => { btn.textContent = prev; }, 1800);
 }
-$$('[data-copy]').forEach(b => b.addEventListener('click', () => copiar(b.dataset.copy, b, b.dataset.sel ? $(b.dataset.sel) : null)));
 
 /* ================= Conversación con Ulisao ================= */
 const STEPS = {
@@ -238,19 +213,13 @@ async function enviarConsulta(d) {
 
 const chat = {
   log: $('#c-log'), chipsEl: $('#c-chips'), form: $('#c-form'), input: $('#c-input'), mic: $('#c-mic'), send: $('#c-send'),
-  d: {}, step: 'nombre', busy: false, done: false, touched: false, pre: null, seq: 0,
+  d: {}, step: 'nombre', busy: false, done: false, touched: false, seq: 0,
   start() {
     this.seq++; this.log.textContent = ''; this.d = {}; this.done = false; this.busy = false; this.step = 'nombre';
     this.setInput(true, 'Tu nombre'); this.chips([]);
-    const plan = this.pre ? ` Vi que te interesa ${NEC[this.pre].plan}.` : '';
-    this.say(`Hola, soy Ulisao, el asistente automático del estudio.${plan} Te hago unas preguntas cortas y le paso tu consulta a Ulises, que es quien te va a responder. ¿Cómo te llamás?`, { instant: !this.touched });
+    this.say(`Hola, soy Ulisao, el asistente automático del estudio. Te hago unas preguntas cortas y le paso tu consulta a Ulises, que es quien te va a responder. ¿Cómo te llamás?`, { instant: !this.touched });
   },
-  reset() { this.pre = null; this.start(); },
-  prefill(key) {
-    if (!NEC[key]) return;
-    if (this.step === 'nombre' && !this.d.nombre) { this.pre = key; this.start(); }
-    else if (this.step === 'necesidad' && !this.busy) this.handle(NEC[key].label, true);
-  },
+  reset() { this.start(); },
   scroll() { this.log.scrollTop = this.log.scrollHeight; },
   add(kind, text) {
     const el = document.createElement('div');
@@ -301,7 +270,6 @@ const chat = {
     switch (this.step) {
       case 'nombre': {
         d.nombre = limpiarNombre(text);
-        if (this.pre) { d.nec = this.pre; this.pre = null; return this.go('detalle', `Un gusto, ${primero(d.nombre)}. Anoté ${NEC[d.nec].corto.toLowerCase()}. ${NEC[d.nec].q}`); }
         return this.go('necesidad', `Un gusto, ${primero(d.nombre)}. ¿Qué necesitás?`);
       }
       case 'necesidad': {
@@ -402,9 +370,7 @@ $$('[data-status]').forEach(el => { el.classList.toggle('is-live', VIVO); el.que
 $('#c-foot').hidden = VIVO;
 // Voz: el HTML sale sin micrófono ni promesas de voz; se muestran solo si hay publicKey de Vapi.
 chat.mic.hidden = !VOZ;
-$$('[data-voz="on"]').forEach(el => { el.hidden = !VOZ; });
-$$('[data-voz="off"]').forEach(el => { el.hidden = VOZ; });
-$$('[data-wa]').forEach(a => { a.href = `https://wa.me/${CONFIG.whatsapp}`; });
+$$('[data-wa]').forEach(a => { a.href = `https://wa.me/${CONFIG.whatsapp}${new URL(a.href).search}`; }); // conserva el ?text= de cada botón
 
 chat.start();
 })();
