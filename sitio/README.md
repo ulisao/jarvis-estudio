@@ -11,9 +11,13 @@ css/estilos.css       estilos
 js/config.js          modo, endpoint, WhatsApp, Vapi (único lugar para cambiarlos)
 js/logica.js          lógica pura (clasificar, payload, validaciones); también la usan los tests
 js/ulisao.js          chat, orbe y comportamiento de la página
+img/                  foto de Ulises y capturas de las demos
 tests/                node --test + payload_ejemplo.json (lo usa QA contra el endpoint)
 _headers              cabeceras de seguridad y caché para Cloudflare Pages
 ```
+
+El chat vive en un `<dialog id="console">`: lo abren el orbe y cualquier elemento con `data-ulisao`.
+Los links de WhatsApp llevan `data-wa`: el número sale de `js/config.js` y se conserva el `?text=` de cada uno.
 
 Los scripts son clásicos (`<script src>`), cargados en orden: `config.js`, `logica.js`, `ulisao.js`.
 
